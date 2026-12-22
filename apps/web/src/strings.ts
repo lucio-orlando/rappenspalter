@@ -37,7 +37,7 @@ export const t = {
   nav: { month: 'Month', review: 'Review', savings: 'Savings', bills: 'Bills', whatIf: 'What if', import: 'Import', household: 'Household', main: 'Main', skip: 'Skip to content' },
   common: {
     cancel: 'Cancel', close: 'Close', save: 'Save', undo: 'Undo', retry: 'Try again', back: 'Back', remove: 'Remove', delete: 'Delete', loading: 'One moment',
-    every: (i: Interval) => EVERY[i], per: (i: Interval) => PER[i], theUndone: 'Taken back.', around: (date: string) => `around ${date}`,
+    every: (i: Interval) => EVERY[i], around: (date: string) => `around ${date}`,
   },
 
   errors: {
@@ -88,7 +88,6 @@ export const t = {
     fixed: 'Fixed', flexible: 'Flexible', unsorted: 'Not sorted yet', private: 'Private',
     changed: 'What changed', nothingChanged: 'Nothing stands out. A month like the others.',
     tooEarly: 'After three months there is enough to compare with.',
-    usually: (amount: number) => `usually ${formatMoney(amount, { bare: true })}`,
     usualTick: 'Usual amount',
     allRows: 'All rows of this month',
     more: (n: number) => `Show ${n} smaller ones`, fewer: 'Show fewer',
@@ -229,18 +228,16 @@ export const t = {
 
   review: {
     title: 'Review', left: (n: number) => `${n} to go`, group: (n: number, total: number) => `${count(n, 'row')}, ${chfExact(total)}`,
-    question: 'What was this?', accept: (category: string) => `Accept ${category}`, acceptShort: 'Accept', pick: 'Pick a category', other: 'Another category', otherLabel: 'Another category',
+    question: 'What was this?', accept: (category: string) => `Accept ${category}`, pick: 'Pick a category', otherLabel: 'Another category',
     always: (name: string) => `Remember for ${name}`, alwaysHint: (past: number) => (past ? `Also changes ${count(past, 'earlier row')}.` : 'Next time it sorts itself.'),
     split: 'Split', privacy: 'Privacy', transfer: 'It’s a transfer', undo: 'Undo', help: 'Keys', skip: 'Later', previous: 'Previous', actions: 'More for this group',
     progress: (done: number, total: number) => `${done} of ${total} rows done`,
-    accepted: (n: number, category: string) => `${count(n, 'row')} to ${category}`,
     transferQuestion: 'Which one is the other half?', transferLead: (amount: number) => `${chfExact(amount)} left one account and arrived in another. Two arrivals fit.`, noneOfThese: 'None of these',
     checking: 'Saving, and one last look.', endTitle: 'All sorted.', endBody: (rows: number, seconds: number) => `${count(rows, 'row')} in ${seconds < 90 ? count(Math.max(1, seconds), 'second') : count(Math.round(seconds / 60), 'minute')}.`,
     endRules: (n: number) => (n ? `${count(n, 'shop')} will sort ${n === 1 ? 'itself' : 'themselves'} from now on.` : ''), endMonth: (month: string) => `See ${monthName(month)}`,
     skippedTitle: (n: number) => `${count(n, 'row')} left for later.`, again: 'Look at them now',
     empty: { title: 'Nothing to review.', body: 'Every row has its place. New ones show up here after an import.' },
     keysTitle: 'Keys', keys: [['1 – 6', 'Pick a category'], ['Enter', 'Accept'], ['↑ ↓', 'Move between categories'], ['← →', 'Previous or later'], ['A', 'Remember for this shop, or not'], ['S', 'Split'], ['P', 'Privacy'], ['U', 'Undo'], ['?', 'This list']] as [string, string][],
-    phoneNote: 'Press ? for keys',
   },
 
   bills: {
@@ -254,13 +251,13 @@ export const t = {
     subscriptions: 'Subscriptions', subscriptionsTotal: (yearly: number) => `${chf(yearly)} a year`, regular: 'Other regular bills',
     aYear: 'a year', each: (amount: number, i: Interval) => `${chfExact(amount)} ${PER[i]}`, about: (amount: number, i: Interval) => `about ${chf(amount)} ${PER[i]}`,
     increase: (from: number, to: number, date: string) => `Went from ${chfExact(from)} to ${chfExact(to)} in ${monthName(date)}`,
-    ended: (date: string) => `Possibly ended. Last seen ${day(date)}`, next: (date: string) => `Next ${day(date)}`,
-    worth: 'Still worth it?', answers: ['No', 'Meh', 'Yes'] as const, worthMine: (a: string) => `You said ${a.toLowerCase()}`, worthBoth: (a: string, partner: string, b: string) => (a === b ? `You both said ${a.toLowerCase()}` : `You said ${a.toLowerCase()}, ${partner} said ${b.toLowerCase()}`), worthWaiting: (partner: string) => `${partner} has answered. You see it after your own answer.`, changeAnswer: 'Change',
+    ended: (date: string) => `Possibly ended. Last seen ${day(date)}`, next: (date: string) => `Next\u00a0${day(date)}`,
+    worth: 'Still worth it?', answers: ['No', 'Meh', 'Yes'] as const, worthMine: (a: string) => `You said ${a.toLowerCase()}`, worthBoth: (a: string, partner: string, b: string) => (a === b ? `You both said ${a.toLowerCase()}` : `You said ${a.toLowerCase()}, ${partner} said ${b.toLowerCase()}`), changeAnswer: 'Change',
     notABill: 'Not a bill', tidy: 'Something here is not a bill', tidyDone: 'Done', more: (n: string) => `Actions for ${n}`,
     contracts: 'Contracts', addContract: 'Add a contract', noContracts: 'Add a contract, and you hear about its deadline 60, 30, and 7 days before.',
     cancelBy: (by: string, end: string) => `Cancel by ${day(by)} to leave in ${monthName(end)}`, renews: 'Ends or renews on', daysLeft: (n: number) => (n === 0 ? 'Last day' : `${count(n, 'day')} left`),
     tooLate: (end: string) => `The deadline has passed. It runs on after ${dayYear(end)}`, waiting: (d: string | null) => (d ? `Cancelled. Closed once nothing is charged around ${day(d)}` : 'Cancelled. Link it to a bill to see when payments stop'), charged: (d: string) => `Cancelled, but charged again on ${day(d)}`, over: 'Cancelled, and the payments have stopped',
-    markCancelled: 'I cancelled it', unmark: 'Not cancelled after all', edit: 'Edit', editTitle: 'Edit contract', name: 'What is it?', end: 'End date', notice: 'Notice period', noticeUnit: 'Days or months', days: 'days', months: 'months', linked: 'Paid with', notLinked: 'No bill', delivery: 'Seven days for the letter are already included.', removed: 'Contract removed.', saved: 'Contract saved.', deadlinePreview: (by: string) => `Cancel by ${dayYear(by)}.`,
+    markCancelled: 'I cancelled it', unmark: 'Not cancelled after all', edit: 'Edit', editTitle: 'Edit contract', name: 'What is it?', notice: 'Notice period', noticeUnit: 'Days or months', days: 'days', months: 'months', linked: 'Paid with', notLinked: 'No bill', delivery: 'Seven days for the letter are already included.', removed: 'Contract removed.', saved: 'Contract saved.', deadlinePreview: (by: string) => `Cancel by ${dayYear(by)}.`,
     empty: { title: 'No regular bills yet', body: 'After three months of data, bills that repeat show up here on their own.' },
   },
 
@@ -275,7 +272,7 @@ export const t = {
     },
     watched: (names: string[]) => (names.length ? `Watching ${list(names.map((n) => n.toLowerCase()))} too, in case the money just moves there.` : 'No other category is being watched.'),
     chartText: (points: { month: string; actual: number }[], baseline: number | null) => `${baseline === null ? '' : `Usual: ${chf(baseline)}. `}${points.map((p) => `${monthYear(p.month)}: ${chf(p.actual)}`).join('. ')}.`,
-    unusual: (month: string) => `${monthName(month)} was unusual, leave it out`, include: (month: string) => `Count ${monthName(month)} after all`, stop: 'Stop this', stopped: 'Stopped early', tooEarly: 'Not enough months before the start to compare with.', monthsMenu: 'Leave out a month',
+    unusual: (month: string) => `${monthName(month)} was unusual, leave it out`, stop: 'Stop this', stopped: 'Stopped early', tooEarly: 'Not enough months before the start to compare with.', monthsMenu: 'Leave out a month',
     ideas: 'Ideas', noIdeas: 'No ideas right now. That is a good sign.', tryIt: 'Try it', notForUs: 'Not for us', declined: 'Gone for six months.', yearly: (amount: number) => `${chf(amount)} a year`,
     suggestion: (s: Suggestion): { title: string; reason: string } => {
       switch (s.type) {
@@ -294,8 +291,7 @@ export const t = {
     importTitle: (month: string) => `Is all of ${monthName(month)} here?`, through: (d: string | null) => (d ? `up to ${day(d)}` : 'nothing yet'), complete: 'Complete', incomplete: 'Some days are missing', addFiles: 'Add files', importDone: 'Everything is here', importAnyway: 'Go on without them',
     reviewTitle: (n: number) => (n ? `${count(n, 'row')} ${n === 1 ? 'needs' : 'need'} a quick look` : 'Everything is sorted'), reviewStart: 'Sort them now', reviewWhy: 'Then the numbers of the month are right.', reviewNothing: 'Nothing to do here.', reviewLater: 'Later', next: 'Next',
     rateTitle: 'Was it worth it?', rateOf: (n: number, total: number) => `${n} of ${total}`, answers: [['Yes', 'I would buy it again'], ['Meh', 'It was fine'], ['No', 'I could have done without']] as [string, string][], rateSecret: (partner: string) => `${partner} sees your answers only after rating the same purchases.`, ratePrevious: 'Previous', rateFinish: 'Finish rating', rateFinishBody: 'You can still go back and change an answer. After this, they are final.', rateDone: 'That was the last one.', rateNone: 'There is nothing to rate this month.',
-    waitingTitle: (partner: string) => `Now it is ${partner}’s turn.`, waitingBody: (partner: string, started: boolean) => (started ? `${partner} has started. As soon as you have both finished, the results open here.` : `As soon as ${partner} has rated too, the results open here. Until then your answers stay with you.`), waitingAction: 'Back to your month', waitingCheck: 'Look again',
-    resultsTitle: 'How you both see it', resultsKept: (kept: number, month: string) => (kept >= 0 ? `You kept ${chf(kept)} in ${monthName(month)}.` : `You were ${abs(kept)} short in ${monthName(month)}.`),
+    waitingTitle: (partner: string) => `Now it is ${partner}’s turn.`, waitingBody: (partner: string, started: boolean) => (started ? `${partner} has started. As soon as you have both finished, the results open here.` : `As soon as ${partner} has rated too, the results open here. Until then your answers stay with you.`), waitingAction: 'Back to your month', waitingCheck: 'Look again', resultsKept: (kept: number, month: string) => (kept >= 0 ? `You kept ${chf(kept)} in ${monthName(month)}.` : `You were ${abs(kept)} short in ${monthName(month)}.`),
     agreeYes: 'Worth it for both', agreeNo: 'Not worth it for either', agreeMeh: 'Fine, for both', differ: (names: string[]) => `You see ${list(names)} differently.`, talk: 'Worth a chat', answer: ['No', 'Meh', 'Yes'] as const, you: 'You', agreement: (same: number, all: number) => `You agree on ${same} of ${all}.`,
     verdict: { cut: 'Neither of you values it. A good place to cut.', keep: 'You both love it. Leave it alone.', talk: 'You see it differently.' }, verdictsTitle: 'Across all your check-ins',
     toGoal: 'Pick one goal', seeResults: 'See the results again', goalTitle: 'One thing for next month', goalLead: 'Pick one. More than one rarely works.', goalOwn: 'Something of your own', goalOwnHint: 'For example: cook on Sundays', goalSave: 'Make this our goal', goalSaved: (partner: string, mine: boolean) => (mine ? 'Your goal' : `${partner} picked this goal`), goalKeep: 'Good, let’s do that', goalChange: 'Pick another', goalNone: 'Finish without a goal',
@@ -310,16 +306,15 @@ export const t = {
     monthly: 'Something every month', once: 'Something once', label: 'What is it?', cost: 'Costs', income: 'Brings in', direction: 'Direction', amount: 'Amount', sofar: 'A typical month', inMonth: 'In which month?', add: 'Add a change', addWhat: 'What kind of change?', remove: (n: string) => `Remove ${n}`, balance: 'In your accounts today', balanceHint: 'Needed only for the lowest balance.',
     typical: 'A typical month', worst: 'The tightest month', yearly: 'The whole year', lowest: 'Lowest balance', today: 'Today', scenario: 'What if',
     sentence: (before: number, after: number) => (before === after ? 'Add a change to see what it does to a typical month.' : `A typical month would leave you ${chf(after)} instead of ${chf(before)}.`),
-    sentenceHead: 'A typical month leaves you', diff: (d: number) => (d === 0 ? 'same as today' : `${abs(d)} ${d > 0 ? 'more' : 'less'} than today`),
-    chart: 'Money left, month by month', chartText: (months: { month: string; before: number; after: number }[]) => months.map((m) => `${monthYear(m.month)}: today ${chf(m.before)}, what if ${chf(m.after)}`).join('. ') + '.',
-    save: 'Save this scenario', saveAs: 'Name', saved: 'Scenario saved.', open: 'Saved scenarios', fresh: 'Start over', deleted: 'Scenario deleted.', untitled: 'New scenario', update: 'Save changes', deleteOne: (n: string) => `Delete ${n}`,
+    sentenceHead: 'A typical month leaves you', diff: (d: number) => (d === 0 ? 'same as today' : `${abs(d)} ${d > 0 ? 'more' : 'less'} than today`), chartText: (months: { month: string; before: number; after: number }[]) => months.map((m) => `${monthYear(m.month)}: today ${chf(m.before)}, what if ${chf(m.after)}`).join('. ') + '.',
+    save: 'Save this scenario', saveAs: 'Name', saved: 'Scenario saved.', open: 'Saved scenarios', fresh: 'Start over', deleted: 'Scenario deleted.', untitled: 'New scenario', update: 'Save changes',
     empty: { title: 'Too early to simulate', body: 'Import at least three complete months. Then you can play with them here.' },
   },
 
   household: {
     title: 'Household', titleFor: (a: string, b: string) => `${a} and ${b}`, ruleTo: (category: string) => `is ${category.toLowerCase()}`, accounts: 'Accounts', yours: 'yours', ours: 'both of you', through: (d: string | null) => (d ? `up to ${dayYear(d)}` : 'nothing imported yet'), partnerNote: (partner: string) => `${partner}’s own accounts are not listed here. You only see the rows ${partner} shares.`,
     rules: 'What the app has learned', rulesLead: 'New rows from these shops sort themselves.', noRules: 'Nothing yet. Choose “Always” when you sort a row.', ruleRange: (min: number | null, max: number | null) => (min !== null && max !== null ? `${chf(min)} to ${chf(max)}` : max !== null ? `up to ${chf(max)}` : `from ${chf(min ?? 0)}`), forget: 'Forget', forgetOne: (n: string) => `Forget the rule for ${n}`, forgotten: 'Forgotten. Rows that are already sorted stay as they are.',
-    look: 'Look', themes: { system: 'Like the device', light: 'Light', dark: 'Dark' }, privacy: 'Who sees what', privacyNote: 'Shared rows are visible to you both. For a total-only row the other person sees nothing but one private sum a month, once the month is closed. Hidden rows are never mentioned.',
+    look: 'Look', themes: { system: 'Like the device', light: 'Light', dark: 'Dark' }, privacy: 'Who sees what',
     signedInAs: (name: string) => `Signed in as ${name}`, logout: 'Log out',
   },
 }

@@ -98,7 +98,7 @@ function Simulator({ data }: { data: SimulatorDto }) {
         </section>
         {/* On a phone the result scrolls away while a change is typed in, so its main number stays. */}
         {changes.length > 0 && (
-          <div aria-hidden className="fixed inset-x-0 bottom-[calc(3.550rem+env(safe-area-inset-bottom))] z-10 flex items-baseline justify-between gap-4 border-t border-rule bg-paper px-5 py-2.5 lg:hidden">
+          <div aria-hidden className="fixed inset-x-0 bottom-[calc(3.550rem+env(safe-area-inset-bottom))] z-10 flex items-baseline justify-between gap-4 border-t border-rule bg-paper px-5 py-2.5 md:px-10 lg:hidden">
             <span className="text-small text-quiet">{w.sofar}</span>
             <span><Money amount={after.typicalMonth} className="font-bold" /> <span className="text-small text-quiet">{w.diff(after.typicalMonth - before.typicalMonth)}</span></span>
           </div>

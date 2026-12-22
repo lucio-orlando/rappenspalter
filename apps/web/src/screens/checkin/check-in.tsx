@@ -46,6 +46,10 @@ export function CheckInScreen() {
     if (opened) mutate('results')
   }, [opened, mutate])
 
+  useEffect(() => {
+    document.title = `${c.title(month)} – ${t.app}`
+  }, [month])
+
   const partner = me?.partnerName ?? ''
   const step = data?.step ?? 'import'
   const props = data && { data, partner, go: (next: CheckInStep) => mutate(next), busy: move.isPending }

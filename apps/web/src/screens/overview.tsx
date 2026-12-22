@@ -116,7 +116,7 @@ function Action({ action, partner }: { action: NextAction; partner: string }) {
   return (
     <div className="mt-7 flex flex-col items-start gap-x-6 gap-y-3 md:flex-row md:items-center">
       {target && label && (
-        <Button asChild kind="primary">
+        <Button asChild kind="primary" className="shrink-0 whitespace-nowrap">
           <Link {...(target as { to: string })}>{label}</Link>
         </Button>
       )}
