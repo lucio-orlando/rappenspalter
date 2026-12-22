@@ -1,0 +1,83 @@
+import { Injectable } from '@nestjs/common'
+import {
+  comparedToUsual, daysBetween, lastCompleteMonth, median, type Month, monthOf, monthsUpTo, type NextAction, type OverviewDto, shiftMonth,
+  spendByCategory, whatChanged,
+} from '@rappen/core'
+import { BillsService } from '../bills/bills.service.js'
+import { notFound } from '../common/errors.js'
+import { PrismaService } from '../common/prisma.service.js'
+import type { Viewer } from '../common/viewer.js'
+import { HouseholdService, type HouseholdView } from '../household/household.service.js'
+import { LedgerReader } from '../ledger/ledger.reader.js'
+import { ReviewService } from '../review/review.service.js'
+import { SavingsService } from '../savings/savings.service.js'
+
+@Injectable()
+export class OverviewService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly household: HouseholdService,
+    private readonly reader: LedgerReader,
+    private readonly review: ReviewService,
+    private readonly bills: BillsService,
+    private readonly savings: SavingsService,
+  ) {}
+
+  async overview(viewer: Viewer, month: Month): Promise<OverviewDto> {
+    const view = await this.household.view(viewer)
+    if (!view.rows.some((r) => monthOf(r.date) === month)) throw notFound()
+    const [history, privates, action, series] = await Promise.all([
+      this.household.history(viewer, view, month, 12),
+      this.reader.privateTotals(viewer),
+      this.nextAction(viewer, view),
+      this.household.series(viewer, view),
+    ])
+    const spend = spendByCategory(view.rows)
+    const before = monthsUpTo(shiftMonth(month, -1), 6).filter((m) => m >= view.firstMonth)
+    const closed = privates.closed.has(month)
+    return {
+      month,
+      closed,
+      inProgress: month > lastCompleteMonth(view.today),
+      totals: history.at(-1)!,
+      difference: comparedToUsual(history, month),
+      history,
+      changes: whatChanged(view.rows, view.categories, month, view.firstMonth, series),
+      breakdown: view.categories
+        .filter((c) => c.kind !== 'INCOME')
+        .map((c) => ({
+          categoryId: c.id,
+          amount: spend.get(c.id)?.get(month) ?? 0,
+          usual: before.length >= 3 ? median(before.map((m) => spend.get(c.id)?.get(m) ?? 0)) : null,
+        }))
+        .filter((b) => b.amount !== 0)
+        .sort((a, b) => b.amount - a.amount),
+      action,
+      private: { mine: privates.mine.get(month) ?? 0, partner: closed ? (privates.partner.get(month) ?? 0) : null },
+    }
+  }
+
+  /** One thing to do next, the most useful one. */
+  private async nextAction(viewer: Viewer, view: HouseholdView): Promise<NextAction> {
+    const month = lastCompleteMonth(view.today)
+    if (view.lastCompleteMonth < month) return { type: 'import', month }
+
+    const checkIns = await this.prisma.checkIn.findMany({
+      where: { householdId: viewer.householdId, month },
+      select: { userId: true, ratedAt: true, finishedAt: true },
+    })
+    const mine = checkIns.find((c) => c.userId === viewer.userId)
+    const partnerDone = checkIns.some((c) => c.userId !== viewer.userId && c.ratedAt)
+    if (!mine?.finishedAt && (!mine?.ratedAt || partnerDone)) return { type: 'check-in', month, started: Boolean(mine), partnerDone }
+
+    const count = await this.review.openCount(viewer)
+    if (count > 0) return { type: 'review', count }
+    const { contracts } = await this.bills.bills(viewer)
+    const urgent = contracts.find((c) => c.state.state === 'open' && daysBetween(view.today, c.state.cancelBy) <= 30)
+    if (urgent?.state.state === 'open') return { type: 'contract', name: urgent.name, cancelBy: urgent.state.cancelBy }
+    if (mine?.ratedAt && !partnerDone) return { type: 'waiting', month }
+    const { suggestions } = await this.savings.savings(viewer, view)
+    if (suggestions[0]) return { type: 'suggestion', yearly: suggestions[0].yearly }
+    return { type: 'none' }
+  }
+}

@@ -1,0 +1,286 @@
+import { createHash, randomUUID } from 'node:crypto'
+import { Injectable } from '@nestjs/common'
+import {
+  CARD_ISSUERS, CARD_PAYMENT_RECEIVED, type CategoryRule, chooseCategory, cleanMerchant, type CsvMapping, guessDelimiter,
+  type ImportCounts, type ImportFileDto, type ImportPlanItem, type ImportResultDto, ParseError, parseCamt053, parseCsv, type ParsedRow,
+  readCsv, splitKnown, type BatchDto,
+} from '@rappen/core'
+import { AppError } from '../common/errors.js'
+import { PrismaService, type Tx } from '../common/prisma.service.js'
+import type { Viewer } from '../common/viewer.js'
+import type { Prisma } from '../generated/prisma/client.js'
+import { Relinker } from '../ledger/relink.js'
+
+export const MAX_FILE_BYTES = 10 * 1024 * 1024
+
+export interface UploadedFile {
+  name: string
+  content: Buffer
+}
+
+interface SavedMapping {
+  mapping: CsvMapping
+  /** Column names, to recognise the same layout next month. */
+  header: string[]
+}
+
+const accountSelect = { id: true, name: true, kind: true, iban: true, currency: true, ownerId: true, csvMapping: true } satisfies Prisma.AccountSelect
+type AccountRecord = Prisma.AccountGetPayload<{ select: typeof accountSelect }>
+
+const NOTHING: ImportCounts = { rows: 0, fresh: 0, known: 0, transfers: 0, sorted: 0, review: 0, skipped: 0 }
+const add = (a: ImportCounts, b: ImportCounts): ImportCounts => ({
+  rows: a.rows + b.rows,
+  fresh: a.fresh + b.fresh,
+  known: a.known + b.known,
+  transfers: a.transfers + b.transfers,
+  sorted: a.sorted + b.sorted,
+  review: a.review + b.review,
+  skipped: a.skipped + b.skipped,
+})
+
+/** Carries the preview out of a transaction that must not be kept. */
+class PreviewOnly extends Error {
+  constructor(readonly result: ImportResultDto) {
+    super('preview')
+  }
+}
+
+const decode = (content: Buffer, encoding: string) => new TextDecoder(encoding).decode(content)
+const isXml = (content: Buffer) => /^\s*(\uFEFF)?\s*<(\?xml|[A-Za-z!])/.test(decode(content.subarray(0, 300), 'utf-8'))
+const guessEncoding = (content: Buffer) => (decode(content, 'utf-8').includes('\uFFFD') ? 'windows-1252' : 'utf-8')
+
+/** Full card numbers have no business in a database. Keep the last four digits. */
+const maskCards = (text: string) => text.replace(/\b(?:\d{4}[ -]?){3}(\d{4})\b/g, 'XXXX XXXX XXXX $1')
+
+@Injectable()
+export class ImportService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly relinker: Relinker,
+  ) {}
+
+  /**
+   * Preview and import are the same code. The preview runs the real import and rolls it back,
+   * so what it promises is what happens. Files live in memory only and are never written to disk.
+   */
+  async run(viewer: Viewer, files: UploadedFile[], plan: ImportPlanItem[], commit: boolean): Promise<ImportResultDto> {
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const accounts = await tx.account.findMany({
+          where: { householdId: viewer.householdId, OR: [{ ownerId: viewer.userId }, { ownerId: null }] },
+          select: accountSelect,
+        })
+        for (const item of plan) {
+          if (item.accountId && !accounts.some((a) => a.id === item.accountId)) throw new AppError('not-found')
+        }
+        const results: ImportFileDto[] = []
+        const fresh: { ids: string[]; at: number }[] = []
+        for (const [index, file] of files.entries()) {
+          for (const outcome of await this.importFile(tx, viewer, accounts, file, plan[index] ?? { accountId: null, mapping: null })) {
+            if (outcome.ids) fresh.push({ ids: outcome.ids, at: results.length })
+            results.push(outcome.file)
+          }
+        }
+        if (commit && results.some((r) => r.status !== 'ready')) throw new AppError('import-not-ready')
+        await this.relinker.relink(tx, viewer.householdId)
+        for (const { ids, at } of fresh) await this.countOutcome(tx, results[at]!, ids)
+
+        const total = results.reduce((sum, r) => (r.status === 'ready' ? add(sum, r.counts) : sum), NOTHING)
+        const result = { files: results, total, committed: commit }
+        if (!commit) throw new PreviewOnly({ ...result, files: results.map((r) => (r.status === 'ready' ? { ...r, batchId: null } : r)) })
+        return result
+      })
+    } catch (error) {
+      if (error instanceof PreviewOnly) return error.result
+      throw error
+    }
+  }
+
+  private async importFile(
+    tx: Tx,
+    viewer: Viewer,
+    accounts: AccountRecord[],
+    file: UploadedFile,
+    plan: ImportPlanItem,
+  ): Promise<{ file: ImportFileDto; ids?: string[] }[]> {
+    const base = { fileName: file.name, format: null, iban: null, accountId: plan.accountId }
+    if (file.content.length > MAX_FILE_BYTES) return [{ file: { ...base, status: 'problem', problem: 'too-large' } }]
+    const chosen = accounts.find((a) => a.id === plan.accountId)
+
+    if (isXml(file.content)) {
+      const known = { ...base, format: 'camt.053' as const }
+      try {
+        const outcomes = []
+        for (const statement of parseCamt053(decode(file.content, 'utf-8'))) {
+          const byIban = accounts.find((a) => a.iban !== null && a.iban === statement.iban)
+          if (!byIban && !chosen) {
+            outcomes.push({ file: { ...known, iban: statement.iban, status: 'needs-account' as const } })
+            continue
+          }
+          if (!byIban && chosen?.iban && statement.iban) {
+            outcomes.push({ file: { ...known, iban: statement.iban, status: 'problem' as const, problem: 'iban-mismatch' as const } })
+            continue
+          }
+          const account = byIban ?? chosen!
+          outcomes.push(await this.store(tx, viewer, account, file, 'camt.053', statement.rows, statement.skipped, statement.iban))
+        }
+        return outcomes
+      } catch (error) {
+        if (error instanceof ParseError) return [{ file: { ...known, status: 'problem', problem: error.problem } }]
+        throw error
+      }
+    }
+
+    const encoding = plan.mapping?.encoding ?? guessEncoding(file.content)
+    const text = decode(file.content, encoding)
+    const cells = readCsv(text, plan.mapping?.delimiter ?? guessDelimiter(text))
+    if (cells.length < 2 || !cells.some((r) => r.length >= 3)) return [{ file: { ...base, status: 'problem', problem: 'unknown-format' } }]
+    const known = { ...base, format: 'csv' as const }
+
+    // Same column names as last time: account and columns are already settled.
+    const remembered = accounts.flatMap((a) => {
+      const saved = a.csvMapping as unknown as SavedMapping | null
+      const header = saved && (readCsv(decode(file.content, saved.mapping.encoding), saved.mapping.delimiter)[saved.mapping.headerRow] ?? [])
+      return saved && header && header.join('|') === saved.header.join('|') ? [{ account: a, mapping: saved.mapping }] : []
+    })
+    const account = chosen ?? (remembered.length === 1 ? remembered[0]!.account : undefined)
+    if (!account) return [{ file: { ...known, status: 'needs-account' } }]
+    const mapping = plan.mapping ?? remembered.find((r) => r.account.id === account.id)?.mapping
+    if (!mapping) return [{ file: { ...known, accountId: account.id, status: 'needs-mapping' } }]
+
+    const parsed = parseCsv(text, mapping, account.currency)
+    if (parsed.rows.length === 0) return [{ file: { ...known, accountId: account.id, status: 'problem', problem: 'no-rows' } }]
+    const saved: SavedMapping = { mapping, header: readCsv(text, mapping.delimiter)[mapping.headerRow] ?? [] }
+    await tx.account.update({ where: { id: account.id }, data: { csvMapping: saved as unknown as Prisma.InputJsonValue } })
+    account.csvMapping = saved as unknown as Prisma.JsonValue
+    return [await this.store(tx, viewer, account, file, 'csv', parsed.rows, parsed.skipped, null)]
+  }
+
+  private async store(
+    tx: Tx,
+    viewer: Viewer,
+    account: AccountRecord,
+    file: UploadedFile,
+    format: 'camt.053' | 'csv',
+    parsed: ParsedRow[],
+    skipped: number,
+    iban: string | null,
+  ): Promise<{ file: ImportFileDto; ids: string[] }> {
+    const dates = parsed.map((r) => r.date).sort()
+    const [firstDate, lastDate] = [dates[0] ?? null, dates.at(-1) ?? null]
+    const fileHash = createHash('sha256').update(file.content).digest('hex')
+    const seenBefore = (await tx.importBatch.count({ where: { accountId: account.id, fileHash, undoneAt: null } })) > 0
+    const known = firstDate
+      ? await tx.transaction.findMany({
+          where: { accountId: account.id, date: { gte: firstDate, lte: lastDate! } },
+          select: { bankRef: true, dedupeKey: true, amount: true },
+        })
+      : []
+    const { fresh, already } = splitKnown(account.id, parsed, known)
+    const { id: batchId } = await tx.importBatch.create({
+      data: {
+        householdId: viewer.householdId, accountId: account.id, userId: viewer.userId, fileName: file.name.slice(0, 200), fileHash, format,
+        rowCount: parsed.length, newCount: fresh.length, knownCount: already.length, transferCount: 0, sortedCount: 0, reviewCount: 0,
+        firstDate, lastDate,
+      },
+      select: { id: true },
+    })
+    const ids = await this.insert(tx, viewer, account, batchId, fresh)
+    return {
+      ids,
+      file: {
+        fileName: file.name, format, iban, accountId: account.id, status: 'ready', firstDate, lastDate, seenBefore, batchId,
+        counts: { ...NOTHING, rows: parsed.length, fresh: fresh.length, known: already.length, skipped },
+      },
+    }
+  }
+
+  private async insert(tx: Tx, viewer: Viewer, account: AccountRecord, importBatchId: string, rows: (ParsedRow & { dedupeKey: string })[]) {
+    const { householdId } = viewer
+    const cleaned = rows.map((row) => ({ row, id: randomUUID(), shop: cleanMerchant(row.text) }))
+    const names = new Map(cleaned.map(({ shop }) => [shop.key, shop.name]))
+    await tx.merchant.createMany({ data: [...names].map(([key, name]) => ({ householdId, key, name })), skipDuplicates: true })
+    const merchants = await tx.merchant.findMany({ where: { householdId, key: { in: [...names.keys()] } }, select: { id: true, key: true } })
+    const merchantIds = new Map(merchants.map((m) => [m.key, m.id]))
+    const categories = await tx.category.findMany({ where: { householdId }, select: { id: true, key: true } })
+    const categoryIds = new Map(categories.map((c) => [c.key, c.id]))
+    const rules = (
+      await tx.rule.findMany({
+        where: { householdId, merchantId: { in: merchants.map((m) => m.id) } },
+        select: { id: true, merchantId: true, categoryId: true, minAmount: true, maxAmount: true, createdAt: true },
+      })
+    ).map((r): CategoryRule => ({ ...r, createdAt: r.createdAt.toISOString() }))
+
+    const transactions: Prisma.TransactionCreateManyInput[] = []
+    const splits: Prisma.SplitCreateManyInput[] = []
+    for (const { row, id, shop } of cleaned) {
+      const upper = row.text.toUpperCase()
+      const merchantId = merchantIds.get(shop.key)!
+      const isCardBill = account.kind !== 'CARD' && row.amount < 0 && CARD_ISSUERS.test(upper)
+      // Paying the card is never income, even when the paying account is not here.
+      const isCardPayment = account.kind === 'CARD' && row.amount > 0 && CARD_PAYMENT_RECEIVED.test(upper)
+      transactions.push({
+        id, householdId, accountId: account.id, importBatchId, merchantId, date: row.date, amount: row.amount, currency: row.currency,
+        rawText: maskCards(row.text), bankRef: row.bankRef, dedupeKey: row.dedupeKey, isCardBill, kind: isCardPayment ? 'TRANSFER' : 'NORMAL',
+      })
+      const choice = isCardBill || isCardPayment
+        ? { categoryId: null, source: 'NONE' as const, ruleId: null }
+        : chooseCategory({ merchantId, amount: row.amount, text: row.text, shopCategory: shop.category }, rules, categoryIds)
+      splits.push({ transactionId: id, amount: row.amount, ...choice })
+    }
+    await tx.transaction.createMany({ data: transactions })
+    await tx.split.createMany({ data: splits })
+    return cleaned.map((c) => c.id)
+  }
+
+  private async countOutcome(tx: Tx, file: ImportFileDto, ids: string[]) {
+    if (file.status !== 'ready') return
+    const rows = await tx.transaction.findMany({
+      where: { id: { in: ids } },
+      select: { kind: true, isCardBill: true, splits: { select: { categoryId: true } } },
+    })
+    const transfers = rows.filter((r) => r.kind !== 'NORMAL').length
+    const review = rows.filter((r) => r.kind === 'NORMAL' && !r.isCardBill && r.splits.some((s) => s.categoryId === null)).length
+    file.counts = { ...file.counts, transfers, review, sorted: rows.length - transfers - review }
+    await tx.importBatch.update({
+      where: { id: file.batchId! },
+      data: { transferCount: transfers, reviewCount: review, sortedCount: file.counts.sorted },
+    })
+  }
+
+  async batches(viewer: Viewer): Promise<BatchDto[]> {
+    const batches = await this.prisma.importBatch.findMany({
+      where: { householdId: viewer.householdId, userId: viewer.userId },
+      select: {
+        id: true, fileName: true, account: { select: { name: true } }, createdAt: true, rowCount: true, newCount: true, knownCount: true,
+        transferCount: true, sortedCount: true, reviewCount: true, firstDate: true, lastDate: true, undoneAt: true,
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 20,
+    })
+    return batches.map((b) => ({
+      id: b.id,
+      fileName: b.fileName,
+      accountName: b.account.name,
+      createdAt: b.createdAt.toISOString(),
+      counts: { rows: b.rowCount, fresh: b.newCount, known: b.knownCount, transfers: b.transferCount, sorted: b.sortedCount, review: b.reviewCount },
+      firstDate: b.firstDate,
+      lastDate: b.lastDate,
+      undone: b.undoneAt !== null,
+    }))
+  }
+
+  /** Takes back everything one import added, and lets the rest of the ledger settle again. */
+  async undo(viewer: Viewer, batchId: string): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      const gone = await tx.transaction.findMany({ where: { importBatchId: batchId }, select: { id: true } })
+      await tx.transaction.updateMany({
+        where: { transferPeerId: { in: gone.map((g) => g.id) } },
+        data: { kind: 'NORMAL', kindIsManual: false, transferPeerId: null },
+      })
+      await tx.transaction.deleteMany({ where: { importBatchId: batchId } })
+      await tx.importBatch.update({ where: { id: batchId }, data: { undoneAt: new Date() } })
+      await this.relinker.relink(tx, viewer.householdId)
+    })
+  }
+}

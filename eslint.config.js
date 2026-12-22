@@ -25,7 +25,7 @@ export default ts.config(
   {
     // Reading transactions for display goes through LedgerReader and nowhere else.
     files: ['apps/api/src/**'],
-    ignores: ['apps/api/src/ledger/ledger.reader.ts', 'apps/api/src/ledger/ledger.writer.ts'],
+    ignores: ['apps/api/src/ledger/ledger.reader.ts', 'apps/api/src/ledger/ledger.writer.ts', 'apps/api/src/ledger/relink.ts', 'apps/api/src/imports/import.service.ts'],
     rules: {
       'no-restricted-syntax': [
         'error',
@@ -37,6 +37,8 @@ export default ts.config(
       ],
     },
   },
+  // Response bodies in api tests are checked by the assertions themselves.
+  { files: ['apps/api/test/**'], rules: { '@typescript-eslint/no-explicit-any': 'off' } },
   {
     files: ['apps/web/src/**'],
     languageOptions: { globals: globals.browser },

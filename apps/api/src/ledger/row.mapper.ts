@@ -1,0 +1,24 @@
+import type { RowDto } from '@rappen/core'
+import type { Viewer } from '../common/viewer.js'
+import type { RowRecord } from './ledger.reader.js'
+
+const typeOf = (row: RowRecord): RowDto['type'] => {
+  if (row.kind === 'TRANSFER') return 'transfer'
+  if (row.kind === 'CARD_BILL') return 'card-bill'
+  return row.isCardBill ? 'missing-card' : 'normal'
+}
+
+export const toRowDto = (row: RowRecord, viewer: Viewer): RowDto => ({
+  id: row.id,
+  date: row.date,
+  amount: row.amount,
+  currency: row.currency,
+  merchantId: row.merchantId,
+  merchantName: row.merchant?.name ?? 'Unknown',
+  text: row.rawText,
+  accountName: row.account.name,
+  type: typeOf(row),
+  visibility: row.visibility,
+  canHide: row.account.ownerId === viewer.userId && row.kind === 'NORMAL',
+  splits: row.splits.map(({ amount, categoryId, source }) => ({ amount, categoryId, source })),
+})

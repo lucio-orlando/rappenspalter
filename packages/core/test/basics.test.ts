@@ -63,7 +63,10 @@ describe('merchant names', () => {
     ['MIGROS TAKE AWAY AARAU', 'Migros Restaurant'],
     ['TWINT Zahlung BLUMEN ROSENGARTEN AARAU', 'Blumen Rosengarten'],
     ['SumUp *Kafi Freiraum 12.11.2026 08:14 Terminal 99812', 'Kafi Freiraum'],
-    ['PAYPAL *STEAMGAMES', 'Steamgames'],
+    ['PAYPAL *STEAMGAMES', 'Steam'],
+    ['SUMUP *MARKTSTAND BIO 22.11.', 'Marktstand Bio'],
+    ['SALAER HOLZBAU WEBER AG', 'Holzbau Weber AG'],
+    ['COOP CITY AARAU 0091', 'Coop City'],
     ['NETFLIX.COM 866-579-7172', 'Netflix'],
     ['4444 5555 6666 7777', 'Unknown'],
   ])('%s is %s', (raw, name) => expect(cleanMerchant(raw).name).toBe(name))

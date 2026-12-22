@@ -301,8 +301,9 @@ model CheckIn {
 
 model Rating {
   id            String      @id @default(uuid())
-  checkInId     String
-  checkIn       CheckIn     @relation(fields: [checkInId], references: [id], onDelete: Cascade)
+  /// Null for a subscription answered on the bills page.
+  checkInId     String?
+  checkIn       CheckIn?    @relation(fields: [checkInId], references: [id], onDelete: Cascade)
   userId        String
   user          User        @relation(fields: [userId], references: [id])
   transactionId String
@@ -311,7 +312,7 @@ model Rating {
   score         Int
   createdAt     DateTime    @default(now())
 
-  @@unique([checkInId, transactionId])
+  @@unique([userId, transactionId])
 }
 
 model Scenario {

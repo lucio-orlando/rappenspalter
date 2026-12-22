@@ -1,0 +1,189 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { type Person, startWorld, type World } from './world.js'
+
+/**
+ * Marco must not learn anything about Lea's private rows, and the other way round.
+ * Two kinds of proof: nothing recognisable appears in any response, and every response
+ * stays the same, byte for byte, when the private rows are removed.
+ */
+let world: World
+let lea: Person, marco: Person
+beforeAll(async () => {
+  world = await startWorld({ marcoIsDone: true })
+  lea = await world.as('lea@example.com')
+  marco = await world.as('marco@example.com')
+})
+afterAll(() => world.stop())
+
+const SECRETS = {
+  lea: ['UHREN', 'Uhren', 'COIFFEUR', 'Coiffeur'],
+  marco: ['GOLDSCHMIED', 'Goldschmied', 'STEAM', 'Steam'],
+}
+
+const privateRows = (owner: 'lea' | 'marco') =>
+  world.prisma.transaction.findMany({
+    where: { visibility: { not: 'SHARED' }, account: { ownerId: world.seeded[owner].userId } },
+    select: { id: true, amount: true, visibility: true, date: true, merchantId: true, importBatchId: true },
+  })
+
+/** Every GET route the application has, read from the router, so a new endpoint cannot be forgotten here. */
+function routes(): { method: string; path: string }[] {
+  const { stack } = (world.app.getHttpAdapter().getInstance() as { router: { stack: { route?: { path: string; methods: Record<string, boolean> } }[] } }).router
+  return stack.flatMap(({ route }) =>
+    route ? Object.keys(route.methods).map((method) => ({ method, path: route.path.replace(/^\/api/, '') })) : [],
+  )
+}
+
+async function urls(viewer: Person): Promise<string[]> {
+  const months = (await viewer.get('/months')).body.months.map((m: { month: string }) => m.month) as string[]
+  const row = (await viewer.get('/transactions')).body.rows[0].id
+  const categories = (await viewer.get('/categories')).body.map((c: { id: string }) => c.id) as string[]
+  const concrete: Record<string, string[]> = {
+    '/health': ['/health'],
+    '/auth/options': ['/auth/options'],
+    '/auth/me': ['/auth/me'],
+    '/categories': ['/categories'],
+    '/months': ['/months'],
+    '/accounts': ['/accounts'],
+    '/rules': ['/rules'],
+    '/imports': ['/imports'],
+    '/review': ['/review'],
+    '/bills': ['/bills'],
+    '/savings': ['/savings'],
+    '/simulator': ['/simulator'],
+    '/overview/:month': months.map((m) => `/overview/${m}`),
+    '/check-ins/:month': months.map((m) => `/check-ins/${m}`),
+    '/transactions': [
+      ...Array.from({ length: 16 }, (_, page) => `/transactions?page=${page}`),
+      ...months.map((m) => `/transactions?month=${m}`),
+      ...categories.map((c) => `/transactions?category=${c}`),
+      '/transactions?category=none',
+      ...['uhren', 'goldschmied', 'steam', 'coiffeur', 'huber'].map((q) => `/transactions?q=${q}`),
+    ],
+    '/transactions/:id': [`/transactions/${row}`],
+    '/transactions/:id/affected': categories.slice(0, 3).map((c) => `/transactions/${row}/affected?categoryId=${c}`),
+  }
+  const existing = routes().filter((r) => r.method === 'get').map((r) => r.path)
+  expect(existing.length).toBeGreaterThan(15)
+  expect(existing.filter((path) => !concrete[path])).toEqual([])
+  return Object.values(concrete).flat()
+}
+
+const snapshot = async (viewer: Person, list: string[]) => {
+  const result: Record<string, string> = {}
+  for (const url of list) {
+    const response = await viewer.get(url)
+    expect([url, response.status]).toEqual([url, 200])
+    result[url] = JSON.stringify(response.body)
+  }
+  return result
+}
+
+const pairs = [
+  { viewer: 'lea', partner: 'marco' },
+  { viewer: 'marco', partner: 'lea' },
+] as const
+const person = (name: 'lea' | 'marco') => (name === 'lea' ? lea : marco)
+
+describe.each(pairs)('$viewer looking at $partner', ({ viewer, partner }) => {
+  it('sees no id, shop, or import of a private row on any endpoint', async () => {
+    const rows = await privateRows(partner)
+    expect(rows.length).toBeGreaterThan(3)
+    const responses = await snapshot(person(viewer), await urls(person(viewer)))
+    for (const [url, body] of Object.entries(responses)) {
+      for (const secret of [...SECRETS[partner], ...rows.flatMap((r) => [r.id, r.importBatchId!])]) {
+        expect(body.includes(secret), `${url} contains ${secret}`).toBe(false)
+      }
+    }
+  })
+
+  it('gets 404, never 403, for everything that takes a row', async () => {
+    const [row] = await privateRows(partner)
+    const own = (await person(viewer).get('/transactions')).body.rows.find((r: { type: string }) => r.type === 'normal')
+    const categoryId = own.splits[0].categoryId ?? (await person(viewer).get('/categories')).body[0].id
+    const id = row!.id
+    const split = { amount: row!.amount, categoryId }
+    const attempts: [string, 'get' | 'post' | 'put', string, object?][] = [
+      ['one', 'get', `/transactions/${id}`],
+      ['affected', 'get', `/transactions/${id}/affected?categoryId=${categoryId}`],
+      ['splits', 'put', `/transactions/${id}/splits`, [split]],
+      ['peer', 'post', `/transactions/${id}/peer`, { peerId: own.id }],
+      ['peer body', 'post', `/transactions/${own.id}/peer`, { peerId: id }],
+      ['category', 'post', '/transactions/category', { ids: [id], categoryId, scope: 'one' }],
+      ['category mixed', 'post', '/transactions/category', { ids: [own.id, id], categoryId, scope: 'always' }],
+      ['visibility', 'post', '/transactions/visibility', { ids: [id], visibility: 'SHARED' }],
+      ['transfer', 'post', '/transactions/transfer', { ids: [id] }],
+      ['not transfer', 'post', '/transactions/not-transfer', { ids: [id] }],
+      ['undo', 'post', '/transactions/undo', { ruleId: null, rows: [{ id, visibility: 'SHARED', splits: [{ ...split, source: 'MANUAL' }] }] }],
+      ['rating', 'post', '/check-ins/2026-11/ratings', { transactionId: id, score: 1 }],
+    ]
+    const missing = '3b241101-e2bb-4255-8caf-4136c566a962'
+    for (const [name, method, path, body] of attempts) {
+      const call = (p: string, b?: object) => (method === 'get' ? person(viewer).get(p) : person(viewer).send(method, p, b))
+      const real = await call(path, body)
+      expect([name, real.status, real.body]).toEqual([name, 404, { code: 'not-found' }])
+      // Exactly what a row that never existed gives.
+      const swap = (value: string) => value.replaceAll(id, missing)
+      const fake = await call(swap(path), body && JSON.parse(swap(JSON.stringify(body))))
+      expect([name, fake.status, fake.body]).toEqual([name, real.status, real.body])
+    }
+    expect((await privateRows(partner)).map((r) => r.id)).toContain(id)
+  })
+
+  it('cannot make a shared row of the partner private', async () => {
+    const theirs = await world.prisma.transaction.findFirstOrThrow({
+      where: { visibility: 'SHARED', kind: 'NORMAL', account: { ownerId: world.seeded[partner].userId } },
+    })
+    expect((await person(viewer).get(`/transactions/${theirs.id}`)).body).toMatchObject({ canHide: false })
+    expect((await person(viewer).send('post', '/transactions/visibility', { ids: [theirs.id], visibility: 'HIDDEN' })).status).toBe(404)
+  })
+})
+
+it('keeps every total-only amount secret until the month is closed', async () => {
+  const november = (await lea.get('/overview/2026-11')).body
+  expect(november).toMatchObject({ closed: false, private: { mine: 9500, partner: null }, totals: { private: 0 } })
+  const october = (await lea.get('/overview/2026-10')).body
+  expect(october).toMatchObject({ closed: true, private: { mine: 0, partner: 1490 }, totals: { private: 1490 } })
+  expect((await marco.get('/overview/2026-10')).body).toMatchObject({ private: { mine: 1490, partner: 0 } })
+})
+
+it('shows both people the same household numbers in every month', async () => {
+  for (const { month } of (await lea.get('/months')).body.months) {
+    const [a, b] = [(await lea.get(`/overview/${month}`)).body, (await marco.get(`/overview/${month}`)).body]
+    expect({ ...a, action: 0, private: 0 }).toEqual({ ...b, action: 0, private: 0 })
+  }
+})
+
+it('does not show the partner a card bill that would give away a hidden purchase', async () => {
+  const bills = await world.prisma.transaction.findMany({ where: { kind: 'CARD_BILL' }, select: { id: true } })
+  expect(bills.length).toBeGreaterThan(10)
+  expect((await lea.get(`/transactions/${bills[0]!.id}`)).status).toBe(200)
+  expect((await marco.get(`/transactions/${bills[0]!.id}`)).status).toBe(404)
+})
+
+it('hides a shared bill series once its rows become private', async () => {
+  const rows = (await marco.get('/transactions?q=kraftwerk')).body.rows.map((r: { id: string }) => r.id)
+  const names = async () => (await lea.get('/bills')).body.series.map((s: { merchantName: string }) => s.merchantName)
+  expect(await names()).toContain('Kraftwerk Gym')
+  const { body } = await marco.send('post', '/transactions/visibility', { ids: rows, visibility: 'HIDDEN' })
+  expect(await names()).not.toContain('Kraftwerk Gym')
+  await marco.send('post', '/transactions/undo', body.undo)
+  expect(await names()).toContain('Kraftwerk Gym')
+})
+
+// Last, because it removes rows for good.
+describe.each(pairs)('without the private rows of $partner', ({ viewer, partner }) => {
+  it(`$viewer gets exactly the same answers`, async () => {
+    const list = await urls(person(viewer))
+    // Total-only rows of closed months are published as one number, so only hidden and still-open ones must leave no trace.
+    const before = await snapshot(person(viewer), list)
+    const removed = await world.prisma.transaction.deleteMany({
+      where: {
+        account: { ownerId: world.seeded[partner].userId },
+        OR: [{ visibility: 'HIDDEN' }, { visibility: 'TOTAL_ONLY', date: { gte: '2026-11-01' } }],
+      },
+    })
+    expect(removed.count).toBeGreaterThan(1)
+    expect(await snapshot(person(viewer), list)).toEqual(before)
+  })
+})

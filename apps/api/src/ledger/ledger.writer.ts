@@ -1,0 +1,170 @@
+import { Injectable } from '@nestjs/common'
+import { type ChangedDto, splitsBalance, type UndoDto, type Visibility } from '@rappen/core'
+import { AppError, notFound } from '../common/errors.js'
+import { PrismaService, type Tx } from '../common/prisma.service.js'
+import type { Viewer } from '../common/viewer.js'
+import { LedgerReader, type RowRecord } from './ledger.reader.js'
+
+export interface CategoryCommand {
+  ids: string[]
+  categoryId: string
+  /** 'always' also writes a rule and sorts earlier rows of the same shop. */
+  scope: 'one' | 'always'
+  /** Limits the rule to similar amounts, in absolute Rappen. */
+  range?: { min: number | null; max: number | null } | undefined
+}
+
+/** Every change a person makes to rows. Each one returns what is needed to take it back. */
+@Injectable()
+export class LedgerWriter {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly reader: LedgerReader,
+  ) {}
+
+  private async visibleRows(viewer: Viewer, ids: string[]): Promise<RowRecord[]> {
+    const rows = await this.reader.rows(viewer, { ids })
+    if (rows.length !== new Set(ids).size || rows.length === 0) throw notFound()
+    return rows
+  }
+
+  private async checkCategories(viewer: Viewer, ids: (string | null)[]) {
+    const wanted = [...new Set(ids.filter((id) => id !== null))]
+    const found = await this.prisma.category.count({ where: { householdId: viewer.householdId, id: { in: wanted } } })
+    if (found !== wanted.length) throw notFound()
+  }
+
+  private snapshot(rows: RowRecord[], ruleId: string | null = null): UndoDto {
+    return { ruleId, rows: rows.map((r) => ({ id: r.id, visibility: r.visibility, splits: r.splits })) }
+  }
+
+  private async replaceSplits(tx: Tx, transactionId: string, splits: { amount: number; categoryId: string | null; source: RowRecord['splits'][number]['source']; ruleId?: string }[]) {
+    await tx.split.deleteMany({ where: { transactionId } })
+    await tx.split.createMany({ data: splits.map((s, position) => ({ ...s, transactionId, position })) })
+  }
+
+  /** Rows a rule would change: same shop, one category, never decided by hand. */
+  private ruleTargets(rows: RowRecord[], categoryId: string, range: CategoryCommand['range']) {
+    return rows.filter(
+      (r) =>
+        r.kind === 'NORMAL' &&
+        r.splits.length === 1 &&
+        r.splits[0]!.source !== 'MANUAL' &&
+        r.splits[0]!.categoryId !== categoryId &&
+        (!range || ((range.min === null || Math.abs(r.amount) >= range.min) && (range.max === null || Math.abs(r.amount) <= range.max))),
+    )
+  }
+
+  async countAffected(viewer: Viewer, id: string, categoryId: string, range?: CategoryCommand['range']): Promise<number> {
+    const [row] = await this.visibleRows(viewer, [id])
+    if (!row!.merchantId) return 0
+    const rows = await this.reader.rows(viewer, { merchantId: row!.merchantId })
+    return this.ruleTargets(rows, categoryId, range).filter((r) => r.id !== id).length
+  }
+
+  async setCategory(viewer: Viewer, command: CategoryCommand): Promise<ChangedDto> {
+    const rows = await this.visibleRows(viewer, command.ids)
+    await this.checkCategories(viewer, [command.categoryId])
+    if (rows.some((r) => r.kind !== 'NORMAL')) throw new AppError('invalid')
+    const merchantId = rows[0]!.merchantId
+    const always = command.scope === 'always' && merchantId !== null
+    if (always && rows.some((r) => r.merchantId !== merchantId)) throw new AppError('invalid')
+
+    const chosen = new Set(command.ids)
+    const others = always
+      ? this.ruleTargets(await this.reader.rows(viewer, { merchantId }), command.categoryId, command.range).filter((r) => !chosen.has(r.id))
+      : []
+    const ruleId = await this.prisma.$transaction(async (tx) => {
+      const rule = always
+        ? await tx.rule.create({
+            data: {
+              householdId: viewer.householdId,
+              userId: viewer.userId,
+              merchantId,
+              categoryId: command.categoryId,
+              minAmount: command.range?.min ?? null,
+              maxAmount: command.range?.max ?? null,
+            },
+            select: { id: true },
+          })
+        : null
+      const { categoryId } = command
+      // What somebody picked is a manual choice, even when it also becomes a rule.
+      for (const row of rows) await this.replaceSplits(tx, row.id, [{ amount: row.amount, categoryId, source: 'MANUAL' }])
+      for (const row of others) {
+        await this.replaceSplits(tx, row.id, [
+          { amount: row.amount, categoryId, source: command.range ? 'RULE_RANGE' : 'RULE', ...(rule ? { ruleId: rule.id } : {}) },
+        ])
+      }
+      return rule?.id ?? null
+    })
+    return { changed: rows.length + others.length, undo: this.snapshot([...rows, ...others], ruleId) }
+  }
+
+  async setSplits(viewer: Viewer, id: string, splits: { amount: number; categoryId: string }[]): Promise<ChangedDto> {
+    const [row] = await this.visibleRows(viewer, [id])
+    if (row!.kind !== 'NORMAL') throw new AppError('invalid')
+    if (!splitsBalance(row!.amount, splits)) throw new AppError('splits-do-not-balance')
+    await this.checkCategories(viewer, splits.map((s) => s.categoryId))
+    await this.prisma.$transaction((tx) => this.replaceSplits(tx, id, splits.map((s) => ({ ...s, source: 'MANUAL' as const }))))
+    return { changed: 1, undo: this.snapshot([row!]) }
+  }
+
+  async setVisibility(viewer: Viewer, ids: string[], visibility: Visibility): Promise<ChangedDto> {
+    const rows = await this.visibleRows(viewer, ids)
+    // Somebody else's row, or one on the joint account: nothing here for you to change.
+    if (rows.some((r) => r.account.ownerId !== viewer.userId)) throw notFound()
+    if (rows.some((r) => r.kind !== 'NORMAL')) throw new AppError('transfer-is-shared')
+    await this.prisma.transaction.updateMany({ where: { id: { in: ids } }, data: { visibility } })
+    return { changed: rows.length, undo: this.snapshot(rows) }
+  }
+
+  async restore(viewer: Viewer, undo: UndoDto): Promise<void> {
+    const rows = await this.visibleRows(viewer, undo.rows.map((r) => r.id))
+    await this.checkCategories(viewer, undo.rows.flatMap((r) => r.splits.map((s) => s.categoryId)))
+    const before = new Map(undo.rows.map((r) => [r.id, r]))
+    for (const row of rows) {
+      if (!splitsBalance(row.amount, before.get(row.id)!.splits)) throw new AppError('splits-do-not-balance')
+    }
+    await this.prisma.$transaction(async (tx) => {
+      if (undo.ruleId) await tx.rule.deleteMany({ where: { id: undo.ruleId, userId: viewer.userId } })
+      for (const row of rows) {
+        const { visibility, splits } = before.get(row.id)!
+        if (visibility !== row.visibility && row.account.ownerId === viewer.userId && row.kind === 'NORMAL') {
+          await tx.transaction.update({ where: { id: row.id }, data: { visibility } })
+        }
+        await this.replaceSplits(tx, row.id, splits)
+      }
+    })
+  }
+
+  /** Two rows, one movement between your accounts. */
+  async linkTransfer(viewer: Viewer, id: string, peerId: string): Promise<void> {
+    const rows = await this.visibleRows(viewer, [id, peerId])
+    const [a, b] = rows
+    if (!b || a!.accountId === b.accountId || a!.amount !== -b.amount) throw new AppError('invalid')
+    if (rows.some((r) => r.kind !== 'NORMAL' || r.visibility !== 'SHARED')) throw new AppError('invalid')
+    await this.prisma.$transaction([
+      this.prisma.transaction.update({ where: { id: a!.id }, data: { kind: 'TRANSFER', kindIsManual: true, transferPeerId: b.id } }),
+      this.prisma.transaction.update({ where: { id: b.id }, data: { kind: 'TRANSFER', kindIsManual: true, transferPeerId: a!.id } }),
+    ])
+  }
+
+  /** Money that moved to or from an account of yours that is not imported here. */
+  async markTransfer(viewer: Viewer, ids: string[]): Promise<void> {
+    const rows = await this.visibleRows(viewer, ids)
+    if (rows.some((r) => r.kind !== 'NORMAL' || r.visibility !== 'SHARED')) throw new AppError('invalid')
+    await this.prisma.transaction.updateMany({ where: { id: { in: ids } }, data: { kind: 'TRANSFER', kindIsManual: true } })
+  }
+
+  /** Back to an ordinary row, and matching will not touch it again. */
+  async notTransfer(viewer: Viewer, ids: string[]): Promise<void> {
+    const rows = await this.visibleRows(viewer, ids)
+    if (rows.some((r) => r.kind === 'CARD_BILL')) throw new AppError('invalid')
+    const peers = await this.prisma.transaction.findMany({ where: { transferPeerId: { in: ids } }, select: { id: true } })
+    await this.prisma.transaction.updateMany({
+      where: { id: { in: [...ids, ...peers.map((p) => p.id)] } },
+      data: { kind: 'NORMAL', kindIsManual: true, transferPeerId: null },
+    })
+  }
+}

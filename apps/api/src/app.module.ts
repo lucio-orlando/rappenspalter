@@ -1,0 +1,82 @@
+import { Global, Module } from '@nestjs/common'
+import { APP_FILTER, APP_GUARD } from '@nestjs/core'
+import { AuthController } from './auth/auth.controller.js'
+import { AuthGuard } from './auth/auth.guard.js'
+import { AuthService } from './auth/auth.service.js'
+import { LoginRateLimit } from './auth/rate-limit.js'
+import { BillsController } from './bills/bills.controller.js'
+import { BillsService } from './bills/bills.service.js'
+import { CheckInController } from './checkins/checkin.controller.js'
+import { CheckInService } from './checkins/checkin.service.js'
+import { Clock } from './common/clock.js'
+import { ErrorFilter } from './common/error.filter.js'
+import { HealthController } from './common/health.controller.js'
+import { PrismaService } from './common/prisma.service.js'
+import { AccountsService } from './household/accounts.service.js'
+import { HouseholdController } from './household/household.controller.js'
+import { HouseholdService } from './household/household.service.js'
+import { ImportController } from './imports/import.controller.js'
+import { ImportService } from './imports/import.service.js'
+import { LedgerController } from './ledger/ledger.controller.js'
+import { LedgerReader } from './ledger/ledger.reader.js'
+import { LedgerWriter } from './ledger/ledger.writer.js'
+import { Relinker } from './ledger/relink.js'
+import { OverviewController } from './overview/overview.controller.js'
+import { OverviewService } from './overview/overview.service.js'
+import { ReviewController } from './review/review.controller.js'
+import { ReviewService } from './review/review.service.js'
+import { SavingsController } from './savings/savings.controller.js'
+import { SavingsService } from './savings/savings.service.js'
+import { SimulatorController } from './simulator/simulator.controller.js'
+import { SimulatorService } from './simulator/simulator.service.js'
+
+@Global()
+@Module({
+  providers: [PrismaService, Clock, LedgerReader],
+  exports: [PrismaService, Clock, LedgerReader],
+})
+export class CommonModule {}
+
+@Module({ imports: [CommonModule], controllers: [AuthController], providers: [AuthService, LoginRateLimit] })
+export class AuthModule {}
+
+@Module({
+  imports: [CommonModule],
+  controllers: [LedgerController, HouseholdController],
+  providers: [LedgerWriter, Relinker, HouseholdService, AccountsService],
+  exports: [LedgerWriter, Relinker, HouseholdService, AccountsService],
+})
+export class LedgerModule {}
+
+@Module({
+  imports: [LedgerModule],
+  controllers: [ImportController, ReviewController],
+  providers: [ImportService, ReviewService],
+  exports: [ImportService, ReviewService],
+})
+export class ImportModule {}
+
+@Module({
+  imports: [LedgerModule],
+  controllers: [BillsController, SavingsController, SimulatorController],
+  providers: [BillsService, SavingsService, SimulatorService],
+  exports: [BillsService, SavingsService],
+})
+export class PlanningModule {}
+
+@Module({
+  imports: [LedgerModule, ImportModule, PlanningModule],
+  controllers: [OverviewController, CheckInController],
+  providers: [OverviewService, CheckInService],
+})
+export class MonthModule {}
+
+@Module({
+  imports: [CommonModule, AuthModule, LedgerModule, ImportModule, PlanningModule, MonthModule],
+  controllers: [HealthController],
+  providers: [
+    { provide: APP_GUARD, useClass: AuthGuard },
+    { provide: APP_FILTER, useClass: ErrorFilter },
+  ],
+})
+export class AppModule {}

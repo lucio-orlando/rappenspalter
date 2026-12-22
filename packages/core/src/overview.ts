@@ -1,6 +1,7 @@
 import { monthOf, monthsUpTo, shiftMonth, type Month } from './dates.js'
 import { counts, type CategoryInfo, type LedgerRow } from './ledger.js'
-import { median, sum } from './money.js'
+import { median } from './money.js'
+import type { Interval, Series } from './recurring.js'
 
 export interface MonthTotals {
   month: Month
@@ -22,6 +23,8 @@ export type ChangeReason =
   | { type: 'merchant-gone'; merchantName: string; amount: number }
   | { type: 'more-often'; count: number; usualCount: number }
   | { type: 'less-often'; count: number; usualCount: number }
+  /** A yearly, half-yearly, or quarterly bill that happened to land in this month. */
+  | { type: 'irregular-bill'; merchantName: string; amount: number; interval: Interval }
   | { type: 'refund'; merchantName: string; amount: number }
 
 export interface CategoryChange {
@@ -67,6 +70,7 @@ export function whatChanged(
   categories: readonly CategoryInfo[],
   month: Month,
   firstMonth: Month,
+  series: readonly Pick<Series, 'merchantName' | 'interval' | 'payments'>[] = [],
   limit = 4,
 ): CategoryChange[] {
   const before = monthsUpTo(shiftMonth(month, -1), USUAL_MONTHS).filter((m) => m >= firstMonth)
@@ -120,8 +124,14 @@ export function whatChanged(
       .sort((a, b) => Math.abs(b.difference) - Math.abs(a.difference) || a.merchantName.localeCompare(b.merchantName))[0]
     const usualCount = median(past.map((p) => p.count))
 
+    const irregular = series.find(
+      (s) => s.interval !== 'monthly' && s.merchantName === top?.merchantName && s.payments.some((p) => monthOf(p.date) === month),
+    )
+
     let reason: ChangeReason
-    if (difference < 0 && now.refund && now.refund.amount * 2 >= -difference) reason = { type: 'refund', ...now.refund }
+    if (difference > 0 && irregular && top) {
+      reason = { type: 'irregular-bill', merchantName: top.merchantName, amount: top.now, interval: irregular.interval }
+    } else if (difference < 0 && now.refund && now.refund.amount * 2 >= -difference) reason = { type: 'refund', ...now.refund }
     else if (top && Math.abs(top.difference) * 10 >= Math.abs(difference) * 6) {
       const type = difference > 0 ? (top.seen ? 'merchant-more' : 'new-merchant') : top.now === 0 ? 'merchant-gone' : 'merchant-less'
       reason = { type, merchantName: top.merchantName, amount: type === 'new-merchant' ? top.now : Math.abs(top.difference) }
@@ -138,6 +148,3 @@ export function comparedToUsual(history: readonly MonthTotals[], month: Month): 
   if (!current || before.length < 3) return null
   return current.kept - median(before.map((m) => m.kept))
 }
-
-export const averageKept = (history: readonly MonthTotals[]): number =>
-  history.length === 0 ? 0 : Math.round(sum(history.map((m) => m.kept)) / history.length)

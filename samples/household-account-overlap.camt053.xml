@@ -1,0 +1,253 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.08">
+  <BkToCstmrStmt>
+    <GrpHdr><MsgId>DEMO-2026-11-28</MsgId><CreDtTm>2026-12-20T18:00:00</CreDtTm></GrpHdr>
+    <Stmt>
+      <Id>DEMO</Id>
+      <Acct><Id><IBAN>CH2609000000000000001</IBAN></Id><Ccy>CHF</Ccy></Acct>
+      <Ntry>
+        <Amt Ccy="CHF">81.30</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-11-28</Dt></BookgDt>
+        <ValDt><Dt>2026-11-28</Dt></ValDt>
+        <AcctSvcrRef>HH2026112801</AcctSvcrRef>
+        <AddtlNtryInf>VOLG KUETTIGEN 118</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="CHF">8.00</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-11-28</Dt></BookgDt>
+        <ValDt><Dt>2026-11-28</Dt></ValDt>
+        <AcctSvcrRef>HH2026112802</AcctSvcrRef>
+        <AddtlNtryInf>PARKHAUS KASINO AARAU 3312</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="CHF">49.95</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-11-29</Dt></BookgDt>
+        <ValDt><Dt>2026-11-29</Dt></ValDt>
+        <AcctSvcrRef>HH2026112901</AcctSvcrRef>
+        <AddtlNtryInf>COOP-2231 AARAU</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="CHF">2580.00</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-12-01</Dt></BookgDt>
+        <ValDt><Dt>2026-12-01</Dt></ValDt>
+        <AcctSvcrRef>HH2026120101</AcctSvcrRef>
+        <AddtlNtryInf>LIVIA IMMOBILIEN AG MIETE</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="CHF">58.25</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-12-01</Dt></BookgDt>
+        <ValDt><Dt>2026-12-01</Dt></ValDt>
+        <AcctSvcrRef>HH2026120102</AcctSvcrRef>
+        <AddtlNtryInf>MIGROS M AARAU 4412</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="CHF">742.30</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-12-02</Dt></BookgDt>
+        <ValDt><Dt>2026-12-02</Dt></ValDt>
+        <AcctSvcrRef>HH2026120201</AcctSvcrRef>
+        <AddtlNtryInf>CSS KRANKENVERSICHERUNG AG LUZERN</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="CHF">35.95</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-12-03</Dt></BookgDt>
+        <ValDt><Dt>2026-12-03</Dt></ValDt>
+        <AcctSvcrRef>HH2026120301</AcctSvcrRef>
+        <AddtlNtryInf>COOP-2231 AARAU</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="CHF">27.20</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-12-04</Dt></BookgDt>
+        <ValDt><Dt>2026-12-04</Dt></ValDt>
+        <AcctSvcrRef>HH2026120401</AcctSvcrRef>
+        <AddtlNtryInf>MIGROS M LENZBURG 4460</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="CHF">57.55</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-12-04</Dt></BookgDt>
+        <ValDt><Dt>2026-12-04</Dt></ValDt>
+        <AcctSvcrRef>HH2026120402</AcctSvcrRef>
+        <AddtlNtryInf>COOP BAU+HOBBY SUHR</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="CHF">64.00</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-12-05</Dt></BookgDt>
+        <ValDt><Dt>2026-12-05</Dt></ValDt>
+        <AcctSvcrRef>HH2026120501</AcctSvcrRef>
+        <AddtlNtryInf>INIT7 SCHWEIZ AG WINTERTHUR</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="CHF">35.55</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-12-06</Dt></BookgDt>
+        <ValDt><Dt>2026-12-06</Dt></ValDt>
+        <AcctSvcrRef>HH2026120601</AcctSvcrRef>
+        <AddtlNtryInf>PIZZERIA DA ENZO AARAU</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="CHF">27.40</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-12-06</Dt></BookgDt>
+        <ValDt><Dt>2026-12-06</Dt></ValDt>
+        <AcctSvcrRef>HH2026120602</AcctSvcrRef>
+        <AddtlNtryInf>TWINT ZAHLUNG HOFLADEN SUTER MOERIKEN</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="CHF">70.85</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-12-07</Dt></BookgDt>
+        <ValDt><Dt>2026-12-07</Dt></ValDt>
+        <AcctSvcrRef>HH2026120701</AcctSvcrRef>
+        <AddtlNtryInf>MIGROS M AARAU 4412</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="CHF">69.90</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-12-08</Dt></BookgDt>
+        <ValDt><Dt>2026-12-08</Dt></ValDt>
+        <AcctSvcrRef>HH2026120801</AcctSvcrRef>
+        <AddtlNtryInf>SWISSCOM (SCHWEIZ) AG BERN</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="CHF">32.95</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-12-08</Dt></BookgDt>
+        <ValDt><Dt>2026-12-08</Dt></ValDt>
+        <AcctSvcrRef>HH2026120802</AcctSvcrRef>
+        <AddtlNtryInf>MIGROS M AARAU 4412</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="CHF">38.30</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-12-10</Dt></BookgDt>
+        <ValDt><Dt>2026-12-10</Dt></ValDt>
+        <AcctSvcrRef>HH2026121001</AcctSvcrRef>
+        <AddtlNtryInf>MIGROS M AARAU 4412</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="CHF">66.75</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-12-12</Dt></BookgDt>
+        <ValDt><Dt>2026-12-12</Dt></ValDt>
+        <AcctSvcrRef>HH2026121201</AcctSvcrRef>
+        <AddtlNtryInf>MIGROS M LENZBURG 4460</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="CHF">54.25</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-12-13</Dt></BookgDt>
+        <ValDt><Dt>2026-12-13</Dt></ValDt>
+        <AcctSvcrRef>HH2026121301</AcctSvcrRef>
+        <AddtlNtryInf>JUST EAT.CH AMSTERDAM</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="CHF">25.80</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-12-14</Dt></BookgDt>
+        <ValDt><Dt>2026-12-14</Dt></ValDt>
+        <AcctSvcrRef>HH2026121401</AcctSvcrRef>
+        <AddtlNtryInf>COOP-2231 AARAU</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="CHF">47.35</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-12-14</Dt></BookgDt>
+        <ValDt><Dt>2026-12-14</Dt></ValDt>
+        <AcctSvcrRef>HH2026121402</AcctSvcrRef>
+        <AddtlNtryInf>PIZZERIA DA ENZO AARAU</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="CHF">1380.00</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-12-15</Dt></BookgDt>
+        <ValDt><Dt>2026-12-15</Dt></ValDt>
+        <AcctSvcrRef>HH2026121501</AcctSvcrRef>
+        <AddtlNtryInf>STEUERAMT AARAU RATE</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="CHF">194.30</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-12-16</Dt></BookgDt>
+        <ValDt><Dt>2026-12-16</Dt></ValDt>
+        <AcctSvcrRef>HH2026121601</AcctSvcrRef>
+        <AddtlNtryInf>ENIWA AG STROMRECHNUNG</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="CHF">56.30</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-12-16</Dt></BookgDt>
+        <ValDt><Dt>2026-12-16</Dt></ValDt>
+        <AcctSvcrRef>HH2026121602</AcctSvcrRef>
+        <AddtlNtryInf>DENNER AARAU 811</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="CHF">55.20</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-12-16</Dt></BookgDt>
+        <ValDt><Dt>2026-12-16</Dt></ValDt>
+        <AcctSvcrRef>HH2026121603</AcctSvcrRef>
+        <AddtlNtryInf>DENNER AARAU 811</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="CHF">1940.00</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-12-19</Dt></BookgDt>
+        <ValDt><Dt>2026-12-19</Dt></ValDt>
+        <AcctSvcrRef>HH2026121901</AcctSvcrRef>
+        <AddtlNtryInf>STEUERAMT AARAU SCHLUSSRECHNUNG</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="CHF">25.75</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-12-19</Dt></BookgDt>
+        <ValDt><Dt>2026-12-19</Dt></ValDt>
+        <AcctSvcrRef>HH2026121902</AcctSvcrRef>
+        <AddtlNtryInf>MIGROS M AARAU 4412</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="CHF">54.55</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-12-20</Dt></BookgDt>
+        <ValDt><Dt>2026-12-20</Dt></ValDt>
+        <AcctSvcrRef>HH2026122001</AcctSvcrRef>
+        <AddtlNtryInf>MIGROS M AARAU 4412</AddtlNtryInf>
+      </Ntry>
+    </Stmt>
+  </BkToCstmrStmt>
+</Document>

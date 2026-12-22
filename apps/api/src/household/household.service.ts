@@ -1,0 +1,136 @@
+import { Injectable } from '@nestjs/common'
+import {
+  type CategoryInfo, detectSeries, lastCompleteMonth, type LedgerRow, type Month, monthOf, monthTotals, type MonthTotals,
+  type PlainDate, type Series, shiftMonth, verdict, type Verdict,
+} from '@rappen/core'
+import { Clock } from '../common/clock.js'
+import { PrismaService } from '../common/prisma.service.js'
+import type { Viewer } from '../common/viewer.js'
+import { LedgerReader } from '../ledger/ledger.reader.js'
+
+export interface KnownSeries extends Series {
+  key: string
+  status: 'CONFIRMED' | 'DISMISSED' | null
+  decisionId: string | null
+}
+
+/** Everything the two of you share, loaded once per request and handed to the core. */
+export interface HouseholdView {
+  today: PlainDate
+  rows: LedgerRow[]
+  categories: CategoryInfo[]
+  firstMonth: Month
+  /** Last month that is over and has data. */
+  lastCompleteMonth: Month
+  hasData: boolean
+}
+
+@Injectable()
+export class HouseholdService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly reader: LedgerReader,
+    private readonly clock: Clock,
+  ) {}
+
+  categories(viewer: Viewer): Promise<CategoryInfo[]> {
+    return this.prisma.category.findMany({
+      where: { householdId: viewer.householdId },
+      select: { id: true, key: true, name: true, kind: true },
+      orderBy: { position: 'asc' },
+    })
+  }
+
+  async view(viewer: Viewer): Promise<HouseholdView> {
+    const [rows, categories] = await Promise.all([this.reader.sharedRows(viewer), this.categories(viewer)])
+    const today = this.clock.today()
+    const calendar = lastCompleteMonth(today)
+    const first = rows[0] ? monthOf(rows[0].date) : calendar
+    const last = rows.length ? monthOf(rows.at(-1)!.date) : calendar
+    return {
+      today,
+      rows,
+      categories,
+      firstMonth: first,
+      lastCompleteMonth: last < calendar ? last : calendar,
+      hasData: rows.length > 0,
+    }
+  }
+
+  async series(viewer: Viewer, view: HouseholdView): Promise<KnownSeries[]> {
+    const dataThrough = new Map<string, PlainDate>()
+    for (const row of view.rows) {
+      if (row.date > (dataThrough.get(row.accountId) ?? '')) dataThrough.set(row.accountId, row.date)
+    }
+    const decisions = await this.prisma.recurringSeries.findMany({
+      where: { householdId: viewer.householdId },
+      select: { id: true, merchantId: true, interval: true, typicalAmount: true, status: true },
+    })
+    const income = new Set(view.categories.filter((c) => c.kind === 'INCOME').map((c) => c.id))
+    const flexible = new Set(view.categories.filter((c) => c.kind === 'FLEXIBLE').map((c) => c.id))
+    const seen = new Map<string, number>()
+    return detectSeries(view.rows, dataThrough)
+      .filter((s) => !s.categoryId || !income.has(s.categoryId))
+      // Two trips to Ikea three months apart are not a quarterly bill.
+      .filter((s) => !(s.amountKind === 'variable' && s.payments.length === 2 && flexible.has(s.categoryId ?? '')))
+      .map((s) => {
+        const base = `${s.merchantId}.${s.interval}`
+        const nth = (seen.get(base) ?? 0) + 1
+        seen.set(base, nth)
+        // The same shop can have two bills, so the closest amount decides which one was meant.
+        const decision = decisions
+          .filter((d) => d.merchantId === s.merchantId && d.interval === s.interval)
+          .filter((d) => Math.abs(d.typicalAmount - s.typicalAmount) * 2 <= Math.max(d.typicalAmount, s.typicalAmount))
+          .sort((a, b) => Math.abs(a.typicalAmount - s.typicalAmount) - Math.abs(b.typicalAmount - s.typicalAmount))[0]
+        return { ...s, key: nth === 1 ? base : `${base}.${nth}`, status: decision?.status ?? null, decisionId: decision?.id ?? null }
+      })
+  }
+
+  /** Same numbers for both people: shared rows, plus private totals once a month is closed. */
+  async history(viewer: Viewer, view: HouseholdView, last: Month, count: number): Promise<MonthTotals[]> {
+    const { closed, mine, partner } = await this.reader.privateTotals(viewer)
+    const months: Month[] = []
+    for (let m = shiftMonth(last, 1 - count); m <= last; m = shiftMonth(m, 1)) if (m >= view.firstMonth) months.push(m)
+    return months.map((m) =>
+      monthTotals(view.rows, view.categories, m, closed.has(m) ? (mine.get(m) ?? 0) + (partner.get(m) ?? 0) : 0),
+    )
+  }
+
+  /** What both answers together say about a shop or category. Uses months both have finished. */
+  async verdicts(viewer: Viewer): Promise<{ merchants: Map<string, Verdict>; categories: Map<string, Verdict>; unloved: Set<string> }> {
+    const [ratings, closed, users] = await Promise.all([
+      this.reader.sharedRatings(viewer),
+      this.reader.closedMonths(viewer),
+      this.prisma.user.findMany({ where: { householdId: viewer.householdId }, select: { id: true }, orderBy: { id: 'asc' } }),
+    ])
+    const [a, b] = users
+    const result = { merchants: new Map<string, Verdict>(), categories: new Map<string, Verdict>(), unloved: new Set<string>() }
+    if (!a || !b) return result
+    const collect = (keyOf: (r: (typeof ratings)[number]) => string | null | undefined) => {
+      const scores = new Map<string, { [userId: string]: number[] }>()
+      for (const rating of ratings) {
+        const key = keyOf(rating)
+        if (!key || !rating.checkIn || !closed.has(rating.checkIn.month)) continue
+        const entry = scores.get(key) ?? {}
+        entry[rating.userId] = [...(entry[rating.userId] ?? []), rating.score]
+        scores.set(key, entry)
+      }
+      return [...scores].flatMap(([key, s]) => {
+        const result = verdict(s[a.id] ?? [], s[b.id] ?? [])
+        return result ? [[key, result] as const] : []
+      })
+    }
+    result.merchants = new Map(collect((r) => r.transaction.merchantId))
+    result.categories = new Map(collect((r) => r.transaction.splits[0]?.categoryId))
+    const latest = new Map<string, Map<string, number>>()
+    for (const r of ratings) {
+      if (r.checkIn || !r.transaction.merchantId) continue
+      const answers = latest.get(r.transaction.merchantId) ?? new Map<string, number>()
+      latest.set(r.transaction.merchantId, answers.set(r.userId, r.score))
+    }
+    for (const [merchantId, answers] of latest) {
+      if (answers.get(a.id) === 0 && answers.get(b.id) === 0) result.unloved.add(merchantId)
+    }
+    return result
+  }
+}

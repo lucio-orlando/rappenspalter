@@ -1,3 +1,6 @@
+-- CreateSchema
+CREATE SCHEMA IF NOT EXISTS "public";
+
 -- CreateEnum
 CREATE TYPE "AccountKind" AS ENUM ('BANK', 'CARD', 'SAVINGS');
 
@@ -216,7 +219,7 @@ CREATE TABLE "CheckIn" (
 -- CreateTable
 CREATE TABLE "Rating" (
     "id" TEXT NOT NULL,
-    "checkInId" TEXT NOT NULL,
+    "checkInId" TEXT,
     "userId" TEXT NOT NULL,
     "transactionId" TEXT NOT NULL,
     "score" INTEGER NOT NULL,
@@ -284,7 +287,7 @@ CREATE INDEX "CheckIn_householdId_month_idx" ON "CheckIn"("householdId", "month"
 CREATE UNIQUE INDEX "CheckIn_userId_month_key" ON "CheckIn"("userId", "month");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "Rating_checkInId_transactionId_key" ON "Rating"("checkInId", "transactionId");
+CREATE UNIQUE INDEX "Rating_userId_transactionId_key" ON "Rating"("userId", "transactionId");
 
 -- AddForeignKey
 ALTER TABLE "User" ADD CONSTRAINT "User_householdId_fkey" FOREIGN KEY ("householdId") REFERENCES "Household"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -384,3 +387,4 @@ ALTER TABLE "Rating" ADD CONSTRAINT "Rating_transactionId_fkey" FOREIGN KEY ("tr
 
 -- AddForeignKey
 ALTER TABLE "Scenario" ADD CONSTRAINT "Scenario_householdId_fkey" FOREIGN KEY ("householdId") REFERENCES "Household"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+

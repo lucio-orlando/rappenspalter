@@ -1,0 +1,62 @@
+import { Body, Controller, Delete, Get, HttpCode, Param, Post, UseGuards } from '@nestjs/common'
+import { type CategoriesDto, monthOf, type MonthsDto } from '@rappen/core'
+import { z } from 'zod'
+import { Exists } from '../common/exists.guard.js'
+import { CurrentViewer, type Viewer } from '../common/viewer.js'
+import { ZodPipe } from '../common/zod.pipe.js'
+import { LedgerReader } from '../ledger/ledger.reader.js'
+import { AccountsService } from './accounts.service.js'
+import { HouseholdService } from './household.service.js'
+
+const NewAccount = z.object({
+  name: z.string().trim().min(1).max(60),
+  kind: z.enum(['BANK', 'CARD', 'SAVINGS']),
+  owner: z.enum(['me', 'both']),
+  iban: z.string().max(34).nullable(),
+})
+
+@Controller()
+export class HouseholdController {
+  constructor(
+    private readonly household: HouseholdService,
+    private readonly accounts: AccountsService,
+    private readonly reader: LedgerReader,
+  ) {}
+
+  @Get('categories')
+  categories(@CurrentViewer() viewer: Viewer): Promise<CategoriesDto> {
+    return this.household.categories(viewer)
+  }
+
+  @Get('months')
+  async months(@CurrentViewer() viewer: Viewer): Promise<MonthsDto> {
+    const [view, closed] = await Promise.all([this.household.view(viewer), this.reader.closedMonths(viewer)])
+    const months = [...new Set(view.rows.map((r) => monthOf(r.date)))]
+    return {
+      months: months.map((month) => ({ month, closed: closed.has(month) })),
+      latest: months.includes(view.lastCompleteMonth) ? view.lastCompleteMonth : (months.at(-1) ?? null),
+    }
+  }
+
+  @Get('accounts')
+  listAccounts(@CurrentViewer() viewer: Viewer) {
+    return this.accounts.list(viewer)
+  }
+
+  @Post('accounts')
+  createAccount(@CurrentViewer() viewer: Viewer, @Body(new ZodPipe(NewAccount)) body: z.infer<typeof NewAccount>) {
+    return this.accounts.create(viewer, body)
+  }
+
+  @Get('rules')
+  rules(@CurrentViewer() viewer: Viewer) {
+    return this.accounts.rules(viewer)
+  }
+
+  @UseGuards(Exists('rule'))
+  @HttpCode(204)
+  @Delete('rules/:id')
+  deleteRule(@Param('id') id: string) {
+    return this.accounts.deleteRule(id)
+  }
+}

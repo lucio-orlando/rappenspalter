@@ -11,12 +11,12 @@ export interface CleanedMerchant {
 }
 
 const PLACES =
-  'AARAU|ZURICH|ZUERICH|ZÜRICH|BERN|BASEL|LENZBURG|LUZERN|WINTERTHUR|BADEN|BRUGG|OLTEN|ZUG|GENEVE|LAUSANNE|CHUR|ST\\.? GALLEN|THUN|BIEL|SCHWEIZ|SWITZERLAND|CHE|CH'
+  'AARAU|ZURICH|ZUERICH|ZÜRICH|BERN|BASEL|LENZBURG|LUZERN|WINTERTHUR|BADEN|BRUGG|OLTEN|ZUG|GENEVE|LAUSANNE|CHUR|ST\\.? GALLEN|THUN|BIEL|SUHR|BUCHS|MOERIKEN|WASSERAUEN|KUETTIGEN|HAMBURG|BERLIN|SCHWEIZ|SWITZERLAND|CHE|CH'
 
 /** Bank words in front of the name that say how it was paid, not to whom. */
 const LEAD_INS = [
   /^(KAUF|EINKAUF|ZAHLUNG|ONLINE-?SHOPPING|ONLINE-?EINKAUF|WARENBEZUG|BEZUG)( UND DIENSTLEISTUNG(EN)?)?( MIT)?( (VISA|DEBIT|MASTERCARD|MAESTRO))*( DEBIT)?( KARTE)?( VOM| NR\.?)?\b/,
-  /^(DEBITKARTE|KARTENZAHLUNG|CARD PAYMENT|PURCHASE|E-?BANKING(-?AUFTRAG)?|DAUERAUFTRAG|LSV|EBILL|GUTSCHRIFT|LASTSCHRIFT|BELASTUNG)\b/,
+  /^(DEBITKARTE|KARTENZAHLUNG|CARD PAYMENT|PURCHASE|E-?BANKING(-?AUFTRAG)?|DAUERAUFTRAG|LSV|EBILL|GUTSCHRIFT|LASTSCHRIFT|BELASTUNG|LOHN(ZAHLUNG)?|SAL[AÄ]E?R|GEHALT|UEBERTRAG|ÜBERTRAG)\b/,
   /^(TWINT)( (GELD (GESENDET|EMPFANGEN)|ZAHLUNG|BELASTUNG|GUTSCHRIFT))?\b/,
   /^(AN|VON|TO|FROM|FÜR|ZU GUNSTEN)\b/,
   /^(SUMUP|PAYPAL|SQ|ZETTLE|WL|PP|SP) ?\*/,
@@ -43,12 +43,12 @@ export function stripNoise(raw: string): string {
     .trim()
   for (let pass = 0; pass < 3; pass++) {
     for (const leadIn of LEAD_INS) text = text.replace(leadIn, '').trim()
-    text = text.replace(/^[,;:.\-/ ]+|[,;:\-/ ]+$/g, '')
+    text = text.replace(/^[,;:.\-/ ]+|(?: \.|[,;:\-/ ])+$/g, '')
   }
   return text
 }
 
-const SMALL_WORDS = new Set(['UND', 'AND', 'DER', 'DIE', 'DAS', 'AM', 'IM', 'DE', 'LA', 'LE', 'DU', 'VON', 'OF'])
+const SMALL_WORDS = new Set(['UND', 'AND', 'DER', 'DIE', 'DAS', 'AM', 'IM', 'DE', 'LA', 'LE', 'DU', 'VON', 'OF', 'DA'])
 const KEEP_UPPER = new Set(['AG', 'SA', 'SBB', 'ZKB', 'UBS', 'CSS', 'AXA', 'GMBH', 'IWB', 'VBZ'])
 
 const titleCase = (text: string) =>
