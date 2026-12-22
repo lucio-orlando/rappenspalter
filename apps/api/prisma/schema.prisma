@@ -1,0 +1,326 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum AccountKind {
+  BANK
+  CARD
+  SAVINGS
+}
+
+enum Visibility {
+  SHARED
+  TOTAL_ONLY
+  HIDDEN
+}
+
+enum TransactionKind {
+  NORMAL
+  TRANSFER
+  CARD_BILL
+}
+
+enum CategoryKind {
+  FIXED
+  FLEXIBLE
+  INCOME
+}
+
+/// Where a category came from, strongest first.
+enum SplitSource {
+  MANUAL
+  RULE_RANGE
+  RULE
+  SHOP
+  NONE
+}
+
+enum SeriesStatus {
+  CONFIRMED
+  DISMISSED
+}
+
+enum ExperimentStatus {
+  RUNNING
+  STOPPED
+  DECLINED
+}
+
+model Household {
+  id           String            @id @default(uuid())
+  name         String
+  createdAt    DateTime          @default(now())
+  users        User[]
+  accounts     Account[]
+  categories   Category[]
+  merchants    Merchant[]
+  transactions Transaction[]
+  batches      ImportBatch[]
+  rules        Rule[]
+  series       RecurringSeries[]
+  contracts    Contract[]
+  experiments  Experiment[]
+  scenarios    Scenario[]
+  checkIns     CheckIn[]
+}
+
+model User {
+  id             String        @id @default(uuid())
+  householdId    String
+  household      Household     @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  email          String        @unique
+  name           String
+  passwordHash   String
+  /// Raised on logout, so old cookies stop working.
+  sessionVersion Int           @default(1)
+  accounts       Account[]
+  batches        ImportBatch[]
+  rules          Rule[]
+  ratings        Rating[]
+  checkIns       CheckIn[]
+}
+
+model Account {
+  id           String        @id @default(uuid())
+  householdId  String
+  household    Household     @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  /// Null means the account belongs to both.
+  ownerId      String?
+  owner        User?         @relation(fields: [ownerId], references: [id])
+  name         String
+  kind         AccountKind
+  iban         String?
+  currency     String        @db.Char(3)
+  csvMapping   Json?
+  createdAt    DateTime      @default(now())
+  transactions Transaction[] @relation("account")
+  bills        Transaction[] @relation("cardBill")
+  batches      ImportBatch[]
+
+  @@unique([householdId, iban])
+}
+
+model ImportBatch {
+  id            String        @id @default(uuid())
+  householdId   String
+  household     Household     @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  accountId     String
+  account       Account       @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User          @relation(fields: [userId], references: [id])
+  fileName      String
+  fileHash      String
+  format        String
+  rowCount      Int
+  newCount      Int
+  knownCount    Int
+  transferCount Int
+  sortedCount   Int
+  reviewCount   Int
+  firstDate     String?       @db.Char(10)
+  lastDate      String?       @db.Char(10)
+  createdAt     DateTime      @default(now())
+  undoneAt      DateTime?
+  transactions  Transaction[]
+}
+
+model Transaction {
+  id              String          @id @default(uuid())
+  householdId     String
+  household       Household       @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  accountId       String
+  account         Account         @relation("account", fields: [accountId], references: [id], onDelete: Cascade)
+  importBatchId   String?
+  importBatch     ImportBatch?    @relation(fields: [importBatchId], references: [id])
+  /// Plain YYYY-MM-DD, never converted.
+  date            String          @db.Char(10)
+  /// Rappen. Expenses are negative.
+  amount          Int
+  currency        String          @db.Char(3)
+  rawText         String
+  merchantId      String?
+  merchant        Merchant?       @relation(fields: [merchantId], references: [id])
+  bankRef         String?
+  dedupeKey       String
+  kind            TransactionKind @default(NORMAL)
+  /// Set when somebody decided about this row, so matching leaves it alone.
+  kindIsManual    Boolean         @default(false)
+  transferPeerId  String?         @unique
+  transferPeer    Transaction?    @relation("transfer", fields: [transferPeerId], references: [id], onDelete: SetNull)
+  transferPeerOf  Transaction?    @relation("transfer")
+  cardAccountId   String?
+  cardAccount     Account?        @relation("cardBill", fields: [cardAccountId], references: [id], onDelete: SetNull)
+  /// True for a payment to a card company, whether or not the card was imported.
+  isCardBill      Boolean         @default(false)
+  visibility      Visibility      @default(SHARED)
+  createdAt       DateTime        @default(now())
+  splits          Split[]
+  ratings         Rating[]
+
+  @@index([householdId, date])
+  @@index([accountId, dedupeKey])
+  @@index([accountId, bankRef])
+  @@index([merchantId])
+}
+
+model Split {
+  id            String      @id @default(uuid())
+  transactionId String
+  transaction   Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  position      Int         @default(0)
+  amount        Int
+  categoryId    String?
+  category      Category?   @relation(fields: [categoryId], references: [id])
+  source        SplitSource @default(NONE)
+  ruleId        String?
+  rule          Rule?       @relation(fields: [ruleId], references: [id], onDelete: SetNull)
+
+  @@index([transactionId])
+  @@index([categoryId])
+}
+
+model Merchant {
+  id           String            @id @default(uuid())
+  householdId  String
+  household    Household         @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  key          String
+  name         String
+  transactions Transaction[]
+  rules        Rule[]
+  series       RecurringSeries[]
+
+  @@unique([householdId, key])
+}
+
+model Category {
+  id          String            @id @default(uuid())
+  householdId String
+  household   Household         @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  key         String
+  name        String
+  kind        CategoryKind
+  position    Int
+  splits      Split[]
+  rules       Rule[]
+  experiments Experiment[]
+
+  @@unique([householdId, key])
+}
+
+model Rule {
+  id          String    @id @default(uuid())
+  householdId String
+  household   Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User      @relation(fields: [userId], references: [id])
+  merchantId  String
+  merchant    Merchant  @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  /// Absolute amounts in Rappen. Both null means every amount.
+  minAmount   Int?
+  maxAmount   Int?
+  categoryId  String
+  category    Category  @relation(fields: [categoryId], references: [id])
+  createdAt   DateTime  @default(now())
+  splits      Split[]
+
+  @@index([householdId, merchantId])
+}
+
+/// Detection always runs on shared rows. This table only keeps what people decided about a series.
+model RecurringSeries {
+  id            String       @id @default(uuid())
+  householdId   String
+  household     Household    @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  merchantId    String
+  merchant      Merchant     @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  interval      String
+  typicalAmount Int
+  status        SeriesStatus
+  decidedAt     DateTime     @default(now())
+  contracts     Contract[]
+
+  @@index([householdId, merchantId])
+}
+
+model Contract {
+  id          String           @id @default(uuid())
+  householdId String
+  household   Household        @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  seriesId    String?
+  series      RecurringSeries? @relation(fields: [seriesId], references: [id], onDelete: SetNull)
+  name        String
+  endDate     String           @db.Char(10)
+  noticeValue Int
+  noticeUnit  String
+  cancelledOn String?          @db.Char(10)
+  createdAt   DateTime         @default(now())
+}
+
+model Experiment {
+  id                 String           @id @default(uuid())
+  householdId        String
+  household          Household        @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  categoryId         String?
+  category           Category?        @relation(fields: [categoryId], references: [id])
+  title              String
+  status             ExperimentStatus
+  /// The suggestion this came from; a declined one stays away for six months.
+  suggestionKey      String?
+  startMonth         String?          @db.Char(7)
+  watchedCategoryIds String[]
+  excludedMonths     String[]
+  decidedOn          String           @db.Char(10)
+  createdAt          DateTime         @default(now())
+}
+
+model CheckIn {
+  id          String    @id @default(uuid())
+  householdId String
+  household   Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User      @relation(fields: [userId], references: [id])
+  month       String    @db.Char(7)
+  step        String    @default("import")
+  seed        Int
+  purchaseIds String[]
+  ratedAt     DateTime?
+  goal        String?
+  finishedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  ratings     Rating[]
+
+  @@unique([userId, month])
+  @@index([householdId, month])
+}
+
+model Rating {
+  id            String      @id @default(uuid())
+  checkInId     String
+  checkIn       CheckIn     @relation(fields: [checkInId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User        @relation(fields: [userId], references: [id])
+  transactionId String
+  transaction   Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  /// 2 yes, 1 meh, 0 no
+  score         Int
+  createdAt     DateTime    @default(now())
+
+  @@unique([checkInId, transactionId])
+}
+
+model Scenario {
+  id           String    @id @default(uuid())
+  householdId  String
+  household    Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  name         String
+  startBalance Int       @default(0)
+  changes      Json
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}

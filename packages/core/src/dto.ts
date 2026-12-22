@@ -1,0 +1,266 @@
+/** The contract between api and web. Data and reasons only; the web app owns every word. */
+import type { CategoryInfo } from './ledger.js'
+import type { CategoryChange, MonthTotals } from './overview.js'
+import type { ContractState } from './contracts.js'
+import type { CsvMapping } from './csv.js'
+import type { ExperimentResult } from './savings.js'
+import type { Interval, Series } from './recurring.js'
+import type { ParseProblem } from './parsed.js'
+import type { Reserve } from './reserve.js'
+import type { ScenarioChange, SimulationBase } from './simulate.js'
+import type { SplitSource } from './categorise.js'
+import type { Suggestion } from './suggestions.js'
+import type { Verdict } from './ratings.js'
+
+export type Visibility = 'SHARED' | 'TOTAL_ONLY' | 'HIDDEN'
+
+export interface MeDto {
+  id: string
+  name: string
+  partnerName: string
+  today: string
+  lastCompleteMonth: string
+}
+
+export interface LoginOptionsDto {
+  demo: { name: string; email: string }[]
+}
+
+export interface AccountDto {
+  id: string
+  name: string
+  kind: 'BANK' | 'CARD' | 'SAVINGS'
+  iban: string | null
+  currency: string
+  owner: 'me' | 'both'
+  lastDate: string | null
+  hasMapping: boolean
+}
+
+export interface SplitDto {
+  amount: number
+  categoryId: string | null
+  source: SplitSource
+}
+
+export interface RowDto {
+  id: string
+  date: string
+  amount: number
+  currency: string
+  merchantId: string | null
+  merchantName: string
+  text: string
+  accountName: string
+  type: 'normal' | 'transfer' | 'card-bill' | 'missing-card'
+  visibility: Visibility
+  /** Only the account's owner can make a row private. Joint accounts are always shared. */
+  canHide: boolean
+  splits: SplitDto[]
+}
+
+export interface MonthsDto {
+  months: { month: string; closed: boolean }[]
+  latest: string | null
+}
+
+export type NextAction =
+  | { type: 'import'; month: string }
+  | { type: 'review'; count: number }
+  | { type: 'check-in'; month: string; started: boolean; partnerDone: boolean }
+  | { type: 'waiting'; month: string }
+  | { type: 'contract'; name: string; cancelBy: string }
+  | { type: 'suggestion'; yearly: number }
+  | { type: 'none' }
+
+export interface OverviewDto {
+  month: string
+  closed: boolean
+  inProgress: boolean
+  totals: MonthTotals
+  difference: number | null
+  history: MonthTotals[]
+  changes: CategoryChange[]
+  breakdown: { categoryId: string; amount: number; usual: number | null }[]
+  action: NextAction
+  /** `partner` stays null until the month is closed. */
+  private: { mine: number; partner: number | null }
+}
+
+export interface ReviewGroupDto {
+  key: string
+  merchantId: string | null
+  merchantName: string
+  rows: RowDto[]
+  total: number
+  /** Most likely first. The first one is the proposal when `confident` is true. */
+  likely: string[]
+  confident: boolean
+  /** Rows of this shop that already have another category from a rule or the shop list. */
+  pastRows: number
+}
+
+export interface TransferQuestionDto {
+  row: RowDto
+  candidates: RowDto[]
+}
+
+export interface ReviewDto {
+  groups: ReviewGroupDto[]
+  transfers: TransferQuestionDto[]
+}
+
+export interface UndoDto {
+  ruleId: string | null
+  rows: { id: string; visibility: Visibility; splits: SplitDto[] }[]
+}
+export interface ChangedDto {
+  changed: number
+  undo: UndoDto
+}
+
+export interface RuleDto {
+  id: string
+  merchantName: string
+  categoryId: string
+  minAmount: number | null
+  maxAmount: number | null
+  mine: boolean
+}
+
+export interface ImportPlanItem {
+  accountId: string | null
+  mapping: CsvMapping | null
+}
+
+export interface ImportCounts {
+  rows: number
+  fresh: number
+  known: number
+  transfers: number
+  sorted: number
+  review: number
+  skipped: number
+}
+
+export type ImportFileDto = {
+  fileName: string
+  format: 'camt.053' | 'csv' | null
+  iban: string | null
+  accountId: string | null
+} & (
+  | { status: 'ready'; counts: ImportCounts; firstDate: string | null; lastDate: string | null; seenBefore: boolean; batchId: string | null }
+  | { status: 'needs-account' }
+  | { status: 'needs-mapping' }
+  | { status: 'problem'; problem: ParseProblem | 'too-large' | 'unknown-format' | 'iban-mismatch' }
+)
+
+export interface ImportResultDto {
+  files: ImportFileDto[]
+  total: ImportCounts
+  committed: boolean
+}
+
+export interface BatchDto {
+  id: string
+  fileName: string
+  accountName: string
+  createdAt: string
+  counts: Omit<ImportCounts, 'skipped'>
+  firstDate: string | null
+  lastDate: string | null
+  undone: boolean
+}
+
+export type WorthAnswer = 0 | 1 | 2
+export interface SeriesDto extends Omit<Series, 'payments'> {
+  key: string
+  confirmed: boolean
+  paymentCount: number
+  latestPaymentId: string
+  /** Subscriptions only. The partner's answer stays null until both have answered. */
+  worth: { mine: WorthAnswer | null; partner: WorthAnswer | null; partnerAnswered: boolean } | null
+}
+
+export interface ContractDto {
+  id: string
+  name: string
+  endDate: string
+  noticeValue: number
+  noticeUnit: 'days' | 'months'
+  cancelledOn: string | null
+  seriesKey: string | null
+  yearlyCost: number | null
+  state: ContractState
+}
+
+export interface BillsDto {
+  series: SeriesDto[]
+  reserve: Reserve
+  timeline: { month: string; bills: { name: string; date: string; amount: number; interval: Interval }[]; total: number }[]
+  contracts: ContractDto[]
+}
+
+export interface ExperimentDto {
+  id: string
+  title: string
+  categoryId: string
+  startMonth: string
+  stopped: boolean
+  watchedCategoryIds: string[]
+  excludedMonths: string[]
+  result: ExperimentResult
+}
+
+export interface SavingsDto {
+  /** Net of everything proven. */
+  measured: number
+  experiments: ExperimentDto[]
+  suggestions: Suggestion[]
+  nextStartMonth: string
+}
+
+export const CHECK_IN_STEPS = ['import', 'review', 'rate', 'results', 'goal', 'done'] as const
+export type CheckInStep = (typeof CHECK_IN_STEPS)[number]
+
+export interface CheckInDto {
+  month: string
+  step: CheckInStep
+  accounts: { name: string; lastDate: string | null; complete: boolean }[]
+  reviewCount: number
+  purchases: { row: RowDto; score: WorthAnswer | null }[]
+  iAmDone: boolean
+  partner: 'not-started' | 'started' | 'rated'
+  /** Null until both have finished rating. */
+  results: {
+    purchases: { row: RowDto; mine: WorthAnswer | null; partner: WorthAnswer | null }[]
+    verdicts: { name: string; verdict: Verdict }[]
+    kept: number
+    difference: number | null
+    measured: number
+  } | null
+  goal: { text: string; mine: boolean } | null
+  suggestions: Suggestion[]
+}
+
+export interface ScenarioDto {
+  id: string
+  name: string
+  startBalance: number
+  changes: ScenarioChange[]
+}
+
+export interface SimulatorDto {
+  base: SimulationBase
+  incomeSources: { id: string; name: string; typical: number }[]
+  bills: { id: string; name: string; categoryId: string; perPayment: number; interval: Interval }[]
+  categories: { id: string; typical: number }[]
+  scenarios: ScenarioDto[]
+}
+
+export type CategoriesDto = CategoryInfo[]
+
+/** Everything that can go wrong in a way a person can act on. */
+export type ErrorCode =
+  | 'login-failed' | 'too-many-attempts' | 'signed-out' | 'not-found' | 'invalid' | 'file-too-large' | 'splits-do-not-balance'
+  | 'transfer-is-shared' | 'import-not-ready' | 'already-running' | 'baseline-too-short' | 'not-ready' | 'unexpected'

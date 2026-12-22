@@ -1,0 +1,1 @@
+{ "extends": "../../tsconfig.base.json", "compilerOptions": { "rootDir": "src", "outDir": "dist", "experimentalDecorators": true, "emitDecoratorMetadata": true, "types": ["node", "multer"], "sourceMap": true }, "include": ["src"] }

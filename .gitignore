@@ -1,0 +1,10 @@
+node_modules
+dist
+.data
+.env
+*.log
+apps/api/src/generated
+test-results
+playwright-report
+*.tsbuildinfo
+.DS_Store

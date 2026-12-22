@@ -1,0 +1,17 @@
+name: rappenspalter
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: rappen
+      POSTGRES_PASSWORD: rappen
+      POSTGRES_DB: rappenspalter
+    ports: ["127.0.0.1:${RAPPEN_DB_PORT:-4712}:5432"]
+    volumes: ["db:/var/lib/postgresql"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rappen -d rappenspalter"]
+      interval: 1s
+      timeout: 3s
+      retries: 40
+volumes:
+  db:

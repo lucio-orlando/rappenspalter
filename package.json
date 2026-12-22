@@ -1,0 +1,29 @@
+{
+  "name": "rappenspalter",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "packageManager": "pnpm@12.30.1",
+  "engines": { "node": ">=22.12" },
+  "scripts": {
+    "demo": "node scripts/demo.mjs",
+    "demo:reset": "node scripts/demo.mjs --reset",
+    "check": "node scripts/check.mjs",
+    "build": "node scripts/build.mjs",
+    "screens": "node scripts/screens.mjs",
+    "db:stop": "node scripts/db.mjs stop",
+    "clean": "node scripts/db.mjs destroy"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.0",
+    "@types/node": "^24.0.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.0.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "^8.77.0"
+  },
+  "optionalDependencies": {
+    "embedded-postgres": "18.7.0-beta.19"
+  }
+}

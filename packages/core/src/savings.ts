@@ -1,0 +1,94 @@
+import { monthsUpTo, shiftMonth, type Month } from './dates.js'
+import type { MonthlySpend } from './ledger.js'
+import { median, sum } from './money.js'
+
+export const BASELINE_MONTHS = 6
+export const BASELINE_MINIMUM = 3
+export const RUN_MONTHS = 3
+
+export interface ExperimentInput {
+  spend: MonthlySpend
+  watched: { categoryId: string; spend: MonthlySpend }[]
+  startMonth: Month
+  excludedMonths: readonly Month[]
+  /** First month with any data and the last complete one. */
+  firstMonth: Month
+  lastCompleteMonth: Month
+}
+
+export interface ExperimentPoint {
+  month: Month
+  actual: number
+  phase: 'before' | 'run'
+  excluded: boolean
+}
+
+export interface ExperimentResult {
+  baseline: number | null
+  points: ExperimentPoint[]
+  monthsDone: number
+  monthsBelow: number
+  /** Baseline minus actual, summed over the run. */
+  gross: number
+  /** What moved into watched categories instead. */
+  shifted: number
+  shiftedBy: { categoryId: string; amount: number }[]
+  net: number
+  outcome: 'too-early' | 'running' | 'proven' | 'not-proven'
+}
+
+function baselineOf(spend: MonthlySpend, input: ExperimentInput): number | null {
+  const months = monthsUpTo(shiftMonth(input.startMonth, -1), BASELINE_MONTHS).filter(
+    (m) => m >= input.firstMonth && !input.excludedMonths.includes(m),
+  )
+  return months.length < BASELINE_MINIMUM ? null : median(months.map((m) => spend.get(m) ?? 0))
+}
+
+/** The complete months that count for the run. An unusual month is skipped and the run gets one more. */
+export function runMonths(startMonth: Month, excluded: readonly Month[], lastComplete: Month): Month[] {
+  const months: Month[] = []
+  for (let month = startMonth; month <= lastComplete && months.length < RUN_MONTHS; month = shiftMonth(month, 1)) {
+    if (!excluded.includes(month)) months.push(month)
+  }
+  return months
+}
+
+export function measureExperiment(input: ExperimentInput): ExperimentResult {
+  const baseline = baselineOf(input.spend, input)
+  const run = runMonths(input.startMonth, input.excludedMonths, input.lastCompleteMonth)
+  const actual = (month: Month) => input.spend.get(month) ?? 0
+  const lastShown = run.at(-1) ?? shiftMonth(input.startMonth, -1)
+  const points: ExperimentPoint[] = []
+  for (let month = shiftMonth(input.startMonth, -BASELINE_MONTHS); month <= lastShown; month = shiftMonth(month, 1)) {
+    if (month < input.firstMonth) continue
+    points.push({
+      month,
+      actual: actual(month),
+      phase: month < input.startMonth ? 'before' : 'run',
+      excluded: input.excludedMonths.includes(month),
+    })
+  }
+  const empty = { points, monthsDone: run.length, monthsBelow: 0, gross: 0, shifted: 0, shiftedBy: [], net: 0 }
+  if (baseline === null) return { ...empty, baseline, outcome: 'too-early' }
+
+  const gross = sum(run.map((m) => baseline - actual(m)))
+  const shiftedBy = input.watched.map(({ categoryId, spend }) => {
+    const usual = baselineOf(spend, input) ?? 0
+    return { categoryId, amount: sum(run.map((m) => Math.max(0, (spend.get(m) ?? 0) - usual))) }
+  })
+  const shifted = sum(shiftedBy.map((s) => s.amount))
+  const net = gross - shifted
+  const monthsBelow = run.filter((m) => actual(m) < baseline).length
+  const finished = run.length === RUN_MONTHS
+  return {
+    baseline,
+    points,
+    monthsDone: run.length,
+    monthsBelow,
+    gross,
+    shifted,
+    shiftedBy,
+    net,
+    outcome: !finished ? 'running' : net > 0 && monthsBelow >= 2 ? 'proven' : 'not-proven',
+  }
+}

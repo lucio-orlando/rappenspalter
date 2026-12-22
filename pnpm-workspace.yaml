@@ -1,0 +1,14 @@
+packages:
+  - apps/*
+  - packages/*
+# Only packages that have been public for a day; only these may run install scripts.
+minimumReleaseAge: 1440
+minimumReleaseAgeStrict: true
+allowBuilds:
+  '@embedded-postgres/darwin-arm64': true
+  '@embedded-postgres/darwin-x64': true
+  '@embedded-postgres/linux-arm64': true
+  '@embedded-postgres/linux-x64': true
+  '@prisma/engines': true
+  prisma: true
+  '@swc/core': false
