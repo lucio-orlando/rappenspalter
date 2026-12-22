@@ -47,6 +47,7 @@ export function SplitEditor({ amount, splits, busy, onSave, onCancel }: {
           <div key={i} className={cx('transition-[flex-grow] duration-200', LOOKS[i % LOOKS.length])} style={{ flexGrow: a, flexBasis: 0 }} />
         ))}
       </div>
+      <p className="mt-3 text-small text-quiet">{t.split.restHint}</p>
       <div className={cx('mt-4 grid items-start gap-x-3 gap-y-4', parts.length > 1 ? 'grid-cols-[7.500rem_minmax(0,1fr)_2.750rem]' : 'grid-cols-[7.500rem_minmax(0,1fr)]')}>
         <div>
           <p className="mb-1 text-small font-medium text-quiet">{t.split.rest}</p>
@@ -79,7 +80,6 @@ export function SplitEditor({ amount, splits, busy, onSave, onCancel }: {
       {rest <= 0 && <p role="alert" className="mt-3 text-red">{t.split.tooMuch(-rest || 1)}</p>}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <Button kind="quiet" onClick={() => setParts([...parts, { key: Math.max(...parts.map((p) => p.key)) + 1, text: '', categoryId: '' }])}>{t.split.add}</Button>
-        <p className="text-small text-quiet">{t.split.restHint}</p>
       </div>
       <div className="mt-6 flex justify-end gap-3">
         <Button onClick={onCancel}>{t.common.cancel}</Button>

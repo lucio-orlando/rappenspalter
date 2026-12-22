@@ -7,6 +7,8 @@ import type { Viewer } from '../common/viewer.js'
 import { HouseholdService } from '../household/household.service.js'
 
 export const UNSORTED = 'unsorted'
+/** Closed private totals: part of the month, without saying what they were for. */
+const PRIVATE = 'private'
 const OTHER_INCOME = 'other-income'
 
 @Injectable()
@@ -49,6 +51,10 @@ export class SimulatorService {
           add(month.income, source, split.amount)
         } else add(month.categories, split.categoryId ?? UNSORTED, -split.amount)
       }
+    }
+    for (const m of await this.household.history(viewer, view, view.lastCompleteMonth, 12)) {
+      const month = at.get(m.month)
+      if (month && m.private) add(month.categories, PRIVATE, m.private)
     }
     for (const s of series) {
       const payments: Record<Month, number> = {}

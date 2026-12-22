@@ -157,3 +157,13 @@ it('stores and changes scenarios', async () => {
   expect((await lea.get('/simulator')).body.scenarios[0].name).toBe('Later')
   expect((await lea.send('delete', `/simulator/scenarios/${id}`)).status).toBe(204)
 })
+
+it('starts the simulator from the same numbers as the month screen', async () => {
+  const { base } = (await lea.get('/simulator')).body
+  const last = base.months.at(-1).month
+  const { history } = (await lea.get(`/overview/${last}`)).body
+  const total = (amounts: Record<string, number>) => Object.values(amounts).reduce((a, b) => a + b, 0)
+  expect(history.some((m: { private: number }) => m.private > 0)).toBe(true)
+  expect(base.months.map((m: { month: string; income: Record<string, number>; categories: Record<string, number> }) => [m.month, total(m.income) - total(m.categories)]))
+    .toEqual(history.map((m: { month: string; kept: number }) => [m.month, m.kept]))
+})

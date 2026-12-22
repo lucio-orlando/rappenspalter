@@ -88,7 +88,7 @@ export function Importer({ onDone }: { onDone?: () => void }) {
       <input ref={input} type="file" multiple accept=".xml,.csv,.txt,text/csv,text/xml,application/xml" className="hidden" data-testid="files" onChange={(e) => { void addFiles([...(e.target.files ?? [])]); e.target.value = '' }} />
       {items.length === 0 ? (
         <div className="squares mt-6 px-6 py-12 md:px-12 md:py-20">
-          <p className="max-w-lg text-title font-semibold tracking-tight">{t.import.lead}</p>
+          <p className="max-w-lg text-title font-semibold tracking-tight"><span className="hidden md:pointer-fine:inline">{t.import.lead}</span><span className="md:pointer-fine:hidden">{t.import.leadTouch}</span></p>
           <p className="mt-3 max-w-md text-quiet">{t.import.formats}</p>
           <Button kind="primary" className="mt-7" onClick={pick}>{t.import.choose}</Button>
         </div>
@@ -283,7 +283,7 @@ function History({ batches }: { batches: BatchDto[] }) {
               <p className="truncate font-medium">{b.fileName}</p>
               <p className="text-small text-quiet">{t.import.historyRow(b.counts.fresh, b.accountName)}{b.firstDate && `, ${t.import.period(b.firstDate, b.lastDate!)}`}</p>
             </div>
-            {b.undone ? <span className="shrink-0 text-small text-quiet">{t.import.wasUndone}</span> : <Button kind="quiet" className="shrink-0" aria-label={t.import.undoOne(b.fileName)} onClick={() => setAsking(b)}>{t.common.undo}</Button>}
+            {b.undone ? <span className="shrink-0 text-small text-quiet">{t.import.wasUndone}</span> : b.counts.fresh > 0 && <Button kind="quiet" className="shrink-0" aria-label={t.import.undoOne(b.fileName)} onClick={() => setAsking(b)}>{t.common.undo}</Button>}
           </li>
         ))}
       </ul>

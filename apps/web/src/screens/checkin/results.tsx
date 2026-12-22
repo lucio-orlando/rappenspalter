@@ -54,7 +54,7 @@ function Group({ title, purchases, partner, scores }: { title: string; purchases
           <li key={row.id} className="grid grid-cols-[1fr_auto] items-baseline gap-x-6 border-b border-rule py-3 md:grid-cols-[1fr_16rem_7rem]">
             <span className="font-medium">{row.merchantName}</span>
             {scores && (
-              <span className="order-last col-span-2 flex gap-6 md:order-none md:col-span-1">
+              <span className="order-last col-span-2 grid grid-cols-[6.500rem_1fr] md:order-none md:col-span-1">
                 <Answer who={c.you} score={mine} />
                 <Answer who={partner} score={theirs} />
               </span>

@@ -58,7 +58,7 @@ export function Goal({ data, partner, go, busy }: StepProps) {
           })}
         </ul>
       )}
-      <form onSubmit={submit} className="mt-8 grid max-w-xl gap-3">
+      <form onSubmit={submit} className="mt-8 grid max-w-xl gap-5">
         <Field label={c.goalOwn} hint={c.goalOwnHint}>{(id, note) => <Input id={id} aria-describedby={note} maxLength={160} value={own} onChange={(e) => setOwn(e.target.value)} />}</Field>
         <div className="flex flex-wrap gap-x-6 gap-y-3">
           <Button type="submit" kind="primary" disabled={pending || !own.trim()}>{c.goalSave}</Button>

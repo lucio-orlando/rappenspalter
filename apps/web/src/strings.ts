@@ -144,7 +144,7 @@ export const t = {
   rows: {
     title: 'Rows', titleIn: (category: string, month?: string) => (month ? `${category} in ${monthYear(month)}` : category),
     search: 'Search', searchHint: 'Shop or text', month: 'Month', category: 'Category', allMonths: 'All months', allCategories: 'All categories',
-    summary: (n: number, more: boolean, total: number) => `${more ? 'The latest ' : ''}${count(n, 'row')}, ${chfExact(total)}`,
+    summary: (n: number, more: boolean, total: number) => `${more ? 'The latest ' : ''}${count(n, 'row')}, ${chfExact(total)} without transfers`,
     unsorted: 'Not sorted yet',
     type: { transfer: 'Transfer', 'card-bill': 'Card bill, purchases are listed one by one', 'missing-card': 'Card, details missing' } as Record<string, string>,
     split: (n: number) => `Split in ${n}`,
@@ -155,7 +155,7 @@ export const t = {
     category: 'Category', split: 'Split this row', splitEdit: 'Change the split', privacy: 'Who can see it',
     bankText: 'From the bank', account: 'Account', date: 'Date',
     onlyThis: 'Only this one', always: (name: string) => `Always for ${name}`,
-    ask: (name: string, category: string) => `${name} is ${category}. For this row, or every time?`,
+    ask: (name: string, category: string) => `${name} goes to ${category}. For this row, or every time?`,
     affected: (n: number) => (n === 0 ? 'No earlier rows change. New ones will sort themselves.' : `${count(n, 'earlier row')} will change too. New ones will sort themselves.`),
     amounts: 'Only for similar amounts', amountsHint: (from: number, to: number) => `${chf(from)} to ${chf(to)}`,
     changed: (n: number, category: string) => (n === 1 ? `Moved to ${category}.` : `${n} rows moved to ${category}.`),
@@ -176,13 +176,13 @@ export const t = {
   },
   split: {
     title: (name: string) => `Split ${name}`, part: (n: number) => `Part ${n}`, amount: 'Amount', category: 'Category',
-    rest: 'The rest', restHint: 'Always what is left, so it always adds up.', add: 'Add a part', removePart: (n: number) => `Remove part ${n}`,
+    rest: 'The rest', restHint: 'The rest takes what is left, so it always adds up.', add: 'Add a part', removePart: (n: number) => `Remove part ${n}`,
     tooMuch: (over: number) => `That is ${chfExact(over)} too much. Lower one part.`, pick: 'Pick a category', save: 'Save split', saved: 'Split saved.',
     of: (total: number) => `of ${chfExact(total)}`, unreadable: 'Enter an amount such as 12.50.',
   },
 
   import: {
-    title: 'Import', lead: 'Export a file from your bank and drop it anywhere on this page.',
+    title: 'Import', lead: 'Export a file from your bank and drop it anywhere on this page.', leadTouch: 'Export a file from your bank, then choose it here.',
     formats: 'camt.053 (XML) or CSV, up to 10 MB each. Files are read, never kept.',
     choose: 'Choose files', another: 'Add another file', drop: 'Drop them. The rest happens here.', reading: 'Reading your files',
     fileReady: (rows: number, fresh: number) => (fresh === 0 ? `All ${count(rows, 'row')} are already here.` : fresh === rows ? `${count(rows, 'row')}, all new.` : `${count(rows, 'row')}, ${fresh} of them new.`),
@@ -290,7 +290,7 @@ export const t = {
     title: (month: string) => `${monthName(month)} check-in`, leave: 'Save and leave', steps: { import: 'Import', review: 'Review', rate: 'Rate', results: 'Results', goal: 'Goal', done: 'Done' }, stepOf: (n: number, name: string) => `Step ${n} of 5: ${name}`,
     importTitle: (month: string) => `Is all of ${monthName(month)} here?`, through: (d: string | null) => (d ? `up to ${day(d)}` : 'nothing yet'), complete: 'Complete', incomplete: 'Some days are missing', addFiles: 'Add files', importDone: 'Everything is here', importAnyway: 'Go on without them',
     reviewTitle: (n: number) => (n ? `${count(n, 'row')} ${n === 1 ? 'needs' : 'need'} a quick look` : 'Everything is sorted'), reviewStart: 'Sort them now', reviewWhy: 'Then the numbers of the month are right.', reviewNothing: 'Nothing to do here.', reviewLater: 'Later', next: 'Next',
-    rateTitle: 'Was it worth it?', rateOf: (n: number, total: number) => `${n} of ${total}`, answers: [['Yes', 'I would buy it again'], ['Meh', 'It was fine'], ['No', 'I could have done without']] as [string, string][], rateSecret: (partner: string) => `${partner} sees your answers only after rating the same purchases.`, ratePrevious: 'Previous', rateFinish: 'Finish rating', rateFinishBody: 'You can still go back and change an answer. After this, they are final.', rateDone: 'That was the last one.', rateNone: 'There is nothing to rate this month.',
+    rateTitle: 'Was it worth it?', rateOf: (n: number, total: number) => `${n} of ${total}`, answers: [['Yes', 'I would buy it again'], ['Meh', 'It was fine'], ['No', 'I could have done without']] as [string, string][], rateSecret: (partner: string) => `${partner} sees your answers only after rating the same purchases.`, rateFinish: 'Finish rating', rateFinishBody: 'You can still go back and change an answer. After this, they are final.', rateDone: 'That was the last one.', rateNone: 'There is nothing to rate this month.',
     waitingTitle: (partner: string) => `Now it is ${partner}’s turn.`, waitingBody: (partner: string, started: boolean) => (started ? `${partner} has started. As soon as you have both finished, the results open here.` : `As soon as ${partner} has rated too, the results open here. Until then your answers stay with you.`), waitingAction: 'Back to your month', waitingCheck: 'Look again', resultsKept: (kept: number, month: string) => (kept >= 0 ? `You kept ${chf(kept)} in ${monthName(month)}.` : `You were ${abs(kept)} short in ${monthName(month)}.`),
     agreeYes: 'Worth it for both', agreeNo: 'Not worth it for either', agreeMeh: 'Fine, for both', differ: (names: string[]) => `You see ${list(names)} differently.`, talk: 'Worth a chat', answer: ['No', 'Meh', 'Yes'] as const, you: 'You', agreement: (same: number, all: number) => `You agree on ${same} of ${all}.`,
     verdict: { cut: 'Neither of you values it. A good place to cut.', keep: 'You both love it. Leave it alone.', talk: 'You see it differently.' }, verdictsTitle: 'Across all your check-ins',
@@ -312,7 +312,7 @@ export const t = {
   },
 
   household: {
-    title: 'Household', titleFor: (a: string, b: string) => `${a} and ${b}`, ruleTo: (category: string) => `is ${category.toLowerCase()}`, accounts: 'Accounts', yours: 'yours', ours: 'both of you', through: (d: string | null) => (d ? `up to ${dayYear(d)}` : 'nothing imported yet'), partnerNote: (partner: string) => `${partner}’s own accounts are not listed here. You only see the rows ${partner} shares.`,
+    title: 'Household', titleFor: (a: string, b: string) => `${a} and ${b}`, ruleTo: (category: string) => `goes to ${category.toLowerCase()}`, accounts: 'Accounts', yours: 'yours', ours: 'both of you', through: (d: string | null) => (d ? `up to ${dayYear(d)}` : 'nothing imported yet'), partnerNote: (partner: string) => `${partner}’s own accounts are not listed here. You only see the rows ${partner} shares.`,
     rules: 'What the app has learned', rulesLead: 'New rows from these shops sort themselves.', noRules: 'Nothing yet. Choose “Always” when you sort a row.', ruleRange: (min: number | null, max: number | null) => (min !== null && max !== null ? `${chf(min)} to ${chf(max)}` : max !== null ? `up to ${chf(max)}` : `from ${chf(min ?? 0)}`), forget: 'Forget', forgetOne: (n: string) => `Forget the rule for ${n}`, forgotten: 'Forgotten. Rows that are already sorted stay as they are.',
     look: 'Look', themes: { system: 'Like the device', light: 'Light', dark: 'Dark' }, privacy: 'Who sees what',
     signedInAs: (name: string) => `Signed in as ${name}`, logout: 'Log out',

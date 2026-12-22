@@ -60,7 +60,7 @@ export function Rate({ data, partner, go, busy }: StepProps) {
         {purchases.length > 0 && <p className="mt-2 max-w-lg text-lead text-quiet">{c.rateFinishBody}</p>}
         <StepActions>
           <Button kind="primary" disabled={finish.isPending} onClick={() => (open === -1 ? finish.mutate() : setAt(open))}>{purchases.length ? c.rateFinish : c.next}</Button>
-          <Button kind="quiet" disabled={busy} onClick={previous}>{purchases.length ? c.ratePrevious : t.common.back}</Button>
+          <Button kind="quiet" disabled={busy} onClick={previous}>{t.common.back}</Button>
         </StepActions>
         {finish.isError && <p role="alert" className="mt-4 text-red">{messageFor(finish.error)}</p>}
       </div>
@@ -97,7 +97,7 @@ export function Rate({ data, partner, go, busy }: StepProps) {
         </div>
       </div>
       <div className="mt-5 flex flex-wrap items-center justify-between gap-x-8">
-        <Button kind="quiet" disabled={busy} onClick={previous}>{at > 0 ? c.ratePrevious : t.common.back}</Button>
+        <Button kind="quiet" disabled={busy} onClick={previous}>{t.common.back}</Button>
         <p className="text-small text-quiet">{c.rateSecret(partner)}</p>
       </div>
     </div>

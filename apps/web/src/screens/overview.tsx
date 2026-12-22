@@ -181,7 +181,7 @@ function Spending({ data }: { data: OverviewDto }) {
         {others.length > 0 && (
           <dl className="mt-2 flex flex-wrap gap-x-6 text-quiet">
             {others.map((p) => (
-              <div key={p.key} className="flex items-baseline gap-2">
+              <div key={p.key} className="flex min-h-11 items-center gap-2">
                 <dt className="flex items-center gap-2"><span aria-hidden className={cx('size-2.5', p.look)} />{p.key === 'unsorted' ? <Link to="/rows" search={{ month, category: 'none' }} className="inline-flex min-h-11 items-center underline decoration-edge underline-offset-4 hover:decoration-ink">{p.label}</Link> : p.label}</dt>
                 <dd><Money amount={p.amount} /></dd>
               </div>
