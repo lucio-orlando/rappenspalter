@@ -1,0 +1,29 @@
+import { Dialog as Radix } from 'radix-ui'
+import type { ReactNode } from 'react'
+import { t } from '../strings.ts'
+
+/** A sheet from below on a phone, a panel in the middle on larger screens. */
+export function Dialog({ open, onClose, title, lead, children }: { open: boolean; onClose: () => void; title: string; lead?: ReactNode; children: ReactNode }) {
+  return (
+    <Radix.Root open={open} onOpenChange={(next) => !next && onClose()}>
+      <Radix.Portal>
+        <Radix.Overlay className="fixed inset-0 z-40 animate-fade bg-veil" />
+        <Radix.Content
+          {...(lead ? {} : { 'aria-describedby': undefined })}
+          className="fixed inset-x-0 bottom-0 z-50 max-h-[92dvh] animate-enter overflow-y-auto overscroll-contain bg-sheet px-5 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-lift md:inset-x-auto md:top-1/2 md:bottom-auto md:left-1/2 md:w-[34rem] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-sm md:px-8 md:pt-8"
+        >
+          <div className="flex items-start justify-between gap-4">
+            <Radix.Title className="text-title font-semibold tracking-tight">{title}</Radix.Title>
+            <Radix.Close className="-mt-2 -mr-3 grid size-11 shrink-0 place-items-center text-quiet hover:text-ink" aria-label={t.common.close}>
+              <svg aria-hidden viewBox="0 0 16 16" className="size-4 stroke-current stroke-2">
+                <path d="m2 2 12 12M14 2 2 14" />
+              </svg>
+            </Radix.Close>
+          </div>
+          {lead && <Radix.Description className="mt-1 text-quiet">{lead}</Radix.Description>}
+          <div className="mt-6">{children}</div>
+        </Radix.Content>
+      </Radix.Portal>
+    </Radix.Root>
+  )
+}

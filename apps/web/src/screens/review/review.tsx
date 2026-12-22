@@ -1,0 +1,280 @@
+import { useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
+import type { RowDto } from '@rappen/core'
+import { type ReactNode, useState } from 'react'
+import { useKeys } from '../../lib/use-keys.ts'
+import { meQuery, monthsQuery, useCategories } from '../../lib/queries.ts'
+import { chfExact, dayShort, t } from '../../strings.ts'
+import { Button, cx, Empty, ErrorNote, Loading, Money, Placeholder, ScreenTitle } from '../../ui/basics.tsx'
+import { CategorySelect } from '../../ui/category-select.tsx'
+import { Dialog } from '../../ui/dialog.tsx'
+import { Privacy } from '../../ui/row-dialog.tsx'
+import { SplitEditor } from '../../ui/split-editor.tsx'
+import { type Item, useReview } from './use-review.ts'
+
+type GroupItem = Item & { type: 'group' }
+const r = t.review
+
+export function ReviewScreen() {
+  return <Reviewer />
+}
+
+/** Also a step of the check-in, which passes its own way out. */
+export function Reviewer({ onDone }: { onDone?: () => void }) {
+  const review = useReview()
+  const [help, setHelp] = useState(false)
+  useKeys({ '?': () => setHelp(true), u: () => void review.undo() })
+
+  if (review.error && review.loading) return <ErrorNote error={review.error} onRetry={() => void review.refetch()} />
+  if (review.loading) return <ReviewLoading />
+  const { current } = review
+  const finished = review.queue.length === 0
+  return (
+    <div className="max-w-5xl">
+      <div className="flex min-h-11 items-center justify-between gap-4">
+        <ScreenTitle className={finished ? 'sr-only' : ''}>{r.title}</ScreenTitle>
+        {!finished && (
+          <div className="flex items-center gap-5">
+            {review.canUndo && <Button kind="quiet" onClick={() => void review.undo()}>{r.undo}</Button>}
+            <span className="hidden md:block"><Button kind="quiet" onClick={() => setHelp(true)}>{r.help}</Button></span>
+          </div>
+        )}
+      </div>
+      {finished ? (
+        <End review={review} {...(onDone ? { onDone } : {})} />
+      ) : (
+        <>
+          <Progress done={review.done} total={review.total} />
+          {current?.type === 'group' && <Group key={`${current.key}|${current.group.rows.length}`} item={current} review={review} />}
+          {current?.type === 'transfer' && <TransferQuestion key={current.key} item={current} review={review} />}
+        </>
+      )}
+      <Dialog open={help} onClose={() => setHelp(false)} title={r.keysTitle}>
+        <dl className="grid grid-cols-[6rem_1fr] gap-y-2">
+          {r.keys.map(([key, meaning]) => (
+            <div key={key} className="contents">
+              <dt className="font-semibold">{key}</dt>
+              <dd className="text-quiet">{meaning}</dd>
+            </div>
+          ))}
+        </dl>
+      </Dialog>
+    </div>
+  )
+}
+
+/** One square per row, coloured in as you go. */
+function Progress({ done, total }: { done: number; total: number }) {
+  return (
+    <div role="progressbar" aria-label={r.progress(done, total)} aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} className="mt-3 flex items-center gap-4">
+      {total <= 60 ? (
+        <span aria-hidden className="flex flex-wrap gap-0.5">
+          {Array.from({ length: total }, (_, i) => <span key={i} className={cx('size-3.5 transition-colors duration-200', i < done ? 'bg-green' : 'bg-square')} />)}
+        </span>
+      ) : (
+        <span aria-hidden className="h-3.5 max-w-md flex-1 bg-square"><span className="block h-full bg-green transition-[width] duration-200" style={{ width: `${(done / total) * 100}%` }} /></span>
+      )}
+      <span aria-hidden className="text-small whitespace-nowrap text-quiet">{r.left(total - done)}</span>
+    </div>
+  )
+}
+
+const Key = ({ children }: { children: ReactNode }) => <kbd aria-hidden className="hidden min-w-6 rounded-sm border border-current px-1 text-center font-sans text-small leading-5 opacity-60 md:inline-block">{children}</kbd>
+
+function Group({ item, review }: { item: GroupItem; review: ReturnType<typeof useReview> }) {
+  const { group } = item
+  const { name, byId } = useCategories()
+  const { data: me } = useQuery(meQuery)
+  const partner = me?.partnerName ?? ''
+  const [picked, setPicked] = useState<string | null>(group.confident ? group.likely[0]! : null)
+  const [always, setAlways] = useState(true)
+  const [dialog, setDialog] = useState<'split' | 'privacy' | null>(null)
+  const [splitRow, setSplitRow] = useState<RowDto>(group.rows[0]!)
+  const canHide = group.rows.every((row) => row.canHide)
+  const visibility = group.rows[0]!.visibility
+  // A category from the full list takes the last place, so it is visible and has a number too.
+  const choices = picked && !group.likely.includes(picked) ? [...group.likely.slice(0, -1), picked] : group.likely
+  const accept = () => picked && review.accept(item, picked, always)
+  const step = (by: number) => {
+    const at = picked ? choices.indexOf(picked) : by > 0 ? -1 : choices.length
+    setPicked(choices[(at + by + choices.length) % choices.length]!)
+  }
+  useKeys({
+    ...Object.fromEntries(choices.map((id, i) => [String(i + 1), () => setPicked(id)])),
+    Enter: accept,
+    ArrowDown: () => step(1),
+    ArrowUp: () => step(-1),
+    ArrowLeft: () => review.move(-1),
+    ArrowRight: () => review.move(1),
+    a: () => setAlways(!always),
+    s: () => setDialog('split'),
+    p: () => setDialog('privacy'),
+  })
+
+  return (
+    <div className="mt-5 animate-enter md:mt-8 md:grid md:grid-cols-[1fr_1fr] md:gap-x-14 md:pt-2">
+      <section aria-label={group.merchantName}>
+        <h2 className="text-[clamp(2.250rem,1.6rem+2.6vw,3.500rem)] leading-[1.02] font-semibold tracking-[-0.03em] text-balance break-words">{group.merchantName}</h2>
+        <p className="mt-2 text-lead text-quiet">{r.group(group.rows.length, group.total)}</p>
+        <ul className="mt-4 max-h-[8.400rem] overflow-y-auto md:mt-5 md:max-h-72 border-t border-rule" tabIndex={group.rows.length > 3 ? 0 : undefined}>
+          {group.rows.map((row) => (
+            <li key={row.id} className="grid grid-cols-[4rem_1fr_auto] gap-x-3 border-b border-rule py-2.5">
+              <span className="text-quiet">{dayShort(row.date)}</span>
+              <span className="min-w-0">
+                <span className="block truncate text-small text-quiet md:break-words md:whitespace-normal">{row.text}</span>
+                <span className="hidden text-small text-quiet md:block">{row.accountName}{row.visibility !== 'SHARED' && <span className="text-ink">{` (${t.privacy.mark[row.visibility]})`}</span>}</span>
+              </span>
+              <Money amount={row.amount} exact />
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section aria-label={r.question} className="mt-5 md:mt-0">
+        <h3 className="font-semibold">{r.question}</h3>
+        <div role="radiogroup" aria-label={r.question} className="mt-2 grid grid-cols-2 gap-2 md:grid-cols-1 md:gap-0 md:border-t md:border-rule">
+          {choices.map((id, i) => {
+            const active = id === picked
+            return (
+              <button
+                key={id}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                onClick={() => setPicked(id)}
+                className={cx(
+                  'flex min-h-14 items-center gap-3 rounded-sm border px-3 text-left leading-tight transition-colors duration-150 md:min-h-12 md:rounded-none md:border-0 md:border-b md:border-rule',
+                  active ? 'border-green bg-green font-semibold text-on-green md:border-green' : 'border-edge hover:bg-rule/50',
+                )}
+              >
+                <Key>{i + 1}</Key>
+                {byId.get(id)?.name}
+              </button>
+            )
+          })}
+        </div>
+        <div className="mt-3">
+          <CategorySelect label={r.otherLabel} empty={r.otherLabel} value="" onChange={setPicked} />
+        </div>
+        <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-3 leading-tight">
+          <input type="checkbox" className="size-5 shrink-0 accent-green" checked={always} onChange={(e) => setAlways(e.target.checked)} />
+          <span>{r.always(group.merchantName)} <span className="block text-small text-quiet">{r.alwaysHint(group.pastRows)}</span></span>
+        </label>
+        {/* On a phone the way forward stays under the thumb. */}
+        <div className="sticky bottom-[calc(3.550rem+env(safe-area-inset-bottom))] z-10 -mx-5 mt-2 border-t border-rule bg-paper px-5 pt-3 pb-3 md:static md:mx-0 md:mt-3 md:border-0 md:p-0">
+          <div className="flex gap-3">
+            <Button kind="primary" className="min-h-14 flex-1 text-lead md:min-h-12 md:text-body" disabled={!picked} onClick={accept}>
+              {picked ? r.accept(name(picked)) : r.pick}
+            </Button>
+            <Button className="min-h-14 md:min-h-12" onClick={() => review.skip(item)}>{r.skip}</Button>
+          </div>
+        </div>
+        <div className="mt-2 flex flex-wrap gap-x-7" role="group" aria-label={r.actions}>
+          <Button kind="quiet" onClick={() => setDialog('split')}>{r.split}</Button>
+          <Button kind="quiet" onClick={() => setDialog('privacy')}>{r.privacy}</Button>
+          <Button kind="quiet" onClick={() => review.markTransfer(item)}>{r.transfer}</Button>
+        </div>
+      </section>
+
+      <Dialog open={dialog === 'split'} onClose={() => setDialog(null)} title={t.split.title(group.merchantName)} lead={t.split.of(splitRow.amount)}>
+        {group.rows.length > 1 && (
+          <div className="mb-5 flex flex-wrap gap-2" role="group" aria-label={t.row.date}>
+            {group.rows.map((row) => (
+              <Button key={row.id} aria-pressed={row.id === splitRow.id} className={cx('!px-3', row.id === splitRow.id && 'border-ink bg-ink text-paper')} onClick={() => setSplitRow(row)}>
+                {dayShort(row.date)}, {chfExact(row.amount)}
+              </Button>
+            ))}
+          </div>
+        )}
+        <SplitEditor key={splitRow.id} amount={splitRow.amount} splits={[{ amount: splitRow.amount, categoryId: picked, source: 'NONE' }]} busy={false} onCancel={() => setDialog(null)} onSave={(splits) => { setDialog(null); review.split(item, splitRow, splits) }} />
+      </Dialog>
+      <Dialog open={dialog === 'privacy'} onClose={() => setDialog(null)} title={t.row.privacy} lead={r.group(group.rows.length, group.total)}>
+        {canHide ? (
+          <>
+            <Privacy value={visibility} partner={partner} onChange={(level) => void review.setVisibility(item, level)} />
+            <div className="mt-6 flex justify-end"><Button kind="primary" onClick={() => setDialog(null)}>{t.common.close}</Button></div>
+          </>
+        ) : <p className="text-quiet">{group.rows.some((row) => row.accountName.startsWith(partner)) ? t.row.theirs(partner) : t.row.shared}</p>}
+      </Dialog>
+    </div>
+  )
+}
+
+function TransferQuestion({ item, review }: { item: Item & { type: 'transfer' }; review: ReturnType<typeof useReview> }) {
+  const { row, candidates } = item.question
+  useKeys({
+    ...Object.fromEntries(candidates.map((c, i) => [String(i + 1), () => review.answerTransfer(item, c.id)])),
+    ArrowLeft: () => review.move(-1),
+    ArrowRight: () => review.move(1),
+  })
+  const line = (x: RowDto) => (
+    <span className="grid w-full grid-cols-[4rem_1fr_auto] gap-x-3 text-left">
+      <span className="text-quiet">{dayShort(x.date)}</span>
+      <span className="min-w-0"><span className="block font-medium">{x.accountName}</span><span className="block text-small break-words text-quiet">{x.text}</span></span>
+      <Money amount={x.amount} exact />
+    </span>
+  )
+  return (
+    <div className="mt-8 max-w-2xl animate-enter">
+      <h2 className="text-title font-semibold tracking-tight">{r.transferQuestion}</h2>
+      <p className="mt-2 text-quiet">{r.transferLead(Math.abs(row.amount))}</p>
+      <div className="mt-6 border-y border-ink py-3">{line(row)}</div>
+      <ul>
+        {candidates.map((c, i) => (
+          <li key={c.id} className="border-b border-rule">
+            <button type="button" className="flex min-h-14 w-full items-start gap-4 py-3 transition-colors hover:bg-green-soft" onClick={() => review.answerTransfer(item, c.id)}>
+              <Key>{i + 1}</Key>
+              {line(c)}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-5 flex gap-3">
+        <Button onClick={() => review.answerTransfer(item, null)}>{r.noneOfThese}</Button>
+        <Button kind="quiet" onClick={() => review.skip(item)}>{r.skip}</Button>
+      </div>
+    </div>
+  )
+}
+
+function End({ review, onDone }: { review: ReturnType<typeof useReview>; onDone?: () => void }) {
+  const { data: months } = useQuery(monthsQuery)
+  const away = onDone ? (
+    <Button kind="primary" onClick={onDone}>{t.checkIn.next}</Button>
+  ) : (
+    months?.latest && <Button kind="primary" asChild><Link to="/month/$month" params={{ month: months.latest }}>{r.endMonth(months.latest)}</Link></Button>
+  )
+  if (review.skippedRows > 0) {
+    return (
+      <Empty title={r.skippedTitle(review.skippedRows)} body={review.done ? r.endRules(review.learned) : ''}>
+        {away}
+        <Button onClick={review.comeBack}>{r.again}</Button>
+      </Empty>
+    )
+  }
+  if (review.done === 0) return <Empty title={r.empty.title} body={r.empty.body}>{away}</Empty>
+  return (
+    <div className="animate-enter pt-2">
+      <div aria-hidden className="flex max-w-2xl flex-wrap gap-1">
+        {Array.from({ length: Math.min(review.done, 120) }, (_, i) => <span key={i} className="size-7 animate-fade bg-green md:size-9" style={{ animationDelay: `${i * 18}ms`, animationFillMode: 'backwards' }} />)}
+      </div>
+      <p role="status" className="mt-8 text-hero font-semibold tracking-[-0.045em]">{r.endTitle}</p>
+      <p className="mt-4 min-h-8 text-lead text-quiet">{review.seconds !== null && `${r.endBody(review.done, review.seconds)} ${r.endRules(review.learned)}`}</p>
+      <div className="mt-7 flex flex-wrap items-center gap-x-7 gap-y-3">
+        {away}
+        <Button kind="quiet" onClick={() => void review.undo()}>{r.undo}</Button>
+      </div>
+    </div>
+  )
+}
+
+const ReviewLoading = () => (
+  <Loading>
+    <Placeholder className="h-9 w-32" />
+    <Placeholder className="mt-5 h-3.5 w-64" />
+    <div className="mt-10 grid gap-x-14 gap-y-8 md:grid-cols-2">
+      <div><Placeholder className="h-14 w-4/5" /><Placeholder className="mt-4 h-7 w-1/2" /><Placeholder className="mt-6 h-32" /></div>
+      <Placeholder className="h-80" />
+    </div>
+  </Loading>
+)

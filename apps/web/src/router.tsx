@@ -1,0 +1,107 @@
+import type { QueryClient } from '@tanstack/react-query'
+import { createRootRouteWithContext, createRoute, createRouter, Link, Outlet, redirect } from '@tanstack/react-router'
+import { isMonth } from '@rappen/core'
+import { ApiError } from './lib/api.ts'
+import { meQuery, monthsQuery, type RowSearch } from './lib/queries.ts'
+import { CheckInScreen } from './screens/checkin/check-in.tsx'
+import { BillsScreen } from './screens/bills.tsx'
+import { HouseholdScreen } from './screens/household.tsx'
+import { ImportScreen } from './screens/import/import.tsx'
+import { LoginScreen } from './screens/login.tsx'
+import { NoData, OverviewScreen } from './screens/overview.tsx'
+import { ReviewScreen } from './screens/review/review.tsx'
+import { RowsScreen } from './screens/rows.tsx'
+import { SavingsScreen } from './screens/savings.tsx'
+import { WhatIfScreen } from './screens/what-if.tsx'
+import { t } from './strings.ts'
+import { Button, Empty } from './ui/basics.tsx'
+import { Shell } from './ui/shell.tsx'
+
+const root = createRootRouteWithContext<{ client: QueryClient }>()({
+  component: Outlet,
+  notFoundComponent: () => (
+    <main className="p-6 md:p-16">
+      <Empty title={t.notFound.title} body={t.notFound.body}>
+        <Button asChild kind="primary">
+          <Link to="/">{t.notFound.action}</Link>
+        </Button>
+      </Empty>
+    </main>
+  ),
+  errorComponent: () => (
+    <main className="p-6 md:p-16">
+      <Empty title={t.crashed.title} body={t.crashed.body}>
+        <Button kind="primary" onClick={() => location.reload()}>
+          {t.crashed.action}
+        </Button>
+      </Empty>
+    </main>
+  ),
+})
+
+const login = createRoute({ getParentRoute: () => root, path: '/login', component: LoginScreen })
+
+/** Everything behind the login. */
+const mustBeSignedIn = async ({ context }: { context: { client: QueryClient } }) => {
+  try {
+    await context.client.ensureQueryData(meQuery)
+  } catch (error) {
+    if (error instanceof ApiError && error.code === 'signed-out') throw redirect({ to: '/login' })
+    throw error
+  }
+}
+const signedIn = createRoute({ getParentRoute: () => root, id: 'signed-in', beforeLoad: mustBeSignedIn, component: Outlet })
+const app = createRoute({ getParentRoute: () => root, id: 'app', beforeLoad: mustBeSignedIn, component: Shell })
+
+const home = createRoute({
+  getParentRoute: () => app,
+  path: '/',
+  beforeLoad: async ({ context }) => {
+    const { latest } = await context.client.ensureQueryData(monthsQuery)
+    if (latest) throw redirect({ to: '/month/$month', params: { month: latest }, replace: true })
+  },
+  component: NoData,
+})
+const month = createRoute({
+  getParentRoute: () => app,
+  path: '/month/$month',
+  beforeLoad: ({ params }) => {
+    if (!isMonth(params.month)) throw redirect({ to: '/' })
+  },
+  component: OverviewScreen,
+})
+const text = (value: unknown) => (typeof value === 'string' && value !== '' ? value : undefined)
+const rows = createRoute({
+  getParentRoute: () => app,
+  path: '/rows',
+  validateSearch: (search: Record<string, unknown>): RowSearch => ({
+    month: text(search['month']),
+    category: text(search['category']),
+    merchant: text(search['merchant']),
+    q: search['q'] === undefined ? undefined : String(search['q']) || undefined,
+    page: Number(search['page']) || undefined,
+  }),
+  component: RowsScreen,
+})
+const screens = [
+  createRoute({ getParentRoute: () => app, path: '/import', component: ImportScreen }),
+  createRoute({ getParentRoute: () => app, path: '/review', component: ReviewScreen }),
+  createRoute({ getParentRoute: () => app, path: '/savings', component: SavingsScreen }),
+  createRoute({ getParentRoute: () => app, path: '/bills', component: BillsScreen }),
+  createRoute({ getParentRoute: () => app, path: '/what-if', component: WhatIfScreen }),
+  createRoute({ getParentRoute: () => app, path: '/household', component: HouseholdScreen }),
+] as const
+/** The check-in has no navigation on purpose. */
+const checkIn = createRoute({
+  getParentRoute: () => signedIn,
+  path: '/check-in/$month',
+  beforeLoad: ({ params }) => {
+    if (!isMonth(params.month)) throw redirect({ to: '/' })
+  },
+  component: CheckInScreen,
+})
+
+const tree = root.addChildren([login, app.addChildren([home, month, rows, ...screens]), signedIn.addChildren([checkIn])])
+
+export const createAppRouter = (client: QueryClient) =>
+  createRouter({ routeTree: tree, context: { client }, scrollRestoration: true, defaultPreload: 'intent', defaultPreloadStaleTime: 0 })

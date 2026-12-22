@@ -40,6 +40,10 @@ export default ts.config(
   // Response bodies in api tests are checked by the assertions themselves.
   { files: ['apps/api/test/**'], rules: { '@typescript-eslint/no-explicit-any': 'off' } },
   {
+    files: ['apps/web/public/**'],
+    languageOptions: { globals: globals.browser },
+  },
+  {
     files: ['apps/web/src/**'],
     languageOptions: { globals: globals.browser },
     plugins: { 'react-hooks': hooks },

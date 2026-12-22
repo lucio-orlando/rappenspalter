@@ -157,14 +157,14 @@ export class LedgerWriter {
     await this.prisma.transaction.updateMany({ where: { id: { in: ids } }, data: { kind: 'TRANSFER', kindIsManual: true } })
   }
 
-  /** Back to an ordinary row, and matching will not touch it again. */
-  async notTransfer(viewer: Viewer, ids: string[]): Promise<void> {
+  /** Back to an ordinary row. Matching leaves it alone from now on, unless this only undoes a link. */
+  async notTransfer(viewer: Viewer, ids: string[], askAgain = false): Promise<void> {
     const rows = await this.visibleRows(viewer, ids)
     if (rows.some((r) => r.kind === 'CARD_BILL')) throw new AppError('invalid')
     const peers = await this.prisma.transaction.findMany({ where: { transferPeerId: { in: ids } }, select: { id: true } })
     await this.prisma.transaction.updateMany({
       where: { id: { in: [...ids, ...peers.map((p) => p.id)] } },
-      data: { kind: 'NORMAL', kindIsManual: true, transferPeerId: null },
+      data: { kind: 'NORMAL', kindIsManual: !askAgain, transferPeerId: null },
     })
   }
 }

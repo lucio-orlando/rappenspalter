@@ -1,0 +1,56 @@
+import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query'
+import type {
+  AccountDto, BatchDto, BillsDto, CategoryInfo, CheckInDto, LoginOptionsDto, MeDto, MonthsDto, OverviewDto, ReviewDto, RowDto, RuleDto,
+  SavingsDto, SimulatorDto,
+} from '@rappen/core'
+import { useMemo } from 'react'
+import { api } from './api.ts'
+
+const FOREVER = Number.POSITIVE_INFINITY
+
+export const meQuery = queryOptions({ queryKey: ['me'], queryFn: () => api.get<MeDto>('/auth/me'), staleTime: 60_000 })
+export const loginOptionsQuery = queryOptions({ queryKey: ['login-options'], queryFn: () => api.get<LoginOptionsDto>('/auth/options') })
+export const categoriesQuery = queryOptions({ queryKey: ['categories'], queryFn: () => api.get<CategoryInfo[]>('/categories'), staleTime: FOREVER })
+export const monthsQuery = queryOptions({ queryKey: ['ledger', 'months'], queryFn: () => api.get<MonthsDto>('/months') })
+export const accountsQuery = queryOptions({ queryKey: ['ledger', 'accounts'], queryFn: () => api.get<AccountDto[]>('/accounts') })
+export const importsQuery = queryOptions({ queryKey: ['ledger', 'imports'], queryFn: () => api.get<BatchDto[]>('/imports') })
+export const rulesQuery = queryOptions({ queryKey: ['ledger', 'rules'], queryFn: () => api.get<RuleDto[]>('/rules') })
+export const reviewQuery = queryOptions({ queryKey: ['ledger', 'review'], queryFn: () => api.get<ReviewDto>('/review') })
+export const billsQuery = queryOptions({ queryKey: ['ledger', 'bills'], queryFn: () => api.get<BillsDto>('/bills') })
+export const savingsQuery = queryOptions({ queryKey: ['ledger', 'savings'], queryFn: () => api.get<SavingsDto>('/savings') })
+export const simulatorQuery = queryOptions({ queryKey: ['ledger', 'simulator'], queryFn: () => api.get<SimulatorDto>('/simulator') })
+export const overviewQuery = (month: string) =>
+  queryOptions({ queryKey: ['ledger', 'overview', month], queryFn: () => api.get<OverviewDto>(`/overview/${month}`) })
+export const checkInQuery = (month: string) =>
+  queryOptions({ queryKey: ['ledger', 'check-in', month], queryFn: () => api.get<CheckInDto>(`/check-ins/${month}`) })
+
+export interface RowSearch {
+  month?: string | undefined
+  category?: string | undefined
+  merchant?: string | undefined
+  q?: string | undefined
+  page?: number | undefined
+}
+export const rowsQuery = (search: RowSearch) => {
+  const params = new URLSearchParams()
+  for (const [key, value] of Object.entries(search)) if (value) params.set(key, String(value))
+  return queryOptions({
+    queryKey: ['ledger', 'rows', params.toString()],
+    queryFn: () => api.get<{ rows: RowDto[]; more: boolean }>(`/transactions?${params}`),
+  })
+}
+
+/** Anything that changes rows can change every number, so everything below "ledger" is asked for again. */
+export function useRefreshLedger() {
+  const client = useQueryClient()
+  return () => client.invalidateQueries({ queryKey: ['ledger'] })
+}
+
+export function useCategories() {
+  const { data } = useQuery(categoriesQuery)
+  return useMemo(() => {
+    const list = data ?? []
+    const byId = new Map(list.map((c) => [c.id, c]))
+    return { list, byId, name: (id: string | null) => (id && byId.get(id)?.name) || 'Not sorted yet' }
+  }, [data])
+}

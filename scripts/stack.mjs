@@ -2,6 +2,7 @@
 import { randomBytes } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+import { dropDatabase, ensureDb } from './db.mjs'
 import { bin, dataDir, root, run, start, waitForHttp } from './lib.mjs'
 
 /** One secret per checkout, so logins survive a restart. */
@@ -42,4 +43,19 @@ export async function startStack({ databaseUrl, apiPort, webPort, env = {} }) {
     throw error
   }
   return { pids: [api.pid, web.pid], stop, crashed }
+}
+
+/** What tests and screenshots call today, so they give the same result on every day of the year. */
+export const TEST_TODAY = '2026-12-10'
+
+/** A stack with its own fresh database next to the demo. */
+export async function startTestStack({ name, apiPort, webPort, flags = [] }) {
+  await ensureDb()
+  await dropDatabase(name)
+  const { url } = await ensureDb(name)
+  const env = { APP_TODAY: TEST_TODAY }
+  const samples = path.join(dataDir, `${name}-samples`)
+  migrate(url)
+  seed(url, ['--reset', '--samples', samples, ...flags], env)
+  return { samples, ...(await startStack({ databaseUrl: url, apiPort, webPort, env })) }
 }

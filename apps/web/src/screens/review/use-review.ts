@@ -1,0 +1,179 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import type { ChangedDto, ReviewDto, ReviewGroupDto, RowDto, TransferQuestionDto, Visibility } from '@rappen/core'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { api } from '../../lib/api.ts'
+import { reviewQuery } from '../../lib/queries.ts'
+import { useToast } from '../../ui/toast.tsx'
+
+export type Item = { type: 'group'; key: string; group: ReviewGroupDto } | { type: 'transfer'; key: string; question: TransferQuestionDto }
+
+const toItems = (data: ReviewDto): Item[] => [
+  ...data.groups.map((group) => ({ type: 'group' as const, key: group.key, group })),
+  ...data.transfers.map((question) => ({ type: 'transfer' as const, key: question.row.id, question })),
+]
+const size = (item: Item) => (item.type === 'group' ? item.group.rows.length : 1)
+const sizeOf = (items: Item[]) => items.reduce((n, i) => n + size(i), 0)
+
+interface Step {
+  item: Item
+  /** Settles when the server has it. Undo waits for that. */
+  saved: Promise<(() => Promise<void>) | null>
+  learned: boolean
+}
+
+/**
+ * The queue is worked through locally and saved in the background, in order. Nothing waits
+ * for the server, and if saving fails the group simply comes back.
+ */
+export function useReview() {
+  const client = useQueryClient()
+  const toast = useToast()
+  const { data, error, refetch } = useQuery({ ...reviewQuery, staleTime: 0, refetchOnWindowFocus: false, refetchOnMount: 'always' })
+  const [queue, setQueue] = useState<Item[] | null>(null)
+  const [position, setPosition] = useState(0)
+  const [steps, setSteps] = useState<Step[]>([])
+  const [done, setDone] = useState(0)
+  const [skipped, setSkipped] = useState<Item[]>([])
+  const [started] = useState(() => Date.now())
+  const [seconds, setSeconds] = useState<number | null>(null)
+  const line = useRef<Promise<unknown>>(Promise.resolve())
+  const checking = useRef(false)
+
+  const changed = useCallback(() => client.invalidateQueries({ queryKey: ['ledger'], refetchType: 'none' }), [client])
+
+  if (queue === null && data) setQueue(toItems(data))
+
+  // At the end, ask once more: a decision about a transfer can leave a new question behind.
+  const empty = queue !== null && queue.length === 0
+  useEffect(() => {
+    if (!empty || steps.length === 0 || seconds !== null || checking.current) return
+    checking.current = true
+    void line.current.then(async () => {
+      const { data: fresh } = await refetch()
+      checking.current = false
+      const later = new Set(skipped.map((s) => s.key))
+      const more = fresh ? toItems(fresh).filter((i) => !later.has(i.key)) : []
+      if (more.length) {
+        setQueue(more)
+        setPosition(0)
+      } else setSeconds(Math.round((Date.now() - started) / 1000))
+    })
+  }, [empty, steps.length, seconds, refetch, skipped, started])
+
+  const finish = (item: Item, learned: boolean, save: () => Promise<() => Promise<void>>) => {
+    const at = queue!.findIndex((i) => i.key === item.key)
+    const rest = queue!.filter((i) => i.key !== item.key)
+    setQueue(rest)
+    setPosition(Math.min(at, Math.max(0, rest.length - 1)))
+    setDone((n) => n + size(item))
+    const saved = line.current.then(save).then(
+      (undo) => {
+        void changed()
+        return undo
+      },
+      (failure: unknown) => {
+        toast.fail(failure)
+        putBack(item)
+        setSteps((all) => all.filter((s) => s.item.key !== item.key))
+        return null
+      },
+    )
+    line.current = saved
+    setSteps((all) => [...all, { item, saved, learned }])
+  }
+  const putBack = (item: Item) => {
+    setQueue((all) => [item, ...(all ?? []).filter((i) => i.key !== item.key)])
+    setPosition(0)
+    setDone((n) => n - size(item))
+    setSeconds(null)
+  }
+  const undoable = (send: () => Promise<ChangedDto>) => async () => {
+    const { undo } = await send()
+    return () => api.post('/transactions/undo', undo)
+  }
+
+  return {
+    error,
+    refetch,
+    loading: queue === null,
+    queue: queue ?? [],
+    current: queue?.[position] ?? null,
+    position,
+    move: (by: number) => setPosition((p) => Math.max(0, Math.min((queue?.length ?? 1) - 1, p + by))),
+    done,
+    total: done + sizeOf(queue ?? []) + sizeOf(skipped),
+    learned: steps.filter((s) => s.learned).length,
+    skippedRows: sizeOf(skipped),
+    /** Null until the last question is answered and the server agrees. */
+    seconds,
+    canUndo: steps.length > 0,
+
+    accept: (item: Item & { type: 'group' }, categoryId: string, always: boolean) => {
+      const learned = always && item.group.merchantId !== null
+      finish(item, learned, undoable(() => api.post<ChangedDto>('/transactions/category', { ids: item.group.rows.map((r) => r.id), categoryId, scope: learned ? 'always' : 'one' })))
+    },
+    split: (item: Item & { type: 'group' }, row: RowDto, splits: { amount: number; categoryId: string }[]) => {
+      const rest = item.group.rows.filter((r) => r.id !== row.id)
+      const only: Item = { ...item, key: `${item.key}|${row.id}`, group: { ...item.group, rows: [row], total: row.amount } }
+      finish(rest.length ? only : item, false, undoable(() => api.put<ChangedDto>(`/transactions/${row.id}/splits`, splits)))
+      // The other rows of the group stay where they are.
+      if (rest.length) {
+        setQueue((all) => all!.map((i) => (i.key === item.key && i.type === 'group' ? { ...i, group: { ...i.group, rows: rest, total: rest.reduce((n, r) => n + r.amount, 0) } } : i)))
+        setPosition(position)
+      }
+    },
+    markTransfer: (item: Item & { type: 'group' }) => {
+      const ids = item.group.rows.map((r) => r.id)
+      finish(item, false, async () => {
+        await api.post('/transactions/transfer', { ids })
+        return () => api.post('/transactions/not-transfer', { ids, askAgain: true })
+      })
+    },
+    answerTransfer: (item: Item & { type: 'transfer' }, peerId: string | null) => {
+      const { row } = item.question
+      finish(item, false, async () => {
+        await (peerId ? api.post(`/transactions/${row.id}/peer`, { peerId }) : api.post('/transactions/not-transfer', { ids: [row.id] }))
+        return () => api.post('/transactions/not-transfer', { ids: [row.id], askAgain: true })
+      })
+    },
+    setVisibility: async (item: Item & { type: 'group' }, visibility: Visibility) => {
+      const update = (level: (row: RowDto) => Visibility) =>
+        setQueue((all) => all!.map((i) => (i.key === item.key && i.type === 'group' ? { ...i, group: { ...i.group, rows: i.group.rows.map((r) => ({ ...r, visibility: level(r) })) } } : i)))
+      const before = new Map(item.group.rows.map((r) => [r.id, r.visibility]))
+      update(() => visibility)
+      try {
+        await line.current
+        await api.post<ChangedDto>('/transactions/visibility', { ids: item.group.rows.map((r) => r.id), visibility })
+        void changed()
+      } catch (failure) {
+        update((r) => before.get(r.id)!)
+        toast.fail(failure)
+      }
+    },
+    undo: async () => {
+      const last = steps.at(-1)
+      if (!last) return
+      setSteps((all) => all.slice(0, -1))
+      putBack(last.item)
+      try {
+        const back = await last.saved
+        if (!back) return
+        line.current = back().then(changed)
+        await line.current
+      } catch (failure) {
+        toast.fail(failure)
+      }
+    },
+    skip: (item: Item) => {
+      setQueue((all) => all!.filter((i) => i.key !== item.key))
+      setPosition((p) => Math.min(p, Math.max(0, queue!.length - 2)))
+      setSkipped((all) => [...all, item])
+    },
+    comeBack: () => {
+      setQueue(skipped)
+      setSkipped([])
+      setPosition(0)
+      setSeconds(null)
+    },
+  }
+}

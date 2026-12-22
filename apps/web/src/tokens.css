@@ -1,0 +1,214 @@
+/*
+ * The whole visual system. Components use these names and nothing else.
+ * Paper, ink, one green, one ochre. The squares come from Swiss school notebooks.
+ */
+@import 'tailwindcss' source('./');
+@import '@fontsource-variable/familjen-grotesk/wght.css';
+
+@theme {
+  --color-*: initial;
+  --color-paper: var(--paper);
+  --color-sheet: var(--sheet);
+  --color-ink: var(--ink);
+  --color-quiet: var(--quiet);
+  --color-rule: var(--rule);
+  --color-edge: var(--edge);
+  --color-square: var(--square);
+  --color-pencil: var(--pencil);
+  --color-green: var(--green);
+  --color-green-soft: var(--green-soft);
+  --color-on-green: var(--on-green);
+  --color-ochre: var(--ochre);
+  --color-ochre-mark: var(--ochre-mark);
+  --color-ochre-soft: var(--ochre-soft);
+  --color-red: var(--red);
+
+  --font-*: initial;
+  --font-sans: 'Familjen Grotesk Variable', system-ui, sans-serif;
+
+  --text-*: initial;
+  --text-small: 0.9375rem;
+  --text-small--line-height: 1.4;
+  --text-body: 1.0625rem;
+  --text-body--line-height: 1.5;
+  --text-lead: 1.375rem;
+  --text-lead--line-height: 1.35;
+  --text-title: clamp(1.625rem, 1.35rem + 1.2vw, 2.125rem);
+  --text-title--line-height: 1.15;
+  --text-hero: clamp(3.75rem, 2.4rem + 6.4vw, 7rem);
+  --text-hero--line-height: 0.95;
+
+  --radius-*: initial;
+  --radius-sm: 3px;
+  --radius-full: 999px;
+
+  --color-veil: var(--veil);
+  --shadow-*: initial;
+  --shadow-lift: 0 12px 40px -12px var(--shade);
+
+  --breakpoint-*: initial;
+  --breakpoint-md: 48rem;
+  --breakpoint-lg: 64rem;
+  --breakpoint-xl: 80rem;
+
+  --ease-*: initial;
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  --animate-*: initial;
+  --animate-enter: enter 200ms var(--ease-out);
+  --animate-fade: fade 180ms var(--ease-out);
+  --animate-breathe: breathe 1.6s ease-in-out infinite;
+}
+
+:root {
+  color-scheme: light;
+  --paper: #f8f6ea;
+  --sheet: #fffef6;
+  --ink: #1c1e17;
+  --quiet: #5d5f51;
+  --rule: #dfdcc8;
+  --edge: #8b8c79;
+  --square: #dbe3d2;
+  --pencil: #a9ac99;
+  --green: #1e5c3c;
+  --green-soft: #dfead9;
+  --on-green: #fbfaf1;
+  --ochre: #85540a;
+  --ochre-mark: #d2951f;
+  --ochre-soft: #f7e8c3;
+  --red: #a33025;
+  --shade: rgb(60 56 30 / 0.35);
+  --veil: rgb(28 30 23 / 0.35);
+}
+
+/* Lamp light on dark paper: not the light theme turned around. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #1b1a15;
+  --sheet: #25231c;
+  --ink: #efe9d9;
+  --quiet: #aca692;
+  --rule: #37342a;
+  --edge: #7d7867;
+  --square: #2c3128;
+  --pencil: #6d6a5a;
+  --green: #8fcba2;
+  --green-soft: #26382b;
+  --on-green: #14241a;
+  --ochre: #e4b45a;
+  --ochre-mark: #cf9632;
+  --ochre-soft: #3d311a;
+  --red: #ef9a8b;
+  --shade: rgb(0 0 0 / 0.7);
+  --veil: rgb(8 8 6 / 0.68);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --paper: #1b1a15;
+    --sheet: #25231c;
+    --ink: #efe9d9;
+    --quiet: #aca692;
+    --rule: #37342a;
+    --edge: #7d7867;
+    --square: #2c3128;
+    --pencil: #6d6a5a;
+    --green: #8fcba2;
+    --green-soft: #26382b;
+    --on-green: #14241a;
+    --ochre: #e4b45a;
+    --ochre-mark: #cf9632;
+    --ochre-soft: #3d311a;
+    --red: #ef9a8b;
+    --shade: rgb(0 0 0 / 0.7);
+  --veil: rgb(8 8 6 / 0.68);
+  }
+}
+
+@layer base {
+  html {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 100%;
+    -webkit-text-size-adjust: 100%;
+    font-feature-settings: 'tnum';
+    /* Always there, so nothing shifts between short and long screens. */
+    overflow-y: scroll;
+  }
+  body {
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    min-height: 100dvh;
+    -webkit-font-smoothing: antialiased;
+  }
+  body[data-scroll-locked] {
+    margin-right: 0 !important;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  button,
+  [role='button'],
+  select,
+  summary,
+  label[for] {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: default;
+  }
+  :focus-visible {
+    outline: 2px solid var(--green);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+  /* Screens take focus when they open, so that is no reason for a ring. */
+  h1:focus-visible {
+    outline: none;
+  }
+  ::selection {
+    background: var(--ochre-soft);
+  }
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes breathe {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Notebook squares, for empty pages and places to drop things. */
+@utility squares {
+  background-image: linear-gradient(var(--square) 1px, transparent 1px), linear-gradient(90deg, var(--square) 1px, transparent 1px);
+  background-size: 20px 20px;
+  background-position: -1px -1px;
+  border: 1px solid var(--square);
+}

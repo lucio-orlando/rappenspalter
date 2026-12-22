@@ -40,6 +40,7 @@ const Undo = z.object({
 })
 const Affected = z.object({ categoryId: zId, min: z.coerce.number().int().optional(), max: z.coerce.number().int().optional() })
 const Ids = z.object({ ids: zIds })
+const NotTransfer = z.object({ ids: zIds, askAgain: z.boolean().default(false) })
 const Peer = z.object({ peerId: zId })
 
 @Controller('transactions')
@@ -88,8 +89,8 @@ export class LedgerController {
 
   @HttpCode(204)
   @Post('not-transfer')
-  notTransfer(@CurrentViewer() viewer: Viewer, @Body(new ZodPipe(Ids)) body: z.infer<typeof Ids>) {
-    return this.writer.notTransfer(viewer, body.ids)
+  notTransfer(@CurrentViewer() viewer: Viewer, @Body(new ZodPipe(NotTransfer)) body: z.infer<typeof NotTransfer>) {
+    return this.writer.notTransfer(viewer, body.ids, body.askAgain)
   }
 
   @UseGuards(Exists('transaction'))
