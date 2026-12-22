@@ -174,21 +174,20 @@ function Spending({ data }: { data: OverviewDto }) {
           <div key={p.key} className={cx('transition-[flex-grow] duration-200', p.look)} style={{ flexGrow: p.amount, flexBasis: 0, minWidth: 3 }} />
         ))}
       </div>
-      <dl className="mt-2 flex flex-wrap gap-x-0.5">
+      <dl className="mt-2 flex gap-x-0.5">
         {first && <PartLabel {...first} style={{ flexGrow: first.amount, flexBasis: 0 }} />}
         {second && <PartLabel {...second} style={{ flexGrow: total - first!.amount, flexBasis: 0 }} />}
+      </dl>
         {others.length > 0 && (
-          <div className="mt-2 flex w-full flex-wrap gap-x-6 text-quiet">
+          <dl className="mt-2 flex flex-wrap gap-x-6 text-quiet">
             {others.map((p) => (
               <div key={p.key} className="flex items-baseline gap-2">
-                <span aria-hidden className={cx('size-2.5 self-center', p.look)} />
-                <dt>{p.key === 'unsorted' ? <Link to="/rows" search={{ month, category: 'none' }} className="inline-flex min-h-11 items-center underline decoration-edge underline-offset-4 hover:decoration-ink">{p.label}</Link> : p.label}</dt>
+                <dt className="flex items-center gap-2"><span aria-hidden className={cx('size-2.5', p.look)} />{p.key === 'unsorted' ? <Link to="/rows" search={{ month, category: 'none' }} className="inline-flex min-h-11 items-center underline decoration-edge underline-offset-4 hover:decoration-ink">{p.label}</Link> : p.label}</dt>
                 <dd><Money amount={p.amount} /></dd>
               </div>
             ))}
-          </div>
+          </dl>
         )}
-      </dl>
       <ul className="mt-6 border-t border-rule">
         {rows.map((b) => (
           <li key={b.categoryId} className="border-b border-rule">

@@ -24,25 +24,27 @@ export function seed(databaseUrl, flags = [], extra = {}) {
 
 export async function startStack({ databaseUrl, apiPort, webPort, env = {} }) {
   const api = start(process.execPath, ['--enable-source-maps', 'apps/api/dist/main.js'], { env: { ...apiEnv(databaseUrl, env), PORT: String(apiPort) } })
-  const web = start(process.execPath, [path.join(root, 'apps/web/node_modules/vite/bin/vite.js'), 'preview', '--logLevel', 'warn'], {
-    cwd: path.join(root, 'apps/web'),
-    env: { RAPPEN_API_PORT: String(apiPort), RAPPEN_WEB_PORT: String(webPort) },
-  })
-  const stop = () => {
-    api.kill('SIGTERM')
-    web.kill('SIGTERM')
-  }
-  const crashed = new Promise((_, reject) => {
-    for (const [name, child] of [['api', api], ['web app', web]]) child.once('exit', (code) => reject(new Error(`The ${name} stopped (code ${code}).`)))
-  })
-  crashed.catch(() => {})
+  const stop = () => children.forEach((child) => child.kill('SIGTERM'))
+  const children = [api]
+  const crash = (name, child) => new Promise((_, reject) => child.once('exit', (code) => reject(new Error(`The ${name} stopped (code ${code}).`))))
+  const apiCrash = crash('api', api)
+  apiCrash.catch(() => {})
   try {
-    await Promise.race([crashed, Promise.all([waitForHttp(`http://127.0.0.1:${apiPort}/api/health`), waitForHttp(`http://127.0.0.1:${webPort}/api/health`)])])
+    // The web app asks the api right away, so the api comes first.
+    await Promise.race([apiCrash, waitForHttp(`http://127.0.0.1:${apiPort}/api/health`)])
+    const web = start(process.execPath, [path.join(root, 'apps/web/node_modules/vite/bin/vite.js'), 'preview', '--logLevel', 'warn'], {
+      cwd: path.join(root, 'apps/web'),
+      env: { RAPPEN_API_PORT: String(apiPort), RAPPEN_WEB_PORT: String(webPort) },
+    })
+    children.push(web)
+    const crashed = Promise.race([apiCrash, crash('web app', web)])
+    crashed.catch(() => {})
+    await Promise.race([crashed, waitForHttp(`http://127.0.0.1:${webPort}/api/health`)])
+    return { pids: children.map((c) => c.pid), stop, crashed }
   } catch (error) {
     stop()
     throw error
   }
-  return { pids: [api.pid, web.pid], stop, crashed }
 }
 
 /** What tests and screenshots call today, so they give the same result on every day of the year. */

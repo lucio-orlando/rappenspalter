@@ -221,6 +221,17 @@ describe('categories', () => {
     ])
   })
 
+  it('lets quick changes to the same rows wait for each other', async () => {
+    await importCamt(['01', '02', '03'].map((d) => row(`2026-11-${d}`, -2000, 'HOFLADEN SUTER')))
+    const ids = (await rowsOf('hofladen')).map((r: { id: string }) => r.id)
+    const categories = [await categoryId('gifts'), await categoryId('groceries')]
+    const answers = await Promise.all(
+      Array.from({ length: 8 }, (_, i) => lea.send('post', '/transactions/category', { ids: i % 2 ? ids : [...ids].reverse(), categoryId: categories[i % 2], scope: 'one' })),
+    )
+    expect(answers.map((a) => a.status)).toEqual(answers.map(() => 200))
+    expect((await rowsOf('hofladen')).map((r: { splits: unknown[] }) => r.splits.length)).toEqual([1, 1, 1])
+  })
+
   it('keeps splits exact, in the api and in the database', async () => {
     await importCamt([row('2026-11-01', -1000, 'COOP CITY')])
     const [r] = await rowsOf('coop')

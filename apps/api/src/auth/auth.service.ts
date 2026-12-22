@@ -6,7 +6,7 @@ import { AppError } from '../common/errors.js'
 import { PrismaService } from '../common/prisma.service.js'
 import type { Viewer } from '../common/viewer.js'
 import { LoginRateLimit } from './rate-limit.js'
-import { sealSession, SESSION_DAYS } from './session.js'
+import { COOKIE, openSession, readCookie, sealSession, SESSION_DAYS } from './session.js'
 
 export const isDemo = () => process.env['DEMO_MODE'] === 'true'
 
@@ -36,6 +36,13 @@ export class AuthService {
     }
     this.limit.succeeded(email)
     return this.seal(user)
+  }
+
+  /** Who a cookie belongs to. Null when there is none, it is forged, or its owner logged out. */
+  async viewerOf(cookies: string | undefined): Promise<Viewer | null> {
+    const session = openSession(readCookie(cookies, COOKIE), Date.now())
+    const user = session && (await this.prisma.user.findUnique({ where: { id: session.userId }, select: { id: true, householdId: true, sessionVersion: true } }))
+    return user && user.sessionVersion === session.version ? { userId: user.id, householdId: user.householdId } : null
   }
 
   async options(): Promise<LoginOptionsDto> {

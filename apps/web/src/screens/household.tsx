@@ -97,8 +97,9 @@ function Logout({ name }: { name: string }) {
   const out = useMutation({
     mutationFn: () => api.post('/auth/logout'),
     onSuccess: async () => {
-      client.clear()
+      // Leave first: a screen that is still open would ask again for what is being forgotten.
       await navigate({ to: '/login' })
+      client.clear()
     },
     onError: toast.fail,
   })

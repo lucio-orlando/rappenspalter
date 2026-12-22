@@ -1,7 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { createRootRouteWithContext, createRoute, createRouter, Link, Outlet, redirect } from '@tanstack/react-router'
 import { isMonth } from '@rappen/core'
-import { ApiError } from './lib/api.ts'
+import { api, ApiError } from './lib/api.ts'
 import { meQuery, monthsQuery, type RowSearch } from './lib/queries.ts'
 import { CheckInScreen } from './screens/checkin/check-in.tsx'
 import { BillsScreen } from './screens/bills.tsx'
@@ -44,6 +44,8 @@ const login = createRoute({ getParentRoute: () => root, path: '/login', componen
 /** Everything behind the login. */
 const mustBeSignedIn = async ({ context }: { context: { client: QueryClient } }) => {
   try {
+    // Asking first keeps "signed out" from showing up as an error in the browser console.
+    if (!context.client.getQueryData(meQuery.queryKey) && !(await api.get<{ signedIn: boolean }>('/auth/session')).signedIn) throw new ApiError('signed-out', 401)
     await context.client.ensureQueryData(meQuery)
   } catch (error) {
     if (error instanceof ApiError && error.code === 'signed-out') throw redirect({ to: '/login' })

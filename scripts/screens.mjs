@@ -67,7 +67,7 @@ try {
   await shot(lea, 'overview')
   await open(lea, '/rows?month=2026-11&category=')
   await shot(lea, 'rows')
-  await button(lea, /^Coop,/).first().click()
+  await button(lea, /^Coop /).first().click()
   await shot(lea, 'row-dialog', { full: false })
   await open(lea, '/savings')
   await shot(lea, 'savings')

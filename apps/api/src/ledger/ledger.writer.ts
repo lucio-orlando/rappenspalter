@@ -38,6 +38,12 @@ export class LedgerWriter {
     return { ruleId, rows: rows.map((r) => ({ id: r.id, visibility: r.visibility, splits: r.splits })) }
   }
 
+  /** Two changes to the same rows wait for each other. Always in the same order, so they cannot block each other. */
+  private async lock(tx: Tx, rows: RowRecord[]) {
+    const ids = rows.map((r) => r.id)
+    await tx.$queryRaw`select id from "Transaction" where id = any(${ids}::text[]) order by id for update`
+  }
+
   private async replaceSplits(tx: Tx, transactionId: string, splits: { amount: number; categoryId: string | null; source: RowRecord['splits'][number]['source']; ruleId?: string }[]) {
     await tx.split.deleteMany({ where: { transactionId } })
     await tx.split.createMany({ data: splits.map((s, position) => ({ ...s, transactionId, position })) })
@@ -75,6 +81,7 @@ export class LedgerWriter {
       ? this.ruleTargets(await this.reader.rows(viewer, { merchantId }), command.categoryId, command.range).filter((r) => !chosen.has(r.id))
       : []
     const ruleId = await this.prisma.$transaction(async (tx) => {
+      await this.lock(tx, [...rows, ...others])
       const rule = always
         ? await tx.rule.create({
             data: {
@@ -106,7 +113,10 @@ export class LedgerWriter {
     if (row!.kind !== 'NORMAL') throw new AppError('invalid')
     if (!splitsBalance(row!.amount, splits)) throw new AppError('splits-do-not-balance')
     await this.checkCategories(viewer, splits.map((s) => s.categoryId))
-    await this.prisma.$transaction((tx) => this.replaceSplits(tx, id, splits.map((s) => ({ ...s, source: 'MANUAL' as const }))))
+    await this.prisma.$transaction(async (tx) => {
+      await this.lock(tx, [row!])
+      await this.replaceSplits(tx, id, splits.map((s) => ({ ...s, source: 'MANUAL' as const })))
+    })
     return { changed: 1, undo: this.snapshot([row!]) }
   }
 
@@ -127,6 +137,7 @@ export class LedgerWriter {
       if (!splitsBalance(row.amount, before.get(row.id)!.splits)) throw new AppError('splits-do-not-balance')
     }
     await this.prisma.$transaction(async (tx) => {
+      await this.lock(tx, rows)
       if (undo.ruleId) await tx.rule.deleteMany({ where: { id: undo.ruleId, userId: viewer.userId } })
       for (const row of rows) {
         const { visibility, splits } = before.get(row.id)!

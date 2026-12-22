@@ -37,7 +37,7 @@ import { SimulatorService } from './simulator/simulator.service.js'
 })
 export class CommonModule {}
 
-@Module({ imports: [CommonModule], controllers: [AuthController], providers: [AuthService, LoginRateLimit] })
+@Module({ imports: [CommonModule], controllers: [AuthController], providers: [AuthService, LoginRateLimit], exports: [AuthService] })
 export class AuthModule {}
 
 @Module({

@@ -69,7 +69,7 @@ function Progress({ done, total }: { done: number; total: number }) {
     <div role="progressbar" aria-label={r.progress(done, total)} aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} className="mt-3 flex items-center gap-4">
       {total <= 60 ? (
         <span aria-hidden className="flex flex-wrap gap-0.5">
-          {Array.from({ length: total }, (_, i) => <span key={i} className={cx('size-3.5 transition-colors duration-200', i < done ? 'bg-green' : 'bg-square')} />)}
+          {Array.from({ length: total }, (_, i) => <span key={i} className={cx('size-2.5 transition-colors duration-200 md:size-3.5', i < done ? 'bg-green' : 'bg-square')} />)}
         </span>
       ) : (
         <span aria-hidden className="h-3.5 max-w-md flex-1 bg-square"><span className="block h-full bg-green transition-[width] duration-200" style={{ width: `${(done / total) * 100}%` }} /></span>
@@ -116,7 +116,7 @@ function Group({ item, review }: { item: GroupItem; review: ReturnType<typeof us
       <section aria-label={group.merchantName}>
         <h2 className="text-[clamp(2.250rem,1.6rem+2.6vw,3.500rem)] leading-[1.02] font-semibold tracking-[-0.03em] text-balance break-words">{group.merchantName}</h2>
         <p className="mt-2 text-lead text-quiet">{r.group(group.rows.length, group.total)}</p>
-        <ul className="mt-4 max-h-[8.400rem] overflow-y-auto md:mt-5 md:max-h-72 border-t border-rule" tabIndex={group.rows.length > 3 ? 0 : undefined}>
+        <ul className="mt-4 max-h-[8.400rem] overflow-y-auto md:mt-5 md:max-h-72 border-t border-rule" tabIndex={group.rows.length > 1 ? 0 : undefined}>
           {group.rows.map((row) => (
             <li key={row.id} className="grid grid-cols-[4rem_1fr_auto] gap-x-3 border-b border-rule py-2.5">
               <span className="text-quiet">{dayShort(row.date)}</span>
@@ -239,6 +239,7 @@ function TransferQuestion({ item, review }: { item: Item & { type: 'transfer' };
 
 function End({ review, onDone }: { review: ReturnType<typeof useReview>; onDone?: () => void }) {
   const { data: months } = useQuery(monthsQuery)
+  if (review.checking) return <p role="status" className="mt-8 animate-breathe text-title font-semibold tracking-tight">{r.checking}</p>
   const away = onDone ? (
     <Button kind="primary" onClick={onDone}>{t.checkIn.next}</Button>
   ) : (
@@ -259,7 +260,7 @@ function End({ review, onDone }: { review: ReturnType<typeof useReview>; onDone?
         {Array.from({ length: Math.min(review.done, 120) }, (_, i) => <span key={i} className="size-7 animate-fade bg-green md:size-9" style={{ animationDelay: `${i * 18}ms`, animationFillMode: 'backwards' }} />)}
       </div>
       <p role="status" className="mt-8 text-hero font-semibold tracking-[-0.045em]">{r.endTitle}</p>
-      <p className="mt-4 min-h-8 text-lead text-quiet">{review.seconds !== null && `${r.endBody(review.done, review.seconds)} ${r.endRules(review.learned)}`}</p>
+      <p className="mt-4 min-h-8 text-lead text-quiet">{`${r.endBody(review.done, review.seconds ?? 0)} ${r.endRules(review.learned)}`}</p>
       <div className="mt-7 flex flex-wrap items-center gap-x-7 gap-y-3">
         {away}
         <Button kind="quiet" onClick={() => void review.undo()}>{r.undo}</Button>

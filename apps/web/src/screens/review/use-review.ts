@@ -107,6 +107,8 @@ export function useReview() {
     /** Null until the last question is answered and the server agrees. */
     seconds,
     canUndo: steps.length > 0,
+    /** Every question is answered, and the server is asked whether that left a new one. */
+    checking: empty && steps.length > 0 && seconds === null,
 
     accept: (item: Item & { type: 'group' }, categoryId: string, always: boolean) => {
       const learned = always && item.group.merchantId !== null
@@ -155,14 +157,13 @@ export function useReview() {
       if (!last) return
       setSteps((all) => all.slice(0, -1))
       putBack(last.item)
-      try {
+      // Joins the line right away, so a quick new answer for the same rows is saved after this.
+      const undone = line.current.then(async () => {
         const back = await last.saved
-        if (!back) return
-        line.current = back().then(changed)
-        await line.current
-      } catch (failure) {
-        toast.fail(failure)
-      }
+        if (back) await back().then(changed)
+      })
+      line.current = undone.catch(toast.fail)
+      await line.current
     },
     skip: (item: Item) => {
       setQueue((all) => all!.filter((i) => i.key !== item.key))

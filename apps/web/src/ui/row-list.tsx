@@ -19,7 +19,7 @@ export function RowList({ rows, onOpen }: { rows: RowDto[]; onOpen: (row: RowDto
               const unsorted = row.type === 'normal' && row.splits.some((s) => !s.categoryId)
               return (
                 <li key={row.id} className="border-rule not-first:border-t">
-                  <button type="button" aria-label={t.rows.open(row.merchantName, row.amount, row.date)} onClick={() => onOpen(row)} className="group grid min-h-12 w-full grid-cols-[1fr_auto] items-baseline gap-x-4 py-2.5 text-left md:grid-cols-[1fr_1fr_8rem]">
+                  <button type="button" onClick={() => onOpen(row)} className="group grid min-h-12 w-full grid-cols-[1fr_auto] items-baseline gap-x-4 py-2.5 text-left md:grid-cols-[1fr_1fr_8rem]">
                     <span className={cx('truncate underline decoration-transparent underline-offset-4 transition-colors group-hover:decoration-edge', quiet ? 'text-quiet' : 'font-medium')}>{row.merchantName}</span>
                     <span className={cx('order-last col-span-2 truncate text-small md:order-none md:col-span-1', unsorted || row.type === 'missing-card' ? 'text-ochre' : 'text-quiet')}>
                       {describe(row)}

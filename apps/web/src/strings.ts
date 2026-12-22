@@ -151,7 +151,6 @@ export const t = {
     split: (n: number) => `Split in ${n}`,
     more: 'Next 100 rows', newer: 'Previous 100 rows',
     empty: { title: 'No rows match', body: 'Try another month, or clear the search.', action: 'Clear all' },
-    open: (name: string, amount: number, date: string) => `${name}, ${chfExact(amount)}, ${day(date)}. Change category, split, or privacy.`,
   },
   row: {
     category: 'Category', split: 'Split this row', splitEdit: 'Change the split', privacy: 'Who can see it',
@@ -236,7 +235,7 @@ export const t = {
     progress: (done: number, total: number) => `${done} of ${total} rows done`,
     accepted: (n: number, category: string) => `${count(n, 'row')} to ${category}`,
     transferQuestion: 'Which one is the other half?', transferLead: (amount: number) => `${chfExact(amount)} left one account and arrived in another. Two arrivals fit.`, noneOfThese: 'None of these',
-    endTitle: 'All sorted.', endBody: (rows: number, seconds: number) => `${count(rows, 'row')} in ${seconds < 90 ? count(Math.max(1, seconds), 'second') : count(Math.round(seconds / 60), 'minute')}.`,
+    checking: 'Saving, and one last look.', endTitle: 'All sorted.', endBody: (rows: number, seconds: number) => `${count(rows, 'row')} in ${seconds < 90 ? count(Math.max(1, seconds), 'second') : count(Math.round(seconds / 60), 'minute')}.`,
     endRules: (n: number) => (n ? `${count(n, 'shop')} will sort ${n === 1 ? 'itself' : 'themselves'} from now on.` : ''), endMonth: (month: string) => `See ${monthName(month)}`,
     skippedTitle: (n: number) => `${count(n, 'row')} left for later.`, again: 'Look at them now',
     empty: { title: 'Nothing to review.', body: 'Every row has its place. New ones show up here after an import.' },
@@ -306,7 +305,7 @@ export const t = {
 
   whatIf: {
     title: 'What if', lead: 'Based on your last 12 months. Nothing here changes your data.', changes: 'What would change?', result: 'What it would mean',
-    salary: 'A different salary', salaryNote: 'Enter the new net amount. Working 80 % does not mean 80 % of the net pay: deductions and taxes move in steps, so ask payroll or use a net salary calculator.', now: (amount: number) => `now ${chf(amount)}`, newNet: 'New net pay a month', whichSalary: 'Whose pay?', whichBill: 'Which bill?', slider: (c: string) => `How much ${c.toLowerCase()}`,
+    salary: 'A different salary', salaryNote: 'Enter the new net amount. Working 80\u00a0% does not mean 80\u00a0% of the net pay: deductions and taxes move in steps, so ask payroll or use a net salary calculator.', now: (amount: number) => `now ${chf(amount)}`, newNet: 'New net pay a month', whichSalary: 'Whose pay?', whichBill: 'Which bill?', slider: (c: string) => `How much ${c.toLowerCase()}`,
     bill: 'A different bill', billPer: (i: Interval) => `New amount ${PER[i]}`, category: 'More or less of something', percent: (n: number) => (n === 0 ? 'as today' : `${Math.abs(n)} % ${n < 0 ? 'less' : 'more'}`), about: (amount: number) => `about ${chf(amount)} a month`,
     monthly: 'Something every month', once: 'Something once', label: 'What is it?', cost: 'Costs', income: 'Brings in', direction: 'Direction', amount: 'Amount', sofar: 'A typical month', inMonth: 'In which month?', add: 'Add a change', addWhat: 'What kind of change?', remove: (n: string) => `Remove ${n}`, balance: 'In your accounts today', balanceHint: 'Needed only for the lowest balance.',
     typical: 'A typical month', worst: 'The tightest month', yearly: 'The whole year', lowest: 'Lowest balance', today: 'Today', scenario: 'What if',

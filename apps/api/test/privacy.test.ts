@@ -42,6 +42,7 @@ async function urls(viewer: Person): Promise<string[]> {
     '/health': ['/health'],
     '/auth/options': ['/auth/options'],
     '/auth/me': ['/auth/me'],
+    '/auth/session': ['/auth/session'],
     '/categories': ['/categories'],
     '/months': ['/months'],
     '/accounts': ['/accounts'],

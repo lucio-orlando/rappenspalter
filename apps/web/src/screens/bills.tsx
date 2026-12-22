@@ -63,7 +63,7 @@ function Found({ series }: { series: SeriesDto[] }) {
         {series.map((s) => (
           <li key={s.key} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-rule py-3">
             <p><span className="font-semibold">{s.merchantName}</span> <span className="block text-quiet md:inline">{per(s)}</span></p>
-            <div className="flex gap-3">
+            <div className="flex gap-6">
               <Button aria-label={`${b.yes}: ${s.merchantName}`} disabled={act.isPending} onClick={() => act.mutate({ run: decide(s.key, 'confirm'), say: b.confirmed(s.merchantName), undo: decide(s.key, 'reset') })}>{b.yes}</Button>
               <Button kind="quiet" aria-label={`${b.no}: ${s.merchantName}`} disabled={act.isPending} onClick={() => act.mutate({ run: decide(s.key, 'dismiss'), say: b.dismissed(s.merchantName), undo: decide(s.key, 'reset') })}>{b.no}</Button>
             </div>

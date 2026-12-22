@@ -27,7 +27,7 @@ export function SavingsScreen() {
       <ScreenTitle className={data.measured > 0 ? '' : 'max-w-xl'}>
         {data.measured > 0 ? (
           <>
-            <span className="block">{s.measured}</span>
+            <span className="block">{s.measured}</span>{' '}
             <span className="-ml-[0.030em] block py-1 text-hero tracking-[-0.045em]"><Money amount={data.measured} /></span>
           </>
         ) : s.nothing}
@@ -52,6 +52,7 @@ function Story({ experiment, past }: { experiment: ExperimentDto; past?: boolean
   const act = useAction()
   const [choosing, setChoosing] = useState(false)
   const { result, title } = experiment
+  const Heading = past ? 'h3' : 'h2'
   const finished = result.outcome === 'proven' || result.outcome === 'not-proven'
   const run = result.points.filter((p) => p.phase === 'run')
   const top = [...result.shiftedBy].sort((a, b) => b.amount - a.amount).find((m) => m.amount > 0)
@@ -59,7 +60,7 @@ function Story({ experiment, past }: { experiment: ExperimentDto; past?: boolean
   const exclude = (month: string, excluded: boolean) => act.mutate({ run: () => api.post(`/savings/experiments/${experiment.id}/exclude`, { month, excluded }) })
   return (
     <article aria-label={title}>
-      <h3 className={cx('font-semibold tracking-tight', past ? 'text-lead' : 'text-title')}>{title}</h3>
+      <Heading className={cx('font-semibold tracking-tight', past ? 'text-lead' : 'text-title')}>{title}</Heading>
       <p className="mt-1 text-quiet">
         {experiment.stopped ? s.stopped : finished ? s.period(run[0]?.month ?? experiment.startMonth, run.at(-1)?.month ?? experiment.startMonth) : `${s.running(result.monthsDone)}, ${s.since(experiment.startMonth)}`}
       </p>
@@ -134,7 +135,7 @@ function Ideas({ data, onTry }: { data: SavingsDto; onTry: (suggestion: Suggesti
                     <p className="text-lead font-semibold tracking-tight">{title}</p>
                     <p className="mt-0.5 max-w-lg text-quiet">{reason} <span className="font-medium text-ink">{s.yearly(idea.yearly)}.</span></p>
                   </div>
-                  <div className="flex gap-3">
+                  <div className="flex gap-6">
                     <Button aria-label={`${s.tryIt}: ${title}`} onClick={() => onTry(idea)}>{s.tryIt}</Button>
                     <Button kind="quiet" aria-label={`${s.notForUs}: ${title}`} disabled={act.isPending} onClick={() => act.mutate({ run: () => api.post('/savings/decline', { key: idea.key }), say: s.declined })}>{s.notForUs}</Button>
                   </div>

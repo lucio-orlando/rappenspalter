@@ -14,6 +14,7 @@ export default ts.config(
     },
   },
   { files: ['scripts/**'], languageOptions: { globals: globals.node }, rules: { 'no-console': 'off' } },
+  { files: ['scripts/screens.mjs'], languageOptions: { globals: globals.browser } },
   {
     // The core never looks at a clock, a database, or a framework.
     files: ['packages/core/src/**'],

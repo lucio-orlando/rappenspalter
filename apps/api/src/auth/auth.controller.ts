@@ -31,6 +31,13 @@ export class AuthController {
     return this.auth.options()
   }
 
+  /** Asked before anything else, so that being signed out is an answer and not an error. */
+  @Public()
+  @Get('session')
+  async session(@Req() request: Request) {
+    return { signedIn: (await this.auth.viewerOf(request.headers.cookie)) !== null }
+  }
+
   @Public()
   @HttpCode(204)
   @Post('login')
