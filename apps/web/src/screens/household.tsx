@@ -1,5 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
+import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api } from '../lib/api.ts'
 import { accountsQuery, meQuery, rulesQuery, useCategories } from '../lib/queries.ts'
@@ -7,7 +6,6 @@ import { readTheme, setTheme, type Theme } from '../lib/theme.ts'
 import { t } from '../strings.ts'
 import { Button, Choice, ErrorNote, ImportFile, Loading, Placeholder, ScreenTitle, Section } from '../ui/basics.tsx'
 import { LEVELS } from '../ui/row-dialog.tsx'
-import { useToast } from '../ui/toast.tsx'
 import { useAction } from '../ui/use-action.ts'
 
 const h = t.household
@@ -43,7 +41,7 @@ export function HouseholdScreen() {
         </dl>
       </Section>
       <Look />
-      <Logout name={me.name} />
+      <p className="mt-14 border-t border-ink pt-5 text-quiet">{h.signedInAs(me.name)}</p>
     </div>
   )
 }
@@ -99,26 +97,5 @@ function Look() {
     <Section title={h.look}>
       <Choice hideLabel label={h.look} value={theme} options={(['system', 'light', 'dark'] as const).map((x) => [x, h.themes[x]] as const)} onChange={(next) => { setTheme(next); choose(next) }} />
     </Section>
-  )
-}
-
-function Logout({ name }: { name: string }) {
-  const client = useQueryClient()
-  const navigate = useNavigate()
-  const toast = useToast()
-  const out = useMutation({
-    mutationFn: () => api.post('/auth/logout'),
-    onSuccess: async () => {
-      // Leave first: a screen that is still open would ask again for what is being forgotten.
-      await navigate({ to: '/login' })
-      client.clear()
-    },
-    onError: toast.fail,
-  })
-  return (
-    <div className="mt-14 flex flex-wrap items-center justify-between gap-4 border-t border-ink pt-5">
-      <p className="text-quiet">{h.signedInAs(name)}</p>
-      <Button disabled={out.isPending} onClick={() => out.mutate()}>{h.logout}</Button>
-    </div>
   )
 }

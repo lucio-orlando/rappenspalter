@@ -1,4 +1,4 @@
-import { expect, inspect, PHONE, settled, test } from './people.ts'
+import { expect, inspect, PHONE, settled, signIn, test } from './people.ts'
 
 const SCREENS = ['/', '/month/2026-09', '/rows?month=2026-11', '/rows?q=nothinglikethis', '/import', '/review', '/savings', '/bills', '/what-if', '/household', '/check-in/2026-11']
 const LOOKS = [
@@ -42,6 +42,21 @@ test('logging in with a password, and a clear answer when it is wrong', async ({
   await guest.goto('/')
   await expect(guest).toHaveURL('/login')
 })
+
+for (const [size, width] of [['a small phone', 360], ['a desktop', 1440]] as const) {
+  test(`logging out is in sight on every screen, on ${size}`, async ({ guest }) => {
+    await signIn(guest, 'lea')
+    await guest.setViewportSize({ width, height: 800 })
+    for (const path of ['/', '/review', '/savings', '/bills', '/what-if', '/import', '/household']) {
+      await guest.goto(path)
+      await expect(guest.getByRole('banner').getByRole('button', { name: 'Log out' })).toBeInViewport({ ratio: 1 })
+    }
+    await guest.getByRole('button', { name: 'Log out' }).click()
+    await expect(guest).toHaveURL(/login/)
+    await guest.goto('/bills')
+    await expect(guest).toHaveURL(/login/)
+  })
+}
 
 test('the overview tells the month and moves by keyboard', async ({ lea }) => {
   await lea.goto('/')

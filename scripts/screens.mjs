@@ -32,6 +32,13 @@ try {
     await page.waitForFunction(() => !document.querySelector('.animate-breathe'))
     await page.evaluate(() => document.fonts.ready)
   }
+  /** Colours and charts follow a new size or theme some frames later, more slowly on a busy computer. */
+  const drawn = (page) =>
+    page.evaluate(async () => {
+      for (let i = 0; i < 6; i++) await new Promise(requestAnimationFrame)
+      await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => null)))
+      await new Promise(requestAnimationFrame)
+    })
   const shot = async (page, name, { full = true } = {}) => {
     if (only.length && !only.some((o) => name.startsWith(o))) return
     for (const [width, height] of SIZES) {
@@ -39,12 +46,12 @@ try {
         await page.setViewportSize({ width, height })
         await page.emulateMedia({ colorScheme })
         await settle(page)
-        await page.waitForTimeout(120)
+        await drawn(page)
         // As tall as its content, so the bar at the bottom of a phone is where it belongs.
         if (full) {
           const tall = await page.evaluate(() => document.documentElement.scrollHeight)
           await page.setViewportSize({ width, height: Math.max(height, tall) })
-          await page.waitForTimeout(60)
+          await drawn(page)
         }
         const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
         if (wide > 0) problems.push(`${name} at ${width}: ${wide}px wider than the screen`)

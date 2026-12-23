@@ -40,6 +40,7 @@ One line each: what, then why. The newest ideas are at the end of each block.
 - **Familjen Grotesk for everything.** Characterful, open, self-hosted, and with tabular figures.
 - **Text navigation without icons.** Five words are quicker to read than five symbols.
 - **On a phone, Import and Household sit at the top.** They are used once a month; the thumb zone belongs to the five main screens.
+- **Log out is in the header of every screen.** At the end of Household nobody found it. On narrow phones the coin alone stands for the name, so that it fits.
 - **"Not a bill" hides behind one switch per list.** Ten small links would shout louder than the bills.
 
 ## Ten ideas, and the four that were built (23 December 2026)

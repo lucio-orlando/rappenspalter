@@ -35,7 +35,7 @@ const BILL: Record<Interval, string> = { monthly: 'monthly', quarterly: 'quarter
 export const t = {
   app: 'Rappenspalter',
   promise: 'Ten minutes a month, and you know what to change.',
-  nav: { month: 'Month', review: 'Review', savings: 'Savings', bills: 'Bills', whatIf: 'What if', import: 'Import', household: 'Household', main: 'Main', skip: 'Skip to content' },
+  nav: { month: 'Month', review: 'Review', savings: 'Savings', bills: 'Bills', whatIf: 'What if', import: 'Import', household: 'Household', logout: 'Log out', main: 'Main', skip: 'Skip to content' },
   common: {
     importFile: 'Import a file',
     cancel: 'Cancel', close: 'Close', save: 'Save', undo: 'Undo', retry: 'Try again', back: 'Back', remove: 'Remove', delete: 'Delete', loading: 'One moment',
@@ -329,6 +329,6 @@ export const t = {
     title: 'Household', titleFor: (a: string, b: string) => `${a} and ${b}`, ruleTo: (category: string) => `goes to ${category.toLowerCase()}`, accounts: 'Accounts', yours: 'yours', ours: 'both of you', through: (d: string | null) => (d ? `up to ${dayYear(d)}` : 'nothing imported yet'), partnerNote: (partner: string) => `${partner}’s own accounts are not listed here. You only see the rows ${partner} shares.`,
     rules: 'What the app has learned', rulesLead: 'New rows from these shops sort themselves.', noAccounts: 'No account yet. The first file you import opens one.', noRules: 'Nothing yet. Choose “Always” when you sort a row.', ruleRange: (min: number | null, max: number | null) => (min !== null && max !== null ? `${chf(min)} to ${chf(max)}` : max !== null ? `up to ${chf(max)}` : `from ${chf(min ?? 0)}`), forget: 'Forget', ruleBy: (partner: string) => `by ${partner}`, forgetOne: (n: string) => `Forget the rule for ${n}`, forgotten: 'Forgotten. Rows that are already sorted stay as they are.',
     look: 'Look', themes: { system: 'Like the device', light: 'Light', dark: 'Dark' }, privacy: 'Who sees what',
-    signedInAs: (name: string) => `Signed in as ${name}`, logout: 'Log out',
+    signedInAs: (name: string) => `Signed in as ${name}`,
   },
 }

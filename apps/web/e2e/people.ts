@@ -90,7 +90,7 @@ export async function layout(page: Page): Promise<string[]> {
       if (!element.children.length && element.textContent?.trim() && element.scrollWidth > element.clientWidth + 1 && getComputedStyle(element).display !== 'inline') problems.add(`"${name(element)}" is cut off`)
     }
     // Only a word longer than its column may break. Short ones move to the next line as a whole.
-    for (const area of document.querySelectorAll('main, [role=dialog], nav')) {
+    for (const area of document.querySelectorAll('main, [role=dialog], header')) {
       const walker = document.createTreeWalker(area, NodeFilter.SHOW_TEXT)
       for (let node = walker.nextNode(); node; node = walker.nextNode()) {
         if (!node.parentElement || !drawn(node.parentElement) || node.parentElement.closest('svg, textarea, option')) continue

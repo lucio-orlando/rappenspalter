@@ -1,10 +1,12 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
 import { type ReactNode, useEffect, useState } from 'react'
+import { api } from '../lib/api.ts'
 import { monthsQuery } from '../lib/queries.ts'
 import { handOver } from '../lib/dropped-files.ts'
 import { t } from '../strings.ts'
 import { Coin, cx } from './basics.tsx'
+import { useToast } from './toast.tsx'
 
 /** Drop files anywhere, on any screen. */
 function useDropAnywhere() {
@@ -72,6 +74,28 @@ export function DropAnywhere() {
   )
 }
 
+const SIDE_ITEM = 'relative flex whitespace-nowrap min-h-11 items-center px-2 text-small transition-colors duration-150 last:-mr-2 lg:pl-6 lg:text-body'
+
+function Logout() {
+  const client = useQueryClient()
+  const navigate = useNavigate()
+  const toast = useToast()
+  const out = useMutation({
+    mutationFn: () => api.post('/auth/logout'),
+    onSuccess: async () => {
+      // Leave first: a screen that is still open would ask again for what is being forgotten.
+      await navigate({ to: '/login' })
+      client.clear()
+    },
+    onError: toast.fail,
+  })
+  return (
+    <button type="button" disabled={out.isPending} onClick={() => out.mutate()} className={cx(SIDE_ITEM, 'cursor-pointer font-medium text-quiet hover:text-ink')}>
+      {t.nav.logout}
+    </button>
+  )
+}
+
 export function Shell() {
   const path = useRouterState({ select: (s) => s.location.pathname })
   const { data: months } = useQuery(monthsQuery)
@@ -93,9 +117,10 @@ export function Shell() {
         {t.nav.skip}
       </a>
       <header className="flex items-center justify-between px-5 pt-4 md:px-10 lg:sticky lg:top-0 lg:h-dvh lg:flex-col lg:items-stretch lg:justify-start lg:px-8 lg:pt-10 lg:pb-8">
-        <Link to="/" className="-ml-1 flex min-h-11 items-center gap-2 font-bold tracking-tight">
+        <Link to="/" className="-ml-1 flex min-h-11 min-w-11 items-center gap-2 font-bold tracking-tight">
           <Coin className="size-7" />
-          {t.app}
+          {/* On a phone the coin stands for the name, so that Log out fits next to it. */}
+          <span className="max-[29rem]:sr-only">{t.app}</span>
         </Link>
         <nav aria-label={t.nav.main} className="fixed inset-x-0 bottom-0 z-20 flex border-t border-rule bg-paper pb-[env(safe-area-inset-bottom)] lg:static lg:mt-10 lg:flex-col lg:border-0 lg:pb-0">
           {main.map((item) => (
@@ -109,11 +134,12 @@ export function Shell() {
             { to: '/import', label: t.nav.import },
             { to: '/household', label: t.nav.household },
           ].map(({ to, label }) => (
-            <Link key={to} to={to} aria-current={at(to) ? 'page' : undefined} className={cx('relative flex min-h-11 items-center px-2 text-small transition-colors duration-150 last:-mr-2 lg:pl-6 lg:text-body', at(to) ? 'font-bold text-ink' : 'font-medium text-quiet hover:text-ink')}>
+            <Link key={to} to={to} aria-current={at(to) ? 'page' : undefined} className={cx(SIDE_ITEM, at(to) ? 'font-bold text-ink' : 'font-medium text-quiet hover:text-ink')}>
               {at(to) && <span className="hidden lg:block"><Marker /></span>}
               {label}
             </Link>
           ))}
+          <Logout />
         </div>
       </header>
       <main id="content" className="min-w-0 px-5 pt-6 pb-32 md:px-10 md:pt-10 lg:pt-12 lg:pb-24">
