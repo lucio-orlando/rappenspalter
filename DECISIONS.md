@@ -41,3 +41,25 @@ One line each: what, then why. The newest ideas are at the end of each block.
 - **Text navigation without icons.** Five words are quicker to read than five symbols.
 - **On a phone, Import and Household sit at the top.** They are used once a month; the thumb zone belongs to the five main screens.
 - **"Not a bill" hides behind one switch per list.** Ten small links would shout louder than the bills.
+
+## Ten ideas, and the four that were built (23 December 2026)
+Ranked by money or time saved in a year against the effort, and by how well they fit ten minutes a month.
+
+| Rank | Idea | Saves | Effort | Verdict |
+|---|---|---|---|---|
+| 1 | **Charged twice?** Same shop, same amount, within three days | Money, directly | Small | **Built** |
+| 2 | **Cancellation letter**, ready to print, from the contract's own dates | Money and 20 minutes each time | Small | **Built** |
+| 3 | **A year in one file** for the tax return: rows by year, true totals, CSV | An evening a year | Small | **Built** |
+| 4 | **Last month's goal comes back** in the month and in the next check-in | Makes the goal worth setting | Small | **Built** |
+| 5 | Reminder to compare health insurance before 30 November | Money, once a year | Small | Not now: one fixed date for one country, better as a contract |
+| 6 | What is safe to spend until the next salary | Little | Medium | No: turns the ritual into daily tracking |
+| 7 | Who paid more for shared things | Time, some peace | Medium | No: needs a rule of fairness only the couple can set |
+| 8 | Is the reserve pot on track | Some | Medium | No: needs the balance of an account nobody imports |
+| 9 | Alert for new subscriptions after a free trial | Money | Medium | Partly there: found as a regular bill after three payments |
+| 10 | Receipts attached to rows | Time, rarely | Large | No: photos are private, heavy, and need storage |
+
+- **A double charge is a question, never a claim.** Two tickets for two people look the same. A shop where it happened before is not asked about again.
+- **"Ask for it back" stays until the refund is in the rows.** Nobody has to remember to tick it off.
+- **Double charges are searched in shared rows only.** A pair with a private half would tell the partner that it exists.
+- **The letter comes in German, French, Italian, and English.** Swiss companies expect their own language. It is built in the browser, nothing is stored.
+- **The export contains exactly what the person sees on the screen**, including their own private rows, which are marked, so it is clear before the file is passed on.

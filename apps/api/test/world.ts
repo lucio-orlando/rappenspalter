@@ -9,6 +9,8 @@ export const HEADER = { 'x-rappen': '1' }
 
 export interface Person {
   get: (path: string) => Promise<{ status: number; body: any }>
+  /** For answers that are no JSON. */
+  raw: (path: string) => Promise<{ status: number; text: string; headers: Record<string, string> }>
   send: (method: 'post' | 'put' | 'delete', path: string, body?: object) => Promise<{ status: number; body: any }>
   upload: (path: string, files: [name: string, content: string | Buffer][], plan?: ImportPlanItem[]) => Promise<{ status: number; body: ImportResultDto }>
 }
@@ -29,6 +31,7 @@ export async function startWorld(demo: false | { marcoIsDone: boolean } = { marc
     const cookie = login.headers['set-cookie']![0]!.split(';')[0]!
     return {
       get: (path) => request(app.getHttpServer()).get(`/api${path}`).set('Cookie', cookie),
+      raw: (path) => request(app.getHttpServer()).get(`/api${path}`).set('Cookie', cookie),
       send: (method, path, body) => request(app.getHttpServer())[method](`/api${path}`).set(HEADER).set('Cookie', cookie).send(body),
       upload: (path, files, plan = []) => {
         const call = request(app.getHttpServer()).post(`/api${path}`).set(HEADER).set('Cookie', cookie).field('plan', JSON.stringify(plan))

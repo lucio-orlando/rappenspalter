@@ -2,7 +2,7 @@ import { randomInt } from 'node:crypto'
 import { Injectable } from '@nestjs/common'
 import {
   addDays, CHECK_IN_STEPS, type CheckInDto, type CheckInStep, comparedToUsual, lastCompleteMonth, lastDay, type Month, monthOf,
-  pickPurchases, type WorthAnswer,
+  pickPurchases, shiftMonth, type WorthAnswer,
 } from '@rappen/core'
 import { AppError, notFound } from '../common/errors.js'
 import { PrismaService } from '../common/prisma.service.js'
@@ -58,10 +58,11 @@ export class CheckInService {
     const view = await this.household.view(viewer)
     if (month > lastCompleteMonth(view.today) || (view.hasData && month < view.firstMonth)) throw notFound()
     const { mine, partner } = await this.load(viewer, month)
-    const [accounts, reviewCount, ratings] = await Promise.all([
+    const [accounts, reviewCount, ratings, lastGoal] = await Promise.all([
       this.accounts.list(viewer),
       this.review.openCount(viewer),
       this.reader.sharedRatings(viewer),
+      this.reader.goalOf(viewer, shiftMonth(month, -1)),
     ])
     // A purchase made private since then drops out for both.
     const rows = mine?.purchaseIds.length ? await this.reader.rows(viewer, { ids: mine.purchaseIds }) : []
@@ -109,6 +110,7 @@ export class CheckInService {
       partner: partner?.ratedAt ? 'rated' : partner ? 'started' : 'not-started',
       results,
       goal: bothDone && goalOwner ? { text: goalOwner.goal!, mine: goalOwner === mine } : null,
+      lastGoal,
       suggestions,
     }
   }

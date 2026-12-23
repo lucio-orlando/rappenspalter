@@ -3,6 +3,7 @@ import type { ParsedRow } from '@rappen/core'
 const xml = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 const plain = (rappen: number) => `${Math.trunc(Math.abs(rappen) / 100)}.${String(Math.abs(rappen) % 100).padStart(2, '0')}`
 const grouped = (rappen: number) => plain(rappen).replace(/\B(?=(\d{3})+\.)/g, "'")
+const quoted = (text: string) => `"${text.replaceAll('"', '""')}"`
 const swiss = (date: string) => date.split('-').reverse().join('.')
 
 export function toCamt053(iban: string, rows: readonly ParsedRow[], pending = false): Buffer {
@@ -38,7 +39,7 @@ export function toBankCsv(name: string, rows: readonly ParsedRow[]): Buffer {
     `Währung;CHF`,
     '',
     'Buchungsdatum;Buchungstext;Belastung;Gutschrift;Valuta',
-    ...rows.map((r) => [swiss(r.date), `"${r.text}"`, r.amount < 0 ? grouped(r.amount) : '', r.amount > 0 ? grouped(r.amount) : '', swiss(r.date)].join(';')),
+    ...rows.map((r) => [swiss(r.date), quoted(r.text), r.amount < 0 ? grouped(r.amount) : '', r.amount > 0 ? grouped(r.amount) : '', swiss(r.date)].join(';')),
     ';Total Umsätze;;;',
   ]
   return Buffer.from(lines.join('\r\n') + '\r\n', 'latin1')
@@ -48,7 +49,7 @@ export function toBankCsv(name: string, rows: readonly ParsedRow[]): Buffer {
 export function toCardCsv(rows: readonly ParsedRow[]): Buffer {
   const lines = [
     'Transaction date,Description,Amount,Currency,Card',
-    ...rows.map((r) => [r.date, `"${r.text}"`, `${r.amount > 0 ? '-' : ''}${plain(r.amount)}`, r.currency, 'XXXX XXXX XXXX 4417'].join(',')),
+    ...rows.map((r) => [r.date, quoted(r.text), `${r.amount > 0 ? '-' : ''}${plain(r.amount)}`, r.currency, 'XXXX XXXX XXXX 4417'].join(',')),
   ]
   return Buffer.from(lines.join('\n') + '\n')
 }

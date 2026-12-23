@@ -19,6 +19,8 @@ const abs = (amount: number) => chf(Math.abs(amount))
 
 export const monthName = (month: string) => MONTHS[Number(month.slice(5, 7)) - 1]!
 export const monthYear = (month: string) => `${monthName(month)} ${month.slice(0, 4)}`
+/** November 2026, or just 2026. */
+export const periodName = (period: string) => (period.length === 4 ? period : monthYear(period))
 export const monthShort = (month: string) => monthName(month).slice(0, 3)
 export const day = (date: string) => `${Number(date.slice(8))}\u00a0${monthName(date)}`
 export const dayYear = (date: string) => `${day(date)}\u00a0${date.slice(0, 4)}`
@@ -83,8 +85,14 @@ export const t = {
     usual: (amount: number) => `The dashed line is your usual ${chf(amount)}.`,
     chartText: (months: { month: string; kept: number }[]) => `Money left per month. ${months.map((m) => `${monthYear(m.month)}: ${chf(m.kept)}`).join('. ')}.`,
     spent: 'Where it went', spentTotal: (amount: number) => `${chf(amount)} spent`,
-    income: (amount: number) => `${chf(amount)} came in`,
     fixed: 'Fixed', flexible: 'Flexible', unsorted: 'Not sorted yet', private: 'Private',
+    goal: 'Your goal this month',
+    double: {
+      title: 'Was this charged twice?', lead: 'Same shop, same amount, within three days. Two tickets for two people look like this too.',
+      row: (amount: number, first: string, second: string) => `${chfExact(amount)} ${first === second ? `twice on ${day(first)}` : `on ${day(first)} and ${day(second)}`}`,
+      fine: 'Both are right', claim: 'Ask for it back', waiting: (amount: number) => `You are getting ${chfExact(amount)} back. This goes away when the refund is imported.`, settled: 'It is settled',
+      saidFine: 'Good. Both charges stay.', saidClaimed: (name: string) => `Noted. Write to ${name}, and this stays here until the refund arrives.`,
+    },
     changed: 'What changed', nothingChanged: 'Nothing stands out. A month like the others.',
     tooEarly: 'After three months there is enough to compare with.',
     usualTick: 'Usual amount',
@@ -141,9 +149,10 @@ export const t = {
   },
 
   rows: {
-    title: 'Rows', titleIn: (category: string, month?: string) => (month ? `${category} in ${monthYear(month)}` : category),
-    search: 'Search', searchHint: 'Shop or text', month: 'Month', category: 'Category', allMonths: 'All months', allCategories: 'All categories',
-    summary: (n: number, more: boolean, total: number) => `${more ? 'The latest ' : ''}${count(n, 'row')}, ${chfExact(total)} without transfers`,
+    title: 'Rows', titleIn: (category: string, period?: string) => (period ? `${category} in ${periodName(period)}` : category),
+    search: 'Search', searchHint: 'Shop or text', month: 'Month or year', category: 'Category', allMonths: 'All months', wholeYear: (year: string) => `All of ${year}`, allCategories: 'All categories',
+    summary: (n: number, total: number) => `${count(n, 'row')}, ${chfExact(total)} without transfers`, page: (from: number, to: number) => `Showing ${from} to ${to}`,
+    save: 'Save as CSV', saveHint: 'For a spreadsheet or the tax return. It contains exactly these rows, including the ones only you can see.',
     unsorted: 'Not sorted yet',
     type: { transfer: 'Transfer', 'card-bill': 'Card bill, purchases are listed one by one', 'missing-card': 'Card, details missing' } as Record<string, string>,
     split: (n: number) => `Split in ${n}`,
@@ -257,6 +266,11 @@ export const t = {
     contracts: 'Contracts', addContract: 'Add a contract', noContracts: 'Add a contract, and you hear about its deadline 60, 30, and 7 days before.',
     cancelBy: (by: string, end: string) => `Cancel by ${day(by)} to leave in ${monthName(end)}`, renews: 'Ends or renews on', daysLeft: (n: number) => (n === 0 ? 'Last day' : `${count(n, 'day')} left`),
     tooLate: (end: string) => `The deadline has passed. It runs on after ${dayYear(end)}`, waiting: (d: string | null) => (d ? `Cancelled. Closed once nothing is charged around ${day(d)}` : 'Cancelled. Link it to a bill to see when payments stop'), charged: (d: string) => `Cancelled, but charged again on ${day(d)}`, over: 'Cancelled, and the payments have stopped',
+    letter: 'Write the letter',
+    letterDialog: {
+      title: (name: string) => `Cancel ${name}`, lead: (by: string) => `Send it registered, by ${dayYear(by)} at the latest.`, language: 'Language', text: 'Letter', hint: 'Fill in what stands in brackets. Nothing is stored here.',
+      copy: 'Copy', copied: 'Copied.', copyFailed: 'The browser did not allow copying. Select the text and copy it yourself.', print: 'Print', sent: 'I sent it',
+    },
     markCancelled: 'I cancelled it', unmark: 'Not cancelled after all', edit: 'Edit', editTitle: 'Edit contract', name: 'What is it?', notice: 'Notice period', noticeUnit: 'Days or months', days: 'days', months: 'months', linked: 'Paid with', notLinked: 'No bill', delivery: 'Seven days for the letter are already included.', removed: 'Contract removed.', saved: 'Contract saved.', deadlinePreview: (by: string) => `Cancel by ${dayYear(by)}.`,
     empty: { title: 'No regular bills yet', body: 'After three months of data, bills that repeat show up here on their own.' },
   },
@@ -294,7 +308,7 @@ export const t = {
     waitingTitle: (partner: string) => `Now it is ${partner}’s turn.`, waitingBody: (partner: string, started: boolean) => (started ? `${partner} has started. As soon as you have both finished, the results open here.` : `As soon as ${partner} has rated too, the results open here. Until then your answers stay with you.`), waitingAction: 'Back to your month', waitingCheck: 'Look again', resultsKept: (kept: number, month: string) => (kept >= 0 ? `You kept ${chf(kept)} in ${monthName(month)}.` : `You were ${abs(kept)} short in ${monthName(month)}.`),
     agreeYes: 'Worth it for both', agreeNo: 'Not worth it for either', agreeMeh: 'Fine, for both', differ: (names: string[]) => `You see ${list(names)} differently.`, talk: 'Worth a chat', answer: ['No', 'Meh', 'Yes'] as const, you: 'You', agreement: (same: number, all: number) => `You agree on ${same} of ${all}.`,
     verdict: { cut: 'Neither of you values it. A good place to cut.', keep: 'You both love it. Leave it alone.', talk: 'You see it differently.' }, verdictsTitle: 'Across all your check-ins',
-    toGoal: 'Pick one goal', seeResults: 'See the results again', goalTitle: 'One thing for next month', goalLead: 'Pick one. More than one rarely works.', goalOwn: 'Something of your own', goalOwnHint: 'For example: cook on Sundays', goalSave: 'Make this our goal', goalSaved: (partner: string, mine: boolean) => (mine ? 'Your goal' : `${partner} picked this goal`), goalKeep: 'Good, let’s do that', goalChange: 'Pick another', goalNone: 'Finish without a goal',
+    toGoal: 'Pick one goal', seeResults: 'See the results again', goalTitle: 'One thing for next month', goalLead: 'Pick one. More than one rarely works.', goalOwn: 'Something of your own', goalAgain: 'Keep the one from last month', goalOwnHint: 'For example: cook on Sundays', goalSave: 'Make this our goal', goalSaved: (partner: string, mine: boolean) => (mine ? 'Your goal' : `${partner} picked this goal`), goalKeep: 'Good, let’s do that', goalChange: 'Pick another', goalNone: 'Finish without a goal',
     doneTitle: (month: string) => `${monthName(month)} is done.`, doneBody: (goal: string | null) => (goal ? `Your goal: ${goal}.` : 'See you next month.'), doneAction: 'Back to your month',
   },
 

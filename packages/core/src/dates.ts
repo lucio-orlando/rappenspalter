@@ -26,6 +26,8 @@ export function isPlainDate(value: string): boolean {
 
 export const isMonth = (value: string) => /^\d{4}-(0[1-9]|1[0-2])$/.test(value) && isPlausibleYear(value)
 
+export const isYear = (value: string) => /^\d{4}$/.test(value) && isPlausibleYear(value)
+
 /** Days since 1970-01-01, from the calendar alone. */
 export function dayNumber(date: PlainDate): number {
   const [y, m, d] = parts(date)

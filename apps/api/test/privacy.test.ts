@@ -49,10 +49,12 @@ async function urls(viewer: Person): Promise<string[]> {
     '/transactions': [
       ...Array.from({ length: 16 }, (_, page) => `/transactions?page=${page}`),
       ...months.map((m) => `/transactions?month=${m}`),
+      '/transactions?month=2026',
       ...categories.map((c) => `/transactions?category=${c}`),
       '/transactions?category=none',
       ...['uhren', 'goldschmied', 'steam', 'coiffeur', 'huber'].map((q) => `/transactions?q=${q}`),
     ],
+    '/transactions/export': ['/transactions/export', ...months.map((m) => `/transactions/export?month=${m}`), '/transactions/export?month=2026', '/transactions/export?q=steam'],
     '/transactions/:id': [`/transactions/${row}`],
     '/transactions/:id/affected': categories.slice(0, 3).map((c) => `/transactions/${row}/affected?categoryId=${c}`),
   }
@@ -65,9 +67,9 @@ async function urls(viewer: Person): Promise<string[]> {
 const snapshot = async (viewer: Person, list: string[]) => {
   const result: Record<string, string> = {}
   for (const url of list) {
-    const response = await viewer.get(url)
+    const response = await viewer.raw(url)
     expect([url, response.status]).toEqual([url, 200])
-    result[url] = JSON.stringify(response.body)
+    result[url] = response.text
   }
   return result
 }

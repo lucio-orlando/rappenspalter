@@ -1,5 +1,5 @@
 import { type PipeTransform } from '@nestjs/common'
-import { isMonth, isPlainDate } from '@rappen/core'
+import { isMonth, isPlainDate, isYear } from '@rappen/core'
 import { z } from 'zod'
 import { AppError } from './errors.js'
 
@@ -19,6 +19,7 @@ export class ZodPipe<T> implements PipeTransform<unknown, T> {
 }
 
 export const zMonth = z.string().refine(isMonth)
+export const zPeriod = z.string().refine((value) => isMonth(value) || isYear(value))
 export const zDate = z.string().refine(isPlainDate)
 export const zId = z.uuid()
 export const zRappen = z.number().int().min(-2_000_000_000).max(2_000_000_000)

@@ -126,6 +126,9 @@ export function generateDemo(lastMonth: Month): DemoRow[] {
       put('visa', 7, -98, 'TICKETCORNER AG RUEMLANG')
       put('visa', 16, 89.9, 'ZALANDO SE BERLIN GUTSCHRIFT')
       put('joint', 21, -118.6, 'COOP CITY AARAU 0091')
+      // Charged twice, and nobody has noticed yet
+      put('joint', 10, -42.6, 'AMAVITA APOTHEKE AARAU')
+      put('joint', 11, -42.6, 'AMAVITA APOTHEKE AARAU')
     }
     if (index === 8) {
       put('lea', 12, -180, 'E-BANKING-AUFTRAG AN MARCO KELLER')

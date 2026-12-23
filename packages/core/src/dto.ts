@@ -85,8 +85,33 @@ export interface OverviewDto {
   changes: CategoryChange[]
   breakdown: { categoryId: string; amount: number; usual: number | null }[]
   action: NextAction
+  /** Charges of this month that look like they came twice. */
+  doubles: DoubleChargeDto[]
+  /** What the two of you picked for this month in the check-in before it. */
+  goal: string | null
   /** `partner` stays null until the month is closed. */
   private: { mine: number; partner: number | null }
+}
+
+export interface DoubleChargeDto {
+  /** The second charge, which carries the answer. */
+  id: string
+  firstId: string
+  merchantName: string
+  /** Positive. */
+  amount: number
+  firstDate: string
+  date: string
+  /** Somebody asked for the money back. */
+  claimed: boolean
+}
+
+export interface RowsDto {
+  rows: RowDto[]
+  more: boolean
+  /** Of all rows that match, not only the ones on this page. Transfers do not count into the total. */
+  count: number
+  total: number
 }
 
 export interface ReviewGroupDto {
@@ -242,6 +267,8 @@ export interface CheckInDto {
     measured: number
   } | null
   goal: { text: string; mine: boolean } | null
+  /** The goal of the check-in before this one. */
+  lastGoal: string | null
   suggestions: Suggestion[]
 }
 

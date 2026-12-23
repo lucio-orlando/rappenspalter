@@ -130,6 +130,13 @@ model ImportBatch {
   transactions  Transaction[]
 }
 
+enum DoubleAnswer {
+  /// Both charges are right, or the matter is settled.
+  FINE
+  /// The money was asked back, and the refund has not come yet.
+  CLAIMED
+}
+
 model Transaction {
   id              String          @id @default(uuid())
   householdId     String
@@ -159,6 +166,8 @@ model Transaction {
   /// True for a payment to a card company, whether or not the card was imported.
   isCardBill      Boolean         @default(false)
   visibility      Visibility      @default(SHARED)
+  /// Set on the second of two equal charges, when somebody was asked about them.
+  doubleAnswer    DoubleAnswer?
   createdAt       DateTime        @default(now())
   splits          Split[]
   ratings         Rating[]

@@ -2,11 +2,14 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import type { RowDto } from '@rappen/core'
 import { useEffect, useState } from 'react'
-import { monthsQuery, type RowSearch, rowsQuery, useCategories } from '../lib/queries.ts'
-import { monthYear, t } from '../strings.ts'
+import { exportUrl, monthsQuery, type RowSearch, rowsQuery, useCategories } from '../lib/queries.ts'
+import { monthYear, periodName, t } from '../strings.ts'
 import { Button, cx, Empty, ErrorNote, Field, Input, Loading, Placeholder, ScreenTitle, Select } from '../ui/basics.tsx'
 import { RowDialog } from '../ui/row-dialog.tsx'
 import { RowList } from '../ui/row-list.tsx'
+
+/** As many as the api sends at once. */
+const PAGE = 100
 
 export function RowsScreen() {
   const search = useSearch({ from: '/app/rows' })
@@ -26,11 +29,11 @@ export function RowsScreen() {
   })
 
   const category = search.category === 'none' ? t.rows.unsorted : search.category ? name(search.category) : null
-  const total = (data?.rows ?? []).filter((r) => r.type === 'normal' || r.type === 'missing-card').reduce((n, r) => n + (search.category && search.category !== 'none' ? r.splits.filter((s) => s.categoryId === search.category).reduce((m, s) => m + s.amount, 0) : r.amount), 0)
+  const years = [...new Set((months?.months ?? []).map(({ month }) => month.slice(0, 4)))].reverse()
   const page = search.page ?? 0
   return (
     <div className="max-w-4xl">
-      <ScreenTitle>{category ? t.rows.titleIn(category, search.month) : search.month ? monthYear(search.month) : t.rows.title}</ScreenTitle>
+      <ScreenTitle>{category ? t.rows.titleIn(category, search.month) : search.month ? periodName(search.month) : t.rows.title}</ScreenTitle>
       <div className="mt-6 grid grid-cols-2 gap-4 md:grid-cols-[1.4fr_1fr_1.2fr]">
         <div className="col-span-2 md:col-span-1">
           <Field label={t.rows.search}>{(id) => <Input id={id} type="search" placeholder={t.rows.searchHint} value={text} onChange={(e) => setText(e.target.value)} />}</Field>
@@ -39,6 +42,7 @@ export function RowsScreen() {
           {(id) => (
             <Select id={id} value={search.month ?? ''} onChange={(e) => set({ month: e.target.value || undefined })}>
               <option value="">{t.rows.allMonths}</option>
+              {years.map((year) => <option key={year} value={year}>{t.rows.wholeYear(year)}</option>)}
               {[...(months?.months ?? [])].reverse().map(({ month }) => <option key={month} value={month}>{monthYear(month)}</option>)}
             </Select>
           )}
@@ -64,7 +68,10 @@ export function RowsScreen() {
           </Empty>
         ) : (
           <div className={cx('transition-opacity', isPlaceholderData && 'opacity-60')}>
-            <p aria-live="polite" className="mb-3 text-quiet">{t.rows.summary(data.rows.length, data.more, total)}</p>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-x-6">
+              <p aria-live="polite" className="text-quiet">{t.rows.summary(data.count, data.total)}{data.count > data.rows.length && <span className="block text-small">{t.rows.page(page * PAGE + 1, page * PAGE + data.rows.length)}</span>}</p>
+              <Button asChild kind="quiet"><a href={exportUrl(search)} download title={t.rows.saveHint}>{t.rows.save}</a></Button>
+            </div>
             <RowList rows={data.rows} onOpen={setOpen} />
             <div className="mt-6 flex gap-3">
               {page > 0 && <Button onClick={() => set({ page: page - 1 || undefined })}>{t.rows.newer}</Button>}

@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common'
 import {
-  comparedToUsual, daysBetween, lastCompleteMonth, median, type Month, monthOf, monthsUpTo, type NextAction, type OverviewDto, shiftMonth,
+  comparedToUsual, daysBetween, findDoubleCharges, lastCompleteMonth, median, type Month, monthOf, monthsUpTo, type NextAction, type OverviewDto, shiftMonth,
   spendByCategory, whatChanged,
 } from '@rappen/core'
 import { BillsService } from '../bills/bills.service.js'
@@ -26,11 +26,12 @@ export class OverviewService {
   async overview(viewer: Viewer, month: Month): Promise<OverviewDto> {
     const view = await this.household.view(viewer)
     if (!view.rows.some((r) => monthOf(r.date) === month)) throw notFound()
-    const [history, privates, action, series] = await Promise.all([
+    const [history, privates, action, series, goal] = await Promise.all([
       this.household.history(viewer, view, month, 12),
       this.reader.privateTotals(viewer),
       this.nextAction(viewer, view),
       this.household.series(viewer, view),
+      this.reader.goalOf(viewer, shiftMonth(month, -1)),
     ])
     const spend = spendByCategory(view.rows)
     const before = monthsUpTo(shiftMonth(month, -1), 6).filter((m) => m >= view.firstMonth)
@@ -53,6 +54,18 @@ export class OverviewService {
         .filter((b) => b.amount !== 0)
         .sort((a, b) => b.amount - a.amount),
       action,
+      doubles: findDoubleCharges(view.rows)
+        .filter(({ second }) => monthOf(second.date) === month)
+        .map(({ first, second }) => ({
+          id: second.id,
+          firstId: first.id,
+          merchantName: second.merchantName,
+          amount: -second.amount,
+          firstDate: first.date,
+          date: second.date,
+          claimed: second.doubleAnswer === 'CLAIMED',
+        })),
+      goal,
       private: { mine: privates.mine.get(month) ?? 0, partner: closed ? (privates.partner.get(month) ?? 0) : null },
     }
   }

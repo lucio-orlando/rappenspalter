@@ -1,20 +1,31 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Put, Query, UseGuards } from '@nestjs/common'
-import type { RowDto } from '@rappen/core'
+import { Body, Controller, Get, HttpCode, Param, Post, Put, Query, Res, UseGuards } from '@nestjs/common'
+import type { RowDto, RowsDto } from '@rappen/core'
+import type { Response } from 'express'
 import { z } from 'zod'
 import { Exists } from '../common/exists.guard.js'
 import { CurrentViewer, type Viewer } from '../common/viewer.js'
-import { zId, zMonth, zRappen, ZodPipe } from '../common/zod.pipe.js'
-import { LedgerReader } from './ledger.reader.js'
+import { zId, zPeriod, zRappen, ZodPipe } from '../common/zod.pipe.js'
+import { HouseholdService } from '../household/household.service.js'
+import { LedgerReader, type RowFilter } from './ledger.reader.js'
 import { LedgerWriter } from './ledger.writer.js'
 import { toRowDto } from './row.mapper.js'
+import { toCsv } from './rows.csv.js'
 
 const PAGE = 100
+const Double = z.object({ answer: z.enum(['fine', 'claimed']).nullable() })
+const DOUBLE_ANSWERS = { fine: 'FINE', claimed: 'CLAIMED' } as const
 const Filter = z.object({
-  month: zMonth.optional(),
+  month: zPeriod.optional(),
   category: z.union([zId, z.literal('none')]).optional(),
   merchant: zId.optional(),
   q: z.string().trim().max(100).optional(),
   page: z.coerce.number().int().min(0).max(1000).default(0),
+})
+const toFilter = (f: z.infer<typeof Filter>): RowFilter => ({
+  ...(f.month ? { period: f.month } : {}),
+  ...(f.category ? { categoryId: f.category } : {}),
+  ...(f.merchant ? { merchantId: f.merchant } : {}),
+  ...(f.q ? { text: f.q } : {}),
 })
 const zIds = z.array(zId).min(1).max(500)
 const zVisibility = z.enum(['SHARED', 'TOTAL_ONLY', 'HIDDEN'])
@@ -48,19 +59,25 @@ export class LedgerController {
   constructor(
     private readonly reader: LedgerReader,
     private readonly writer: LedgerWriter,
+    private readonly household: HouseholdService,
   ) {}
 
   @Get()
-  async list(@CurrentViewer() viewer: Viewer, @Query(new ZodPipe(Filter)) f: z.infer<typeof Filter>): Promise<{ rows: RowDto[]; more: boolean }> {
-    const rows = await this.reader.rows(viewer, {
-      ...(f.month ? { month: f.month } : {}),
-      ...(f.category ? { categoryId: f.category } : {}),
-      ...(f.merchant ? { merchantId: f.merchant } : {}),
-      ...(f.q ? { text: f.q } : {}),
-      limit: PAGE + 1,
-      offset: f.page * PAGE,
-    })
-    return { rows: rows.slice(0, PAGE).map((r) => toRowDto(r, viewer)), more: rows.length > PAGE }
+  async list(@CurrentViewer() viewer: Viewer, @Query(new ZodPipe(Filter)) f: z.infer<typeof Filter>): Promise<RowsDto> {
+    const filter = toFilter(f)
+    const [rows, totals] = await Promise.all([
+      this.reader.rows(viewer, { ...filter, limit: PAGE + 1, offset: f.page * PAGE }),
+      this.reader.totals(viewer, filter),
+    ])
+    return { rows: rows.slice(0, PAGE).map((r) => toRowDto(r, viewer)), more: rows.length > PAGE, ...totals }
+  }
+
+  /** The same rows as the list, all of them, as a file. */
+  @Get('export')
+  async export(@CurrentViewer() viewer: Viewer, @Query(new ZodPipe(Filter)) f: z.infer<typeof Filter>, @Res() response: Response) {
+    const [rows, categories] = await Promise.all([this.reader.rows(viewer, toFilter(f)), this.household.categories(viewer)])
+    response.attachment(`rows-${f.month ?? 'all'}.csv`).type('text/csv; charset=utf-8')
+    response.send(toCsv(rows.reverse().map((r) => toRowDto(r, viewer)), categories))
   }
 
   @HttpCode(200)
@@ -111,6 +128,13 @@ export class LedgerController {
   @Put(':id/splits')
   setSplits(@CurrentViewer() viewer: Viewer, @Param('id') id: string, @Body(new ZodPipe(SetSplits)) body: z.infer<typeof SetSplits>) {
     return this.writer.setSplits(viewer, id, body)
+  }
+
+  @UseGuards(Exists('transaction'))
+  @HttpCode(204)
+  @Post(':id/double')
+  double(@CurrentViewer() viewer: Viewer, @Param('id') id: string, @Body(new ZodPipe(Double)) { answer }: z.infer<typeof Double>) {
+    return this.writer.answerDouble(viewer, id, answer && DOUBLE_ANSWERS[answer])
   }
 
   @UseGuards(Exists('transaction'))

@@ -5,6 +5,7 @@ import { api } from '../lib/api.ts'
 import { billsQuery, meQuery } from '../lib/queries.ts'
 import { chf, day, monthYear, t } from '../strings.ts'
 import { Button, cx, Empty, ErrorNote, Field, Input, Loading, messageFor, Money, Placeholder, ScreenTitle, Section, Select } from '../ui/basics.tsx'
+import { LetterDialog } from './letter.tsx'
 import { Dialog } from '../ui/dialog.tsx'
 import { SquareChart } from '../ui/square-chart.tsx'
 import { useAction } from '../ui/use-action.ts'
@@ -149,6 +150,7 @@ function Worth({ series }: { series: SeriesDto }) {
 
 function Contracts({ contracts, series }: { contracts: ContractDto[]; series: SeriesDto[] }) {
   const [editing, setEditing] = useState<ContractDto | 'new' | null>(null)
+  const [writing, setWriting] = useState<ContractDto | null>(null)
   const act = useAction()
   const words = (c: ContractDto) => {
     switch (c.state.state) {
@@ -175,6 +177,7 @@ function Contracts({ contracts, series }: { contracts: ContractDto[]; series: Se
                   </div>
                   <p className={cx('text-lead', soon && 'text-ochre')}>{words(c)}. {c.state.state === 'open' && c.state.reminder !== null && <span className="whitespace-nowrap">{b.daysLeft(c.state.daysLeft)}.</span>}</p>
                   <div className="flex flex-wrap gap-x-7">
+                    {c.state.state === 'open' && <Button kind="quiet" aria-label={`${b.letter}: ${c.name}`} onClick={() => setWriting(c)}>{b.letter}</Button>}
                     <Button kind="quiet" aria-label={`${c.cancelledOn ? b.unmark : b.markCancelled}: ${c.name}`} disabled={act.isPending} onClick={() => act.mutate({ run: () => api.post(`/bills/contracts/${c.id}/cancelled`, { cancelled: !c.cancelledOn }) })}>{c.cancelledOn ? b.unmark : b.markCancelled}</Button>
                     <Button kind="quiet" aria-label={`${b.edit}: ${c.name}`} onClick={() => setEditing(c)}>{b.edit}</Button>
                   </div>
@@ -185,6 +188,7 @@ function Contracts({ contracts, series }: { contracts: ContractDto[]; series: Se
         )}
         <Button className="mt-4" onClick={() => setEditing('new')}>{b.addContract}</Button>
       </div>
+      <LetterDialog contract={writing} onClose={() => setWriting(null)} />
       <Dialog open={editing !== null} onClose={() => setEditing(null)} title={editing === 'new' ? b.addContract : b.editTitle}>
         {editing && <ContractForm contract={editing === 'new' ? null : editing} series={series} onDone={() => setEditing(null)} />}
       </Dialog>

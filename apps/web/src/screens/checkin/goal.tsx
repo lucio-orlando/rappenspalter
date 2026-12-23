@@ -43,8 +43,16 @@ export function Goal({ data, partner, go, busy }: StepProps) {
     <div className="max-w-3xl">
       <ScreenTitle>{c.goalTitle}</ScreenTitle>
       <p className="mt-1 text-quiet">{c.goalLead}</p>
-      {data.suggestions.length > 0 && (
+      {(data.suggestions.length > 0 || data.lastGoal) && (
         <ul className="mt-7 border-t border-rule">
+          {data.lastGoal && (
+            <li className="border-b border-rule">
+              <button type="button" disabled={pending} onClick={() => save.mutate(data.lastGoal!)} className="block w-full py-4 text-left transition-colors hover:bg-green-soft">
+                <span className="block text-lead font-semibold tracking-tight break-words underline decoration-edge underline-offset-4">{data.lastGoal}</span>
+                <span className="text-quiet">{c.goalAgain}</span>
+              </button>
+            </li>
+          )}
           {data.suggestions.map((idea) => {
             const { title, reason } = t.savings.suggestion(idea)
             return (

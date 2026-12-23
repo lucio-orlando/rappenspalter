@@ -1,12 +1,14 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
-import { median, type NextAction, type OverviewDto } from '@rappen/core'
+import { type DoubleChargeDto, median, type NextAction, type OverviewDto } from '@rappen/core'
 import { useState } from 'react'
+import { api } from '../lib/api.ts'
 import { useKeys } from '../lib/use-keys.ts'
 import { meQuery, monthsQuery, overviewQuery, useCategories } from '../lib/queries.ts'
 import { monthYear, t } from '../strings.ts'
 import { Button, cx, Empty, ErrorNote, Loading, Money, Placeholder, ScreenTitle, Section } from '../ui/basics.tsx'
 import { SquareChart, squareValue, type SquareColumn } from '../ui/square-chart.tsx'
+import { useAction } from '../ui/use-action.ts'
 
 const ROWS = 14
 
@@ -81,6 +83,8 @@ function Month({ data, fading }: { data: OverviewDto; fading: boolean }) {
         <span className="block max-w-2xl text-title font-semibold tracking-tight">{data.inProgress ? s.soFar(month) : s.inMonth(month, difference)}</span>
       </ScreenTitle>
       <Action action={data.action} partner={partner} />
+      {data.goal && <p className="mt-6 max-w-xl border-l-4 border-green pl-4"><span className="block text-small text-quiet">{s.goal}</span><span className="font-semibold break-words">{data.goal}</span></p>}
+      {data.doubles.length > 0 && <Doubles doubles={data.doubles} />}
 
       <div className="mt-12 xl:grid xl:grid-cols-[minmax(0,1fr)_17rem] xl:gap-x-16">
         <div className="min-w-0">
@@ -122,6 +126,29 @@ function Action({ action, partner }: { action: NextAction; partner: string }) {
       )}
       <p className="text-quiet">{t.action.text(action, partner)}</p>
     </div>
+  )
+}
+
+function Doubles({ doubles }: { doubles: DoubleChargeDto[] }) {
+  const act = useAction()
+  const d = t.overview.double
+  const answer = (id: string, value: 'fine' | 'claimed' | null) => () => api.post(`/transactions/${id}/double`, { answer: value })
+  return (
+    <section aria-label={d.title} className="mt-12 max-w-3xl border-l-4 border-ochre-mark pl-5 md:pl-7">
+      <h2 className="text-lead font-semibold tracking-tight">{d.title}</h2>
+      <p className="text-quiet">{d.lead}</p>
+      <ul className="mt-3">
+        {doubles.map((x) => (
+          <li key={x.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-rule py-3">
+            <p className="min-w-0 break-words"><span className="font-semibold">{x.merchantName}</span> <span className="block text-quiet">{x.claimed ? d.waiting(x.amount) : d.row(x.amount, x.firstDate, x.date)}</span></p>
+            <div className="flex flex-wrap gap-x-6 gap-y-2">
+              {!x.claimed && <Button aria-label={`${d.claim}: ${x.merchantName}`} disabled={act.isPending} onClick={() => act.mutate({ run: answer(x.id, 'claimed'), say: d.saidClaimed(x.merchantName), undo: answer(x.id, null) })}>{d.claim}</Button>}
+              <Button kind="quiet" aria-label={`${x.claimed ? d.settled : d.fine}: ${x.merchantName}`} disabled={act.isPending} onClick={() => act.mutate({ run: answer(x.id, 'fine'), say: d.saidFine, undo: answer(x.id, x.claimed ? 'claimed' : null) })}>{x.claimed ? d.settled : d.fine}</Button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 

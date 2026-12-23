@@ -13,6 +13,8 @@ export interface LedgerRow {
   merchantName: string
   /** A card bill whose purchases were never imported. It still counts as spending. */
   isMissingCard: boolean
+  /** What somebody said when asked whether this row was charged twice. */
+  doubleAnswer: 'FINE' | 'CLAIMED' | null
   splits: { categoryId: string | null; amount: number }[]
 }
 

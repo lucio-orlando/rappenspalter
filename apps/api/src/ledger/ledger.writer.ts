@@ -176,6 +176,12 @@ export class LedgerWriter {
     })
   }
 
+  /** The answer to "Was this charged twice?". Null asks again. */
+  async answerDouble(viewer: Viewer, id: string, answer: 'FINE' | 'CLAIMED' | null): Promise<void> {
+    const [row] = await this.visibleRows(viewer, [id])
+    await this.prisma.transaction.update({ where: { id: row!.id }, data: { doubleAnswer: answer } })
+  }
+
   /** Two rows, one movement between your accounts. */
   async linkTransfer(viewer: Viewer, id: string, peerId: string): Promise<void> {
     const rows = await this.visibleRows(viewer, [id, peerId])

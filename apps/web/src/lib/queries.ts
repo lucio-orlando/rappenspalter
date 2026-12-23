@@ -1,6 +1,6 @@
 import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query'
 import type {
-  AccountDto, BatchDto, BillsDto, CategoryInfo, CheckInDto, LoginOptionsDto, MeDto, MonthsDto, OverviewDto, ReviewDto, RowDto, RuleDto,
+  AccountDto, BatchDto, BillsDto, CategoryInfo, CheckInDto, LoginOptionsDto, MeDto, MonthsDto, OverviewDto, ReviewDto, RowsDto, RuleDto,
   SavingsDto, SimulatorDto,
 } from '@rappen/core'
 import { useMemo } from 'react'
@@ -31,12 +31,17 @@ export interface RowSearch {
   q?: string | undefined
   page?: number | undefined
 }
-export const rowsQuery = (search: RowSearch) => {
+const rowParams = (search: RowSearch) => {
   const params = new URLSearchParams()
   for (const [key, value] of Object.entries(search)) if (value) params.set(key, String(value))
+  return params
+}
+export const exportUrl = ({ page: _, ...search }: RowSearch) => `/api/transactions/export?${rowParams(search)}`
+export const rowsQuery = (search: RowSearch) => {
+  const params = rowParams(search)
   return queryOptions({
     queryKey: ['ledger', 'rows', params.toString()],
-    queryFn: () => api.get<{ rows: RowDto[]; more: boolean }>(`/transactions?${params}`),
+    queryFn: () => api.get<RowsDto>(`/transactions?${params}`),
   })
 }
 

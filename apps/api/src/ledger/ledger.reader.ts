@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common'
-import { firstDay, lastDay, monthOf, type LedgerRow, type Month, type PlainDate } from '@rappen/core'
+import { monthOf, type LedgerRow, type Month, type PlainDate } from '@rappen/core'
 import { PrismaService } from '../common/prisma.service.js'
 import type { Viewer } from '../common/viewer.js'
 import type { Prisma } from '../generated/prisma/client.js'
@@ -17,13 +17,15 @@ export const rowSelect = {
   kind: true,
   isCardBill: true,
   visibility: true,
+  doubleAnswer: true,
   splits: { select: { amount: true, categoryId: true, source: true }, orderBy: { position: 'asc' } },
 } satisfies Prisma.TransactionSelect
 
 export type RowRecord = Prisma.TransactionGetPayload<{ select: typeof rowSelect }>
 
 export interface RowFilter {
-  month?: Month
+  /** A month, or a whole year. */
+  period?: Month | string
   /** 'none' finds rows without a category. */
   categoryId?: string
   merchantId?: string
@@ -61,10 +63,11 @@ export class LedgerReader {
     }
   }
 
-  async rows(viewer: Viewer, filter: RowFilter = {}): Promise<RowRecord[]> {
+  private matching(viewer: Viewer, filter: RowFilter): Prisma.TransactionWhereInput {
     const where: Prisma.TransactionWhereInput[] = [this.visibleTo(viewer)]
     if (filter.ids) where.push({ id: { in: filter.ids } })
-    if (filter.month) where.push({ date: { gte: firstDay(filter.month), lte: lastDay(filter.month) } })
+    // Dates are plain text, so a month or a year is simply what they start with.
+    if (filter.period) where.push({ date: { gte: `${filter.period}-`, lt: `${filter.period}.` } })
     if (filter.merchantId) where.push({ merchantId: filter.merchantId })
     if (filter.needsLook) where.push(NEEDS_LOOK)
     if (filter.categoryId === 'none') where.push({ kind: 'NORMAL', splits: { some: { categoryId: null } } })
@@ -73,13 +76,33 @@ export class LedgerReader {
       const contains = { contains: filter.text, mode: 'insensitive' } as const
       where.push({ OR: [{ rawText: contains }, { merchant: { name: contains } }] })
     }
+    return { AND: where }
+  }
+
+  async rows(viewer: Viewer, filter: RowFilter = {}): Promise<RowRecord[]> {
     return this.prisma.transaction.findMany({
-      where: { AND: where },
+      where: this.matching(viewer, filter),
       select: rowSelect,
       orderBy: [{ date: 'desc' }, { amount: 'asc' }, { id: 'asc' }],
       ...(filter.limit ? { take: filter.limit } : {}),
       ...(filter.offset ? { skip: filter.offset } : {}),
     })
+  }
+
+  /** How many rows match and what they add up to. With a category, only the parts in that category count. */
+  async totals(viewer: Viewer, filter: RowFilter): Promise<{ count: number; total: number }> {
+    const where = this.matching(viewer, filter)
+    const [count, { _sum }] = await Promise.all([
+      this.prisma.transaction.count({ where }),
+      this.prisma.split.aggregate({
+        where: {
+          transaction: { AND: [where, { kind: 'NORMAL' }] },
+          ...(filter.categoryId ? { categoryId: filter.categoryId === 'none' ? null : filter.categoryId } : {}),
+        },
+        _sum: { amount: true },
+      }),
+    ])
+    return { count, total: _sum.amount ?? 0 }
   }
 
   async canSee(viewer: Viewer, ids: readonly string[]): Promise<boolean> {
@@ -107,6 +130,7 @@ export class LedgerReader {
       merchantId: r.merchantId,
       merchantName: r.merchant?.name ?? 'Unknown',
       isMissingCard: r.isCardBill && r.kind === 'NORMAL',
+      doubleAnswer: r.doubleAnswer,
       splits: r.splits.map(({ amount, categoryId }) => ({ amount, categoryId })),
     }))
   }
@@ -128,6 +152,13 @@ export class LedgerReader {
       this.prisma.checkIn.groupBy({ by: ['month'], where: { householdId: viewer.householdId, ratedAt: { not: null } }, _count: true }),
     ])
     return new Set(done.filter((d) => d._count >= people).map((d) => d.month))
+  }
+
+  /** The goal picked in the check-in of that month. Like the ratings, it exists once both have finished. */
+  async goalOf(viewer: Viewer, month: Month): Promise<string | null> {
+    if (!(await this.closedMonths(viewer)).has(month)) return null
+    const checkIn = await this.prisma.checkIn.findFirst({ where: { householdId: viewer.householdId, month, goal: { not: null } }, select: { goal: true } })
+    return checkIn?.goal ?? null
   }
 
   /** "Total only" spending per month, as positive numbers. The partner's is left out until the month is closed. */
