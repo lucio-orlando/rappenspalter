@@ -1,7 +1,7 @@
 import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query'
 import type {
   AccountDto, BatchDto, BillsDto, CategoryDto, CheckInDto, ForecastDto, GoalDto, LoginOptionsDto, MeDto, MonthsDto, OverviewDto, ReviewDto, RowsDto, RuleDto,
-  SavingsDto, SimulatorDto, TagDto,
+  SavingsDto, SharedCostsDto, SimulatorDto, TagDto,
 } from '@rappen/core'
 import { useMemo } from 'react'
 import { t } from '../strings.ts'
@@ -28,6 +28,7 @@ export const simulatorQuery = queryOptions({ queryKey: ['ledger', 'simulator'], 
 export const forecastQuery = queryOptions({ queryKey: ['ledger', 'forecast'], queryFn: () => api.get<ForecastDto>('/forecast') })
 export const goalsQuery = queryOptions({ queryKey: ['ledger', 'goals'], queryFn: () => api.get<GoalDto[]>('/goals') })
 export const tagsQuery = queryOptions({ queryKey: ['ledger', 'tags'], queryFn: () => api.get<TagDto[]>('/tags') })
+export const sharedCostsQuery = queryOptions({ queryKey: ['ledger', 'shared-costs'], queryFn: () => api.get<SharedCostsDto>('/shared-costs') })
 export const overviewQuery = (month: string) =>
   queryOptions({ queryKey: ['ledger', 'overview', month], queryFn: () => api.get<OverviewDto>(`/overview/${month}`) })
 export const checkInQuery = (month: string) =>

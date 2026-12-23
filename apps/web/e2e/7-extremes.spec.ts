@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 import { expect, inspect, layout, settled, signIn, test } from './people.ts'
 
 const SIZES = [[360, 740], [390, 844], [768, 1024], [1024, 768], [1440, 900], [720, 450], [512, 384]] as const // the last two are 1440 and 1024 at 200 %
-const SCREENS = ['/', '/rows', '/tags', '/review', '/savings', '/bills', '/ahead', '/goals', '/what-if', '/import', '/household', '/categories', '/learned', '/check-in/2026-11']
+const SCREENS = ['/', '/rows', '/tags', '/shared-costs', '/review', '/savings', '/bills', '/ahead', '/goals', '/what-if', '/import', '/household', '/categories', '/learned', '/check-in/2026-11']
 
 async function everySize(page: Page, where: string) {
   const found: string[] = []
@@ -61,6 +61,17 @@ test('dialogs and changes fit every size with long names', async ({ guest }) => 
   await guest.getByRole('button', { name: 'Limits', exact: true }).click()
   found.push(...(await everySize(guest, 'limits')))
   await limit(null)
+  await guest.goto('/shared-costs')
+  for (const [button, window] of [['Settled', 'settling'], ['Change how you share', 'how it is shared'], ['Change what everyone pays for themselves', 'paid alone']] as const) {
+    await guest.getByRole('button', { name: button, exact: true }).click()
+    found.push(...(await everySize(guest, window)))
+    await guest.keyboard.press('Escape')
+  }
+  // A purchase on the partner’s account, with their long name among the choices.
+  await guest.goto('/rows?q=KUCHEN')
+  await guest.getByRole('button', { name: /Kuchen/i }).first().click()
+  await expect(guest.getByRole('group', { name: 'Who is it for?' })).toBeVisible()
+  found.push(...(await everySize(guest, 'row dialog with a choice')))
   await guest.goto('/bills')
   await guest.getByRole('button', { name: /^Write the letter/ }).click()
   found.push(...(await everySize(guest, 'letter')))

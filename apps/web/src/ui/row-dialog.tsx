@@ -1,15 +1,16 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import type { ChangedDto, RowDto, UndoDto, Visibility } from '@rappen/core'
+import { type ChangedDto, type RowDto, spendingSplits, type UndoDto, type Visibility } from '@rappen/core'
 import { useState } from 'react'
 import { api } from '../lib/api.ts'
-import { meQuery, useCategories, useRefreshLedger } from '../lib/queries.ts'
+import { meQuery, sharedCostsQuery, useCategories, useRefreshLedger } from '../lib/queries.ts'
 import { chfExact, dayYear, t } from '../strings.ts'
-import { Button, Choice, cx, Field } from './basics.tsx'
+import { Button, Choice, cx, Field, Options } from './basics.tsx'
 import { CategoryField } from './category-picker.tsx'
 import { Dialog } from './dialog.tsx'
 import { SplitEditor } from './split-editor.tsx'
 import { TagField } from './tag-field.tsx'
 import { useToast } from './toast.tsx'
+import { useAction } from './use-action.ts'
 
 /** Every change to rows, each with its way back. */
 export function useRowActions() {
@@ -123,6 +124,7 @@ function RowDetails({ row, onClose }: { row: RowDto; onClose: () => void }) {
       {!picked && (
         <>
           <TagField row={row} onDone={onClose} />
+          <WhoFor row={row} partner={partner} onDone={onClose} />
           {row.canHide ? (
             <Privacy value={row.visibility} partner={partner} onChange={(visibility) => run(() => api.post<ChangedDto>('/transactions/visibility', { ids: [row.id], visibility }), () => t.privacy.done(visibility, partner))} />
           ) : (
@@ -142,6 +144,39 @@ function RowDetails({ row, onClose }: { row: RowDto; onClose: () => void }) {
         </>
       )}
     </div>
+  )
+}
+
+/** As the choices say it, from the side of the one looking. A row says it from the side of whose account it is on. */
+type Who = 'both' | 'me' | 'partner'
+
+/** While costs are shared: who a purchase on an own account was for. */
+function WhoFor({ row, partner, onDone }: { row: RowDto; partner: string; onDone: () => void }) {
+  const { data } = useQuery(sharedCostsQuery)
+  const { byId } = useCategories()
+  const act = useAction()
+  const [picked, setPicked] = useState<Who | null>(null)
+  const spending = spendingSplits(row, byId)
+  if (!data?.rule || row.owner === 'both' || row.visibility !== 'SHARED' || spending.length === 0) return null
+
+  const mine = row.owner === 'me'
+  const seen = (paidFor: NonNullable<RowDto['paidFor']>): Who => (paidFor === 'both' ? 'both' : (paidFor === 'owner') === mine ? 'me' : 'partner')
+  const stored = (who: Who) => (who === 'both' ? 'both' : (who === 'me') === mine ? 'owner' : 'partner')
+  // Until somebody picks one, the categories say it, and with a split they may not agree.
+  const alone = spending.map((s) => data.eachOwn.includes(byId.get(s.categoryId ?? '')?.parentId ?? s.categoryId ?? ''))
+  const shown = row.paidFor ? seen(row.paidFor) : alone.every(Boolean) ? seen('owner') : alone.some(Boolean) ? null : 'both'
+  const say = (paidFor: RowDto['paidFor']) => api.post('/transactions/paid-for', { ids: [row.id], paidFor })
+  return (
+    <Options
+      label={t.shared.whoFor}
+      // The pick shows at once; refused, the choice falls back.
+      value={act.isError ? shown : (picked ?? shown)}
+      options={[{ value: 'both', name: t.shared.forBoth }, { value: 'me', name: t.shared.onlyMe }, { value: 'partner', name: t.shared.onlyThem(partner) }]}
+      onChange={(who) => {
+        setPicked(who)
+        act.mutate({ run: () => say(stored(who)), say: t.shared.saved, undo: () => say(row.paidFor) }, { onSuccess: onDone })
+      }}
+    />
   )
 }
 

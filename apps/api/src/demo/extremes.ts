@@ -8,6 +8,7 @@ import { PrismaService } from '../common/prisma.service.js'
 import { ImportService } from '../imports/import.service.js'
 import { LedgerReader } from '../ledger/ledger.reader.js'
 import { TagsService } from '../tags/tags.service.js'
+import { SharedCostsService } from '../shared-costs/shared-costs.service.js'
 import { toBankCsv } from './files.js'
 
 const LONG_SHOP = 'DONAUDAMPFSCHIFFFAHRTSGESELLSCHAFTSKAPITAENSMUETZENMANUFAKTUR HINTERTUPFINGEN'
@@ -71,6 +72,15 @@ export async function seedExtremes(app: INestApplicationContext): Promise<void> 
       status: 'RUNNING', startMonth: months[4]!, watchedCategoryIds: [], decidedOn: `${months[4]!}-01`,
     },
   })
+
+  // Costs shared over all the months, paid from an own account of the one with the longer name. The amounts stay
+  // below the joint account's, so that the other screens keep their widths.
+  const own = await prisma.account.create({ data: { householdId: maxi.householdId, name: 'Konto für den Grosseinkauf', kind: 'BANK', ownerId: partner.userId, currency: 'CHF' } })
+  const paid = toBankCsv('Own', months.map((month): ParsedRow => ({ date: `${month}-12`, amount: -1_234_567, text: 'KARTENKAUF KUCHENGROSSHANDEL HINTERTUPFINGEN', bankRef: null, currency: 'CHF' })))
+  await app.get(ImportService).run(partner, [{ name: 'eigenes-konto.csv', content: paid }], [{ accountId: own.id, mapping: guessMapping(paid.toString('latin1'), 'windows-1252', { isCard: false }) }], true)
+  const shared = app.get(SharedCostsService)
+  await shared.choose(maxi, { way: 'half', from: `${months[0]!}-01`, eachOwn: [] })
+  await shared.settle(maxi, { amount: 1_234_500, byMe: true, date: `${months.at(-1)!}-20` })
 
   // One finished check-in, so that there are results and a goal to look at.
   const checkIns = app.get(CheckInService)

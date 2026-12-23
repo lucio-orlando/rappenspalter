@@ -1,0 +1,299 @@
+import type { Page } from '@playwright/test'
+import type { SharedCostsDto } from '../../../packages/core/src/index.js'
+import { expect, inspect, layout, PHONE, settled, signIn, test } from './people.ts'
+
+const headers = { 'x-rappen': '1' }
+const get = async (page: Page, path: string) => (await page.request.get(`/api/${path}`)).json()
+const costs = async (page: Page) => (await get(page, 'shared-costs')) as SharedCostsDto
+const francs = (rappen: number) => `CHF ${Math.round(Math.abs(rappen) / 100).toLocaleString('en-US').replaceAll(',', '’')}`
+const look = async (page: Page, where: string) => {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme })
+    for (const size of [{ width: 360, height: 740 }, PHONE, { width: 1440, height: 900 }]) {
+      await page.setViewportSize(size)
+      await inspect(page, where)
+    }
+  }
+}
+/** The later specs use the same household: what the two chose and settled is put back. */
+async function keep(page: Page) {
+  const before = await costs(page)
+  return async () => {
+    await page.request.delete('/api/shared-costs/rule', { headers })
+    expect((await page.request.put('/api/shared-costs/rule', { data: { way: before.rule!.way, from: before.since, eachOwn: before.eachOwn }, headers })).status()).toBe(204)
+    for (const { amount, byMe, date } of [...before.settled].reverse()) await page.request.post('/api/shared-costs/settled', { data: { amount, byMe, date }, headers })
+  }
+}
+const sentence = (page: Page) => page.getByTestId('between')
+/** As the screen says it, from the side of the one looking. */
+const says = async (page: Page, partner: string) => {
+  const { balance } = await costs(page)
+  expect(Math.abs(balance), 'the demo has something between the two').toBeGreaterThan(100)
+  await expect(sentence(page)).toContainText(balance > 0 ? `${partner} owes you` : `You owe ${partner}`)
+  await expect(sentence(page)).toContainText(francs(balance))
+  return balance
+}
+const off = (page: Page) => page.request.delete('/api/shared-costs/rule', { headers })
+const choose = (page: Page) => page.getByRole('button', { name: 'Choose how to share' })
+const change = (page: Page) => page.getByRole('button', { name: 'Change how you share' })
+const section = (page: Page, name: string) => page.getByRole('region', { name })
+
+test('it starts with a choice', async ({ lea }) => {
+  const back = await keep(lea)
+  try {
+    await off(lea)
+    await lea.goto('/rows?type=spending')
+    await lea.getByRole('navigation', { name: 'Spending' }).getByRole('link', { name: 'Between you' }).click()
+    await expect(lea.getByRole('heading', { level: 1 })).toHaveText('Between you')
+    await expect(lea.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Spending' })).toHaveAttribute('aria-current', 'page')
+    await expect(lea.getByRole('button', { name: 'Settled' })).toHaveCount(0)
+    await look(lea, 'sharing is off')
+
+    await choose(lea).click()
+    const dialog = lea.getByRole('dialog', { name: 'How do you want to share?' })
+    await expect(dialog.getByRole('radio', { name: 'Half each' })).toBeChecked()
+    await expect(dialog.getByLabel('From which day')).toHaveValue('2026-11-01')
+    // The categories come folded.
+    await expect(dialog.getByRole('checkbox')).toHaveCount(0)
+    const fold = dialog.getByRole('button', { name: /^Everyone pays for themselves/ })
+    await expect(fold).toHaveText('Everyone pays for themselves: nothing')
+    await fold.click()
+    await expect(dialog.getByRole('checkbox', { name: 'Income' })).toHaveCount(0)
+    await dialog.getByRole('checkbox', { name: 'Shopping' }).check()
+    await expect(fold).toHaveText('Everyone pays for themselves: 1 category')
+    await look(lea, 'the first choice')
+    await dialog.getByRole('button', { name: 'Save' }).click()
+    await expect(dialog).toBeHidden()
+
+    await expect(sentence(lea)).toBeVisible()
+    await expect(section(lea, 'How you share')).toContainText('Half each, from 1 November 2026.')
+    await expect(section(lea, 'Everyone pays for themselves')).toContainText('Shopping')
+    const paid = section(lea, 'What each of you paid for both')
+    const november = paid.getByRole('table', { name: 'November 2026' })
+    await expect(november.getByRole('row', { name: /^You/ })).toContainText('CHF')
+    await expect(november.getByRole('row', { name: /^Marco/ })).toContainText('CHF')
+    await expect(november.getByRole('row', { name: /^Joint account/ })).toContainText('CHF')
+    await expect(lea.getByText('Private rows are not in it')).toBeVisible()
+    await look(lea, 'sharing is on')
+
+    // The categories have a window of their own, and the ways stay as they are.
+    await lea.getByRole('button', { name: 'Change what everyone pays for themselves' }).click()
+    const own = lea.getByRole('dialog', { name: 'Everyone pays for themselves' })
+    await own.getByRole('checkbox', { name: 'Shopping' }).uncheck()
+    await own.getByRole('button', { name: 'Save' }).click()
+    await expect(own).toBeHidden()
+    await expect(section(lea, 'Everyone pays for themselves')).toContainText('Nothing. Everything you both spend is counted.')
+    expect((await costs(lea)).rule!.from).toBe('2026-11-01')
+    await lea.getByRole('button', { name: 'Undo' }).click()
+    await expect(section(lea, 'Everyone pays for themselves')).toContainText('Shopping')
+
+    // A change starts this month, and says so when it counts again what is already shared.
+    await change(lea).click()
+    const again = lea.getByRole('dialog', { name: 'Change how you share' })
+    await expect(again.getByLabel('From which day')).toHaveValue('2026-12-01')
+    await expect(again.getByRole('checkbox')).toHaveCount(0)
+    await expect(again.getByText('counted again')).toHaveCount(0)
+    await again.getByLabel('From which day').fill('2026-10-01')
+    await expect(again.getByText('From 1 October 2026 on, everything is counted again this way.')).toBeVisible()
+    await again.getByLabel('From which day').fill('2027-01-01')
+    await expect(again.getByText('Pick a day up to today.')).toBeVisible()
+    await expect(again.getByRole('button', { name: 'Save' })).toBeDisabled()
+    await again.getByLabel('From which day').fill('2026-10-01')
+    await look(lea, 'a change of the way')
+    await again.getByRole('button', { name: 'Save' }).click()
+    await expect(again).toBeHidden()
+    await expect(section(lea, 'How you share')).toContainText('Half each, from 1 October 2026.')
+  } finally {
+    await back()
+  }
+})
+
+test('the sentence is the other way round for Marco', async ({ lea, marco }) => {
+  await lea.goto('/shared-costs')
+  const balance = await says(lea, 'Marco')
+  await marco.goto('/shared-costs')
+  expect(await says(marco, 'Lea')).toBe(-balance)
+  for (const page of [lea, marco]) {
+    await page.setViewportSize(PHONE)
+    expect(await layout(page)).toEqual([])
+  }
+})
+
+test('settling brings it to zero, and Undo back', async ({ lea }) => {
+  const back = await keep(lea)
+  try {
+    await lea.goto('/shared-costs')
+    const balance = await says(lea, 'Marco')
+    const { today } = await get(lea, 'auth/me')
+    await lea.getByRole('button', { name: 'Settled', exact: true }).click()
+    const dialog = lea.getByRole('dialog', { name: 'Settled' })
+    const amount = dialog.getByLabel(balance > 0 ? 'What Marco paid you' : 'What you paid Marco')
+    await expect(amount).toHaveValue((Math.abs(balance) / 100).toFixed(2))
+    await expect(dialog.getByLabel('On which day')).toHaveValue(today)
+    await amount.fill('a lot')
+    await expect(dialog.getByRole('button', { name: 'Save' })).toBeDisabled()
+    await amount.fill((Math.abs(balance) / 100).toFixed(2))
+    await look(lea, 'settling')
+    await dialog.getByRole('button', { name: 'Save' }).click()
+    await expect(sentence(lea)).toHaveText('You are even')
+    await expect(lea.getByRole('button', { name: 'Settled', exact: true })).toHaveCount(0)
+    await look(lea, 'even')
+    await lea.getByRole('button', { name: 'Undo' }).click()
+    await says(lea, 'Marco')
+
+    // What was settled before can be taken away again, with the same way back.
+    const list = section(lea, 'Settled so far').getByRole('listitem')
+    await expect(list).toHaveCount(1)
+    await list.getByRole('button', { name: /^Remove/ }).click()
+    await expect(section(lea, 'Settled so far')).toHaveCount(0)
+    expect((await costs(lea)).balance).not.toBe(balance)
+    await lea.getByRole('button', { name: 'Undo' }).click()
+    await expect(list).toHaveCount(1)
+    await says(lea, 'Marco')
+  } finally {
+    await back()
+  }
+})
+
+test('a purchase only for the other changes the sum', async ({ lea, marco }) => {
+  const before = await costs(lea)
+  const rows = (await get(lea, 'transactions?month=2026-11&type=spending')).rows as { id: string; amount: number; owner: string; paidFor: string | null; merchantName: string; type: string; splits: unknown[]; visibility: string }[]
+  const mine = rows.find((r) => r.owner === 'me' && r.amount < -2000 && !r.paidFor && r.type === 'normal' && r.visibility === 'SHARED' && r.splits.length === 1)!
+  const open = async () => {
+    await lea.goto(`/rows?month=2026-11&q=${encodeURIComponent(mine.merchantName)}`)
+    await lea.locator(`[data-amount="${mine.amount}"]`).first().click()
+    return lea.getByRole('dialog', { name: mine.merchantName })
+  }
+  // Half of it moves. The sum is rounded once at the end, so it may be a Rappen off.
+  const half = -mine.amount / 2
+  const movedBy = async (by: number) => Math.abs((await costs(lea)).balance - before.balance - by) <= 1
+  try {
+    const dialog = await open()
+    const who = dialog.getByRole('group', { name: 'Who is it for?' })
+    await expect(who.getByRole('radio', { name: 'For both' })).toBeChecked()
+    await look(lea, 'who a row was for')
+    await who.getByRole('radio', { name: 'Only for Marco' }).check()
+    await expect(dialog).toBeHidden()
+    expect(await movedBy(half)).toBe(true)
+    await lea.goto('/shared-costs')
+    await says(lea, 'Marco')
+    const again = await open()
+    await expect(again.getByRole('radio', { name: 'Only for Marco' })).toBeChecked()
+    await again.getByRole('radio', { name: 'Only for me' }).check()
+    await expect(again).toBeHidden()
+    expect(await movedBy(-half)).toBe(true)
+    await lea.getByRole('button', { name: 'Undo' }).click()
+    await expect.poll(() => movedBy(half)).toBe(true)
+
+    // Until somebody picks, the category says it.
+    await lea.request.post('/api/transactions/paid-for', { data: { ids: [mine.id], paidFor: null }, headers })
+    await lea.request.put('/api/shared-costs/each-own', { data: { ids: [(mine.splits[0] as { categoryId: string }).categoryId] }, headers })
+    await expect((await open()).getByRole('radio', { name: 'Only for me' })).toBeChecked()
+    await lea.request.put('/api/shared-costs/each-own', { data: { ids: before.eachOwn }, headers })
+
+    // Marco reads the same row from the other side.
+    await lea.request.post('/api/transactions/paid-for', { data: { ids: [mine.id], paidFor: null }, headers })
+    const theirs = async (page: Page) => {
+      await page.goto(`/rows?month=2026-11&q=${encodeURIComponent(mine.merchantName)}`)
+      await page.locator(`[data-amount="${mine.amount}"]`).first().click()
+      return page.getByRole('dialog', { name: mine.merchantName })
+    }
+    await (await theirs(marco)).getByRole('radio', { name: 'Only for me' }).check()
+    await expect(marco.getByRole('dialog')).toBeHidden()
+    expect(await movedBy(half)).toBe(true)
+    await expect((await theirs(lea)).getByRole('radio', { name: 'Only for Marco' })).toBeChecked()
+    await expect((await theirs(marco)).getByRole('radio', { name: 'Only for me' })).toBeChecked()
+
+    // The joint account is paid by both, whatever it was for.
+    const joint = rows.find((r) => r.owner === 'both' && r.type === 'normal') as unknown as typeof mine
+    await lea.goto(`/rows?month=2026-11&q=${encodeURIComponent(joint.merchantName)}`)
+    await lea.locator(`[data-amount="${joint.amount}"]`).first().click()
+    await expect(lea.getByRole('dialog').getByText('From the bank')).toBeVisible()
+    await expect(lea.getByRole('group', { name: 'Who is it for?' })).toHaveCount(0)
+  } finally {
+    await lea.request.post('/api/transactions/paid-for', { data: { ids: [mine.id], paidFor: null }, headers })
+    await lea.request.put('/api/shared-costs/each-own', { data: { ids: before.eachOwn }, headers })
+  }
+})
+
+test('by salary needs both salaries', async ({ lea }) => {
+  const back = await keep(lea)
+  const forecast = await get(lea, 'forecast')
+  const salaries = (leas: number | null, marcos: number | null) =>
+    lea.request.put('/api/forecast', { data: { people: forecast.people.map((p: { id: string; name: string }) => ({ id: p.id, salary: p.name === 'Lea' ? leas : marcos, payments: 12 })), otherIncome: null, spending: forecast.spending, balance: forecast.balance }, headers })
+  try {
+    await salaries(600_000, null)
+    await lea.goto('/shared-costs')
+    await change(lea).click()
+    const dialog = lea.getByRole('dialog', { name: 'Change how you share' })
+    await expect(dialog.getByRole('radio', { name: 'By salary' })).toBeDisabled()
+    await expect(dialog.getByText('For this, both salaries have to be entered under Ahead.')).toBeVisible()
+    await look(lea, 'by salary without a salary')
+    await dialog.getByRole('link', { name: 'Enter salaries' }).click()
+    await expect(lea).toHaveURL(/\/ahead$/)
+
+    await salaries(600_000, 400_000)
+    await lea.goto('/shared-costs')
+    await change(lea).click()
+    await expect(dialog.getByText('You 60 %, Marco 40 %, from the salaries under Ahead.')).toBeVisible()
+    await dialog.getByRole('radio', { name: 'By salary' }).check()
+    await dialog.getByRole('button', { name: 'Save' }).click()
+    await expect(dialog).toBeHidden()
+    await expect(section(lea, 'How you share')).toContainText('By salary from 1 December 2026: you 60 %, Marco 40 %.')
+    await expect(section(lea, 'How you share')).toContainText(/Counted since 1\s\w+\s2026\./)
+
+    // Without a salary it cannot be chosen again, and nothing else is picked for them.
+    await salaries(600_000, null)
+    await lea.reload()
+    await change(lea).click()
+    await expect(dialog.getByRole('radio', { name: 'Half each' })).not.toBeChecked()
+    await expect(dialog.getByRole('button', { name: 'Save' })).toBeDisabled()
+    await dialog.getByRole('radio', { name: 'Half each' }).check()
+    await expect(dialog.getByRole('button', { name: 'Save' })).toBeEnabled()
+  } finally {
+    await lea.request.put('/api/forecast', { data: forecast, headers })
+    await back()
+  }
+})
+
+test('stopping asks first', async ({ lea }) => {
+  const back = await keep(lea)
+  try {
+    await lea.goto('/shared-costs')
+    await says(lea, 'Marco')
+    const stop = lea.getByRole('button', { name: 'Stop sharing costs' })
+    await stop.click()
+    const ask = lea.getByRole('dialog', { name: 'Stop sharing costs?' })
+    await expect(ask).toContainText('what was settled')
+    await expect(ask).toContainText('Your rows stay')
+    await look(lea, 'before stopping')
+    await ask.getByRole('button', { name: 'Cancel' }).click()
+    await says(lea, 'Marco')
+    await stop.click()
+    await ask.getByRole('button', { name: 'Stop sharing', exact: true }).click()
+    await expect(choose(lea)).toBeVisible()
+    await expect(lea.getByText('You no longer share costs.')).toBeVisible()
+    await expect(lea.getByRole('button', { name: 'Undo' })).toHaveCount(0)
+    // Off, so a row does not ask who it was for.
+    await lea.goto('/rows?month=2026-11')
+    await lea.getByRole('button', { name: /^Coop / }).first().click()
+    await settled(lea)
+    await expect(lea.getByRole('dialog').getByText('From the bank')).toBeVisible()
+    await expect(lea.getByRole('group', { name: 'Who is it for?' })).toHaveCount(0)
+  } finally {
+    await back()
+  }
+})
+
+test('more than six months are folded, and long names fit', async ({ guest }) => {
+  await signIn(guest, 'maxi')
+  await guest.goto('/shared-costs')
+  await expect(sentence(guest)).toContainText('You owe Bartholomäus-Ferdinand')
+  const paid = section(guest, 'What each of you paid for both')
+  await expect(paid.getByRole('table')).toHaveCount(6)
+  await paid.getByRole('button', { name: 'Show all 8' }).click()
+  await expect(paid.getByRole('table')).toHaveCount(8)
+  await paid.getByRole('button', { name: 'Show fewer' }).click()
+  await expect(paid.getByRole('table')).toHaveCount(6)
+  await look(guest, 'sharing with long names')
+})

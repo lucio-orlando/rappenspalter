@@ -1,0 +1,108 @@
+import { useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
+import { isPlainDate, isSpending, lastCompleteMonth, monthOf, type SharedCostsDto } from '@rappen/core'
+import { type FormEvent, useState } from 'react'
+import { api } from '../lib/api.ts'
+import { meQuery, useCategories } from '../lib/queries.ts'
+import { dayYear, t } from '../strings.ts'
+import { Button, Field, Input, Options } from '../ui/basics.tsx'
+import { useAction } from '../ui/use-action.ts'
+
+const s = t.shared
+/** A year before this is one that is still being typed. */
+const EARLIEST = '2000-01-01'
+
+/** How it is shared, and from which day. The first time also what stays out, folded away. */
+export function WayForm({ data, onDone }: { data: SharedCostsDto; onDone: () => void }) {
+  const me = useQuery(meQuery).data!
+  const act = useAction()
+  const { rule, salaryPercent } = data
+  // By salary without the salaries: nothing is picked for them.
+  const [way, setWay] = useState(rule?.way === 'salary' && salaryPercent === null ? null : (rule?.way ?? 'half'))
+  // A change starts with this month, never silently on the old day.
+  const [from, setFrom] = useState(`${rule ? monthOf(me.today) : lastCompleteMonth(me.today)}-01`)
+  const [own, setOwn] = useState(data.eachOwn)
+  const [unfolded, setUnfolded] = useState(false)
+  const badDay = !isPlainDate(from) || from > me.today || from < EARLIEST
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault()
+    if (badDay || !way) return
+    act.mutate({ run: () => api.put('/shared-costs/rule', { way, from, ...(rule ? {} : { eachOwn: own }) }), say: s.saved }, { onSuccess: onDone })
+  }
+  return (
+    <form onSubmit={submit} noValidate className="grid grid-cols-1 gap-6">
+      <Options
+        label={s.way}
+        value={way}
+        onChange={setWay}
+        options={[
+          { value: 'half', name: s.halfName, note: s.halfNote },
+          {
+            value: 'salary', name: s.salaryName, disabled: salaryPercent === null,
+            note: salaryPercent === null ? s.salaryMissing : s.salaryNote(salaryPercent, me.partnerName, 100 - salaryPercent),
+          },
+        ]}
+      />
+      {salaryPercent === null && <Button asChild kind="quiet" className="-mt-4 justify-self-start"><Link to="/ahead">{s.toAhead}</Link></Button>}
+      <Field label={s.from} error={badDay ? s.badDay : null} hint={!rule ? s.fromFirst : from <= rule.from ? s.again(dayYear(badDay ? rule.from : from)) : s.fromLater}>
+        {(id, note) => <Input id={id} type="date" min={EARLIEST} max={me.today} aria-describedby={note} aria-invalid={badDay} value={from} onChange={(e) => setFrom(e.target.value)} />}
+      </Field>
+      {!rule && (
+        <div>
+          <Button kind="quiet" className="text-left" aria-expanded={unfolded} onClick={() => setUnfolded(!unfolded)}>{s.ownFold(own.length)}</Button>
+          {unfolded && <CategoryChecks ticked={own} onChange={setOwn} />}
+        </div>
+      )}
+      <Actions onCancel={onDone} disabled={!way || badDay || act.isPending} />
+    </form>
+  )
+}
+
+/** What everybody pays alone. It has no days, so it is changed apart from the ways. */
+export function OwnForm({ data, onDone }: { data: SharedCostsDto; onDone: () => void }) {
+  const act = useAction()
+  const [before] = useState(data.eachOwn)
+  const [own, setOwn] = useState(before)
+  const save = (ids: string[]) => api.put('/shared-costs/each-own', { ids })
+  const submit = (event: FormEvent) => {
+    event.preventDefault()
+    if (own.length === before.length && own.every((id) => before.includes(id))) return onDone()
+    act.mutate({ run: () => save(own), say: s.saved, undo: () => save(before) }, { onSuccess: onDone })
+  }
+  return (
+    <form onSubmit={submit}>
+      <CategoryChecks ticked={own} onChange={setOwn} />
+      <Actions onCancel={onDone} disabled={act.isPending} />
+    </form>
+  )
+}
+
+function CategoryChecks({ ticked, onChange }: { ticked: string[]; onChange: (ids: string[]) => void }) {
+  const { mains } = useCategories()
+  // A hidden one is only listed while it is ticked, so that it can be taken off.
+  const listed = mains.filter((c) => isSpending(c) && (!c.hidden || ticked.includes(c.id)))
+  return (
+    <>
+      <p className="mt-2 text-small text-quiet">{s.ownLead}</p>
+      <ul className="mt-3 border-t border-rule">
+        {listed.map((c) => (
+          <li key={c.id} className="border-b border-rule">
+            <label className="flex min-h-12 cursor-pointer items-center gap-3 py-2">
+              <input type="checkbox" className="size-5 shrink-0 accent-green" checked={ticked.includes(c.id)} onChange={(e) => onChange(e.target.checked ? [...ticked, c.id] : ticked.filter((id) => id !== c.id))} />
+              <span className="min-w-0 break-words">{c.name}</span>
+            </label>
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}
+
+/** Stays at the bottom of the window while a long list scrolls. */
+export const Actions = ({ onCancel, disabled }: { onCancel: () => void; disabled: boolean }) => (
+  <div className="sticky -bottom-6 z-10 -mx-5 -mb-6 flex flex-wrap justify-end gap-3 border-t border-rule bg-sheet px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:-mx-8 md:px-8">
+    <Button onClick={onCancel}>{t.common.cancel}</Button>
+    <Button kind="primary" type="submit" className="!px-8" disabled={disabled}>{t.common.save}</Button>
+  </div>
+)

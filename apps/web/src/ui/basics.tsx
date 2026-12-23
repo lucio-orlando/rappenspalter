@@ -140,6 +140,27 @@ export function Choice<T extends string>({ label, value, options, onChange, hide
   )
 }
 
+/** Choices below each other, with room for a line about each. */
+export function Options<T extends string>({ label, value, options, onChange }: { label: string; value: T | null; options: readonly { value: T; name: string; note?: string; disabled?: boolean }[]; onChange: (value: T) => void }) {
+  const id = useId()
+  return (
+    <fieldset>
+      <legend className="mb-1 block text-small font-medium text-quiet">{label}</legend>
+      <div className="border-t border-rule">
+        {options.map((o) => (
+          <label key={o.value} className={cx('flex min-h-12 items-center gap-3 border-b border-rule py-2', o.disabled ? 'text-quiet' : 'cursor-pointer')}>
+            <input type="radio" name={id} className="size-5 shrink-0 accent-green" aria-labelledby={`${id}-${o.value}`} aria-describedby={o.note ? `${id}-${o.value}-note` : undefined} checked={o.value === value} disabled={o.disabled} onChange={() => onChange(o.value)} />
+            <span className="min-w-0">
+              <span id={`${id}-${o.value}`} className="block font-medium break-words">{o.name}</span>
+              {o.note && <span id={`${id}-${o.value}-note`} className="block text-small text-quiet">{o.note}</span>}
+            </span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  )
+}
+
 export const messageFor = (error: unknown) => t.errors[error instanceof ApiError ? error.code : 'unexpected']
 
 export function ErrorNote({ error, onRetry }: { error: unknown; onRetry?: () => void }) {

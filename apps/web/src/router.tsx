@@ -16,6 +16,7 @@ import { NoData, OverviewScreen } from './screens/overview.tsx'
 import { ReviewScreen } from './screens/review/review.tsx'
 import { RowsScreen } from './screens/rows.tsx'
 import { SavingsScreen } from './screens/savings.tsx'
+import { SharedCostsScreen } from './screens/shared-costs.tsx'
 import { JoinScreen } from './screens/setup/join.tsx'
 import { SetupScreen } from './screens/setup/setup.tsx'
 import { TagScreen } from './screens/tag.tsx'
@@ -147,6 +148,7 @@ const tag = createRoute({
 })
 const screens = [
   createRoute({ getParentRoute: () => app, path: '/tags', component: TagsScreen }),
+  createRoute({ getParentRoute: () => app, path: '/shared-costs', component: SharedCostsScreen }),
   createRoute({ getParentRoute: () => app, path: '/import', component: ImportScreen }),
   createRoute({ getParentRoute: () => app, path: '/review', component: ReviewScreen }),
   createRoute({ getParentRoute: () => app, path: '/savings', component: SavingsScreen }),
