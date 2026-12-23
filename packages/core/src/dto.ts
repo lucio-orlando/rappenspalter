@@ -80,6 +80,28 @@ export interface RowDto {
   /** Only the account's owner can make a row private. Joint accounts are always shared. */
   canHide: boolean
   splits: SplitDto[]
+  /** Ids of its tags, by name. */
+  tags: string[]
+}
+
+export interface TagDto {
+  id: string
+  name: string
+  /** Rows the viewer can see. */
+  count: number
+  /** Positive Rappen, refunds taken off. */
+  total: number
+  firstDate: string | null
+  lastDate: string | null
+}
+
+/** Spending of a period that does not have the tag yet. */
+export interface TagCandidatesDto {
+  rows: RowDto[]
+  /** Ticked at first: rows without a fixed cost. */
+  suggested: string[]
+  /** True when the period has more than 500. */
+  more: boolean
 }
 
 export interface MonthsDto {

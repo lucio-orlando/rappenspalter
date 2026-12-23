@@ -22,4 +22,6 @@ export const toRowDto = (row: RowRecord, viewer: Viewer): RowDto => ({
   visibility: row.visibility,
   canHide: row.account.ownerId === viewer.userId && row.kind === 'NORMAL',
   splits: row.splits.map(({ amount, categoryId, source }) => ({ amount, categoryId, source })),
+  // Ordered here: the database compares letter codes, which puts "bern" after "Zermatt".
+  tags: row.tags.toSorted((a, b) => a.tag.name.localeCompare(b.tag.name)).map((t) => t.tagId),
 })

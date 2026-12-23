@@ -7,6 +7,7 @@ import { Clock } from '../common/clock.js'
 import { PrismaService } from '../common/prisma.service.js'
 import { ImportService } from '../imports/import.service.js'
 import { LedgerReader } from '../ledger/ledger.reader.js'
+import { TagsService } from '../tags/tags.service.js'
 import { toBankCsv } from './files.js'
 
 const LONG_SHOP = 'DONAUDAMPFSCHIFFFAHRTSGESELLSCHAFTSKAPITAENSMUETZENMANUFAKTUR HINTERTUPFINGEN'
@@ -46,6 +47,11 @@ export async function seedExtremes(app: INestApplicationContext): Promise<void> 
   const content = toBankCsv('Long', rows)
   await app.get(ImportService).run(maxi, [{ name: 'kontoauszug-gemeinsames-haushalts-und-liegenschaftskonto-obere-vorstadt-2026.csv', content }],
     [{ accountId: account.id, mapping: guessMapping(content.toString('latin1'), 'windows-1252', { isCard: false }) }], true)
+
+  // Forty letters, the longest a tag can be.
+  const tags = app.get(TagsService)
+  const tagged = (await app.get(LedgerReader).rows(maxi, { type: 'spending', text: LONG_SHOP })).map((r) => r.id)
+  await tags.setRows(maxi, (await tags.create(maxi, 'Familienferienwohnungsbesichtigungsreise')).id, { add: tagged, remove: [] })
 
   const bills = app.get(BillsService)
   const { series } = await bills.bills(maxi)

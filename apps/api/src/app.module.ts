@@ -35,6 +35,8 @@ import { SetupController } from './setup/setup.controller.js'
 import { SetupService } from './setup/setup.service.js'
 import { SimulatorController } from './simulator/simulator.controller.js'
 import { SimulatorService } from './simulator/simulator.service.js'
+import { TagsController } from './tags/tags.controller.js'
+import { TagsService } from './tags/tags.service.js'
 
 @Global()
 @Module({
@@ -48,9 +50,9 @@ export class AuthModule {}
 
 @Module({
   imports: [CommonModule],
-  controllers: [LedgerController, HouseholdController],
-  providers: [LedgerWriter, Relinker, HouseholdService, AccountsService, CategoriesService],
-  exports: [LedgerWriter, Relinker, HouseholdService, AccountsService, CategoriesService],
+  controllers: [LedgerController, HouseholdController, TagsController],
+  providers: [LedgerWriter, Relinker, HouseholdService, AccountsService, CategoriesService, TagsService],
+  exports: [LedgerWriter, Relinker, HouseholdService, AccountsService, CategoriesService, TagsService],
 })
 export class LedgerModule {}
 

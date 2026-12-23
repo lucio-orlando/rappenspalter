@@ -18,6 +18,7 @@ export const rowSelect = {
   isCardBill: true,
   visibility: true,
   doubleAnswer: true,
+  tags: { select: { tagId: true, tag: { select: { name: true } } } },
   splits: { select: { amount: true, categoryId: true, source: true, rule: { select: { isPrivate: true, userId: true } } }, orderBy: { position: 'asc' } },
 } satisfies Prisma.TransactionSelect
 
@@ -56,6 +57,8 @@ export interface RowFilter {
   ruleIds?: string[]
   text?: string
   ids?: string[]
+  tagId?: string
+  withoutTagId?: string
   needsLook?: boolean
   limit?: number
   offset?: number
@@ -108,6 +111,8 @@ export class LedgerReader {
     if (filter.merchantId) where.push({ merchantId: filter.merchantId })
     if (filter.ruleIds) where.push({ splits: { some: { ruleId: { in: filter.ruleIds } } } })
     if (filter.needsLook) where.push(NEEDS_LOOK)
+    if (filter.tagId) where.push({ tags: { some: { tagId: filter.tagId } } })
+    if (filter.withoutTagId) where.push({ tags: { none: { tagId: filter.withoutTagId } } })
     const parts = wantedParts(filter)
     if (parts) where.push({ kind: 'NORMAL', splits: { some: parts } })
     if (filter.from) where.push({ date: { gte: filter.from } })
@@ -169,6 +174,25 @@ export class LedgerReader {
       totals.set(key, (totals.get(key) ?? 0) + (_sum.amount ?? 0))
     }
     return [...totals].map(([id, total]) => ({ categoryId: id, total })).sort((a, b) => Math.abs(b.total) - Math.abs(a.total))
+  }
+
+  /** What each tag adds up to, of the rows the viewer can see. Only spending counts, so a row that became something else drops out. */
+  async tagTotals(viewer: Viewer): Promise<Map<string, { count: number; total: number; firstDate: PlainDate; lastDate: PlainDate }>> {
+    const spending: RowFilter = { type: 'spending' }
+    const rows = await this.prisma.transaction.findMany({
+      where: { AND: [this.matching(viewer, spending), { tags: { some: {} } }] },
+      select: { date: true, tags: { select: { tagId: true } }, splits: { where: wantedParts(spending)!, select: { amount: true } } },
+      orderBy: { date: 'asc' },
+    })
+    const totals = new Map<string, { count: number; total: number; firstDate: PlainDate; lastDate: PlainDate }>()
+    for (const { date, tags, splits } of rows) {
+      const spent = splits.reduce((sum, s) => sum - s.amount, 0)
+      for (const { tagId } of tags) {
+        const t = totals.get(tagId) ?? { count: 0, total: 0, firstDate: date, lastDate: date }
+        totals.set(tagId, { count: t.count + 1, total: t.total + spent, firstDate: t.firstDate, lastDate: date })
+      }
+    }
+    return totals
   }
 
   async canSee(viewer: Viewer, ids: readonly string[]): Promise<boolean> {

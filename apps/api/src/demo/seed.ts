@@ -15,6 +15,7 @@ import type { Viewer } from '../common/viewer.js'
 import { ImportService } from '../imports/import.service.js'
 import { LedgerReader } from '../ledger/ledger.reader.js'
 import { LedgerWriter } from '../ledger/ledger.writer.js'
+import { TagsService } from '../tags/tags.service.js'
 import { DEMO_MONTHS, type DemoAccount, generateDemo } from './generate.js'
 import { toBankCsv, toCamt053, toCardCsv } from './files.js'
 import { DEMO_EMAILS } from './people.js'
@@ -133,6 +134,12 @@ export async function seedDemo(app: INestApplicationContext, options: SeedOption
     { amount: -3470, categoryId: category('groceries') },
     { amount: -3500, categoryId: category('gifts') },
   ])
+
+  // The week in the mountains: booked a month ahead, then the train and the hut.
+  const tags = app.get(TagsService)
+  const trip = (await Promise.all(['BOOKING.COM', 'SBB MOBILE', 'BERGHAUS ALPSTEIN'].map((text) => reader.rows(lea, { text })))).flat()
+  const tripRows = trip.filter((r) => !r.rawText.includes('SBB') || r.amount === -21_400).map((r) => r.id)
+  await tags.setRows(lea, (await tags.create(lea, 'Weekend in the mountains')).id, { add: tripRows, remove: [] })
 
   await seedPlans(app, lea, marco, months, category)
   await seedCheckIns(app, lea, marco, months, options)

@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { lastDay } from '@rappen/core'
 import { type Person, startWorld, type World } from './world.js'
 
 /**
@@ -12,6 +13,13 @@ beforeAll(async () => {
   world = await startWorld({ marcoIsDone: true })
   lea = await world.as('lea@example.com')
   marco = await world.as('marco@example.com')
+  // Both put their private spending on the shared tag, so that its numbers have something to give away. A second tag stays empty.
+  const [tag] = (await lea.get('/tags')).body
+  for (const [name, who] of [['lea', lea], ['marco', marco]] as const) {
+    const spent = (await privateRows(name)).filter((r) => r.amount < 0).map((r) => r.id)
+    expect((await who.send('post', `/tags/${tag.id}/rows`, { add: spent, remove: [] })).status).toBe(204)
+  }
+  await lea.send('post', '/tags', { name: 'Still empty' })
 })
 afterAll(() => world.stop())
 
@@ -30,7 +38,11 @@ async function urls(viewer: Person): Promise<string[]> {
   const months = (await viewer.get('/months')).body.months.map((m: { month: string }) => m.month) as string[]
   const row = (await viewer.get('/transactions')).body.rows[0].id
   const categories = (await viewer.get('/categories')).body.map((c: { id: string }) => c.id) as string[]
+  const tags = (await viewer.get('/tags')).body.map((t: { id: string }) => t.id) as string[]
+  expect(tags).toHaveLength(2)
   const concrete: Record<string, string[]> = {
+    '/tags': ['/tags'],
+    '/tags/:id/candidates': tags.flatMap((t) => [`/tags/${t}/candidates?from=2025-01-01&to=2026-12-31`, ...months.map((m) => `/tags/${t}/candidates?from=${m}-01&to=${lastDay(m)}`)]),
     '/health': ['/health'],
     '/auth/options': ['/auth/options'],
     '/auth/me': ['/auth/me'],
@@ -56,8 +68,9 @@ async function urls(viewer: Person): Promise<string[]> {
       '/transactions?type=spending', '/transactions?type=income', '/transactions?account=partner', '/transactions?sort=amount', '/transactions?min=1',
       ...months.map((m) => `/transactions?type=spending&month=${m}`),
       ...['uhren', 'goldschmied', 'steam', 'coiffeur', 'huber'].map((q) => `/transactions?q=${q}`),
+      ...tags.flatMap((t) => [`/transactions?tag=${t}`, `/transactions?tag=${t}&type=spending`]),
     ],
-    '/transactions/export': ['/transactions/export', ...months.map((m) => `/transactions/export?month=${m}`), '/transactions/export?month=2026', '/transactions/export?q=steam'],
+    '/transactions/export': ['/transactions/export', ...months.map((m) => `/transactions/export?month=${m}`), '/transactions/export?month=2026', '/transactions/export?q=steam', ...tags.map((t) => `/transactions/export?tag=${t}`)],
     '/transactions/:id': [`/transactions/${row}`],
     '/transactions/:id/affected': categories.slice(0, 3).map((c) => `/transactions/${row}/affected?categoryId=${c}`),
   }

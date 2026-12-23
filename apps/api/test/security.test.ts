@@ -171,6 +171,8 @@ describe('somebody from another household', () => {
     const scenario = { name: 'x', startBalance: 0, changes: [] }
     const contract = { name: 'x', endDate: '2027-01-31', noticeValue: 1, noticeUnit: 'months', seriesKey: null }
     const rowId = await id('transaction')
+    const tagId = (await lea.get('/tags')).body[0].id as string
+    const ninasTag = ((await nina.send('post', '/tags', { name: 'x' })).body as { id: string }).id
     const attempts: ['get' | 'post' | 'put' | 'delete', string, object?][] = [
       ['get', `/transactions/${rowId}`],
       ['get', `/transactions/${rowId}/affected?categoryId=${categories['gifts']}`],
@@ -195,11 +197,21 @@ describe('somebody from another household', () => {
       ['post', '/categories', { name: 'x', parentId: categories['gifts'] }],
       ['post', '/check-ins/2026-11/ratings', { transactionId: rowId, score: 1 }],
       ['get', '/overview/2026-11'],
+      ['put', `/tags/${tagId}`, { name: 'x' }],
+      ['delete', `/tags/${tagId}`],
+      ['get', `/tags/${tagId}/candidates?from=2026-01-01&to=2026-12-31`],
+      ['post', `/tags/${tagId}/rows`, { add: [], remove: [rowId] }],
+      ['post', `/tags/${ninasTag}/rows`, { add: [rowId], remove: [] }],
+      ['post', `/tags/${ninasTag}/rows`, { add: [], remove: [rowId] }],
     ]
     for (const [method, path, body] of attempts) {
       const answer = method === 'get' ? await nina.get(path) : await nina.send(method, path, body)
       expect([method, path, answer.status]).toEqual([method, path, 404])
     }
+    // Her own tag is all she has.
+    expect((await nina.get('/tags')).body).toEqual([expect.objectContaining({ id: ninasTag, count: 0 })])
+    expect((await nina.get(`/transactions?tag=${tagId}`)).body).toMatchObject({ rows: [], count: 0 })
+    await nina.send('delete', `/tags/${ninasTag}`)
     for (const path of ['/transactions', '/accounts', '/rules', '/imports', '/months', '/review', '/bills', '/savings', '/simulator', '/categories', '/transactions?type=spending', '/transactions?account=partner']) {
       const text = JSON.stringify((await nina.get(path)).body)
       expect(text.includes('merchantName') || text.includes('"name"'), path).toBe(false)
