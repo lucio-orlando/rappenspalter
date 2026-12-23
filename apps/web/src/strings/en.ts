@@ -98,7 +98,7 @@ export const t = {
     was: (actual: number, before: string, prior: number) => `${chf(actual)}, in ${before} ${chf(prior)}`,
     worth: 'What was worth it', worthAside: 'Shops you both rated', worthNone: 'No shop has enough answers from both of you in this year’s check-ins.',
     saved: 'What you saved', cameIn: 'Came in', wentOut: 'Spent', stayed: 'Kept', missing: 'Short',
-    proven: (amount: number, year: string) => `Experiments that ended in ${year} have proven ${chf(amount)} saved. It is part of what you kept while they ran, not on top of it.`,
+    proven: (amount: number, year: string) => `Experiments that ended in ${year} have proven ${chf(amount)} saved. That much less was spent, it is not extra money on top.`,
     provenNone: (year: string) => `No experiment that ended in ${year} has proven a saving.`,
     tagsAside: 'Shared spending',
     empty: { title: 'No year to look back on yet', body: 'Import a bank file. Once a month in it is over, the year shows here.' },

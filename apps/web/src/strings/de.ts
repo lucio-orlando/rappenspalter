@@ -96,7 +96,7 @@ export const t: Words = {
     was: (actual, before, prior) => `${chf(actual)}, ${before} waren es ${chf(prior)}`,
     worth: 'Was sich gelohnt hat', worthAside: 'Geschäfte, die ihr beide bewertet habt', worthNone: 'Zu keinem Geschäft gibt es in den Rückblicken dieses Jahres genug Antworten von euch beiden.',
     saved: 'Was ihr gespart habt', cameIn: 'Hereingekommen', wentOut: 'Ausgegeben', stayed: 'Geblieben', missing: 'Gefehlt',
-    proven: (amount, year) => `Experimente, die ${year} zu Ende gingen, haben ${chf(amount)} Ersparnis belegt. Sie steckt in dem, was euch während ihrer Laufzeit geblieben ist, und kommt nicht dazu.`,
+    proven: (amount, year) => `Experimente, die ${year} zu Ende gingen, haben ${chf(amount)} Ersparnis belegt. So viel weniger wurde ausgegeben, es ist kein zusätzliches Geld obendrauf.`,
     provenNone: (year) => `Kein Experiment, das ${year} zu Ende ging, hat eine Ersparnis belegt.`,
     tagsAside: 'Gemeinsame Ausgaben',
     empty: { title: 'Noch kein Jahr zum Zurückschauen', body: 'Importiert eine Bankdatei. Sobald ein Monat darin vorbei ist, erscheint hier das Jahr.' },

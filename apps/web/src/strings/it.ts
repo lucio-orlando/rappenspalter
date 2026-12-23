@@ -100,7 +100,7 @@ export const t: Words = {
     was: (actual, before, prior) => `${chf(actual)}, nel ${before} erano ${chf(prior)}`,
     worth: 'Cosa è valso la pena', worthAside: 'Negozi che avete valutato entrambi', worthNone: 'Nei bilanci di quest’anno nessun negozio ha abbastanza risposte da entrambi.',
     saved: 'Cosa avete risparmiato', cameIn: 'Entrate', wentOut: 'Spese', stayed: 'Rimasto', missing: 'Mancato',
-    proven: (amount, year) => `Gli esperimenti conclusi nel ${year} hanno dimostrato un risparmio di ${chf(amount)}. Fa parte di ciò che vi è rimasto mentre erano in corso, non si aggiunge.`,
+    proven: (amount, year) => `Gli esperimenti conclusi nel ${year} hanno dimostrato un risparmio di ${chf(amount)}. È quanto si è speso in meno, non sono soldi in più.`,
     provenNone: (year) => `Nessun esperimento concluso nel ${year} ha dimostrato un risparmio.`,
     tagsAside: 'Spese condivise',
     empty: { title: 'Ancora nessun anno da rivedere', body: 'Importate un file della banca. Appena un suo mese è finito, qui compare l’anno.' },

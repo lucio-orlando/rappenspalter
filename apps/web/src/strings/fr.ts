@@ -109,7 +109,7 @@ export const written: Words = {
     was: (actual, before, prior) => `${chf(actual)}, contre ${chf(prior)} en ${before}`,
     worth: 'Ce qui en valait la peine', worthAside: 'Commerces que vous avez notés tous les deux', worthNone: 'Dans les bilans de cette année, aucun commerce n’a assez de réponses de vous deux.',
     saved: 'Ce que vous avez économisé', cameIn: 'Entré', wentOut: 'Dépensé', stayed: 'Resté', missing: 'Manqué',
-    proven: (amount, year) => `Les essais terminés en ${year} ont prouvé ${chf(amount)} d’économies. Elles font partie de ce qui vous est resté pendant leur durée, et ne s’y ajoutent pas.`,
+    proven: (amount, year) => `Les essais terminés en ${year} ont prouvé ${chf(amount)} d’économies. C’est autant de dépensé en moins, pas de l’argent en plus.`,
     provenNone: (year) => `Aucun essai terminé en ${year} n’a prouvé d’économie.`,
     tagsAside: 'Dépenses partagées',
     empty: { title: 'Pas encore d’année à revoir', body: 'Importez un fichier de la banque. Dès qu’un de ses mois est terminé, l’année s’affiche ici.' },
