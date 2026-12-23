@@ -56,6 +56,7 @@ export const t = {
     'baseline-too-short': 'There is no baseline yet. Import at least three complete months first.',
     'not-ready': 'This step is not open yet. Reload to see where you both are.',
     'code-wrong': 'This code is not valid any more, or has a typing mistake. Check it, or ask for a new one.',
+    'password-wrong': 'That is not your current password.',
     'email-taken': 'This email is already used here. Take another one.',
     unexpected: 'Something broke on our side. Nothing was changed. Try again.',
     offline: 'The app cannot reach its server. Check that it is running, then try again.',
@@ -69,6 +70,9 @@ export const t = {
     email: 'Email', password: 'Password', submit: 'Log in',
     demo: 'Have a look around', demoBody: 'Lea and Marco are invented, and so is their money.',
     as: (name: string) => `Continue as ${name}`, or: 'Or with your password',
+    stay: 'Stay logged in for 14 days', stayHint: 'Only if nobody else uses this computer.',
+    ended: 'You were logged out after 15 minutes without activity.',
+    stillThere: 'Are you still there?', stillThereBody: 'In less than a minute you will be logged out, so that nobody else sees your money.', here: 'I am here',
   },
 
   setup: {
@@ -355,6 +359,7 @@ export const t = {
     title: 'Household', titleFor: (a: string, b: string) => `${a} and ${b}`, ruleTo: (category: string) => `goes to ${category.toLowerCase()}`, accounts: 'Accounts', yours: 'yours', ours: 'both of you', through: (d: string | null) => (d ? `up to ${dayYear(d)}` : 'nothing imported yet'), partnerNote: (partner: string) => `${partner}’s own accounts are not listed here. You only see the rows ${partner} shares.`,
     rules: 'What the app has learned', rulesLead: 'New rows from these shops sort themselves.', noAccounts: 'No account yet. The first file you import opens one.', noRules: 'Nothing yet. Choose “Always” when you sort a row.', ruleRange: (min: number | null, max: number | null) => (min !== null && max !== null ? `${chf(min)} to ${chf(max)}` : max !== null ? `up to ${chf(max)}` : `from ${chf(min ?? 0)}`), forget: 'Forget', ruleBy: (partner: string) => `by ${partner}`, forgetOne: (n: string) => `Forget the rule for ${n}`, forgotten: 'Forgotten. Rows that are already sorted stay as they are.',
     look: 'Look', themes: { system: 'Like the device', light: 'Light', dark: 'Dark' }, privacy: 'Who sees what',
+    changePassword: 'Change password', changePasswordBody: 'You will be logged out everywhere else.', currentPassword: 'Current password', newPassword: 'New password', savePassword: 'Save the new password', passwordChanged: 'Your password is changed. Everywhere else you are logged out.',
     signedInAs: (name: string) => `Signed in as ${name}`,
   },
 }

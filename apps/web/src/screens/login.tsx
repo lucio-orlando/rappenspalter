@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { type FormEvent, useState } from 'react'
 import { api } from '../lib/api.ts'
 import { loginOptionsQuery } from '../lib/queries.ts'
@@ -12,9 +12,11 @@ export function LoginScreen() {
   const { data: options } = useQuery(loginOptionsQuery)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [stay, setStay] = useState(false)
+  const { idle } = useSearch({ from: '/login' })
   const enter = useMutation({
     mutationFn: (how: { demo: string } | 'password') =>
-      how === 'password' ? api.post('/auth/login', { email, password }) : api.post('/auth/demo', { email: how.demo }),
+      how === 'password' ? api.post('/auth/login', { email, password, stay }) : api.post('/auth/demo', { email: how.demo }),
     onSuccess: async () => {
       client.clear()
       await navigate({ to: '/' })
@@ -36,6 +38,7 @@ export function LoginScreen() {
       <div className="flex flex-col justify-center px-6 py-10 md:px-14">
         <div className="w-full max-w-sm">
           <ScreenTitle>{t.login.title}</ScreenTitle>
+          {idle && <p role="status" className="mt-3 text-quiet">{t.login.ended}</p>}
           {demo.length > 0 && (
             <div className="mt-6 border-b border-rule pb-8">
               <p className="text-quiet">{t.login.demoBody}</p>
@@ -52,6 +55,13 @@ export function LoginScreen() {
             {demo.length > 0 && <h2 className="font-semibold">{t.login.or}</h2>}
             <Field label={t.login.email}>{(id) => <Input id={id} type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />}</Field>
             <Field label={t.login.password}>{(id) => <Input id={id} type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />}</Field>
+            <label className="flex min-h-11 cursor-pointer items-center gap-3">
+              <input type="checkbox" className="size-5 shrink-0 accent-green" checked={stay} onChange={(e) => setStay(e.target.checked)} />
+              <span>
+                {t.login.stay}
+                <span className="block text-small text-quiet">{t.login.stayHint}</span>
+              </span>
+            </label>
             {enter.isError && (
               <p role="alert" className="text-red">
                 {messageFor(enter.error)}

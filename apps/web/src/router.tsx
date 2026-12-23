@@ -18,9 +18,15 @@ import { WhatIfScreen } from './screens/what-if.tsx'
 import { t } from './strings.ts'
 import { Button, Empty } from './ui/basics.tsx'
 import { Shell } from './ui/shell.tsx'
+import { StillThere } from './ui/still-there.tsx'
 
 const root = createRootRouteWithContext<{ client: QueryClient }>()({
-  component: Outlet,
+  component: () => (
+    <>
+      <Outlet />
+      <StillThere />
+    </>
+  ),
   notFoundComponent: () => (
     <main className="p-6 md:p-16">
       <Empty title={t.notFound.title} body={t.notFound.body}>
@@ -48,6 +54,7 @@ const isFresh = async (client: QueryClient) => (await client.fetchQuery(loginOpt
 const login = createRoute({
   getParentRoute: () => root,
   path: '/login',
+  validateSearch: (search: Record<string, unknown>): { idle?: true } => (search['idle'] === true ? { idle: true } : {}),
   beforeLoad: async ({ context }: Client) => {
     if (await isFresh(context.client)) throw redirect({ to: '/setup' })
   },

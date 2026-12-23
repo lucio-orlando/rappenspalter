@@ -85,3 +85,12 @@ Ranked by money or time saved in a year against the effort, and by how well they
 - **Six steps, one question each.** Only the first two are needed, everything else can wait. The place is kept on the server, for each person.
 - **An account can be removed while it is empty.** With rows, the import has to be undone first, so nothing disappears by accident.
 - **No password reset.** Without email there is no safe way to do it, so the setup says so before a password is chosen.
+
+## Login (23 December 2026)
+- **Still a signed cookie, no JWT.** One server, and page scripts must never be able to read the login.
+- **15 minutes without activity end a login.** The page asks a minute before. Only clicks, keys and scrolling count, not the data a page loads by itself. The server waits two minutes longer than the page, because activity is reported once a minute.
+- **"Stay logged in" means 14 days and is never made longer.** The demo always stays, since its people are invented.
+- **The timeout ends this browser's login, "Log out" ends all of them.** Forgetting a tablet at home should not end the evening on the laptop.
+- **A new password needs the old one** and ends every other session. Wrong tries are counted apart from the login, so nobody gets locked out there.
+- **Every installation makes its own database password**, in `.data/db-password`, readable for its owner only. Existing databases get one at the next start. It protects against other users and programs without access to these files, not against programs of the same user.
+- **The api answers only to the names of this computer.** A server adds its own with `ALLOWED_HOSTS`.

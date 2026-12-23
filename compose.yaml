@@ -4,6 +4,7 @@ services:
     image: postgres:18-alpine
     environment:
       POSTGRES_USER: rappen
+      # Only for the first second. scripts/db.mjs replaces it with a random one.
       POSTGRES_PASSWORD: rappen
       POSTGRES_DB: rappenspalter
     ports: ["127.0.0.1:${RAPPEN_DB_PORT:-4712}:5432"]

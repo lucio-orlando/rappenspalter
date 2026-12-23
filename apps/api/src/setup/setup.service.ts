@@ -2,7 +2,7 @@ import { createHash, randomInt } from 'node:crypto'
 import { Injectable } from '@nestjs/common'
 import { hash } from '@node-rs/argon2'
 import { CATEGORIES, type InviteDto, type SetupStep } from '@rappen/core'
-import { AuthService } from '../auth/auth.service.js'
+import { AuthService, type Login } from '../auth/auth.service.js'
 import { LoginRateLimit } from '../auth/rate-limit.js'
 import { AppError, notFound } from '../common/errors.js'
 import { PrismaService } from '../common/prisma.service.js'
@@ -32,7 +32,7 @@ export class SetupService {
   ) {}
 
   /** Only the very first visitor of an installation can do this. Afterwards it does not exist any more. */
-  async create({ name, email, password, partnerName }: NewHousehold): Promise<string> {
+  async create({ name, email, password, partnerName }: NewHousehold): Promise<Login> {
     if (await this.prisma.user.count()) throw notFound()
     const passwordHash = await hash(password)
     const user = await this.prisma.$transaction(async (tx) => {
@@ -58,7 +58,7 @@ export class SetupService {
     return { code: `${code.slice(0, 5)}-${code.slice(5)}`, days: INVITE_DAYS }
   }
 
-  async join(code: string, email: string, password: string, address: string): Promise<string> {
+  async join(code: string, email: string, password: string, address: string): Promise<Login> {
     if (!this.limit.attempt('an invitation', address)) throw new AppError('too-many-attempts')
     const open = { inviteHash: fingerprint(code), inviteExpires: { gt: new Date() }, passwordHash: null }
     const invited = await this.prisma.user.findFirst({ where: open, select: { id: true, sessionVersion: true } })

@@ -33,10 +33,11 @@ Stop with Ctrl+C, start again with `pnpm start`. If the address is taken, the ne
 
 ## Good to know
 
-- **Not ready for real bank files yet.** The database password is the same in every installation, so other programs on this computer could read everything. See the end of `AUDIT.md`.
-- **A forgotten password cannot be reset.** Keep it in a safe place.
+- **Without activity you are logged out after 15 minutes.** "Stay logged in" on the login page keeps you in for 14 days. Only use it if nobody else uses the computer.
+- **Use your own account on the computer.** The database has its own random password, but whoever can open your files can read `.data/`, and with it everything in the app, hidden rows too.
+- **A forgotten password cannot be reset.** Keep it in a safe place. You can change it under Household while you still know it.
 - **Your data is in `.data/` in this folder** (or in Docker, if Docker was running at the first start). It is not encrypted, so use an encrypted disk.
-- **Backup without Docker:** stop the app, run `pnpm db:stop`, and copy the folder `.data`.
+- **Backup without Docker:** stop the app, run `pnpm db:stop`, and copy the whole folder `.data`. The database does not open without the file `db-password` in it.
 - **This is meant for one computer, not for the internet.** What a server would need first is listed in `PROGRESS.md`.
 
 | Command | What it does |

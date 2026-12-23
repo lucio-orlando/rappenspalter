@@ -1,0 +1,50 @@
+import { useMutation } from '@tanstack/react-query'
+import { type FormEvent, useState } from 'react'
+import { withoutReports } from '../lib/activity.ts'
+import { api } from '../lib/api.ts'
+import { t } from '../strings.ts'
+import { Button, Field, Input, messageFor } from '../ui/basics.tsx'
+import { Dialog } from '../ui/dialog.tsx'
+import { isTooShort, NewPassword } from '../ui/new-password.tsx'
+import { useToast } from '../ui/toast.tsx'
+
+const h = t.household
+
+export function ChangePassword() {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Button kind="quiet" onClick={() => setOpen(true)}>{h.changePassword}</Button>
+      <Dialog open={open} onClose={() => setOpen(false)} title={h.changePassword} lead={h.changePasswordBody}>
+        <ChangeForm done={() => setOpen(false)} />
+      </Dialog>
+    </>
+  )
+}
+
+function ChangeForm({ done }: { done: () => void }) {
+  const toast = useToast()
+  const [current, setCurrent] = useState('')
+  const [next, setNext] = useState('')
+  const [tried, setTried] = useState(false)
+  const change = useMutation({
+    mutationFn: () => withoutReports(() => api.put('/auth/password', { current, next })),
+    onSuccess: () => {
+      toast.say(h.passwordChanged)
+      done()
+    },
+  })
+  const submit = (event: FormEvent) => {
+    event.preventDefault()
+    setTried(true)
+    if (!isTooShort(next)) change.mutate()
+  }
+  return (
+    <form onSubmit={submit} className="grid grid-cols-1 gap-4">
+      <Field label={h.currentPassword}>{(id) => <Input id={id} type="password" autoComplete="current-password" required maxLength={200} value={current} onChange={(e) => setCurrent(e.target.value)} />}</Field>
+      <NewPassword label={h.newPassword} value={next} onChange={setNext} tooShort={tried && isTooShort(next)} />
+      {change.isError && <p role="alert" className="text-red">{messageFor(change.error)}</p>}
+      <Button type="submit" kind="primary" disabled={change.isPending} className="justify-self-start">{h.savePassword}</Button>
+    </form>
+  )
+}

@@ -58,7 +58,7 @@ it('has a demo login in demo mode only', async () => {
 })
 
 it('answers nobody who is signed out, on every route but those of the login page and the health check', async () => {
-  const open = ['get /auth/options', 'get /auth/session', 'post /auth/login', 'post /auth/demo',  'post /setup', 'post /setup/join', 'get /health']
+  const open = ['get /auth/options', 'get /auth/session', 'post /auth/login', 'post /auth/demo','post /auth/leave', 'post /setup', 'post /setup/join', 'get /health']
   const routes = world.routes().filter(({ method, path }) => !open.includes(`${method} ${path}`))
   expect(routes.length).toBeGreaterThan(40)
   for (const { method, path } of routes) {

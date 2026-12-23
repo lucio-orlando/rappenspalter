@@ -6,7 +6,22 @@ import type { NextFunction, Request, Response } from 'express'
 import { AppModule } from './app.module.js'
 import { secret } from './auth/session.js'
 
+const THIS_COMPUTER = ['localhost', '127.0.0.1', '[::1]']
+
+/**
+ * A website can point its own name at this computer and then talk to the api as if it belonged to it.
+ * So only known names get an answer. A server adds its own with ALLOWED_HOSTS, separated by commas.
+ */
+const isKnownHost = (host = '') => {
+  const name = host.replace(/:\d+$/, '').toLowerCase()
+  return [...THIS_COMPUTER, ...(process.env['ALLOWED_HOSTS'] ?? '').split(',').map((h) => h.trim().toLowerCase())].some((known) => known !== '' && known === name)
+}
+
 export function configure(app: INestApplication): void {
+  app.use((request: Request, response: Response, next: NextFunction) => {
+    if (isKnownHost(request.headers.host)) next()
+    else response.status(403).json({ code: 'invalid' })
+  })
   app.setGlobalPrefix('api')
   app.use((_: Request, response: Response, next: NextFunction) => {
     response.setHeader('Cache-Control', 'no-store')

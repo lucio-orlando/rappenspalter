@@ -110,13 +110,13 @@ An independent reviewer then read the same changes. Six more findings, no critic
 
 ## A second look at the login
 
-Found after the setup was built. Until then there was only invented data.
+Found after the setup was built. Until then there was only invented data. L1 to L4 were fixed on 23 December 2026, L5 and L6 are open.
 
 | # | Severity | Where | What | Plan | Status |
 |---|---|---|---|---|---|
-| L1 | High | `scripts/db.mjs` | The database password is `rappen` in every installation. Any program or user on the computer can read all rows, hidden ones too. Read | Random password per installation | open |
-| L2 | Medium | `auth/session.ts` | A login lasts 14 days without a break. At a shared computer the partner can open what is hidden. Read | End it after 15 minutes without activity, unless asked to stay | open |
-| L3 | Medium | `auth` | A password cannot be changed. Read | Change it in Household, which ends all other sessions | open |
-| L4 | Low | `app.ts` | The api answers under any host name, only the web address refuses. Seen | Refuse there too | open |
+| L1 | High | `scripts/db.mjs` | The database password is `rappen` in every installation. Any program or user on the computer can read all rows, hidden ones too. Read | Random password per installation, also for existing ones | fixed. Programs running under the same Mac account can still read `.data/` |
+| L2 | Medium | `auth/session.ts` | A login lasts 14 days without a break. At a shared computer the partner can open what is hidden. Read | End it after 15 minutes without activity, unless asked to stay | fixed |
+| L3 | Medium | `auth` | A password cannot be changed. Read | Change it in Household, which ends all other sessions | fixed |
+| L4 | Low | `app.ts` | The api answers under any host name, only the web address refuses. Seen | Refuse there too | fixed |
 | L5 | Low | `auth/rate-limit.ts` | The login limit is forgotten at a restart, and somebody can lock another person out for 15 minutes. Read | Keep it in the database, slow down instead of blocking | open |
 | L6 | Low | cookie | Cookies on `localhost` also reach other local apps on other ports. Read | An address of its own | open |

@@ -1,7 +1,8 @@
 // The database: Docker Compose when Docker answers, otherwise the same PostgreSQL
 // version from npm binaries, kept entirely inside .data/. Nothing global is touched.
 import { spawnSync } from 'node:child_process'
-import { existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { randomBytes } from 'node:crypto'
+import { chmodSync, existsSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -33,7 +34,7 @@ function startLocal(port) {
   if (!binDir) throw new Error('Docker does not answer and no local PostgreSQL binaries exist for this platform.')
   if (!existsSync(path.join(pgData, 'PG_VERSION'))) {
     const pw = path.join(dataDir, 'pgpass')
-    writeFileSync(pw, 'rappen', { mode: 0o600 })
+    writeFileSync(pw, FIRST_PASSWORD, { mode: 0o600 })
     run(path.join(binDir, 'initdb'), ['-D', pgData, '-U', 'rappen', '-A', 'scram-sha-256', `--pwfile=${pw}`, '-E', 'UTF8', '--locale=C'], { quiet: true })
     rmSync(pw)
   }
@@ -46,13 +47,46 @@ function startLocal(port) {
   if (started.status !== 0) throw new Error(`Local PostgreSQL did not start, see ${pgLog}`)
 }
 
-const urlFor = (port, name) => `postgresql://rappen:rappen@127.0.0.1:${port}/${name}`
+/** Every new database starts with this one, and gets its own before anything is stored in it. */
+const FIRST_PASSWORD = 'rappen'
+const passwordFile = path.join(dataDir, 'db-password')
+const nextPasswordFile = `${passwordFile}.next`
+const currentPassword = () => (existsSync(passwordFile) ? readFileSync(passwordFile, 'utf8') : FIRST_PASSWORD)
 
-async function pgClient(port, database) {
+const urlFor = (port, name, password = currentPassword()) => `postgresql://rappen:${password}@127.0.0.1:${port}/${name}`
+
+/**
+ * One random password per installation, readable for its owner only. Also for a database from before there was one.
+ * It is written down first, so that stopping halfway locks nobody out.
+ */
+async function ensureOwnPassword(port) {
+  if (existsSync(passwordFile)) return
+  if (!existsSync(nextPasswordFile)) writeFileSync(nextPasswordFile, randomBytes(24).toString('hex'), { mode: 0o600 })
+  const next = readFileSync(nextPasswordFile, 'utf8')
+  const changedBefore = await pgClient(port, 'postgres', next).then((client) => client.end().then(() => true), () => false)
+  if (!changedBefore) {
+    const client = await pgClient(port, 'postgres')
+    // Only letters and digits, so it needs no escaping. The server log must not repeat it.
+    await client.query("set log_statement = 'none'; set log_min_error_statement = 'panic'")
+    await client.query(`alter role rappen password '${next}'`).finally(() => client.end())
+  }
+  renameSync(nextPasswordFile, passwordFile)
+  const { pids = [], homePids = [] } = readState()
+  if ([...pids, ...homePids].some(isRunning)) say('The database has a new password. What is still running from before needs a restart.')
+}
+const isRunning = (pid) => {
+  try {
+    return process.kill(pid, 0)
+  } catch {
+    return false
+  }
+}
+
+async function pgClient(port, database, password) {
   const { default: pg } = await import(
     pathToFileURL(createRequire(path.join(root, 'apps/api/package.json')).resolve('pg')).href
   )
-  const client = new pg.Client({ connectionString: urlFor(port, database) })
+  const client = new pg.Client({ connectionString: urlFor(port, database, password) })
   await client.connect()
   return client
 }
@@ -60,12 +94,12 @@ async function pgClient(port, database) {
 /** Is the database on this port really ours? */
 async function isOurs(port) {
   if (!port || !(await portIsOpen(port))) return false
-  try {
-    await (await pgClient(port, 'postgres')).end()
-    return true
-  } catch {
-    return false
+  // Stopped halfway through getting its own password, it may already want the next one.
+  const passwords = [currentPassword(), ...(existsSync(nextPasswordFile) ? [readFileSync(nextPasswordFile, 'utf8')] : [])]
+  for (const password of passwords) {
+    if (await pgClient(port, 'postgres', password).then((client) => client.end().then(() => true), () => false)) return true
   }
+  return false
 }
 
 async function ensureDatabase(port, name) {
@@ -82,6 +116,7 @@ async function ensureDatabase(port, name) {
 export const HOME_DB = 'rappenspalter_home'
 
 export async function ensureDb(name = 'rappenspalter') {
+  chmodSync(dataDir, 0o700)
   let { dbPort, dbMode } = readState()
   if (!(await isOurs(dbPort))) {
     // Stay with the mode that already holds data, unless RAPPEN_DB says otherwise.
@@ -102,6 +137,7 @@ export async function ensureDb(name = 'rappenspalter') {
     }
     writeState({ dbPort, dbMode })
   }
+  await ensureOwnPassword(dbPort)
   await ensureDatabase(dbPort, name)
   return { url: urlFor(dbPort, name), mode: dbMode, port: dbPort }
 }

@@ -7,9 +7,15 @@ import { PrismaService } from '../common/prisma.service.js'
 import type { Viewer } from '../common/viewer.js'
 import { DEMO_EMAILS } from '../demo/people.js'
 import { LoginRateLimit } from './rate-limit.js'
-import { COOKIE, openSession, readCookie, sealSession, SESSION_DAYS } from './session.js'
+import { COOKIE, openSession, readCookie, sealSession, type Session, expiresAt, IDLE_MINUTES } from './session.js'
 
 export const isDemo = () => process.env['DEMO_MODE'] === 'true'
+
+/** A sealed cookie, and whether the browser keeps it when it closes. */
+export interface Login {
+  cookie: string
+  stay: boolean
+}
 
 @Injectable()
 export class AuthService {
@@ -22,25 +28,51 @@ export class AuthService {
     private readonly clock: Clock,
   ) {}
 
-  seal(user: { id: string; sessionVersion: number }) {
-    return sealSession({ userId: user.id, version: user.sessionVersion, expires: Date.now() + SESSION_DAYS * 86_400_000 })
+  seal(user: { id: string; sessionVersion: number }, stay = false): Login {
+    return { cookie: sealSession({ userId: user.id, version: user.sessionVersion, expires: expiresAt(stay, Date.now()), stay }), stay }
   }
 
-  async login(emailInput: string, password: string, address: string): Promise<string> {
+  async login(emailInput: string, password: string, stay: boolean, address: string): Promise<Login> {
     const email = emailInput.trim().toLowerCase()
     if (!this.limit.attempt(email, address)) throw new AppError('too-many-attempts')
     const user = await this.prisma.user.findUnique({ where: { email }, select: { id: true, passwordHash: true, sessionVersion: true } })
     const matches = await verify(user?.passwordHash ?? (await this.decoy), password)
     if (!user?.passwordHash || !matches) throw new AppError('login-failed')
     this.limit.succeeded(email, address)
-    return this.seal(user)
+    return this.seal(user, stay)
   }
 
   /** Who a cookie belongs to. Null when there is none, it is forged, or its owner logged out. */
   async viewerOf(cookies: string | undefined): Promise<Viewer | null> {
-    const session = openSession(readCookie(cookies, COOKIE), Date.now())
+    const session = this.sessionOf(cookies)
     const user = session && (await this.prisma.user.findUnique({ where: { id: session.userId }, select: { id: true, householdId: true, sessionVersion: true } }))
     return user && user.sessionVersion === session.version ? { userId: user.id, householdId: user.householdId } : null
+  }
+
+  private sessionOf(cookies: string | undefined): Session | null {
+    return openSession(readCookie(cookies, COOKIE), Date.now())
+  }
+
+  /** Somebody is there: the time without activity starts again. Null when there is nothing to renew. */
+  renew(cookies: string | undefined): Login | null {
+    const session = this.sessionOf(cookies)
+    return session && !session.stay ? this.seal({ id: session.userId, sessionVersion: session.version }) : null
+  }
+
+  /** Needs the old password, also at an open screen, and ends every other session. */
+  async changePassword(viewer: Viewer, cookies: string | undefined, current: string, next: string, address: string): Promise<Login> {
+    // Counted apart from the login, so that guessing here locks nobody out there.
+    const who = `password of ${viewer.userId}`
+    if (!this.limit.attempt(who, address)) throw new AppError('too-many-attempts')
+    const { passwordHash } = await this.prisma.user.findUniqueOrThrow({ where: { id: viewer.userId }, select: { passwordHash: true } })
+    if (!passwordHash || !(await verify(passwordHash, current))) throw new AppError('password-wrong')
+    this.limit.succeeded(who, address)
+    const user = await this.prisma.user.update({
+      where: { id: viewer.userId },
+      data: { passwordHash: await hash(next), sessionVersion: { increment: 1 } },
+      select: { id: true, sessionVersion: true },
+    })
+    return this.seal(user, this.sessionOf(cookies)?.stay)
   }
 
   async options(): Promise<LoginOptionsDto> {
@@ -52,18 +84,19 @@ export class AuthService {
     return { demo: demo.map(({ name, email }) => ({ name, email: email! })), fresh: people === 0, invited: waiting > 0 }
   }
 
-  async demoLogin(email: string): Promise<string> {
+  async demoLogin(email: string): Promise<Login> {
     if (!isDemo()) throw new AppError('not-found')
     const user = await this.prisma.user.findUnique({ where: { email }, select: { id: true, sessionVersion: true } })
     if (!user) throw new AppError('not-found')
-    return this.seal(user)
+    // Nothing to protect: the people and their money are invented.
+    return this.seal(user, true)
   }
 
   async logout(viewer: Viewer) {
     await this.prisma.user.update({ where: { id: viewer.userId }, data: { sessionVersion: { increment: 1 } } })
   }
 
-  async me(viewer: Viewer): Promise<MeDto> {
+  async me(viewer: Viewer, cookies: string | undefined): Promise<MeDto> {
     const users = await this.prisma.user.findMany({ where: { householdId: viewer.householdId }, select: { id: true, name: true, passwordHash: true, setupStep: true } })
     const [mine, partner] = [users.find((u) => u.id === viewer.userId)!, users.find((u) => u.id !== viewer.userId)]
     const today = this.clock.today()
@@ -73,6 +106,7 @@ export class AuthService {
       partnerName: partner?.name ?? '',
       partnerJoined: !!partner?.passwordHash,
       setup: mine.setupStep as SetupStep | null,
+      idleMinutes: this.sessionOf(cookies)?.stay ? null : IDLE_MINUTES,
       today,
       lastCompleteMonth: lastCompleteMonth(today),
     }

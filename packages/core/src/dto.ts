@@ -22,6 +22,8 @@ export interface MeDto {
   partnerJoined: boolean
   /** Where the setup goes on, null when it is finished. */
   setup: SetupStep | null
+  /** After this long without activity the session ends. Null for those who asked to stay logged in. */
+  idleMinutes: number | null
   today: string
   lastCompleteMonth: string
 }
@@ -310,4 +312,4 @@ export type CategoriesDto = CategoryInfo[]
 /** Everything that can go wrong in a way a person can act on. */
 export type ErrorCode =
   | 'login-failed' | 'too-many-attempts' | 'signed-out' | 'not-found' | 'invalid' | 'file-too-large' | 'splits-do-not-balance'
-  | 'transfer-is-shared' | 'import-not-ready' | 'already-running' | 'baseline-too-short' | 'not-ready' | 'code-wrong' | 'email-taken' | 'unexpected'
+  | 'transfer-is-shared' | 'import-not-ready' | 'already-running' | 'baseline-too-short' | 'not-ready' | 'code-wrong' | 'password-wrong' | 'email-taken' | 'unexpected'

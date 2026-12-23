@@ -1,13 +1,15 @@
-import { Body, Controller, Get, HttpCode, Post, Req, Res } from '@nestjs/common'
+import { Body, Controller, Get, HttpCode, Post, Put, Req, Res } from '@nestjs/common'
+import { PASSWORD_MINIMUM } from '@rappen/core'
 import type { Request, Response } from 'express'
 import { z } from 'zod'
 import { CurrentViewer, type Viewer } from '../common/viewer.js'
 import { ZodPipe } from '../common/zod.pipe.js'
 import { Public } from './auth.guard.js'
-import { AuthService } from './auth.service.js'
+import { AuthService, type Login as SealedLogin } from './auth.service.js'
 import { COOKIE, SESSION_DAYS } from './session.js'
 
-const Login = z.object({ email: z.string().min(1).max(200), password: z.string().min(1).max(200) })
+const Login = z.object({ email: z.string().min(1).max(200), password: z.string().min(1).max(200), stay: z.boolean().default(false) })
+const NewPassword = z.object({ current: z.string().min(1).max(200), next: z.string().min(PASSWORD_MINIMUM).max(200) })
 const DemoLogin = z.object({ email: z.string().max(200) })
 
 const cookieOptions = () => ({
@@ -17,7 +19,9 @@ const cookieOptions = () => ({
   path: '/',
 })
 
-export const remember = (response: Response, cookie: string) => void response.cookie(COOKIE, cookie, { ...cookieOptions(), maxAge: SESSION_DAYS * 86_400_000 })
+/** Without a lifetime, the browser forgets the cookie when it closes. */
+export const remember = (response: Response, { cookie, stay }: SealedLogin) =>
+  void response.cookie(COOKIE, cookie, { ...cookieOptions(), ...(stay ? { maxAge: SESSION_DAYS * 86_400_000 } : {}) })
 
 @Controller('auth')
 export class AuthController {
@@ -44,7 +48,7 @@ export class AuthController {
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ) {
-    remember(response, await this.auth.login(body.email, body.password, request.ip ?? ''))
+    remember(response, await this.auth.login(body.email, body.password, body.stay, request.ip ?? ''))
   }
 
   @Public()
@@ -61,8 +65,35 @@ export class AuthController {
     response.clearCookie(COOKIE, cookieOptions())
   }
 
+  /** For this browser only, after a time without activity. Logging out ends the sessions everywhere. */
+  @Public()
+  @HttpCode(204)
+  @Post('leave')
+  leave(@Res({ passthrough: true }) response: Response) {
+    response.clearCookie(COOKIE, cookieOptions())
+  }
+
+  /** Sent by the page when somebody touches it. Loading data does not count, a page does that alone. */
+  @HttpCode(204)
+  @Post('active')
+  active(@Req() request: Request, @Res({ passthrough: true }) response: Response) {
+    const renewed = this.auth.renew(request.headers.cookie)
+    if (renewed) remember(response, renewed)
+  }
+
+  @HttpCode(204)
+  @Put('password')
+  async changePassword(
+    @CurrentViewer() viewer: Viewer,
+    @Body(new ZodPipe(NewPassword)) { current, next }: z.infer<typeof NewPassword>,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    remember(response, await this.auth.changePassword(viewer, request.headers.cookie, current, next, request.ip ?? ''))
+  }
+
   @Get('me')
-  me(@CurrentViewer() viewer: Viewer) {
-    return this.auth.me(viewer)
+  me(@CurrentViewer() viewer: Viewer, @Req() request: Request) {
+    return this.auth.me(viewer, request.headers.cookie)
   }
 }
