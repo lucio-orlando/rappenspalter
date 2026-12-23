@@ -53,6 +53,36 @@ test('own categories and subcategories: add, rename, hide', async ({ lea, marco,
   expect(options).not.toContain('Bello')
 })
 
+test('suggested subcategories are added with one click, and only then', async ({ lea }) => {
+  await lea.goto('/categories')
+  // Nothing is there before somebody wants it.
+  await expect(lea.getByRole('button', { name: 'Parking', exact: true })).toHaveCount(0)
+  // A new name changes nothing about what fits.
+  await lea.getByRole('button', { name: 'Transport', exact: true }).click()
+  await lea.getByLabel('Name').fill('Getting around')
+  await save(lea, 'Save')
+  await lea.getByRole('button', { name: 'Getting around', exact: true }).click()
+  const ideas = lea.getByRole('dialog').getByRole('list', { name: 'Suggestions' })
+  await expect(ideas.getByRole('button')).toHaveText(['Fuel', 'Parking', 'Train'])
+  await look(lea, 'suggestions')
+  // Several in a row, without opening it again.
+  await ideas.getByRole('button', { name: 'Add Parking' }).click()
+  await expect(ideas.getByRole('button')).toHaveText(['Fuel', 'Train'])
+  await ideas.getByRole('button', { name: 'Add Train' }).click()
+  await expect(ideas.getByRole('button')).toHaveText(['Fuel'])
+  await lea.keyboard.press('Escape')
+  await expect(lea.getByRole('button', { name: 'Parking', exact: true })).toBeVisible()
+  await expect(lea.getByRole('button', { name: 'Train', exact: true })).toBeVisible()
+  await expect(lea.getByRole('button', { name: 'Fuel', exact: true })).toHaveCount(0)
+  // One that is hidden is not suggested again, and an own category has no suggestions.
+  await lea.getByRole('button', { name: 'Train', exact: true }).click()
+  await save(lea, 'Hide it')
+  await lea.getByRole('button', { name: 'Getting around', exact: true }).click()
+  await expect(ideas.getByRole('button')).toHaveText(['Fuel'])
+  await ideas.getByRole('button', { name: 'Add Fuel' }).click()
+  await expect(ideas).toHaveCount(0)
+})
+
 test('a name as long as it can be, in one word', async ({ lea }) => {
   const name = 'Tierarztkostenrückerstattungsantragsgeld'
   expect((await lea.request.post('/api/categories', { data: { name, parentId: await idOf(lea, 'health') }, headers: { 'x-rappen': '1' } })).status()).toBe(201)

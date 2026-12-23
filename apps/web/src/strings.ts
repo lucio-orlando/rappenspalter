@@ -365,7 +365,7 @@ export const t = {
   },
 
   categories: {
-    title: 'Categories', lead: (partner: string) => `You and ${partner} use the same ones, and you both see their names.`,
+    title: 'Categories', lead: (partner: string) => `You and ${partner} use the same ones, and you both see their names. Open one to rename it, hide it, or add subcategories.`,
     invested: 'Invested', income: 'Income', add: 'Add a category', addIt: 'Add', addPart: 'Add a subcategory', newIn: (name: string) => `New in ${name}`,
     about: {
       FLEXIBLE: 'Different every month, and up to you.', FIXED: 'Comes back by itself, like rent or insurance.',
@@ -373,6 +373,7 @@ export const t = {
     },
     name: 'Name', kind: 'What kind of cost is it?', save: 'Save', saved: 'Saved.', added: (name: string) => `${name} is added.`,
     partHint: (name: string) => `It counts into ${name}. You see it when you open ${name}.`,
+    ideas: 'Suggestions', ideasLead: 'Or take one of these with a click:', addIdea: (name: string) => `Add ${name}`,
     hide: 'Hide it', show: 'Show it again', hidden: 'Hidden', wasHidden: (name: string) => `${name} is hidden.`, shown: (name: string) => `${name} is back.`,
     hideHint: 'It is not offered any more, and new rows are not sorted into it. Rows that are in it stay and still count.',
     parts: 'Subcategories', rest: 'Without a subcategory', change: 'Change categories', count: (n: number) => `${n} categories, the same for both of you.`,

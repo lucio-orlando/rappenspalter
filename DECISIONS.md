@@ -112,3 +112,4 @@ Ranked by money or time saved in a year against the effort, and by how well they
 - **The kind of a category cannot be changed later,** because that would rewrite every past month. Hide it and add a new one.
 - **One level of subcategories, and nobody is asked for them.** Every calculation uses main categories only (`HouseholdService.view` adds them up in one place). The parts show up in Rows, when the category is open, and in the CSV as "Travel: Hotel".
 - **Names are written exactly as somebody chose them,** also inside a sentence. "bello" is not Bello.
+- **Common subcategories are suggested, never there by themselves.** Three per category, in the window of that category, added with one click each. The list for sorting stays short for everybody who does not want them.
