@@ -343,3 +343,10 @@ model Scenario {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 }
+
+/// Wrong logins, to slow guessing down. The key is a scrambled email or address.
+model LoginTries {
+  key   String   @id
+  count Int
+  last  DateTime @db.Timestamptz(3)
+}

@@ -110,7 +110,7 @@ An independent reviewer then read the same changes. Six more findings, no critic
 
 ## A second look at the login
 
-Found after the setup was built. Until then there was only invented data. L1 to L4 were fixed on 23 December 2026, L5 and L6 are open.
+Found after the setup was built. Until then there was only invented data. All six were fixed on 23 December 2026.
 
 | # | Severity | Where | What | Plan | Status |
 |---|---|---|---|---|---|
@@ -118,5 +118,5 @@ Found after the setup was built. Until then there was only invented data. L1 to 
 | L2 | Medium | `auth/session.ts` | A login lasts 14 days without a break. At a shared computer the partner can open what is hidden. Read | End it after 15 minutes without activity, unless asked to stay | fixed |
 | L3 | Medium | `auth` | A password cannot be changed. Read | Change it in Household, which ends all other sessions | fixed |
 | L4 | Low | `app.ts` | The api answers under any host name, only the web address refuses. Seen | Refuse there too | fixed |
-| L5 | Low | `auth/rate-limit.ts` | The login limit is forgotten at a restart, and somebody can lock another person out for 15 minutes. Read | Keep it in the database, slow down instead of blocking | open |
-| L6 | Low | cookie | Cookies on `localhost` also reach other local apps on other ports. Read | An address of its own | open |
+| L5 | Low | `auth/rate-limit.ts` | The login limit is forgotten at a restart, and somebody can lock another person out for 15 minutes. Read | Keep it in the database, slow down instead of blocking | fixed. Somebody who keeps trying without a break can still make the other person wait up to a minute at a time |
+| L6 | Low | cookie | Cookies on `localhost` also reach other local apps on other ports. Seen | An address of its own | fixed: `rappenspalter.localhost` |

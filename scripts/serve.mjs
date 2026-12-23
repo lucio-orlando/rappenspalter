@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process'
 import path from 'node:path'
 import { buildAll } from './build.mjs'
 import { ensureDb } from './db.mjs'
-import { freePort, readState, root, say, writeState } from './lib.mjs'
+import { freePort, HOST, readState, root, say, writeState } from './lib.mjs'
 import { migrate, startStack } from './stack.mjs'
 
 /** One that was closed the hard way can leave its two processes behind. Only ever stop our own, and only of the same kind. */
@@ -29,7 +29,7 @@ export async function serve({ title, database, port, pidsKey, env = {}, prepare 
     const apiPort = await freePort(Number(process.env.RAPPEN_API_PORT ?? port + 1))
     const stack = await startStack({ databaseUrl: url, apiPort, webPort, env })
     writeState({ [pidsKey]: stack.pids })
-    console.log(ready(`http://localhost:${webPort}`))
+    console.log(ready(`http://${HOST}:${webPort}`))
     const finish = () => {
       stack.stop()
       writeState({ [pidsKey]: [] })

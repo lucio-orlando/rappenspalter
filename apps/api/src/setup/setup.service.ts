@@ -59,11 +59,11 @@ export class SetupService {
   }
 
   async join(code: string, email: string, password: string, address: string): Promise<Login> {
-    if (!this.limit.attempt('an invitation', address)) throw new AppError('too-many-attempts')
+    if (!(await this.limit.attempt('an invitation', address))) throw new AppError('too-many-attempts')
     const open = { inviteHash: fingerprint(code), inviteExpires: { gt: new Date() }, passwordHash: null }
     const invited = await this.prisma.user.findFirst({ where: open, select: { id: true, sessionVersion: true } })
     if (!invited) throw new AppError('code-wrong')
-    this.limit.succeeded('an invitation', address)
+    await this.limit.succeeded('an invitation', address)
     // Only somebody with a valid code learns this.
     if (await this.prisma.user.count({ where: { email } })) throw new AppError('email-taken')
     const { count } = await this.prisma.user.updateMany({

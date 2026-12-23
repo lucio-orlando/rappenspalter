@@ -44,7 +44,7 @@ export const t = {
 
   errors: {
     'login-failed': 'That email and password do not match. Check both and try again.',
-    'too-many-attempts': 'Too many tries. Wait 15 minutes, then try again.',
+    'too-many-attempts': 'Too many tries. Wait a minute, then try again.',
     'signed-out': 'You are signed out. Log in to go on.',
     'not-found': 'This is no longer here. Go back and pick something else.',
     invalid: 'That did not fit. Check what you entered and try again.',

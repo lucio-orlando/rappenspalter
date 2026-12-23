@@ -6,7 +6,8 @@ import type { NextFunction, Request, Response } from 'express'
 import { AppModule } from './app.module.js'
 import { secret } from './auth/session.js'
 
-const THIS_COMPUTER = ['localhost', '127.0.0.1', '[::1]']
+/** The web app sends everybody to the first one. The others are for talking to the api directly on this computer. */
+const THIS_COMPUTER = ['rappenspalter.localhost', 'localhost', '127.0.0.1', '[::1]']
 
 /**
  * A website can point its own name at this computer and then talk to the api as if it belonged to it.

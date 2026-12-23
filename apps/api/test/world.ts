@@ -45,7 +45,9 @@ export async function startWorld(demo: false | { marcoIsDone: boolean } = { marc
     const { stack } = (app.getHttpAdapter().getInstance() as unknown as { router: { stack: { route?: { path: string; methods: Record<string, boolean> } }[] } }).router
     return stack.flatMap(({ route }) => (route ? Object.keys(route.methods).map((method) => ({ method, path: route.path.replace(/^\/api/, '') })) : []))
   }
-  return { app, prisma, routes, seeded: seeded!, as, server: app.getHttpServer(), stop: () => app.close() }
+  /** Wrong logins of one test must not slow down the next. */
+  const forgetTries = () => prisma.loginTries.deleteMany()
+  return { app, prisma, routes, forgetTries, seeded: seeded!, as, server: app.getHttpServer(), stop: () => app.close() }
 }
 export type World = Awaited<ReturnType<typeof startWorld>>
 

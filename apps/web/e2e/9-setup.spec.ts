@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test'
-import { FRESH } from '../playwright.config.ts'
+import { FRESH, HOST } from '../playwright.config.ts'
 import { expect, inspect, layout, sample, settled, test } from './people.ts'
 
-const HOME = `http://localhost:${FRESH}`
+const HOME = `http://${HOST}:${FRESH}`
 const SIZES = [[360, 740], [390, 844], [768, 1024], [1024, 768], [1440, 900], [720, 450]] as const
 
 /** Every step at every size, in light and dark, before the story goes on. */

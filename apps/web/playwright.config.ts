@@ -2,6 +2,8 @@ import { defineConfig } from '@playwright/test'
 
 const web = 4750
 const api = 4751
+/** The app's own name for this computer, see vite.config.ts. */
+export const HOST = 'rappenspalter.localhost'
 /** An installation nobody has used yet. */
 export const FRESH = 4760
 
@@ -15,7 +17,7 @@ export default defineConfig({
   timeout: 60_000,
   expect: { timeout: 8_000 },
   reporter: [['list']],
-  use: { baseURL: `http://localhost:${web}`, locale: 'en-CH', viewport: { width: 1440, height: 900 }, trace: 'retain-on-failure', screenshot: 'only-on-failure', actionTimeout: 15_000 },
+  use: { baseURL: `http://${HOST}:${web}`, locale: 'en-CH', viewport: { width: 1440, height: 900 }, trace: 'retain-on-failure', screenshot: 'only-on-failure', actionTimeout: 15_000 },
   webServer: {
     command: 'node ../../scripts/test-stack.mjs',
     url: `http://127.0.0.1:${web}/api/health`,

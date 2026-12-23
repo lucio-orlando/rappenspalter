@@ -34,11 +34,11 @@ export class AuthService {
 
   async login(emailInput: string, password: string, stay: boolean, address: string): Promise<Login> {
     const email = emailInput.trim().toLowerCase()
-    if (!this.limit.attempt(email, address)) throw new AppError('too-many-attempts')
+    if (!(await this.limit.attempt(email, address))) throw new AppError('too-many-attempts')
     const user = await this.prisma.user.findUnique({ where: { email }, select: { id: true, passwordHash: true, sessionVersion: true } })
     const matches = await verify(user?.passwordHash ?? (await this.decoy), password)
     if (!user?.passwordHash || !matches) throw new AppError('login-failed')
-    this.limit.succeeded(email, address)
+    await this.limit.succeeded(email, address)
     return this.seal(user, stay)
   }
 
@@ -63,10 +63,10 @@ export class AuthService {
   async changePassword(viewer: Viewer, cookies: string | undefined, current: string, next: string, address: string): Promise<Login> {
     // Counted apart from the login, so that guessing here locks nobody out there.
     const who = `password of ${viewer.userId}`
-    if (!this.limit.attempt(who, address)) throw new AppError('too-many-attempts')
+    if (!(await this.limit.attempt(who, address))) throw new AppError('too-many-attempts')
     const { passwordHash } = await this.prisma.user.findUniqueOrThrow({ where: { id: viewer.userId }, select: { passwordHash: true } })
     if (!passwordHash || !(await verify(passwordHash, current))) throw new AppError('password-wrong')
-    this.limit.succeeded(who, address)
+    await this.limit.succeeded(who, address)
     const user = await this.prisma.user.update({
       where: { id: viewer.userId },
       data: { passwordHash: await hash(next), sessionVersion: { increment: 1 } },

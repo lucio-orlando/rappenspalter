@@ -1,13 +1,12 @@
 import { createRequire } from 'node:module'
 import request from 'supertest'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, inject, it, vi } from 'vitest'
-import { LoginRateLimit } from '../src/auth/rate-limit.js'
 import { HEADER, startWorld, type World } from './world.js'
 
 let world: World
 beforeAll(async () => { world = await startWorld() })
 afterAll(() => world.stop())
-beforeEach(() => (world.app.get(LoginRateLimit) as any).failures.clear())
+beforeEach(() => world.forgetTries())
 afterEach(() => void vi.useRealTimers())
 
 const later = (minutes: number) => vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + minutes * 60_000 })
@@ -91,8 +90,8 @@ describe('a new password', () => {
 
 it('answers only under the names of this computer, unless told otherwise', async () => {
   const ask = async (host: string) => (await request(world.server).get('/api/auth/session').set('Host', host)).status
-  for (const host of ['localhost:4711', '127.0.0.1:4711', '[::1]:4711', 'LOCALHOST']) expect([host, await ask(host)]).toEqual([host, 200])
-  for (const host of ['evil.example', 'localhost.evil.example', '192.168.1.5:4711', 'evil.example:4711']) expect([host, await ask(host)]).toEqual([host, 403])
+  for (const host of ['localhost:4711', 'rappenspalter.localhost:4700', '127.0.0.1:4711', '[::1]:4711', 'LOCALHOST']) expect([host, await ask(host)]).toEqual([host, 200])
+  for (const host of ['evil.example', 'localhost.evil.example', 'other.localhost', '192.168.1.5:4711', 'evil.example:4711']) expect([host, await ask(host)]).toEqual([host, 403])
   process.env['ALLOWED_HOSTS'] = 'money.example, other.example'
   try {
     expect([await ask('money.example'), await ask('evil.example')]).toEqual([200, 403])

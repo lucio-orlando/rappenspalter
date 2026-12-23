@@ -3,7 +3,7 @@ import { mkdirSync, rmSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import { buildAll } from './build.mjs'
-import { freePort, root } from './lib.mjs'
+import { freePort, HOST, root } from './lib.mjs'
 import { startTestStack } from './stack.mjs'
 
 const { chromium } = createRequire(path.join(root, 'apps/web/package.json'))('@playwright/test')
@@ -21,7 +21,7 @@ try {
   if (only.length === 0) rmSync(out, { recursive: true, force: true })
   mkdirSync(out, { recursive: true })
   const person = async (name, at = webPort) => {
-    const context = await browser.newContext({ baseURL: `http://localhost:${at}`, reducedMotion: 'reduce', locale: 'en-CH' })
+    const context = await browser.newContext({ baseURL: `http://${HOST}:${at}`, reducedMotion: 'reduce', locale: 'en-CH' })
     const page = await context.newPage()
     page.on('console', (m) => ['error', 'warning'].includes(m.type()) && problems.push(m.text()))
     page.on('pageerror', (e) => problems.push(e.message))
@@ -78,10 +78,10 @@ try {
   await shot(anna, 'setup-2-partner')
   await anna.getByLabel('Their first name').fill('Ben')
   await next()
-  await anna.getByLabel('Name').waitFor()
+  await anna.getByLabel('Name', { exact: true }).waitFor()
   await shot(anna, 'setup-3-accounts-first')
   for (const [name, kind, owner] of [['Our account', 'BANK', 'Both of us'], ['My credit card', 'CARD', 'Only me']]) {
-    await anna.getByLabel('Name').fill(name)
+    await anna.getByLabel('Name', { exact: true }).fill(name)
     await anna.getByLabel('Kind').selectOption(kind)
     await anna.getByText(owner, { exact: true }).click()
     await button(anna, 'Add account').click()

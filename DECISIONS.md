@@ -94,3 +94,5 @@ Ranked by money or time saved in a year against the effort, and by how well they
 - **A new password needs the old one** and ends every other session. Wrong tries are counted apart from the login, so nobody gets locked out there.
 - **Every installation makes its own database password**, in `.data/db-password`, readable for its owner only. Existing databases get one at the next start. It protects against other users and programs without access to these files, not against programs of the same user.
 - **The api answers only to the names of this computer.** A server adds its own with `ALLOWED_HOSTS`.
+- **Wrong tries slow down, they lock nobody out.** Five are free, then there is a wait of 15, 30, and at most 60 seconds before each one. Kept in the database, under scrambled keys, because people mistype passwords into the email field. A minute at most, or one person could lock the other out on purpose.
+- **The app lives at `rappenspalter.localhost`.** Browsers send cookies to every port of a host, so on `localhost` every other local app got the login. The name needs no installation. The old addresses lead there and delete old logins.

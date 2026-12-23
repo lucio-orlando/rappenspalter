@@ -26,7 +26,9 @@ const importRows = async (who: Person, accountId: string, rows: ParsedRow[]) => 
 }
 
 describe('login', () => {
-  beforeEach(async () => (world.app.get((await import('../src/auth/rate-limit.js')).LoginRateLimit) as any).failures.clear())
+  beforeEach(() => world.forgetTries())
+  /** A new one each time, like after a restart. */
+  const newLimit = async () => new (await import('../src/auth/rate-limit.js')).LoginRateLimit(world.prisma)
 
   it('lets no more guesses through when they all come at once', async () => {
     const guess = () => request(world.server).post('/api/auth/login').set(HEADER).send({ email: 'lea@example.com', password: 'wrong' })
@@ -37,15 +39,49 @@ describe('login', () => {
   })
 
   it('forgets old failures, and gives back the place of a correct login', async () => {
-    const { LoginRateLimit } = await import('../src/auth/rate-limit.js')
-    const limit = new LoginRateLimit()
-    for (let i = 0; i < 40; i++) expect(limit.attempt(`somebody${i}@example.com`, `address${i}`, 0)).toBe(true)
-    expect(limit.attempt('lea@example.com', 'home', 16 * 60_000)).toBe(true)
-    expect((limit as any).failures.size).toBe(2)
+    const limit = await newLimit()
+    for (let i = 0; i < 40; i++) expect(await limit.attempt(`somebody${i}@example.com`, `address${i}`, 0)).toBe(true)
+    expect(await limit.attempt('lea@example.com', 'home', 16 * 60_000)).toBe(true)
+    expect(await world.prisma.loginTries.count()).toBe(2)
     for (let i = 0; i < 50; i++) {
-      expect(limit.attempt('lea@example.com', 'home', 20 * 60_000)).toBe(true)
-      limit.succeeded('lea@example.com', 'home')
+      expect(await limit.attempt('lea@example.com', 'home', 20 * 60_000)).toBe(true)
+      await limit.succeeded('lea@example.com', 'home')
     }
+  })
+
+  it('remembers wrong tries after a restart', async () => {
+    for (let i = 0; i < 5; i++) expect(await (await newLimit()).attempt('lea@example.com', 'home', 0)).toBe(true)
+    expect(await (await newLimit()).attempt('lea@example.com', 'home', 1000)).toBe(false)
+  })
+
+  it('slows down instead of locking out: never more than a minute', async () => {
+    const limit = await newLimit()
+    const attempt = (second: number) => limit.attempt('lea@example.com', 'home', second * 1000)
+    for (let i = 0; i < 5; i++) await attempt(0)
+    let last = 0
+    for (const wait of [15, 30, 60, 60, 60]) {
+      // Trying too early does not make it longer.
+      for (const early of [1, wait - 1]) expect([wait, early, await attempt(last + early)]).toEqual([wait, early, false])
+      last += wait
+      expect([wait, await attempt(last)]).toEqual([wait, true])
+    }
+    await limit.succeeded('lea@example.com', 'home')
+    for (let i = 0; i < 5; i++) expect(await attempt(last)).toBe(true)
+  })
+
+  it('also slows down one address that tries many emails, and nobody else', async () => {
+    const limit = await newLimit()
+    for (let i = 0; i < 30; i++) expect(await limit.attempt(`somebody${i}@example.com`, 'home', 0)).toBe(true)
+    expect(await limit.attempt('lea@example.com', 'home', 1000)).toBe(false)
+    // What was refused does not count as a try.
+    expect(await world.prisma.loginTries.count()).toBe(31)
+    expect(await limit.attempt('lea@example.com', 'elsewhere', 1000)).toBe(true)
+    expect(await limit.attempt('marco@example.com', 'home', 15_000)).toBe(true)
+  })
+
+  it('keeps no readable trace of what was typed', async () => {
+    await (await newLimit()).attempt('my-password-by-mistake', 'home', 0)
+    expect(JSON.stringify(await world.prisma.loginTries.findMany())).not.toMatch(/mistake|home/)
   })
 })
 

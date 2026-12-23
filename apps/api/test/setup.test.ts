@@ -1,7 +1,6 @@
 import request from 'supertest'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { CATEGORIES } from '@rappen/core'
-import { LoginRateLimit } from '../src/auth/rate-limit.js'
 import { HEADER, IBAN, row, startWorld, type World } from './world.js'
 
 let world: World
@@ -10,7 +9,7 @@ afterAll(() => world.stop())
 beforeEach(async () => {
   const { clearAll } = await import('../src/demo/seed.js')
   await clearAll(world.prisma)
-  ;(world.app.get(LoginRateLimit) as any).failures.clear()
+  await world.forgetTries()
 })
 
 const ANNA = { name: 'Anna', email: 'Anna@Example.com ', password: 'a long password', partnerName: 'Ben' }

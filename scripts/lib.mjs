@@ -5,6 +5,8 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+/** The app's own name for this computer, see apps/web/vite.config.ts. */
+export const HOST = 'rappenspalter.localhost'
 export const dataDir = path.join(root, '.data')
 mkdirSync(dataDir, { recursive: true })
 

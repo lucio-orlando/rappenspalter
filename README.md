@@ -14,7 +14,7 @@ pnpm install
 pnpm start
 ```
 
-Then open http://localhost:4700. The first time, it leads you through the setup, step by step:
+Then open http://rappenspalter.localhost:4700. The first time, it leads you through the setup, step by step:
 
 1. **You:** name, email, and a password
 2. **Partner:** their name. They join later with a code and choose their own password.
@@ -35,6 +35,7 @@ Stop with Ctrl+C, start again with `pnpm start`. If the address is taken, the ne
 
 - **Without activity you are logged out after 15 minutes.** "Stay logged in" on the login page keeps you in for 14 days. Only use it if nobody else uses the computer.
 - **Use your own account on the computer.** The database has its own random password, but whoever can open your files can read `.data/`, and with it everything in the app, hidden rows too.
+- **The address is `rappenspalter.localhost`,** so that other apps on this computer never get your login. `localhost` leads there. Should an older Safari not find it, use Chrome, Edge or Firefox.
 - **A forgotten password cannot be reset.** Keep it in a safe place. You can change it under Household while you still know it.
 - **Your data is in `.data/` in this folder** (or in Docker, if Docker was running at the first start). It is not encrypted, so use an encrypted disk.
 - **Backup without Docker:** stop the app, run `pnpm db:stop`, and copy the whole folder `.data`. The database does not open without the file `db-password` in it.
