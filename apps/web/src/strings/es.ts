@@ -391,6 +391,22 @@ export const t: Words = {
     empty: 'Escribid un sueldo y lo que cuesta un mes normal.', emptySalary: 'Escribid un sueldo.', emptyBody: 'Entonces veis aquí lo que traen los próximos 12 meses. Después de vuestra primera importación, la app completa lo habitual.',
   },
 
+  goals: {
+    tab: 'Objetivos', title: 'Objetivos de ahorro', lead: 'Para qué queréis apartar dinero, y si os llega.',
+    add: 'Añadir un objetivo de ahorro', change: 'Cambiar el objetivo de ahorro', both: 'Lo veis y lo cambiáis los dos.',
+    name: '¿Para qué es?', amount: 'Cuánto cuesta', putAside: 'Ya apartado', putAsideHint: 'Vacío cuenta como nada.', unreadable: 'Escribe un importe, por ejemplo 3000.',
+    by: 'Para finales de', month: 'Mes', year: 'Año',
+    of: (putAside, amount) => `${chf(putAside)} de ${chf(amount)}`, until: (month) => `hasta finales de ${monthYear(month)}`,
+    reached: 'Ya está todo apartado.', past: (missing) => `Todavía faltan ${chf(missing)}, y no queda ningún mes entero.`,
+    perMonth: (amount) => `Apartad ${chf(amount)} al mes.`, enough: (amount) => `Os llega: apartad ${chf(amount)} al mes.`,
+    later: (amount, month) => `No a tiempo: hacen falta ${chf(amount)} al mes, y con lo que sobra no llegáis hasta finales de ${monthYear(month)}.`,
+    never: (amount) => `No a la vista: hacen falta ${chf(amount)} al mes, y lo que sobra no alcanza ni en diez años.`,
+    measured: (from) => `Cuenta lo que sobra según la previsión, a partir de ${monthYear(from)}. Lo que hay hoy en vuestras cuentas no cuenta.`,
+    order: 'Primero van los objetivos con el mes más cercano.', noForecast: 'Para ver si os llega, decid cuánto ganáis y gastáis.', toForecast: 'Ir a la previsión',
+    empty: 'Todavía no hay nada para lo que ahorrar.', emptyBody: 'Añadid un objetivo de ahorro y veréis cuánto apartar cada mes.',
+    added: 'Objetivo de ahorro añadido.', saved: 'Objetivo de ahorro guardado.', deleted: 'Objetivo de ahorro borrado.', inMonth: (name) => `Objetivo de ahorro: ${name}`,
+  },
+
   whatIf: {
     title: 'Y si', lead: 'Según vuestros últimos 12 meses. Nada de esto cambia vuestros datos.', changes: '¿Qué cambiaría?', result: 'Lo que supondría',
     salary: 'Otro sueldo', salaryNote: 'Escribe el nuevo importe neto. Trabajar al 80\u00a0% no significa el 80\u00a0% del neto: las deducciones y los impuestos cambian por tramos. Pregunta en recursos humanos o usa una calculadora de sueldo neto.', now: (amount) => `ahora ${chf(amount)}`, asToday: (amount) => `Vacío cuenta como hoy: ${chf(amount)}`, unreadable: 'Escribe un importe como 1250.50. Hasta entonces cuenta como hoy.', newNet: 'Nuevo neto al mes', whichSalary: '¿Qué sueldo?', whichBill: '¿Qué factura?', slider: (c) => `Cuánto en ${c}`,

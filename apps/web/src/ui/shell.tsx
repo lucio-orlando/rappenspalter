@@ -88,7 +88,7 @@ function Logout() {
 export function Shell() {
   const path = useRouterState({ select: (s) => s.location.pathname })
   const { data: months } = useQuery(monthsQuery)
-  const place = [['/import', t.nav.import], ['/household', t.nav.household], ['/categories', t.categories.title], ['/learned', t.household.rules], ['/review', t.nav.review], ['/savings', t.nav.savings], ['/bills', t.nav.bills], ['/ahead', t.nav.ahead], ['/what-if', t.whatIf.title], ['/rows', t.nav.spending], ['/tags', t.tags.title]].find(([start]) => path.startsWith(start!))?.[1] ?? t.nav.month
+  const place = [['/import', t.nav.import], ['/household', t.nav.household], ['/categories', t.categories.title], ['/learned', t.household.rules], ['/review', t.nav.review], ['/savings', t.nav.savings], ['/bills', t.nav.bills], ['/ahead', t.nav.ahead], ['/goals', t.goals.title], ['/what-if', t.whatIf.title], ['/rows', t.nav.spending], ['/tags', t.tags.title]].find(([start]) => path.startsWith(start!))?.[1] ?? t.nav.month
   useEffect(() => {
     document.title = `${place} – ${t.app}`
   }, [place])
@@ -101,7 +101,7 @@ export function Shell() {
     { to: '/review', label: t.nav.review, active: at('/review') },
     { to: '/savings', label: t.nav.savings, active: at('/savings') },
     { to: '/bills', label: t.nav.bills, active: at('/bills') },
-    { to: '/ahead', label: t.nav.ahead, active: at('/ahead') || at('/what-if') },
+    { to: '/ahead', label: t.nav.ahead, active: at('/ahead') || at('/goals') || at('/what-if') },
   ]
   return (
     <div className="mx-auto max-w-[85rem] lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] xl:grid-cols-[15rem_minmax(0,1fr)]">

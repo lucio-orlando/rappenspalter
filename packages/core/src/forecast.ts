@@ -1,3 +1,4 @@
+import type { ForecastDto, PlanInput } from './dto.js'
 import { type Month, monthsUpTo, shiftMonth } from './dates.js'
 import { median, sum } from './money.js'
 
@@ -34,6 +35,16 @@ export function forecast(input: ForecastInput): Forecast {
     return { month, income, spending, kept: income - spending, balance }
   })
   return { months, income: sum(months.map((m) => m.income)), spending: sum(months.map((m) => m.spending)), kept: sum(months.map((m) => m.kept)), end: balance }
+}
+
+/** The forecast from what two people entered, and from the imports where they entered nothing. Null without an income or a usual month. */
+export function predict(data: ForecastDto, plan: PlanInput = data): Forecast | null {
+  // Either what was entered or what the imports say, never a mix that counts a salary twice.
+  const typed = plan.otherIncome !== null || plan.people.some((p) => p.salary !== null)
+  const income = typed ? { salaries: plan.people.flatMap((p) => (p.salary === null ? [] : [{ amount: p.salary, payments: p.payments }])), otherIncome: plan.otherIncome ?? 0 }
+    : data.usual.income === null ? null : { salaries: [], otherIncome: data.usual.income }
+  const spending = plan.spending ?? data.usual.spending
+  return income && spending !== null ? forecast({ from: data.from, ...income, spending, bills: data.bills, balance: plan.balance ?? 0 }) : null
 }
 
 /** How many months are enough to know what is usual, and still like today. */

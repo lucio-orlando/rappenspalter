@@ -13,5 +13,6 @@ export { chf, chfExact, plainAmount } from './strings/format.ts'
 export const { day, dayYear, dayShort } = chosen.calendar
 /** On their own, months start with a capital. In a sentence, not every language does that. */
 export const monthYear = (month: string) => capital(chosen.calendar.monthYear(month))
+export const monthName = (month: string) => capital(chosen.calendar.monthName(month))
 export const monthShort = (month: string) => capital(chosen.calendar.monthShort(month))
 export const periodName = (period: string) => capital(chosen.calendar.periodName(period))

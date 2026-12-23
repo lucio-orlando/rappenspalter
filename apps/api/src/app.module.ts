@@ -19,6 +19,8 @@ import { AccountsService } from './household/accounts.service.js'
 import { HouseholdController } from './household/household.controller.js'
 import { CategoriesService } from './household/categories.service.js'
 import { HouseholdService } from './household/household.service.js'
+import { GoalsController } from './goals/goals.controller.js'
+import { GoalsService } from './goals/goals.service.js'
 import { ImportController } from './imports/import.controller.js'
 import { ImportService } from './imports/import.service.js'
 import { LedgerController } from './ledger/ledger.controller.js'
@@ -66,8 +68,8 @@ export class ImportModule {}
 
 @Module({
   imports: [LedgerModule],
-  controllers: [BillsController, SavingsController, SimulatorController, ForecastController],
-  providers: [BillsService, SavingsService, SimulatorService, ForecastService],
+  controllers: [BillsController, SavingsController, SimulatorController, ForecastController, GoalsController],
+  providers: [BillsService, SavingsService, SimulatorService, ForecastService, GoalsService],
   exports: [BillsService, SavingsService],
 })
 export class PlanningModule {}

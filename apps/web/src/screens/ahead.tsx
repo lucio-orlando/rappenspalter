@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { type Forecast, forecast, type ForecastDto } from '@rappen/core'
+import { type Forecast, type ForecastDto, type GoalDto, predict } from '@rappen/core'
 import type { FormEvent } from 'react'
 import { api } from '../lib/api.ts'
-import { forecastQuery } from '../lib/queries.ts'
+import { forecastQuery, goalsQuery } from '../lib/queries.ts'
 import { chf, monthYear, t } from '../strings.ts'
 import { AheadTabs } from '../ui/ahead-tabs.tsx'
 import { Button, cx, ErrorNote, Hero, ImportFile, Loading, Money, Placeholder, ScreenTitle, Section } from '../ui/basics.tsx'
@@ -17,23 +17,22 @@ const ROWS = 10
 
 export function AheadScreen() {
   const { data, error, refetch } = useQuery(forecastQuery)
+  // Only for the names in the months: without them the forecast is still right. Waited for, so that the table does not jump.
+  const goals = useQuery(goalsQuery)
   return (
     <>
       <AheadTabs active="forecast" />
-      {error ? <ErrorNote error={error} onRetry={() => void refetch()} /> : data ? <Ahead data={data} /> : <AheadLoading />}
+      {error ? <ErrorNote error={error} onRetry={() => void refetch()} /> : data && !goals.isPending ? <Ahead data={data} goals={goals.data ?? []} /> : <AheadLoading />}
     </>
   )
 }
 
-function Ahead({ data }: { data: ForecastDto }) {
+function Ahead({ data, goals }: { data: ForecastDto; goals: GoalDto[] }) {
   const act = useAction()
   const { plan, set, setPerson, mark, changed, readable } = usePlan(data)
   const typedIncome = plan.otherIncome !== null || plan.people.some((p) => p.salary !== null)
-  // Either what was entered or what the imports say, never a mix that counts a salary twice.
-  const income = typedIncome ? { salaries: plan.people.flatMap((p) => (p.salary === null ? [] : [{ amount: p.salary, payments: p.payments }])), otherIncome: plan.otherIncome ?? 0 }
-    : data.usual.income === null ? null : { salaries: [], otherIncome: data.usual.income }
   const spending = plan.spending ?? data.usual.spending
-  const result = income && spending !== null ? forecast({ from: data.from, ...income, spending, bills: data.bills, balance: plan.balance ?? 0 }) : null
+  const result = predict(data, plan)
   const missing = plan.people.some((p) => p.salary !== null) ? data.people.filter((p) => plan.people.find((x) => x.id === p.id)?.salary === null).map((p) => p.name) : []
 
   const save = (event: FormEvent) => {
@@ -64,7 +63,7 @@ function Ahead({ data }: { data: ForecastDto }) {
             <p className="mt-2 text-small text-quiet">{a.shared}</p>
           </div>
         </form>
-        {result && <Details result={result} data={data} />}
+        {result && <Details result={result} data={data} goals={goals} />}
       </div>
     </div>
   )
@@ -90,7 +89,7 @@ function Result({ result, hasBalance, notes }: { result: Forecast; hasBalance: b
   )
 }
 
-function Details({ result, data }: { result: Forecast; data: ForecastDto }) {
+function Details({ result, data, goals }: { result: Forecast; data: ForecastDto; goals: GoalDto[] }) {
   const billsIn = (month: string) => data.bills.filter((b) => b.month === month)
   const line = (label: string, amount: number, strong = false) => (
     <tr key={label} className="border-b border-rule">
@@ -125,10 +124,11 @@ function Details({ result, data }: { result: Forecast; data: ForecastDto }) {
                 <th scope="row" className="py-2.5 text-left font-normal">
                   {monthYear(m.month)}
                   {billsIn(m.month).map((b, i) => <span key={i} className="block text-small break-words text-quiet">{b.name}, {chf(b.amount)}</span>)}
+                  {goals.filter((g) => g.month === m.month).map((g) => <span key={g.id} className="block text-small text-quiet">{t.goals.inMonth(g.name)}</span>)}
                 </th>
-                <td className="pl-2 text-right tabular-nums">{t.ahead.bare(m.income)}</td>
-                <td className="pl-2 text-right tabular-nums">{t.ahead.bare(m.spending)}</td>
-                <td className={cx('pl-2 text-right font-semibold tabular-nums', m.kept < 0 && 'text-ochre')}>{t.ahead.bare(m.kept)}</td>
+                <td className="pl-2 text-right whitespace-nowrap tabular-nums">{t.ahead.bare(m.income)}</td>
+                <td className="pl-2 text-right whitespace-nowrap tabular-nums">{t.ahead.bare(m.spending)}</td>
+                <td className={cx('pl-2 text-right font-semibold whitespace-nowrap tabular-nums', m.kept < 0 && 'text-ochre')}>{t.ahead.bare(m.kept)}</td>
               </tr>
             ))}
           </tbody>

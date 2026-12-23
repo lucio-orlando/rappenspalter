@@ -53,6 +53,11 @@ export async function seedExtremes(app: INestApplicationContext): Promise<void> 
   const tagged = (await app.get(LedgerReader).rows(maxi, { type: 'spending', text: LONG_SHOP })).map((r) => r.id)
   await tags.setRows(maxi, (await tags.create(maxi, 'Familienferienwohnungsbesichtigungsreise')).id, { add: tagged, remove: [] })
 
+  // Sixty letters without a space, the longest name and the largest amount a savings goal can have.
+  await prisma.savingsGoal.create({
+    data: { householdId: maxi.householdId, name: 'Liegenschaftsunterhaltsruecklagenkontoeinzahlungsvorhabenfonds'.slice(0, 60), amount: 2_000_000_000, saved: 1_234_567_890, month: shiftMonth(last, 8) },
+  })
+
   const bills = app.get(BillsService)
   const { series } = await bills.bills(maxi)
   for (const s of series.slice(1)) await bills.decide(maxi, s.key, 'CONFIRMED')

@@ -401,6 +401,22 @@ export const written: Words = {
     empty: 'Saisissez un salaire et ce que coûte un mois habituel.', emptySalary: 'Saisissez un salaire.', emptyBody: 'Vous voyez alors ici ce qu’apportent les 12 prochains mois. Après votre premier import, l’app complète ce qui est habituel.',
   },
 
+  goals: {
+    tab: 'Objectifs', title: 'Objectifs d’épargne', lead: 'Ce pour quoi vous voulez mettre de l’argent de côté, et si ça passe.',
+    add: 'Ajouter un objectif d’épargne', change: 'Modifier l’objectif d’épargne', both: 'Vous le voyez et le modifiez tous les deux.',
+    name: 'C’est pour quoi ?', amount: 'Combien ça coûte', putAside: 'Déjà mis de côté', putAsideHint: 'Vide veut dire rien.', unreadable: 'Saisis un montant, par exemple 3000.',
+    by: 'D’ici la fin de', month: 'Mois', year: 'Année',
+    of: (putAside, amount) => `${chf(putAside)} sur ${chf(amount)}`, until: (month) => `jusqu’à fin ${monthYear(month)}`,
+    reached: 'Tout est mis de côté.', past: (missing) => `Il manque encore ${chf(missing)}, et il ne reste aucun mois entier.`,
+    perMonth: (amount) => `Mettez ${chf(amount)} de côté par mois.`, enough: (amount) => `Ça passe : mettez ${chf(amount)} de côté par mois.`,
+    later: (amount, month) => `Pas à temps : il faut ${chf(amount)} par mois, et avec ce qui reste vous n’y arrivez qu’à fin ${monthYear(month)}.`,
+    never: (amount) => `Pas en vue : il faut ${chf(amount)} par mois, et ce qui reste n’y suffit pas, même en dix ans.`,
+    measured: (from) => `Ce qui compte, c’est ce qui reste d’après la prévision, à partir de ${monthYear(from)}. Ce qu’il y a aujourd’hui sur vos comptes ne compte pas.`,
+    order: 'Les objectifs au mois le plus proche passent d’abord.', noForecast: 'Pour voir si ça passe, indiquez ce que vous gagnez et dépensez.', toForecast: 'Aller à la prévision',
+    empty: 'Rien à épargner pour l’instant.', emptyBody: 'Ajoutez un objectif d’épargne et voyez combien mettre de côté chaque mois.',
+    added: 'Objectif d’épargne ajouté.', saved: 'Objectif d’épargne enregistré.', deleted: 'Objectif d’épargne supprimé.', inMonth: (name) => `Objectif d’épargne : ${name}`,
+  },
+
   whatIf: {
     title: 'Et si', lead: 'Sur la base de vos 12 derniers mois. Rien ici ne change vos données.', changes: 'Qu’est-ce qui changerait ?', result: 'Ce que cela donnerait',
     salary: 'Un autre salaire', salaryNote: 'Saisis le nouveau montant net. Travailler à 80\u00a0% ne donne pas 80\u00a0% du salaire net : les déductions et les impôts changent par paliers. Demande au service du personnel ou utilise un calculateur de salaire net.', now: (amount) => `aujourd’hui ${chf(amount)}`, asToday: (amount) => `Vide compte comme aujourd’hui : ${chf(amount)}`, unreadable: 'Saisis un montant comme 1250.50. D’ici là, cela compte comme aujourd’hui.', newNet: 'Nouveau salaire net par mois', whichSalary: 'Quel salaire ?', whichBill: 'Quelle facture ?', slider: (c) => `Combien de ${c}`,

@@ -5,7 +5,7 @@ import type { INestApplicationContext } from '@nestjs/common'
 import { hash } from '@node-rs/argon2'
 import {
   addDays, CATEGORIES, type CategoryKey, cleanMerchant, guessMapping, type ImportPlanItem, lastCompleteMonth, lastDay, type Month,
-  monthsUpTo, seededRandom, shiftMonth, type WorthAnswer,
+  monthOf, monthsUpTo, seededRandom, shiftMonth, type WorthAnswer,
 } from '@rappen/core'
 import { BillsService } from '../bills/bills.service.js'
 import { CheckInService } from '../checkins/checkin.service.js'
@@ -145,6 +145,9 @@ export async function seedDemo(app: INestApplicationContext, options: SeedOption
   for (const [key, limit] of [['leisure', 20_000], ['groceries', 120_000], ['restaurants', 45_000]] as const) {
     await prisma.category.update({ where: { id: category(key) }, data: { limit } })
   }
+
+  // A holiday to save for, seven months ahead.
+  await prisma.savingsGoal.create({ data: { householdId, name: 'Holiday in Italy', amount: 300_000, saved: 90_000, month: shiftMonth(monthOf(today), 7) } })
 
   await seedPlans(app, lea, marco, months, category)
   await seedCheckIns(app, lea, marco, months, options)

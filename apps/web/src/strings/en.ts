@@ -390,6 +390,22 @@ export const t = {
     empty: 'Enter a salary and what a usual month costs.', emptySalary: 'Enter a salary.', emptyBody: 'Then you see here what the next 12 months bring. After your first import the app fills in what is usual.',
   },
 
+  goals: {
+    tab: 'Goals', title: 'Savings goals', lead: 'What you want to put money aside for, and whether it works out.',
+    add: 'Add a savings goal', change: 'Change savings goal', both: 'You both see and change it.',
+    name: 'What is it for?', amount: 'How much it costs', putAside: 'Already put aside', putAsideHint: 'Empty counts as nothing.', unreadable: 'Enter an amount such as 3000.',
+    by: 'By the end of', month: 'Month', year: 'Year',
+    of: (putAside: number, amount: number) => `${chf(putAside)} of ${chf(amount)}`, until: (month: string) => `until the end of ${monthYear(month)}`,
+    reached: 'All of it is put aside.', past: (missing: number) => `${chf(missing)} is still missing, and there is no whole month left.`,
+    perMonth: (amount: number) => `Put aside ${chf(amount)} a month.`, enough: (amount: number) => `It works out: put aside ${chf(amount)} a month.`,
+    later: (amount: number, month: string) => `Not in time: it needs ${chf(amount)} a month, and what is left over only gets there by the end of ${monthYear(month)}.`,
+    never: (amount: number) => `Not in sight: it needs ${chf(amount)} a month, and what is left over does not get there, even in ten years.`,
+    measured: (from: string) => `What counts is what the forecast leaves over, from ${monthYear(from)} on. What is in your accounts today does not.`,
+    order: 'Goals with an earlier month come first.', noForecast: 'To see whether it works out, say what you earn and spend.', toForecast: 'Go to Forecast',
+    empty: 'Nothing to save for yet.', emptyBody: 'Add a savings goal, and see what to put aside each month.',
+    added: 'Savings goal added.', saved: 'Savings goal saved.', deleted: 'Savings goal deleted.', inMonth: (name: string) => `Savings goal: ${name}`,
+  },
+
   whatIf: {
     title: 'What if', lead: 'Based on your last 12 months. Nothing here changes your data.', changes: 'What would change?', result: 'What it would mean',
     salary: 'A different salary', salaryNote: 'Enter the new net amount. Working 80\u00a0% does not mean 80\u00a0% of the net pay: deductions and taxes move in steps, so ask payroll or use a net salary calculator.', now: (amount: number) => `now ${chf(amount)}`, asToday: (amount: number) => `Empty counts as today: ${chf(amount)}`, unreadable: 'Enter an amount such as 1250.50. Until then it counts as today.', newNet: 'New net pay a month', whichSalary: 'Whose pay?', whichBill: 'Which bill?', slider: (c: string) => `How much ${c}`,

@@ -7,6 +7,7 @@ import { AheadScreen } from './screens/ahead.tsx'
 import { CheckInScreen } from './screens/checkin/check-in.tsx'
 import { BillsScreen } from './screens/bills.tsx'
 import { CategoriesScreen } from './screens/categories.tsx'
+import { GoalsScreen } from './screens/goals.tsx'
 import { HouseholdScreen } from './screens/household.tsx'
 import { ImportScreen } from './screens/import/import.tsx'
 import { LearnedScreen } from './screens/learned.tsx'
@@ -151,6 +152,7 @@ const screens = [
   createRoute({ getParentRoute: () => app, path: '/savings', component: SavingsScreen }),
   createRoute({ getParentRoute: () => app, path: '/bills', component: BillsScreen }),
   createRoute({ getParentRoute: () => app, path: '/ahead', component: AheadScreen }),
+  createRoute({ getParentRoute: () => app, path: '/goals', component: GoalsScreen }),
   createRoute({ getParentRoute: () => app, path: '/what-if', component: WhatIfScreen }),
   createRoute({ getParentRoute: () => app, path: '/household', component: HouseholdScreen }),
   createRoute({ getParentRoute: () => app, path: '/categories', component: CategoriesScreen }),

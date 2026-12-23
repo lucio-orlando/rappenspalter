@@ -1,6 +1,6 @@
 import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query'
 import type {
-  AccountDto, BatchDto, BillsDto, CategoryDto, CheckInDto, ForecastDto, LoginOptionsDto, MeDto, MonthsDto, OverviewDto, ReviewDto, RowsDto, RuleDto,
+  AccountDto, BatchDto, BillsDto, CategoryDto, CheckInDto, ForecastDto, GoalDto, LoginOptionsDto, MeDto, MonthsDto, OverviewDto, ReviewDto, RowsDto, RuleDto,
   SavingsDto, SimulatorDto, TagDto,
 } from '@rappen/core'
 import { useMemo } from 'react'
@@ -26,6 +26,7 @@ export const billsQuery = queryOptions({ queryKey: ['ledger', 'bills'], queryFn:
 export const savingsQuery = queryOptions({ queryKey: ['ledger', 'savings'], queryFn: () => api.get<SavingsDto>('/savings') })
 export const simulatorQuery = queryOptions({ queryKey: ['ledger', 'simulator'], queryFn: () => api.get<SimulatorDto>('/simulator') })
 export const forecastQuery = queryOptions({ queryKey: ['ledger', 'forecast'], queryFn: () => api.get<ForecastDto>('/forecast') })
+export const goalsQuery = queryOptions({ queryKey: ['ledger', 'goals'], queryFn: () => api.get<GoalDto[]>('/goals') })
 export const tagsQuery = queryOptions({ queryKey: ['ledger', 'tags'], queryFn: () => api.get<TagDto[]>('/tags') })
 export const overviewQuery = (month: string) =>
   queryOptions({ queryKey: ['ledger', 'overview', month], queryFn: () => api.get<OverviewDto>(`/overview/${month}`) })

@@ -71,6 +71,7 @@ model Household {
   scenarios    Scenario[]
   checkIns     CheckIn[]
   tags         Tag[]
+  savingsGoals SavingsGoal[]
 }
 
 /// To look ahead: per month, and what is in all accounts on that day. Not on the household itself,
@@ -327,6 +328,20 @@ model Contract {
   noticeUnit  String
   cancelledOn String?          @db.Char(10)
   createdAt   DateTime         @default(now())
+}
+
+/// What both save for. `saved` is what they say is put aside; no account is read for it.
+model SavingsGoal {
+  id          String    @id @default(uuid())
+  householdId String
+  household   Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  name        String
+  amount      Int
+  saved       Int
+  month       String    @db.Char(7)
+  createdAt   DateTime  @default(now())
+
+  @@index([householdId])
 }
 
 model Experiment {

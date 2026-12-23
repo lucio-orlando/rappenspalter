@@ -360,6 +360,19 @@ export interface ForecastDto extends PlanInput {
   bills: { month: string; name: string; amount: number }[]
 }
 
+export interface GoalInput {
+  name: string
+  amount: number
+  /** Already put aside. */
+  saved: number
+  /** By the end of this month. */
+  month: string
+}
+
+export interface GoalDto extends GoalInput {
+  id: string
+}
+
 export interface CategoryDto extends CategoryInfo {
   /** Set on a subcategory. There is only one level. */
   parentId: string | null

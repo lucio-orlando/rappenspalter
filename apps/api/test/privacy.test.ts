@@ -57,6 +57,7 @@ async function urls(viewer: Person): Promise<string[]> {
     '/savings': ['/savings'],
     '/simulator': ['/simulator'],
     '/forecast': ['/forecast'],
+    '/goals': ['/goals'],
     '/overview/:month': months.map((m) => `/overview/${m}`),
     '/check-ins/:month': months.map((m) => `/check-ins/${m}`),
     '/transactions': [

@@ -173,6 +173,9 @@ describe('somebody from another household', () => {
     const rowId = await id('transaction')
     const tagId = (await lea.get('/tags')).body[0].id as string
     const ninasTag = ((await nina.send('post', '/tags', { name: 'x' })).body as { id: string }).id
+    const goal = { name: 'x', amount: 1000, saved: 0, month: '2027-05' }
+    await lea.send('post', '/goals', goal)
+    const goalId = (await lea.get('/goals')).body[0].id as string
     const attempts: ['get' | 'post' | 'put' | 'delete', string, object?][] = [
       ['get', `/transactions/${rowId}`],
       ['get', `/transactions/${rowId}/affected?categoryId=${categories['gifts']}`],
@@ -204,6 +207,8 @@ describe('somebody from another household', () => {
       ['post', `/tags/${tagId}/rows`, { add: [], remove: [rowId] }],
       ['post', `/tags/${ninasTag}/rows`, { add: [rowId], remove: [] }],
       ['post', `/tags/${ninasTag}/rows`, { add: [], remove: [rowId] }],
+      ['put', `/goals/${goalId}`, goal],
+      ['delete', `/goals/${goalId}`],
     ]
     for (const [method, path, body] of attempts) {
       const answer = method === 'get' ? await nina.get(path) : await nina.send(method, path, body)
@@ -213,7 +218,7 @@ describe('somebody from another household', () => {
     expect((await nina.get('/tags')).body).toEqual([expect.objectContaining({ id: ninasTag, count: 0 })])
     expect((await nina.get(`/transactions?tag=${tagId}`)).body).toMatchObject({ rows: [], count: 0 })
     await nina.send('delete', `/tags/${ninasTag}`)
-    for (const path of ['/transactions', '/accounts', '/rules', '/imports', '/months', '/review', '/bills', '/savings', '/simulator', '/categories', '/transactions?type=spending', '/transactions?account=partner']) {
+    for (const path of ['/goals', '/transactions', '/accounts', '/rules', '/imports', '/months', '/review', '/bills', '/savings', '/simulator', '/categories', '/transactions?type=spending', '/transactions?account=partner']) {
       const text = JSON.stringify((await nina.get(path)).body)
       expect(text.includes('merchantName') || text.includes('"name"'), path).toBe(false)
     }

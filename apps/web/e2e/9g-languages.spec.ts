@@ -7,7 +7,7 @@ import { expect, inspect, layout, settled, signIn, test } from './people.ts'
 
 const WORDS = { de, it, es, fr }
 const SIZES = [[360, 740], [768, 1024], [1024, 768], [1440, 900], [512, 384]] as const
-const SCREENS = ['/', '/rows', '/tags', '/review', '/savings', '/bills', '/ahead', '/what-if', '/import', '/household', '/categories', '/learned', '/check-in/2026-11']
+const SCREENS = ['/', '/rows', '/tags', '/review', '/savings', '/bills', '/ahead', '/goals', '/what-if', '/import', '/household', '/categories', '/learned', '/check-in/2026-11']
 const speak = async (page: Page, language: string) => expect((await page.request.put('/api/auth/language', { data: { language }, headers: { 'x-rappen': '1' } })).status()).toBe(204)
 async function everySize(page: Page, where: string) {
   const found: string[] = []
