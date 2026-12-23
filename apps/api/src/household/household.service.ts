@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common'
 import {
-  type CategoryDto, type CategoryInfo, detectSeries, isSpending, lastCompleteMonth, type LedgerRow, type Month, monthOf, monthTotals, type MonthTotals,
+  type CategoryDto, detectSeries, isSpending, lastCompleteMonth, type LedgerRow, type Month, monthOf, monthTotals, type MonthTotals,
   type PlainDate, type Series, shiftMonth, verdict, type Verdict,
 } from '@rappen/core'
 import { Clock } from '../common/clock.js'
@@ -21,7 +21,7 @@ export interface HouseholdView {
   /** Subcategories are already added up: every row is in a main category. */
   rows: LedgerRow[]
   /** Main categories only. */
-  categories: CategoryInfo[]
+  categories: CategoryDto[]
   firstMonth: Month
   /** Last month that is over and has data. */
   lastCompleteMonth: Month

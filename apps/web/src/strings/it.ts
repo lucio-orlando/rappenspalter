@@ -206,6 +206,12 @@ export const t: Words = {
     added: (name) => `Aggiunto a ${name}.`, removed: (name) => `Tolto da ${name}.`, onThis: 'Questo movimento ce l’ha già.',
   },
 
+  limits: {
+    set: 'Imposta limiti', title: 'Limiti', lead: 'Un importo al mese per le spese flessibili, uguale per tutti e due. Le spese private non contano. Un campo vuoto vuol dire nessun limite.',
+    usual: (amount) => `Di solito ${chf(amount)}`, bad: 'Scrivi un importo o lascia vuoto.', saved: 'Limiti salvati.',
+    of: (name, spent, limit) => `${name}: ${chf(spent)} di ${chf(limit)}`,
+    over: (name, amount) => `${name}: ${amount} oltre il limite`,
+  },
   row: {
     category: 'Categoria', split: 'Dividi questo movimento', splitEdit: 'Cambia la divisione', privacy: 'Chi lo vede',
     bankText: 'Dalla banca', account: 'Conto', date: 'Data',

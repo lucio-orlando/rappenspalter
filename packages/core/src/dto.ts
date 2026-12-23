@@ -3,6 +3,7 @@ import type { CategoryInfo } from './ledger.js'
 import type { CategoryChange, MonthTotals } from './overview.js'
 import type { ContractState } from './contracts.js'
 import type { CsvMapping } from './csv.js'
+import type { TightLimit } from './limits.js'
 import type { Language } from './language.js'
 import type { ExperimentResult } from './savings.js'
 import type { Interval, Series } from './recurring.js'
@@ -127,6 +128,8 @@ export interface OverviewDto {
   history: MonthTotals[]
   changes: CategoryChange[]
   breakdown: { categoryId: string; amount: number; usual: number | null }[]
+  /** Limits that are nearly reached or passed. Empty when there is room. */
+  limits: TightLimit[]
   action: NextAction
   /** Charges of this month that look like they came twice. */
   doubles: DoubleChargeDto[]
@@ -362,6 +365,8 @@ export interface CategoryDto extends CategoryInfo {
   parentId: string | null
   /** Not offered any more. Rows that are in it stay and count. */
   hidden: boolean
+  /** Rappen a month, only on flexible main categories. */
+  limit: number | null
 }
 export type CategoriesDto = CategoryDto[]
 

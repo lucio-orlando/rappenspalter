@@ -141,6 +141,11 @@ export async function seedDemo(app: INestApplicationContext, options: SeedOption
   const tripRows = trip.filter((r) => !r.rawText.includes('SBB') || r.amount === -21_400).map((r) => r.id)
   await tags.setRows(lea, (await tags.create(lea, 'Weekend in the mountains')).id, { add: tripRows, remove: [] })
 
+  // One limit that the last month went over, and two with room.
+  for (const [key, limit] of [['leisure', 20_000], ['groceries', 120_000], ['restaurants', 45_000]] as const) {
+    await prisma.category.update({ where: { id: category(key) }, data: { limit } })
+  }
+
   await seedPlans(app, lea, marco, months, category)
   await seedCheckIns(app, lea, marco, months, options)
   return { householdId, lea, marco, accounts, months, today }

@@ -202,6 +202,12 @@ export const t: Words = {
     added: (name) => `Zu ${name} hinzugefügt.`, removed: (name) => `Aus ${name} entfernt.`, onThis: 'Diese Buchung hat es schon.',
   },
 
+  limits: {
+    set: 'Limiten setzen', title: 'Limiten', lead: 'Ein Betrag pro Monat für flexible Kosten, für euch beide gleich. Private Ausgaben zählen nicht mit. Ein leeres Feld heisst: keine Limite.',
+    usual: (amount) => `Üblich sind ${chf(amount)}`, bad: 'Gib einen Betrag ein oder lass das Feld leer.', saved: 'Limiten gespeichert.',
+    of: (name, spent, limit) => `${name}: ${chf(spent)} von ${chf(limit)}`,
+    over: (name, amount) => `${name}: ${amount} über der Limite`,
+  },
   row: {
     category: 'Kategorie', split: 'Diese Buchung aufteilen', splitEdit: 'Aufteilung ändern', privacy: 'Wer es sieht',
     bankText: 'Von der Bank', account: 'Konto', date: 'Datum',

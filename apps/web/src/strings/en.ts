@@ -204,6 +204,12 @@ export const t = {
     added: (name: string) => `Added to ${name}.`, removed: (name: string) => `Removed from ${name}.`, onThis: 'This row has it already.',
   },
 
+  limits: {
+    set: 'Set limits', title: 'Limits', lead: 'A monthly amount for flexible costs, the same for you both. Private spending is not counted. Leave a field empty for no limit.',
+    usual: (amount: number) => `Usually ${chf(amount)}`, bad: 'Enter an amount, or leave it empty.', saved: 'Limits saved.',
+    of: (name: string, spent: number, limit: number) => `${name}: ${chf(spent)} of ${chf(limit)}`,
+    over: (name: string, amount: string) => `${name}: ${amount} over the limit`,
+  },
   row: {
     category: 'Category', split: 'Split this row', splitEdit: 'Change the split', privacy: 'Who can see it',
     bankText: 'From the bank', account: 'Account', date: 'Date',

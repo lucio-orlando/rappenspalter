@@ -5,11 +5,12 @@ import { useState } from 'react'
 import { api } from '../lib/api.ts'
 import { useKeys } from '../lib/use-keys.ts'
 import { meQuery, monthsQuery, overviewQuery, useCategories } from '../lib/queries.ts'
-import { monthYear, t } from '../strings.ts'
+import { chf, chfExact, monthYear, t } from '../strings.ts'
 import { Button, cx, Empty, ErrorNote, Hero, ImportFile, Loading, Money, Placeholder, ScreenTitle, Section } from '../ui/basics.tsx'
 import { SquareChart, squareValue, type SquareColumn } from '../ui/square-chart.tsx'
 import { useAction } from '../ui/use-action.ts'
 import { useRows } from '../ui/use-width.ts'
+import { Limits } from './limits.tsx'
 
 const ROWS = 14
 
@@ -201,6 +202,7 @@ function Spending({ data }: { data: OverviewDto }) {
   const [first, second, ...others] = parts
   return (
     <Section title={s.spent} aside={s.spentTotal(total)}>
+      <TightLimits data={data} />
       <div aria-hidden className="flex h-8 gap-0.5">
         {parts.map((p) => (
           <div key={p.key} className={cx('transition-[flex-grow] duration-200', p.look)} style={{ flexGrow: p.amount, flexBasis: 0, minWidth: 3 }} />
@@ -241,6 +243,7 @@ function Spending({ data }: { data: OverviewDto }) {
           <span aria-hidden className="h-3.5 w-0.5 bg-ink" /> {s.usualTick}
         </p>
         <div className="flex flex-wrap gap-x-6">
+          <Limits breakdown={breakdown} />
           {breakdown.length > SHOWN && (
             <Button kind="quiet" onClick={() => setOpen(!open)} aria-expanded={open}>
               {open ? s.fewer : s.more(breakdown.length - SHOWN)}
@@ -254,6 +257,28 @@ function Spending({ data }: { data: OverviewDto }) {
         </div>
       </div>
     </Section>
+  )
+}
+
+/** Only what is close to its limit or over it. Nothing while there is room. */
+function TightLimits({ data: { limits, month } }: { data: OverviewDto }) {
+  const { name } = useCategories()
+  const l = t.limits
+  if (!limits.length) return null
+  return (
+    <ul aria-label={l.title} className="mb-6 border-l-4 border-ochre-mark pl-4">
+      {limits.map((x) => {
+        const over = x.spent - x.limit
+        return (
+          <li key={x.categoryId}>
+            <Link to="/rows" search={{ month, category: x.categoryId }} className={cx('inline-flex min-h-11 items-center underline decoration-edge underline-offset-4 hover:decoration-ink', x.state === 'over' && 'font-semibold text-ochre')}>
+              {/* Less than a franc over must not read as nothing. */}
+              <span>{x.state === 'over' ? l.over(name(x.categoryId), over < 100 ? chfExact(over) : chf(over)) : l.of(name(x.categoryId), x.spent, x.limit)}</span>
+            </Link>
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 

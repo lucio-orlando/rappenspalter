@@ -24,6 +24,7 @@ const NewCategory = z.union([
 ])
 const ChangedRule = z.object({ categoryId: z.uuid() })
 const ChangedCategory = z.object({ name: CategoryName, hidden: z.boolean() })
+const Limit = z.object({ amount: z.number().int().min(1).max(2_000_000_000).nullable() })
 
 @Controller()
 export class HouseholdController {
@@ -50,6 +51,13 @@ export class HouseholdController {
   @Put('categories/:id')
   changeCategory(@CurrentViewer() viewer: Viewer, @Param('id') id: string, @Body(new ZodPipe(ChangedCategory)) body: z.infer<typeof ChangedCategory>) {
     return this.ownCategories.change(viewer, id, body)
+  }
+
+  @UseGuards(Exists('category'))
+  @HttpCode(204)
+  @Put('categories/:id/limit')
+  setLimit(@CurrentViewer() viewer: Viewer, @Param('id') id: string, @Body(new ZodPipe(Limit)) { amount }: z.infer<typeof Limit>) {
+    return this.ownCategories.setLimit(viewer, id, amount)
   }
 
   @Get('months')

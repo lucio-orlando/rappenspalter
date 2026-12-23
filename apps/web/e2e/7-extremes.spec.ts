@@ -48,6 +48,19 @@ test('dialogs and changes fit every size with long names', async ({ guest }) => 
   await guest.getByLabel('Last day').fill('2026-11-30')
   await guest.getByRole('checkbox').first().waitFor()
   found.push(...(await everySize(guest, 'add spending')))
+  // A month over a limit, with long names and large amounts, and the window behind it.
+  const categories = (await (await guest.request.get('/api/categories')).json()) as { id: string; kind: string; parentId: string | null }[]
+  const limited = categories.filter((c) => c.kind === 'FLEXIBLE' && !c.parentId)
+  const limit = async (amount: number | null) => {
+    for (const c of limited) expect((await guest.request.put(`/api/categories/${c.id}/limit`, { data: { amount }, headers: { 'x-rappen': '1' } })).status()).toBe(204)
+  }
+  await limit(100)
+  await guest.goto('/month/2026-11')
+  await expect(guest.getByRole('list', { name: 'Limits' })).toBeVisible()
+  found.push(...(await everySize(guest, 'month over limits')))
+  await guest.getByRole('button', { name: 'Limits', exact: true }).click()
+  found.push(...(await everySize(guest, 'limits')))
+  await limit(null)
   await guest.goto('/bills')
   await guest.getByRole('button', { name: /^Write the letter/ }).click()
   found.push(...(await everySize(guest, 'letter')))

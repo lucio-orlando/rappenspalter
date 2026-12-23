@@ -194,6 +194,7 @@ describe('somebody from another household', () => {
       ['delete', `/rules/${await id('rule')}`],
       ['put', `/rules/${await id('rule')}`, { categoryId: categories['gifts'] }],
       ['put', `/categories/${categories['gifts']}`, { name: 'x', hidden: false }],
+      ['put', `/categories/${categories['gifts']}/limit`, { amount: 100 }],
       ['post', '/categories', { name: 'x', parentId: categories['gifts'] }],
       ['post', '/check-ins/2026-11/ratings', { transactionId: rowId, score: 1 }],
       ['get', '/overview/2026-11'],

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common'
 import {
   comparedToUsual, daysBetween, findDoubleCharges, isSpending, lastCompleteMonth, median, type Month, monthOf, monthsUpTo, type NextAction, type OverviewDto, shiftMonth,
-  spendByCategory, whatChanged,
+  spendByCategory, tightLimits, whatChanged,
 } from '@rappen/core'
 import { BillsService } from '../bills/bills.service.js'
 import { notFound } from '../common/errors.js'
@@ -56,6 +56,12 @@ export class OverviewService {
         .filter((b) => b.amount !== 0)
         .sort((a, b) => b.amount - a.amount),
       action,
+      limits: tightLimits(
+        view.categories.flatMap((c) => (c.limit && !c.hidden ? [{ categoryId: c.id, limit: c.limit }] : [])),
+        new Map(view.categories.map((c) => [c.id, spend.get(c.id)?.get(month) ?? 0])),
+        month,
+        view.today,
+      ),
       doubles: findDoubleCharges(view.rows.filter((r) => !r.splits.some((s) => invested.has(s.categoryId ?? ''))))
         // A refund that was asked for is followed until it arrives, also in the months after.
         .filter(({ second }) => monthOf(second.date) === month || (second.doubleAnswer === 'CLAIMED' && monthOf(second.date) < month))

@@ -215,6 +215,12 @@ export const written: Words = {
     added: (name) => `Ajouté à ${name}.`, removed: (name) => `Retiré de ${name}.`, onThis: 'Cette écriture l’a déjà.',
   },
 
+  limits: {
+    set: 'Fixer des limites', title: 'Limites', lead: 'Un montant par mois pour les dépenses flexibles, le même pour vous deux. Les dépenses privées ne comptent pas. Un champ vide veut dire aucune limite.',
+    usual: (amount) => `D’habitude ${chf(amount)}`, bad: 'Saisis un montant ou laisse le champ vide.', saved: 'Limites enregistrées.',
+    of: (name, spent, limit) => `${name} : ${chf(spent)} sur ${chf(limit)}`,
+    over: (name, amount) => `${name} : ${amount} au-dessus de la limite`,
+  },
   row: {
     category: 'Catégorie', split: 'Diviser cette écriture', splitEdit: 'Modifier la division', privacy: 'Qui la voit',
     bankText: 'De la banque', account: 'Compte', date: 'Date',

@@ -104,6 +104,10 @@ for (const [language, { t }] of Object.entries(WORDS)) {
         await guest.getByLabel(t.tags.period.to).fill('2026-11-30')
         await guest.getByRole('checkbox').first().waitFor()
         found.push(...(await everySize(guest, 'add spending')))
+        // The demo of this person has no limit, so the button says to set one. The window lists the longest names.
+        await guest.goto('/month/2026-11')
+        await guest.getByRole('button', { name: t.limits.set }).click()
+        found.push(...(await everySize(guest, 'limits')))
         await guest.goto('/bills')
         await guest.getByRole('button', { name: new RegExp(`^${t.bills.letter}`) }).click()
         found.push(...(await everySize(guest, 'letter')))

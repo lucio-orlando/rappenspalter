@@ -6,7 +6,7 @@ import { PrismaService } from '../common/prisma.service.js'
 import type { Viewer } from '../common/viewer.js'
 import { Prisma } from '../generated/prisma/client.js'
 
-const select = { id: true, key: true, name: true, kind: true, parentId: true, hidden: true } satisfies Prisma.CategorySelect
+const select = { id: true, key: true, name: true, kind: true, parentId: true, hidden: true, limit: true } satisfies Prisma.CategorySelect
 
 export type NewCategory = { name: string; parentId: string } | { name: string; parentId: null; kind: 'FIXED' | 'FLEXIBLE' }
 
@@ -48,6 +48,12 @@ export class CategoriesService {
     // There is only one of each, and the totals need them.
     if (hidden && !parentId && (kind === 'INCOME' || kind === 'INVESTED')) throw new AppError('invalid')
     await this.unlessTaken(this.prisma.category.update({ where: { id }, data: { name: storedName({ name, parentId }, language), hidden }, select: { id: true } }))
+  }
+
+  /** Only where one can hold back: nobody does that on rent halfway through the month. */
+  async setLimit({ householdId }: Viewer, id: string, limit: number | null): Promise<void> {
+    const { count } = await this.prisma.category.updateMany({ where: { id, householdId, kind: 'FLEXIBLE', parentId: null }, data: { limit } })
+    if (!count) throw new AppError('invalid')
   }
 
   /** The database decides, so that two people adding the same name at once cannot both win. */
