@@ -2,7 +2,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import { createRootRouteWithContext, createRoute, createRouter, Link, Outlet, redirect } from '@tanstack/react-router'
 import { isMonth } from '@rappen/core'
 import { api, ApiError } from './lib/api.ts'
-import { meQuery, monthsQuery, type RowSearch } from './lib/queries.ts'
+import { loginOptionsQuery, meQuery, monthsQuery, type RowSearch } from './lib/queries.ts'
 import { CheckInScreen } from './screens/checkin/check-in.tsx'
 import { BillsScreen } from './screens/bills.tsx'
 import { HouseholdScreen } from './screens/household.tsx'
@@ -12,6 +12,8 @@ import { NoData, OverviewScreen } from './screens/overview.tsx'
 import { ReviewScreen } from './screens/review/review.tsx'
 import { RowsScreen } from './screens/rows.tsx'
 import { SavingsScreen } from './screens/savings.tsx'
+import { JoinScreen } from './screens/setup/join.tsx'
+import { SetupScreen } from './screens/setup/setup.tsx'
 import { WhatIfScreen } from './screens/what-if.tsx'
 import { t } from './strings.ts'
 import { Button, Empty } from './ui/basics.tsx'
@@ -39,19 +41,45 @@ const root = createRootRouteWithContext<{ client: QueryClient }>()({
   ),
 })
 
-const login = createRoute({ getParentRoute: () => root, path: '/login', component: LoginScreen })
+type Client = { context: { client: QueryClient } }
+/** Nobody lives here yet. When the server does not answer, the screen says so itself. */
+const isFresh = async (client: QueryClient) => (await client.fetchQuery(loginOptionsQuery).catch(() => null))?.fresh ?? false
+
+const login = createRoute({
+  getParentRoute: () => root,
+  path: '/login',
+  beforeLoad: async ({ context }: Client) => {
+    if (await isFresh(context.client)) throw redirect({ to: '/setup' })
+  },
+  component: LoginScreen,
+})
+const join = createRoute({ getParentRoute: () => root, path: '/join', component: JoinScreen })
 
 /** Everything behind the login. */
-const mustBeSignedIn = async ({ context }: { context: { client: QueryClient } }) => {
+const mustBeSignedIn = async ({ context }: Client) => {
+  let me
   try {
     // Asking first keeps "signed out" from showing up as an error in the browser console.
     if (!context.client.getQueryData(meQuery.queryKey) && !(await api.get<{ signedIn: boolean }>('/auth/session')).signedIn) throw new ApiError('signed-out', 401)
-    await context.client.ensureQueryData(meQuery)
+    me = await context.client.ensureQueryData(meQuery)
   } catch (error) {
     if (error instanceof ApiError && error.code === 'signed-out') throw redirect({ to: '/login' })
     throw error
   }
+  // The setup goes on where it was left.
+  if (me.setup) throw redirect({ to: '/setup' })
 }
+const setup = createRoute({
+  getParentRoute: () => root,
+  path: '/setup',
+  beforeLoad: async ({ context }: Client) => {
+    const { signedIn } = await api.get<{ signedIn: boolean }>('/auth/session')
+    if (signedIn) {
+      if (!(await context.client.ensureQueryData(meQuery)).setup) throw redirect({ to: '/' })
+    } else if (!(await isFresh(context.client))) throw redirect({ to: '/login' })
+  },
+  component: SetupScreen,
+})
 const signedIn = createRoute({ getParentRoute: () => root, id: 'signed-in', beforeLoad: mustBeSignedIn, component: Outlet })
 const app = createRoute({ getParentRoute: () => root, id: 'app', beforeLoad: mustBeSignedIn, component: Shell })
 
@@ -103,7 +131,7 @@ const checkIn = createRoute({
   component: CheckInScreen,
 })
 
-const tree = root.addChildren([login, app.addChildren([home, month, rows, ...screens]), signedIn.addChildren([checkIn])])
+const tree = root.addChildren([login, join, setup, app.addChildren([home, month, rows, ...screens]), signedIn.addChildren([checkIn])])
 
 export const createAppRouter = (client: QueryClient) =>
   createRouter({ routeTree: tree, context: { client }, scrollRestoration: true, defaultPreload: 'intent', defaultPreloadStaleTime: 0 })

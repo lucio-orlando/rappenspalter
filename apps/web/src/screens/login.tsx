@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { type FormEvent, useState } from 'react'
 import { api } from '../lib/api.ts'
 import { loginOptionsQuery } from '../lib/queries.ts'
@@ -60,6 +60,7 @@ export function LoginScreen() {
             <Button type="submit" kind={demo.length ? 'secondary' : 'primary'} disabled={enter.isPending}>
               {t.login.submit}
             </Button>
+            {options?.invited && <Button kind="quiet" asChild className="justify-self-start"><Link to="/join">{t.setup.haveCode}</Link></Button>}
           </form>
         </div>
       </div>

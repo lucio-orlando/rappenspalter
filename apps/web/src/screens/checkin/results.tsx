@@ -1,7 +1,8 @@
 import type { CheckInDto } from '@rappen/core'
 import { t } from '../../strings.ts'
 import { Button, cx, Money, ScreenTitle, Section } from '../../ui/basics.tsx'
-import { type StepProps, StepActions } from './check-in.tsx'
+import { StepActions } from '../../ui/steps.tsx'
+import type { StepProps } from './check-in.tsx'
 
 const c = t.checkIn
 type Purchase = NonNullable<CheckInDto['results']>['purchases'][number]

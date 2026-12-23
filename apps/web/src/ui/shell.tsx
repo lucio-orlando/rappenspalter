@@ -1,12 +1,11 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
 import { type ReactNode, useEffect, useState } from 'react'
-import { api } from '../lib/api.ts'
 import { monthsQuery } from '../lib/queries.ts'
 import { handOver } from '../lib/dropped-files.ts'
+import { useLogout } from '../lib/session.ts'
 import { t } from '../strings.ts'
 import { Coin, cx } from './basics.tsx'
-import { useToast } from './toast.tsx'
 
 /** Drop files anywhere, on any screen. */
 function useDropAnywhere() {
@@ -32,8 +31,8 @@ function useDropAnywhere() {
       depth = 0
       setOver(false)
       handOver([...event.dataTransfer!.files])
-      // The check-in has its own import step and stays where it is.
-      if (!location.pathname.startsWith('/check-in')) void navigate({ to: '/import' })
+      // The check-in and the setup have their own import step and stay where they are.
+      if (!/^\/(check-in|setup)/.test(location.pathname)) void navigate({ to: '/import' })
     }
     const events = { dragenter: enter, dragleave: leave, dragover: move, drop } as const
     for (const [name, handler] of Object.entries(events)) window.addEventListener(name, handler as EventListener)
@@ -77,18 +76,7 @@ export function DropAnywhere() {
 const SIDE_ITEM = 'relative flex whitespace-nowrap min-h-11 items-center px-2 text-small transition-colors duration-150 last:-mr-2 lg:pl-6 lg:text-body'
 
 function Logout() {
-  const client = useQueryClient()
-  const navigate = useNavigate()
-  const toast = useToast()
-  const out = useMutation({
-    mutationFn: () => api.post('/auth/logout'),
-    onSuccess: async () => {
-      // Leave first: a screen that is still open would ask again for what is being forgotten.
-      await navigate({ to: '/login' })
-      client.clear()
-    },
-    onError: toast.fail,
-  })
+  const out = useLogout()
   return (
     <button type="button" disabled={out.isPending} onClick={() => out.mutate()} className={cx(SIDE_ITEM, 'cursor-pointer font-medium text-quiet hover:text-ink')}>
       {t.nav.logout}

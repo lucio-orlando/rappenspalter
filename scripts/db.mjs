@@ -78,6 +78,9 @@ async function ensureDatabase(port, name) {
   }
 }
 
+/** The database of `pnpm start`: real people and real money. */
+export const HOME_DB = 'rappenspalter_home'
+
 export async function ensureDb(name = 'rappenspalter') {
   let { dbPort, dbMode } = readState()
   if (!(await isOurs(dbPort))) {
@@ -122,10 +125,22 @@ export function stopDb({ destroy = false } = {}) {
   if (destroy) rmSync(dataDir, { recursive: true, force: true })
 }
 
+/** Everything but your own household: the demo, and what tests and screenshots left behind. */
+async function destroyAllButHome() {
+  const { port } = await ensureDb('postgres')
+  const client = await pgClient(port, 'postgres')
+  const { rows } = await client.query("select datname from pg_database where not datistemplate and datname not in ('postgres', $1)", [HOME_DB]).finally(() => client.end())
+  for (const { datname } of rows) await dropDatabase(datname)
+}
+
 if (process.argv[1] === import.meta.filename) {
   const command = process.argv[2]
   if (command === 'stop') stopDb()
-  else if (command === 'destroy') stopDb({ destroy: true })
+  else if (command === 'destroy' && readState().home && !process.argv.includes('--everything')) {
+    await destroyAllButHome()
+    say('Demo and test data are gone. Your own household is still here.')
+    say('To delete that too, for good: pnpm clean --everything')
+  } else if (command === 'destroy') stopDb({ destroy: true })
   else if (command === 'url') console.log((await ensureDb(process.argv[3])).url)
-  else throw new Error('Use: node scripts/db.mjs stop | destroy | url [name]')
+  else throw new Error('Use: node scripts/db.mjs stop | destroy [--everything] | url [name]')
 }

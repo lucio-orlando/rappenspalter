@@ -1,0 +1,43 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
+import type { MeDto, SetupStep } from '@rappen/core'
+import { useToast } from '../ui/toast.tsx'
+import { api } from './api.ts'
+import { meQuery } from './queries.ts'
+
+/** Ends the session, forgets everything that was loaded, and shows what the next person needs. */
+export function useLogout(to: '/login' | '/join' = '/login') {
+  const client = useQueryClient()
+  const navigate = useNavigate()
+  const toast = useToast()
+  return useMutation({
+    mutationFn: () => api.post('/auth/logout'),
+    onSuccess: async () => {
+      // Leave first: a screen that is still open would ask again for what is being forgotten.
+      await navigate({ to })
+      client.clear()
+    },
+    onError: toast.fail,
+  })
+}
+
+/** Where this person is in the setup. Kept on the server, so closing the window loses nothing. */
+export function useSetupStep() {
+  const client = useQueryClient()
+  const navigate = useNavigate()
+  const toast = useToast()
+  return useMutation({
+    mutationFn: (step: SetupStep | null) => api.put('/setup/step', { step }),
+    onSuccess: async (_, step) => {
+      client.setQueryData(meQuery.queryKey, (me: MeDto | undefined) => me && { ...me, setup: step })
+      window.scrollTo(0, 0)
+      await navigate({ to: step ? '/setup' : '/' })
+    },
+    onError: toast.fail,
+  })
+}
+
+/** A code that goes from one person to the next at the same computer. Only in memory, never in the address. */
+let code = ''
+export const passCode = (next: string) => void (code = next)
+export const passedCode = () => code

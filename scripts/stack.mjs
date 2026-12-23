@@ -51,13 +51,13 @@ export async function startStack({ databaseUrl, apiPort, webPort, env = {} }) {
 export const TEST_TODAY = '2026-12-10'
 
 /** A stack with its own fresh database next to the demo. */
-export async function startTestStack({ name, apiPort, webPort, flags = [] }) {
+export async function startTestStack({ name, apiPort, webPort, flags = [], empty = false }) {
   await ensureDb()
   await dropDatabase(name)
   const { url } = await ensureDb(name)
-  const env = { APP_TODAY: TEST_TODAY }
+  const env = { APP_TODAY: TEST_TODAY, ...(empty ? { DEMO_MODE: 'false' } : {}) }
   const samples = path.join(dataDir, `${name}-samples`)
   migrate(url)
-  seed(url, ['--reset', '--samples', samples, ...flags], env)
-  return { samples, ...(await startStack({ databaseUrl: url, apiPort, webPort, env })) }
+  if (!empty) seed(url, ['--reset', '--samples', samples, ...flags], env)
+  return { samples, webPort, ...(await startStack({ databaseUrl: url, apiPort, webPort, env })) }
 }

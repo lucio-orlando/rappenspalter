@@ -14,13 +14,14 @@ const SIZES = [[360, 740], [390, 844], [768, 1024], [1024, 768], [1440, 900]]
 if (!process.argv.includes('--no-build')) buildAll()
 const webPort = await freePort(4720)
 const stack = await startTestStack({ name: 'rappen_screens', apiPort: await freePort(4730), webPort })
+const fresh = await startTestStack({ name: 'rappen_screens_fresh', apiPort: await freePort(4732), webPort: await freePort(4722), empty: true })
 const browser = await chromium.launch()
 const problems = []
 try {
   if (only.length === 0) rmSync(out, { recursive: true, force: true })
   mkdirSync(out, { recursive: true })
-  const person = async (name) => {
-    const context = await browser.newContext({ baseURL: `http://localhost:${webPort}`, reducedMotion: 'reduce', locale: 'en-CH' })
+  const person = async (name, at = webPort) => {
+    const context = await browser.newContext({ baseURL: `http://localhost:${at}`, reducedMotion: 'reduce', locale: 'en-CH' })
     const page = await context.newPage()
     page.on('console', (m) => ['error', 'warning'].includes(m.type()) && problems.push(m.text()))
     page.on('pageerror', (e) => problems.push(e.message))
@@ -64,6 +65,43 @@ try {
     await settle(page)
   }
   const button = (page, name) => page.getByRole('button', { name, exact: typeof name === 'string' })
+
+  // An installation nobody has used yet.
+  const anna = await person(null, fresh.webPort)
+  const next = () => button(anna, 'Next').click()
+  await open(anna, '/')
+  await shot(anna, 'setup-1-you')
+  await anna.getByLabel('Your first name').fill('Anna')
+  await anna.getByLabel('Email').fill('anna@example.com')
+  await anna.getByLabel('Password', { exact: true }).fill('a long password')
+  await next()
+  await shot(anna, 'setup-2-partner')
+  await anna.getByLabel('Their first name').fill('Ben')
+  await next()
+  await anna.getByLabel('Name').waitFor()
+  await shot(anna, 'setup-3-accounts-first')
+  for (const [name, kind, owner] of [['Our account', 'BANK', 'Both of us'], ['My credit card', 'CARD', 'Only me']]) {
+    await anna.getByLabel('Name').fill(name)
+    await anna.getByLabel('Kind').selectOption(kind)
+    await anna.getByText(owner, { exact: true }).click()
+    await button(anna, 'Add account').click()
+    await button(anna, `Remove ${name}`).waitFor()
+    if (kind === 'BANK') await button(anna, 'Add another account').click()
+  }
+  await shot(anna, 'setup-3-accounts')
+  await next()
+  await anna.getByText('What Ben can see').waitFor()
+  await shot(anna, 'setup-4-settings')
+  await next()
+  await anna.getByText('Your first bank file').waitFor()
+  await shot(anna, 'setup-5-import')
+  await button(anna, 'Do this later').click()
+  await button(anna, 'Make a code for Ben').click()
+  await anna.getByTestId('code').waitFor()
+  await shot(anna, 'setup-6-ready')
+  await button(anna, 'Ben is here now').click()
+  await anna.getByLabel('Code').waitFor()
+  await shot(anna, 'setup-7-join')
 
   const guest = await person(null)
   await open(guest, '/login')
@@ -159,6 +197,7 @@ try {
 } finally {
   await browser.close()
   stack.stop()
+  fresh.stop()
 }
 if (problems.length) {
   console.error([...new Set(problems)].join('\n'))

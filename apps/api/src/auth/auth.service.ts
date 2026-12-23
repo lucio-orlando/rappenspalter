@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common'
 import { hash, verify } from '@node-rs/argon2'
-import { lastCompleteMonth, type LoginOptionsDto, type MeDto } from '@rappen/core'
+import { lastCompleteMonth, type LoginOptionsDto, type MeDto, type SetupStep } from '@rappen/core'
 import { Clock } from '../common/clock.js'
 import { AppError } from '../common/errors.js'
 import { PrismaService } from '../common/prisma.service.js'
@@ -22,7 +22,7 @@ export class AuthService {
     private readonly clock: Clock,
   ) {}
 
-  private seal(user: { id: string; sessionVersion: number }) {
+  seal(user: { id: string; sessionVersion: number }) {
     return sealSession({ userId: user.id, version: user.sessionVersion, expires: Date.now() + SESSION_DAYS * 86_400_000 })
   }
 
@@ -31,7 +31,7 @@ export class AuthService {
     if (!this.limit.attempt(email, address)) throw new AppError('too-many-attempts')
     const user = await this.prisma.user.findUnique({ where: { email }, select: { id: true, passwordHash: true, sessionVersion: true } })
     const matches = await verify(user?.passwordHash ?? (await this.decoy), password)
-    if (!user || !matches) throw new AppError('login-failed')
+    if (!user?.passwordHash || !matches) throw new AppError('login-failed')
     this.limit.succeeded(email, address)
     return this.seal(user)
   }
@@ -44,8 +44,12 @@ export class AuthService {
   }
 
   async options(): Promise<LoginOptionsDto> {
-    if (!isDemo()) return { demo: [] }
-    return { demo: await this.prisma.user.findMany({ where: { email: { in: Object.values(DEMO_EMAILS) } }, select: { name: true, email: true }, orderBy: { name: 'asc' } }) }
+    const [people, waiting, demo] = await Promise.all([
+      this.prisma.user.count(),
+      this.prisma.user.count({ where: { passwordHash: null } }),
+      isDemo() ? this.prisma.user.findMany({ where: { email: { in: Object.values(DEMO_EMAILS) } }, select: { name: true, email: true }, orderBy: { name: 'asc' } }) : [],
+    ])
+    return { demo: demo.map(({ name, email }) => ({ name, email: email! })), fresh: people === 0, invited: waiting > 0 }
   }
 
   async demoLogin(email: string): Promise<string> {
@@ -60,12 +64,15 @@ export class AuthService {
   }
 
   async me(viewer: Viewer): Promise<MeDto> {
-    const users = await this.prisma.user.findMany({ where: { householdId: viewer.householdId }, select: { id: true, name: true } })
+    const users = await this.prisma.user.findMany({ where: { householdId: viewer.householdId }, select: { id: true, name: true, passwordHash: true, setupStep: true } })
+    const [mine, partner] = [users.find((u) => u.id === viewer.userId)!, users.find((u) => u.id !== viewer.userId)]
     const today = this.clock.today()
     return {
       id: viewer.userId,
-      name: users.find((u) => u.id === viewer.userId)!.name,
-      partnerName: users.find((u) => u.id !== viewer.userId)?.name ?? '',
+      name: mine.name,
+      partnerName: partner?.name ?? '',
+      partnerJoined: !!partner?.passwordHash,
+      setup: mine.setupStep as SetupStep | null,
       today,
       lastCompleteMonth: lastCompleteMonth(today),
     }

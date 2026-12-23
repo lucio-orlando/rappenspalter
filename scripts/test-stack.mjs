@@ -1,11 +1,17 @@
-// The stack behind the browser tests. Playwright starts and stops it.
+// The stacks behind the browser tests: a demo household, and an installation nobody has used yet. Playwright starts and stops them.
 import { startTestStack } from './stack.mjs'
 
-const stack = await startTestStack({ name: 'rappen_e2e', apiPort: Number(process.env.RAPPEN_API_PORT), webPort: Number(process.env.RAPPEN_WEB_PORT), flags: ['--both-open', '--extremes'] })
+const port = (name) => Number(process.env[name])
+const stacks = []
+if (process.env.RAPPEN_FRESH_WEB_PORT) {
+  stacks.push(await startTestStack({ name: 'rappen_fresh', apiPort: port('RAPPEN_FRESH_API_PORT'), webPort: port('RAPPEN_FRESH_WEB_PORT'), empty: true }))
+}
+// Last, because Playwright begins as soon as this one answers.
+stacks.push(await startTestStack({ name: 'rappen_e2e', apiPort: port('RAPPEN_API_PORT'), webPort: port('RAPPEN_WEB_PORT'), flags: ['--both-open', '--extremes'] }))
 const finish = () => {
-  stack.stop()
+  for (const stack of stacks) stack.stop()
   process.exit(0)
 }
 process.on('SIGINT', finish)
 process.on('SIGTERM', finish)
-await stack.crashed
+await Promise.race(stacks.map((s) => s.crashed))

@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 
-export const COOKIE = 'rappen_session'
+export const COOKIE = process.env['COOKIE_NAME'] ?? 'rappen_session'
 export const SESSION_DAYS = 14
 
 /** Also called at the start, so that a missing secret is noticed then and not at the first login. */

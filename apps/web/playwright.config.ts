@@ -2,6 +2,8 @@ import { defineConfig } from '@playwright/test'
 
 const web = 4750
 const api = 4751
+/** An installation nobody has used yet. */
+export const FRESH = 4760
 
 // One household, one database, and tests that build on each other like a real evening does.
 export default defineConfig({
@@ -13,11 +15,11 @@ export default defineConfig({
   timeout: 60_000,
   expect: { timeout: 8_000 },
   reporter: [['list']],
-  use: { baseURL: `http://localhost:${web}`, locale: 'en-CH', viewport: { width: 1440, height: 900 }, trace: 'retain-on-failure', screenshot: 'only-on-failure' },
+  use: { baseURL: `http://localhost:${web}`, locale: 'en-CH', viewport: { width: 1440, height: 900 }, trace: 'retain-on-failure', screenshot: 'only-on-failure', actionTimeout: 15_000 },
   webServer: {
     command: 'node ../../scripts/test-stack.mjs',
     url: `http://127.0.0.1:${web}/api/health`,
-    env: { RAPPEN_WEB_PORT: String(web), RAPPEN_API_PORT: String(api) },
+    env: { RAPPEN_WEB_PORT: String(web), RAPPEN_API_PORT: String(api), RAPPEN_FRESH_WEB_PORT: String(FRESH), RAPPEN_FRESH_API_PORT: String(FRESH + 1) },
     timeout: 90_000,
     reuseExistingServer: false,
     gracefulShutdown: { signal: 'SIGTERM', timeout: 5000 },

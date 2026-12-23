@@ -107,3 +107,16 @@ An independent reviewer then read the same changes. Six more findings, no critic
 | R8 | Low | `prisma.service.ts` | Ten or more households changing something at the same moment used up all database connections. Seen with 14 | fixed |
 | R9 | Low | `core/doubles.ts` | A double charge that was refunded silenced that shop and amount for good. Seen | fixed |
 | R10 | Low | `relink.ts` | The joint account pays a partner's card, and all purchases on it are hidden: the bill counts as covered, so the partner can tell that purchases exist. Read | accepted: the bill is on the joint statement anyway, and not covering it would count the money twice |
+
+## A second look at the login
+
+Found after the setup was built. Until then there was only invented data.
+
+| # | Severity | Where | What | Plan | Status |
+|---|---|---|---|---|---|
+| L1 | High | `scripts/db.mjs` | The database password is `rappen` in every installation. Any program or user on the computer can read all rows, hidden ones too. Read | Random password per installation | open |
+| L2 | Medium | `auth/session.ts` | A login lasts 14 days without a break. At a shared computer the partner can open what is hidden. Read | End it after 15 minutes without activity, unless asked to stay | open |
+| L3 | Medium | `auth` | A password cannot be changed. Read | Change it in Household, which ends all other sessions | open |
+| L4 | Low | `app.ts` | The api answers under any host name, only the web address refuses. Seen | Refuse there too | open |
+| L5 | Low | `auth/rate-limit.ts` | The login limit is forgotten at a restart, and somebody can lock another person out for 15 minutes. Read | Keep it in the database, slow down instead of blocking | open |
+| L6 | Low | cookie | Cookies on `localhost` also reach other local apps on other ports. Read | An address of its own | open |

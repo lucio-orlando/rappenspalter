@@ -18,12 +18,29 @@ export interface MeDto {
   id: string
   name: string
   partnerName: string
+  /** False until the partner has chosen a password. */
+  partnerJoined: boolean
+  /** Where the setup goes on, null when it is finished. */
+  setup: SetupStep | null
   today: string
   lastCompleteMonth: string
 }
 
 export interface LoginOptionsDto {
   demo: { name: string; email: string }[]
+  /** Nobody lives here yet. */
+  fresh: boolean
+  /** Somebody has been named but has not joined yet. */
+  invited: boolean
+}
+
+export const SETUP_STEPS = ['accounts', 'settings', 'import', 'ready'] as const
+export type SetupStep = (typeof SETUP_STEPS)[number]
+export const PASSWORD_MINIMUM = 10
+
+export interface InviteDto {
+  code: string
+  days: number
 }
 
 export interface AccountDto {
@@ -293,4 +310,4 @@ export type CategoriesDto = CategoryInfo[]
 /** Everything that can go wrong in a way a person can act on. */
 export type ErrorCode =
   | 'login-failed' | 'too-many-attempts' | 'signed-out' | 'not-found' | 'invalid' | 'file-too-large' | 'splits-do-not-balance'
-  | 'transfer-is-shared' | 'import-not-ready' | 'already-running' | 'baseline-too-short' | 'not-ready' | 'unexpected'
+  | 'transfer-is-shared' | 'import-not-ready' | 'already-running' | 'baseline-too-short' | 'not-ready' | 'code-wrong' | 'email-taken' | 'unexpected'

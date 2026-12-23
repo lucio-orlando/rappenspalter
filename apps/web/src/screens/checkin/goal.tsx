@@ -5,7 +5,8 @@ import { api } from '../../lib/api.ts'
 import { checkInQuery } from '../../lib/queries.ts'
 import { t } from '../../strings.ts'
 import { Button, Field, Input, messageFor, ScreenTitle } from '../../ui/basics.tsx'
-import { type StepProps, StepActions } from './check-in.tsx'
+import { StepActions } from '../../ui/steps.tsx'
+import type { StepProps } from './check-in.tsx'
 
 const c = t.checkIn
 

@@ -14,6 +14,8 @@ const STATUS: Record<ErrorCode, HttpStatus> = {
   'already-running': HttpStatus.CONFLICT,
   'baseline-too-short': HttpStatus.UNPROCESSABLE_ENTITY,
   'not-ready': HttpStatus.CONFLICT,
+  'code-wrong': HttpStatus.BAD_REQUEST,
+  'email-taken': HttpStatus.CONFLICT,
   unexpected: HttpStatus.INTERNAL_SERVER_ERROR,
 }
 

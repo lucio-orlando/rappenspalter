@@ -28,6 +28,8 @@ import { ReviewController } from './review/review.controller.js'
 import { ReviewService } from './review/review.service.js'
 import { SavingsController } from './savings/savings.controller.js'
 import { SavingsService } from './savings/savings.service.js'
+import { SetupController } from './setup/setup.controller.js'
+import { SetupService } from './setup/setup.service.js'
 import { SimulatorController } from './simulator/simulator.controller.js'
 import { SimulatorService } from './simulator/simulator.service.js'
 
@@ -38,7 +40,7 @@ import { SimulatorService } from './simulator/simulator.service.js'
 })
 export class CommonModule {}
 
-@Module({ imports: [CommonModule], controllers: [AuthController], providers: [AuthService, LoginRateLimit], exports: [AuthService] })
+@Module({ imports: [CommonModule], controllers: [AuthController, SetupController], providers: [AuthService, SetupService, LoginRateLimit], exports: [AuthService] })
 export class AuthModule {}
 
 @Module({

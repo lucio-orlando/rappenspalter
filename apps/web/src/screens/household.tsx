@@ -1,12 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
 import { api } from '../lib/api.ts'
 import { accountsQuery, meQuery, rulesQuery, useCategories } from '../lib/queries.ts'
-import { readTheme, setTheme, type Theme } from '../lib/theme.ts'
+import { useSetupStep } from '../lib/session.ts'
 import { t } from '../strings.ts'
-import { Button, Choice, ErrorNote, ImportFile, Loading, Placeholder, ScreenTitle, Section } from '../ui/basics.tsx'
-import { LEVELS } from '../ui/row-dialog.tsx'
+import { Button, ErrorNote, ImportFile, Loading, Placeholder, ScreenTitle, Section } from '../ui/basics.tsx'
+import { Look } from '../ui/look.tsx'
+import { PrivacyLevels } from '../ui/privacy-levels.tsx'
 import { useAction } from '../ui/use-action.ts'
+import { Invite } from './setup/invite.tsx'
 
 const h = t.household
 
@@ -14,6 +15,7 @@ export function HouseholdScreen() {
   const { data: me } = useQuery(meQuery)
   const accounts = useQuery(accountsQuery)
   const rules = useQuery(rulesQuery)
+  const setup = useSetupStep()
   const partner = me?.partnerName ?? ''
   // The lists have no length yet, so nothing is drawn below them before they do.
   if (!me || accounts.isPending || rules.isPending) {
@@ -28,20 +30,17 @@ export function HouseholdScreen() {
   return (
     <div className="max-w-3xl">
       <ScreenTitle className="mb-10">{h.titleFor(me.name, partner)}</ScreenTitle>
+      {!me.partnerJoined && <div className="mb-14"><Invite partner={partner} /></div>}
       <Accounts partner={partner} />
       <Rules partner={partner} />
       <Section title={h.privacy}>
-        <dl className="border-t border-rule">
-          {LEVELS.map(([level, name]) => (
-            <div key={level} className="grid border-b border-rule py-3 md:grid-cols-[10rem_1fr]">
-              <dt className="font-semibold">{name}</dt>
-              <dd className="text-quiet">{t.privacy.explain(level, partner)}</dd>
-            </div>
-          ))}
-        </dl>
+        <PrivacyLevels partner={partner} />
       </Section>
       <Look />
-      <p className="mt-14 border-t border-ink pt-5 text-quiet">{h.signedInAs(me.name)}</p>
+      <div className="mt-14 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-ink pt-5">
+        <p className="text-quiet">{h.signedInAs(me.name)}</p>
+        <Button kind="quiet" disabled={setup.isPending} onClick={() => setup.mutate('accounts')}>{t.setup.again}</Button>
+      </div>
     </div>
   )
 }
@@ -87,15 +86,6 @@ function Rules({ partner }: { partner: string }) {
           ))}
         </ul>
       )}
-    </Section>
-  )
-}
-
-function Look() {
-  const [theme, choose] = useState<Theme>(readTheme)
-  return (
-    <Section title={h.look}>
-      <Choice hideLabel label={h.look} value={theme} options={(['system', 'light', 'dark'] as const).map((x) => [x, h.themes[x]] as const)} onChange={(next) => { setTheme(next); choose(next) }} />
     </Section>
   )
 }

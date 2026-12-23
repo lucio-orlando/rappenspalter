@@ -17,13 +17,11 @@ const cookieOptions = () => ({
   path: '/',
 })
 
+export const remember = (response: Response, cookie: string) => void response.cookie(COOKIE, cookie, { ...cookieOptions(), maxAge: SESSION_DAYS * 86_400_000 })
+
 @Controller('auth')
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
-
-  private remember(response: Response, cookie: string) {
-    response.cookie(COOKIE, cookie, { ...cookieOptions(), maxAge: SESSION_DAYS * 86_400_000 })
-  }
 
   @Public()
   @Get('options')
@@ -46,14 +44,14 @@ export class AuthController {
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ) {
-    this.remember(response, await this.auth.login(body.email, body.password, request.ip ?? ''))
+    remember(response, await this.auth.login(body.email, body.password, request.ip ?? ''))
   }
 
   @Public()
   @HttpCode(204)
   @Post('demo')
   async demo(@Body(new ZodPipe(DemoLogin)) body: z.infer<typeof DemoLogin>, @Res({ passthrough: true }) response: Response) {
-    this.remember(response, await this.auth.demoLogin(body.email))
+    remember(response, await this.auth.demoLogin(body.email))
   }
 
   @HttpCode(204)

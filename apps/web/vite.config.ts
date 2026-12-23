@@ -15,6 +15,8 @@ const headers = {
 
 export default defineConfig({
   plugins: [react(), tailwind()],
+  // Vite locks this folder. One per port lets your household, the demo, and the tests run side by side.
+  cacheDir: `node_modules/.vite-${port}`,
   server: { host: '127.0.0.1', port, strictPort: true, proxy: api },
   preview: { host: '127.0.0.1', port, strictPort: true, proxy: api, headers },
   build: { target: 'es2023', chunkSizeWarningLimit: 700 },

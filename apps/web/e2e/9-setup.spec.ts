@@ -1,0 +1,135 @@
+import type { Page } from '@playwright/test'
+import { FRESH } from '../playwright.config.ts'
+import { expect, inspect, layout, sample, settled, test } from './people.ts'
+
+const HOME = `http://localhost:${FRESH}`
+const SIZES = [[360, 740], [390, 844], [768, 1024], [1024, 768], [1440, 900], [720, 450]] as const
+
+/** Every step at every size, in light and dark, before the story goes on. */
+async function look(page: Page, where: string) {
+  const found: string[] = []
+  for (const [width, height] of SIZES) {
+    await page.setViewportSize({ width, height })
+    for (const problem of await layout(page)) found.push(`${where} at ${width}: ${problem}`)
+  }
+  expect(found).toEqual([])
+  for (const colorScheme of ['dark', 'light'] as const) {
+    await page.emulateMedia({ colorScheme })
+    await inspect(page, `${where}, ${colorScheme}`)
+  }
+}
+const title = (page: Page) => page.getByRole('heading', { level: 1 })
+const press = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' }).click()
+
+test('a new installation leads two people from nothing to their first month', async ({ guest, problems }) => {
+  await guest.goto(`${HOME}/`)
+  await expect(guest).toHaveURL(`${HOME}/setup`)
+  await expect(title(guest)).toHaveText('Welcome. Who are you?')
+  await look(guest, 'you')
+  await guest.getByLabel('Your first name').fill('Anna')
+  await guest.getByLabel('Email').fill('anna@example.com')
+  await guest.getByLabel('Password', { exact: true }).fill('too short')
+  await press(guest, 'Next')
+  await expect(guest.getByText('At least 10 characters.')).toBeVisible()
+  await guest.getByLabel('Password', { exact: true }).fill('a long password')
+  await press(guest, 'Next')
+
+  await expect(title(guest)).toHaveText('Who do you share your money with?')
+  await look(guest, 'partner')
+  await press(guest, 'Back')
+  await expect(guest.getByLabel('Your first name')).toHaveValue('Anna')
+  await press(guest, 'Next')
+  await guest.getByLabel('Their first name').fill('Ben')
+  await press(guest, 'Next')
+
+  await expect(title(guest)).toHaveText('Which accounts do you use?')
+  await guest.getByLabel('Name').fill('Our account')
+  await guest.getByLabel(/^IBAN/).fill('CH26 0900 0000 0000 0000 2')
+  await press(guest, 'Add account')
+  await expect(guest.getByText('This IBAN is not complete or has a typing mistake.')).toBeVisible()
+  await guest.getByLabel(/^IBAN/).fill('')
+  await press(guest, 'Add account')
+  await press(guest, 'Add another account')
+  await guest.getByLabel('Name').fill('Wrong one')
+  await guest.getByText('Only me').click()
+  await press(guest, 'Add account')
+  await press(guest, 'Remove Wrong one')
+  await expect(guest.getByRole('button', { name: 'Remove Wrong one' })).toHaveCount(0)
+  // Closing the window is no reason to start again.
+  await guest.goto(`${HOME}/bills`)
+  await expect(guest).toHaveURL(`${HOME}/setup`)
+  await expect(guest.getByText('Our account')).toBeVisible()
+  await press(guest, 'Next')
+
+  await expect(title(guest)).toHaveText('What Ben can see')
+  await guest.getByText('Dark', { exact: true }).click()
+  await expect(guest.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await guest.getByText('Like the device').click()
+  await press(guest, 'Next')
+
+  await expect(title(guest)).toHaveText('Your first bank file')
+  await guest.getByTestId('files').setInputFiles(sample('household-account-overlap.camt053.xml'))
+  await press(guest, 'Our account')
+  await press(guest, /^Import \d+/)
+  await expect(guest.getByText(/imported\./)).toBeVisible()
+  await press(guest, 'Next')
+
+  await expect(title(guest)).toHaveText('Ready, Anna.')
+  await press(guest, 'Make a code for Ben')
+  await expect(guest.getByTestId('code')).toHaveText(/^[A-Z2-9]{5}-[A-Z2-9]{5}$/)
+  await look(guest, 'ready')
+
+  // Ben sits at the same computer.
+  await press(guest, 'Ben is here now')
+  await expect(guest).toHaveURL(`${HOME}/join`)
+  await expect(guest.getByLabel('Code')).toHaveValue(/^[A-Z2-9]{5}-[A-Z2-9]{5}$/)
+  await guest.getByLabel('Email').fill('anna@example.com')
+  await guest.getByLabel('Password', { exact: true }).fill('another password')
+  await press(guest, 'Join')
+  await expect(guest.getByRole('alert')).toContainText('already used here')
+  expect(problems.splice(0).join()).toContain('409')
+  await guest.getByLabel('Email').fill('ben@example.com')
+  await press(guest, 'Join')
+  await expect(title(guest)).toHaveText('Which accounts do you use?')
+  await expect(guest.getByText('Our account')).toBeVisible()
+  await press(guest, 'Next')
+  await expect(title(guest)).toHaveText('What Anna can see')
+  await press(guest, 'Next')
+  await press(guest, 'Go on without another file')
+  await expect(title(guest)).toHaveText('Ready, Ben.')
+  await expect(guest.getByRole('button', { name: /code/ })).toHaveCount(0)
+  await press(guest, 'Go to your month')
+  await expect(title(guest)).toContainText('CHF')
+})
+
+test('afterwards nobody can set it up again, and the setup can be opened from the household', async ({ guest }) => {
+  await guest.goto(`${HOME}/setup`)
+  await expect(guest).toHaveURL(`${HOME}/login`)
+  await expect(guest.getByRole('link', { name: 'I have a code' })).toHaveCount(0)
+  await guest.getByLabel('Email').fill('anna@example.com')
+  await guest.getByLabel('Password').fill('a long password')
+  await press(guest, 'Log in')
+  await expect(title(guest)).toContainText('CHF')
+  await guest.goto(`${HOME}/household`)
+  await press(guest, 'Go through the setup again')
+  await expect(title(guest)).toHaveText('Which accounts do you use?')
+  await press(guest, 'Finish later')
+  await settled(guest)
+  await expect(title(guest)).toContainText('CHF')
+})
+
+test('every step fits every size, in light and dark', async ({ guest }) => {
+  test.setTimeout(120_000)
+  await guest.goto(`${HOME}/join`)
+  await look(guest, 'join')
+  const answer = await guest.request.post(`${HOME}/api/auth/login`, { data: { email: 'anna@example.com', password: 'a long password' }, headers: { 'x-rappen': '1' } })
+  expect(answer.status()).toBe(204)
+  for (const step of ['accounts', 'settings', 'import', 'ready']) {
+    await guest.request.put(`${HOME}/api/setup/step`, { data: { step }, headers: { 'x-rappen': '1' } })
+    await guest.goto(`${HOME}/setup`)
+    await look(guest, step)
+    if (step !== 'accounts') continue
+    await press(guest, 'Add another account')
+    await look(guest, 'one more account')
+  }
+})

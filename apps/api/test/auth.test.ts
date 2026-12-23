@@ -51,14 +51,14 @@ it('has a demo login in demo mode only', async () => {
   process.env['DEMO_MODE'] = 'false'
   try {
     expect((await request(world.server).post('/api/auth/demo').set(HEADER).send({ email: 'lea@example.com' })).status).toBe(404)
-    expect((await request(world.server).get('/api/auth/options')).body).toEqual({ demo: [] })
+    expect((await request(world.server).get('/api/auth/options')).body).toEqual({ demo: [], fresh: false, invited: false })
   } finally {
     process.env['DEMO_MODE'] = 'true'
   }
 })
 
 it('answers nobody who is signed out, on every route but those of the login page and the health check', async () => {
-  const open = ['get /auth/options', 'get /auth/session', 'post /auth/login', 'post /auth/demo', 'get /health']
+  const open = ['get /auth/options', 'get /auth/session', 'post /auth/login', 'post /auth/demo',  'post /setup', 'post /setup/join', 'get /health']
   const routes = world.routes().filter(({ method, path }) => !open.includes(`${method} ${path}`))
   expect(routes.length).toBeGreaterThan(40)
   for (const { method, path } of routes) {

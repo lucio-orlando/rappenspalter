@@ -21,7 +21,7 @@ import { DEMO_EMAILS } from './people.js'
 
 export const DEMO_PASSWORD = 'rappenspalter'
 
-// Invented, but with correct check digits and a bank number nobody uses.
+// Invented. The check digits are wrong on purpose, so these can never be somebody's account.
 const IBANS = { joint: 'CH2609000000000000001', lea: 'CH9609000000000000002', marco: 'CH6909000000000000003' } as const
 
 /** Things a household would have taught the app long ago. */

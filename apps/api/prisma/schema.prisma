@@ -74,9 +74,14 @@ model User {
   id             String        @id @default(uuid())
   householdId    String
   household      Household     @relation(fields: [householdId], references: [id], onDelete: Cascade)
-  email          String        @unique
+  /// Email and password are empty until somebody has joined with a code.
+  email          String?       @unique
   name           String
-  passwordHash   String
+  passwordHash   String?
+  inviteHash     String?       @unique
+  inviteExpires  DateTime?
+  /// Where the setup goes on. Null when it is finished.
+  setupStep      String?
   /// Raised on logout, so old cookies stop working.
   sessionVersion Int           @default(1)
   accounts       Account[]

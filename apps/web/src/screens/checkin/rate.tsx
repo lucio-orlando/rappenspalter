@@ -7,7 +7,8 @@ import { useKeys } from '../../lib/use-keys.ts'
 import { chfExact, day, t } from '../../strings.ts'
 import { Button, cx, messageFor, ScreenTitle, shopSize } from '../../ui/basics.tsx'
 import { useToast } from '../../ui/toast.tsx'
-import { type StepProps, StepActions } from './check-in.tsx'
+import { StepActions } from '../../ui/steps.tsx'
+import type { StepProps } from './check-in.tsx'
 
 const c = t.checkIn
 /** The order on screen: yes, meh, no. */

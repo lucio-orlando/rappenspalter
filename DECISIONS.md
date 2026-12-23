@@ -76,3 +76,12 @@ Ranked by money or time saved in a year against the effort, and by how well they
 - **Years outside 1970 to 2099 are errors.** One mistyped year would stretch every overview.
 - **Text is never cut.** Long names wrap, and a long amount gets smaller, so there is nothing to hover over on a phone.
 - **`docs/screens` holds five sizes in light and dark.** Large, but it is the record of what was looked at.
+
+## Setup (23 December 2026)
+- **`pnpm start` is your own household, `pnpm demo` stays the demo.** Two databases, two addresses, two logins. Real and invented money never meet.
+- **`pnpm clean` leaves the household alone.** It used to delete everything, which was fine for a demo and terrible for real data. `--everything` does it on purpose.
+- **The first visitor creates the household, then the door is gone (404).** Right for an app on one's own computer. On a server, somebody else could be first.
+- **The partner exists from the first evening, but joins with a code.** So nobody ever knows the other's password. The code works once, for seven days, only its hash is stored, and five wrong ones cause a pause.
+- **Six steps, one question each.** Only the first two are needed, everything else can wait. The place is kept on the server, for each person.
+- **An account can be removed while it is empty.** With rows, the import has to be undone first, so nothing disappears by accident.
+- **No password reset.** Without email there is no safe way to do it, so the setup says so before a password is chosen.

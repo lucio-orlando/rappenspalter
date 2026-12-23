@@ -1,12 +1,13 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { type AccountDto, type BatchDto, type CsvMapping, type ImportFileDto, type ImportPlanItem, type ImportResultDto, monthOf } from '@rappen/core'
-import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../../lib/api.ts'
 import { onDroppedFiles } from '../../lib/dropped-files.ts'
 import { accountsQuery, importsQuery, monthsQuery, useRefreshLedger } from '../../lib/queries.ts'
 import { t } from '../../strings.ts'
-import { Button, Choice, cx, ErrorNote, Field, Input, messageFor, ScreenTitle, Section, Select } from '../../ui/basics.tsx'
+import { AccountForm } from '../../ui/account-form.tsx'
+import { Button, cx, ErrorNote, messageFor, ScreenTitle, Section } from '../../ui/basics.tsx'
 import { Dialog } from '../../ui/dialog.tsx'
 import { useToast } from '../../ui/toast.tsx'
 import { MappingEditor } from './mapping-editor.tsx'
@@ -168,25 +169,10 @@ function FileEntry({ item, file, onRemove, onPlan }: { item: Item; file: ImportF
 }
 
 function AccountQuestion({ iban, accounts, onPick }: { iban: string | null; accounts: AccountDto[]; onPick: (id: string) => void }) {
-  const refresh = useRefreshLedger()
   // An account with another IBAN cannot be the one.
   const possible = accounts.filter((a) => !iban || !a.iban)
   // With nothing to choose from, the only answer is a new account.
   const [adding, setAdding] = useState(possible.length === 0)
-  const [name, setName] = useState('')
-  const [kind, setKind] = useState<AccountDto['kind']>('BANK')
-  const [owner, setOwner] = useState<'me' | 'both'>('me')
-  const create = useMutation({
-    mutationFn: () => api.post<AccountDto>('/accounts', { name, kind, owner, iban }),
-    onSuccess: async (account) => {
-      await refresh()
-      onPick(account.id)
-    },
-  })
-  const submit = (event: FormEvent) => {
-    event.preventDefault()
-    create.mutate()
-  }
   return (
     <div className="mt-4 animate-enter border-l-4 border-ochre-mark pl-4 md:pl-6">
       <h3 className="text-lead font-semibold tracking-tight">{t.import.whichAccount}</h3>
@@ -196,13 +182,7 @@ function AccountQuestion({ iban, accounts, onPick }: { iban: string | null; acco
         {possible.length > 0 && <Button kind="quiet" aria-expanded={adding} onClick={() => setAdding(!adding)}>{t.import.newAccount}</Button>}
       </div>
       {adding && (
-        <form onSubmit={submit} className="mt-5 grid max-w-md gap-4">
-          <Field label={t.import.accountName}>{(id) => <Input id={id} required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />}</Field>
-          <Field label={t.import.accountKind}>{(id) => <Select id={id} value={kind} onChange={(e) => setKind(e.target.value as AccountDto['kind'])}>{Object.entries(t.import.kinds).map(([k, text]) => <option key={k} value={k}>{text}</option>)}</Select>}</Field>
-          <Choice label={t.import.accountOwner} value={owner} onChange={setOwner} options={[['me', t.import.owners.me], ['both', t.import.owners.both]]} />
-          {create.isError && <p role="alert" className="text-red">{t.import.accountExists}</p>}
-          <Button type="submit" kind="primary" className="justify-self-start" disabled={create.isPending}>{t.import.createAccount}</Button>
-        </form>
+        <div className="mt-5"><AccountForm known={{ iban }} onAdded={(account) => onPick(account.id)} /></div>
       )}
     </div>
   )

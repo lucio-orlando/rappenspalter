@@ -1,13 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from '@tanstack/react-router'
 import { CHECK_IN_STEPS, type CheckInDto, type CheckInStep } from '@rappen/core'
-import { type ReactNode, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api } from '../../lib/api.ts'
 import { useDroppedFiles } from '../../lib/dropped-files.ts'
 import { checkInQuery, meQuery } from '../../lib/queries.ts'
 import { t } from '../../strings.ts'
-import { Button, Coin, cx, ErrorNote, Loading, messageFor, Placeholder, ScreenTitle } from '../../ui/basics.tsx'
+import { Button, Coin, ErrorNote, Loading, messageFor, Placeholder, ScreenTitle } from '../../ui/basics.tsx'
 import { DropAnywhere } from '../../ui/shell.tsx'
+import { StepActions, Steps } from '../../ui/steps.tsx'
 import { Importer } from '../import/import.tsx'
 import { Reviewer } from '../review/review.tsx'
 import { Goal } from './goal.tsx'
@@ -59,7 +60,7 @@ export function CheckInScreen() {
         <p className="flex min-h-11 items-center gap-2 font-bold tracking-tight"><Coin className="size-7" />{c.title(month)}</p>
         {step !== 'done' && <Button kind="quiet" asChild><Link to="/month/$month" params={{ month }}>{c.leave}</Link></Button>}
       </header>
-      <Steps step={step} />
+      <Steps names={CHECK_IN_STEPS.slice(0, 5).map((name) => c.steps[name])} at={CHECK_IN_STEPS.indexOf(step)} spoken={step === 'done' ? null : c.stepOf(CHECK_IN_STEPS.indexOf(step) + 1, c.steps[step])} />
       <main className="flex-1 pt-8 md:pt-14">
         {error ? <ErrorNote error={error} onRetry={() => void refetch()} /> : !props ? (
           <Loading><Placeholder className="h-10 w-96 max-w-full" /><Placeholder className="mt-8 h-48 max-w-2xl" /></Loading>
@@ -79,26 +80,6 @@ export function CheckInScreen() {
     </div>
   )
 }
-
-/** Five squares, one after the other. */
-function Steps({ step }: { step: CheckInStep }) {
-  const at = CHECK_IN_STEPS.indexOf(step)
-  return (
-    <div className="mt-4 md:mt-6">
-      {step !== 'done' && <p className="sr-only" role="status">{c.stepOf(at + 1, c.steps[step])}</p>}
-      <ol aria-hidden className="grid grid-cols-5 gap-1">
-        {CHECK_IN_STEPS.slice(0, 5).map((s, i) => (
-          <li key={s} className={cx('text-small', i === at ? 'font-bold' : 'text-quiet')}>
-            <span className={cx('mb-1.5 block h-2 transition-colors duration-200', i < at ? 'bg-green' : i === at ? 'bg-ink' : 'bg-square')} />
-            {c.steps[s]}
-          </li>
-        ))}
-      </ol>
-    </div>
-  )
-}
-
-export const StepActions = ({ children }: { children: ReactNode }) => <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-3">{children}</div>
 
 function ImportStep({ data, go, busy }: StepProps) {
   const dropped = useDroppedFiles()

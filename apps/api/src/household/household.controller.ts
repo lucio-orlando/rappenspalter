@@ -48,6 +48,13 @@ export class HouseholdController {
     return this.accounts.create(viewer, body)
   }
 
+  @UseGuards(Exists('account'))
+  @HttpCode(204)
+  @Delete('accounts/:id')
+  removeAccount(@Param('id') id: string) {
+    return this.accounts.remove(id)
+  }
+
   @Get('rules')
   rules(@CurrentViewer() viewer: Viewer) {
     return this.accounts.rules(viewer)

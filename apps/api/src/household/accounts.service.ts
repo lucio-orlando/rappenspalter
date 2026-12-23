@@ -54,6 +54,12 @@ export class AccountsService {
     return (await this.list(viewer)).find((a) => a.id === id)!
   }
 
+  /** Only while it is empty. Rows go with the import that brought them, never by accident with an account. */
+  async remove(id: string): Promise<void> {
+    const { count } = await this.prisma.account.deleteMany({ where: { id, transactions: { none: {} } } })
+    if (!count) throw new AppError('invalid')
+  }
+
   async rules(viewer: Viewer): Promise<RuleDto[]> {
     const [rules, visible] = await Promise.all([
       this.prisma.rule.findMany({
