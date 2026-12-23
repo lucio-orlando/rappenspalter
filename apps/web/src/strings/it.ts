@@ -88,6 +88,23 @@ export const t: Words = {
     haveCode: 'Ho un codice', joinTitle: 'È bello che tu sia qui.', joinBody: 'Scegli la tua password. Nessun altro la saprà.', code: 'Codice', join: 'Partecipa', toLogin: 'Vai all’accesso',
   },
 
+  year: {
+    title: 'Bilancio dell’anno', link: (year) => `Tutto il ${year}`, go: (year) => `Vai al ${year}`, keys: 'Le frecce sinistra e destra cambiano anno.',
+    kept: 'Vi sono rimasti', keptTail: (year, soFar) => `${soFar ? 'finora ' : ''}nel ${year}.`,
+    short: 'Avete speso', shortTail: (year, soFar) => `più di quanto è entrato, ${soFar ? 'finora ' : ''}nel ${year}.`,
+    counted: (months) => (months === 1 ? 'Da un mese concluso.' : `Da ${months} mesi conclusi.`),
+    months: 'Mese per mese',
+    compared: (months, before) => `Rispetto al ${before}, sui ${months} mesi che i due anni hanno in comune`,
+    nothingToCompare: 'Non c’è ancora niente da confrontare: servono tre mesi che entrambi gli anni hanno.',
+    nothingChanged: (before) => `Rispetto al ${before} è cambiato poco.`,
+    was: (actual, before, prior) => `${chf(actual)}, nel ${before} erano ${chf(prior)}`,
+    worth: 'Cosa ne è valsa la pena', worthAside: 'Negozi che avete valutato entrambi', worthNone: 'Nei bilanci di quest’anno nessun negozio ha abbastanza risposte da entrambi.',
+    saved: 'Cosa avete risparmiato', cameIn: 'Entrate', wentOut: 'Spese', stayed: 'Rimasto', missing: 'Mancato',
+    proven: (amount, year) => `Gli esperimenti conclusi nel ${year} hanno dimostrato un risparmio di ${chf(amount)}. È già dentro queste cifre, non si aggiunge.`,
+    provenNone: (year) => `Nessun esperimento concluso nel ${year} ha dimostrato un risparmio.`,
+    tagsAside: 'Spese condivise',
+    empty: { title: 'Ancora nessun anno da rivedere', body: 'Importate un file della banca. Appena un suo mese è finito, qui compare l’anno.' },
+  },
   overview: {
     kept: 'Vi sono rimasti', short: 'Vi sono mancati', keptSoFar: 'Finora vi restano', shortSoFar: 'Finora vi mancano',
     inMonth: (month, difference) => {

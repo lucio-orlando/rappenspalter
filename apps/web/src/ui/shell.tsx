@@ -88,7 +88,7 @@ function Logout() {
 export function Shell() {
   const path = useRouterState({ select: (s) => s.location.pathname })
   const { data: months } = useQuery(monthsQuery)
-  const place = [['/import', t.nav.import], ['/household', t.nav.household], ['/categories', t.categories.title], ['/learned', t.household.rules], ['/review', t.nav.review], ['/savings', t.nav.savings], ['/bills', t.nav.bills], ['/ahead', t.nav.ahead], ['/goals', t.goals.title], ['/what-if', t.whatIf.title], ['/rows', t.nav.spending], ['/tags', t.tags.title], ['/shared-costs', t.shared.title]].find(([start]) => path.startsWith(start!))?.[1] ?? t.nav.month
+  const place = [['/year', t.year.title], ['/import', t.nav.import], ['/household', t.nav.household], ['/categories', t.categories.title], ['/learned', t.household.rules], ['/review', t.nav.review], ['/savings', t.nav.savings], ['/bills', t.nav.bills], ['/ahead', t.nav.ahead], ['/goals', t.goals.title], ['/what-if', t.whatIf.title], ['/rows', t.nav.spending], ['/tags', t.tags.title], ['/shared-costs', t.shared.title]].find(([start]) => path.startsWith(start!))?.[1] ?? t.nav.month
   useEffect(() => {
     document.title = `${place} – ${t.app}`
   }, [place])
@@ -96,7 +96,7 @@ export function Shell() {
   // Categories and what the app has learned are pages of the household.
   const isHere = (to: string) => at(to) || (to === '/household' && (at('/categories') || at('/learned')))
   const main = [
-    { to: months?.latest ? '/month/$month' : '/', params: months?.latest ? { month: months.latest } : undefined, label: t.nav.month, active: path === '/' || at('/month') },
+    { to: months?.latest ? '/month/$month' : '/', params: months?.latest ? { month: months.latest } : undefined, label: t.nav.month, active: path === '/' || at('/month') || at('/year') },
     { to: '/rows', search: { type: 'spending' as const }, label: t.nav.spending, active: at('/rows') || at('/tags') || at('/shared-costs') },
     { to: '/review', label: t.nav.review, active: at('/review') },
     { to: '/savings', label: t.nav.savings, active: at('/savings') },

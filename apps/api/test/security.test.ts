@@ -202,6 +202,7 @@ describe('somebody from another household', () => {
       ['post', '/categories', { name: 'x', parentId: categories['gifts'] }],
       ['post', '/check-ins/2026-11/ratings', { transactionId: rowId, score: 1 }],
       ['get', '/overview/2026-11'],
+      ['get', '/years/2026'],
       ['put', `/tags/${tagId}`, { name: 'x' }],
       ['delete', `/tags/${tagId}`],
       ['get', `/tags/${tagId}/candidates?from=2026-01-01&to=2026-12-31`],

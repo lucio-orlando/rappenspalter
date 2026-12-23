@@ -97,6 +97,23 @@ export const written: Words = {
     haveCode: 'J’ai un code', joinTitle: 'C’est bien que tu sois là.', joinBody: 'Choisis ton propre mot de passe. Personne d’autre ne le saura.', code: 'Code', join: 'Rejoindre', toLogin: 'Aller à la connexion',
   },
 
+  year: {
+    title: 'Bilan de l’année', link: (year) => `Toute l’année ${year}`, go: (year) => `Aller à ${year}`, keys: 'Les flèches gauche et droite changent d’année.',
+    kept: 'Il vous est resté', keptTail: (year, soFar) => `en ${year}${soFar ? ' jusqu’ici' : ''}.`,
+    short: 'Vous avez dépensé', shortTail: (year, soFar) => `de plus que ce qui est entré, en ${year}${soFar ? ' jusqu’ici' : ''}.`,
+    counted: (months) => (months === 1 ? 'Sur un mois terminé.' : `Sur ${months} mois terminés.`),
+    months: 'Mois par mois',
+    compared: (months, before) => `Par rapport à ${before}, sur les ${months} mois que les deux années ont`,
+    nothingToCompare: 'Il n’y a encore rien à comparer : il faut trois mois présents dans les deux années.',
+    nothingChanged: (before) => `Peu de choses ont changé par rapport à ${before}.`,
+    was: (actual, before, prior) => `${chf(actual)}, contre ${chf(prior)} en ${before}`,
+    worth: 'Ce qui en valait la peine', worthAside: 'Commerces que vous avez notés tous les deux', worthNone: 'Dans les bilans de cette année, aucun commerce n’a assez de réponses de vous deux.',
+    saved: 'Ce que vous avez économisé', cameIn: 'Entré', wentOut: 'Dépensé', stayed: 'Resté', missing: 'Manqué',
+    proven: (amount, year) => `Les essais terminés en ${year} ont prouvé ${chf(amount)} d’économies. C’est déjà compris dans ces chiffres, pas en plus.`,
+    provenNone: (year) => `Aucun essai terminé en ${year} n’a prouvé d’économie.`,
+    tagsAside: 'Dépenses partagées',
+    empty: { title: 'Pas encore d’année à revoir', body: 'Importez un fichier de la banque. Dès qu’un de ses mois est terminé, l’année s’affiche ici.' },
+  },
   overview: {
     kept: 'Il vous est resté', short: 'Il vous a manqué', keptSoFar: 'Pour l’instant, il vous reste', shortSoFar: 'Pour l’instant, il vous manque',
     inMonth: (month, difference) => {

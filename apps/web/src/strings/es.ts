@@ -87,6 +87,23 @@ export const t: Words = {
     haveCode: 'Tengo un código', joinTitle: 'Qué bien que estés aquí.', joinBody: 'Elige tu propia contraseña. Nadie más la sabrá.', code: 'Código', join: 'Unirme', toLogin: 'Ir a la entrada',
   },
 
+  year: {
+    title: 'Resumen del año', link: (year) => `Todo ${year}`, go: (year) => `Ir a ${year}`, keys: 'Las flechas izquierda y derecha cambian de año.',
+    kept: 'Os quedaron', keptTail: (year, soFar) => `${soFar ? 'hasta ahora ' : ''}en ${year}.`,
+    short: 'Gastasteis', shortTail: (year, soFar) => `más de lo que entró, ${soFar ? 'hasta ahora ' : ''}en ${year}.`,
+    counted: (months) => (months === 1 ? 'De un mes terminado.' : `De ${months} meses terminados.`),
+    months: 'Mes a mes',
+    compared: (months, before) => `Comparado con ${before}, en los ${months} meses que tienen los dos años`,
+    nothingToCompare: 'Todavía no hay nada que comparar: hacen falta tres meses que tengan los dos años.',
+    nothingChanged: (before) => `Comparado con ${before}, poco ha cambiado.`,
+    was: (actual, before, prior) => `${chf(actual)}, en ${before} fueron ${chf(prior)}`,
+    worth: 'Lo que mereció la pena', worthAside: 'Tiendas que habéis valorado los dos', worthNone: 'En los balances de este año ninguna tienda tiene suficientes respuestas de los dos.',
+    saved: 'Lo que habéis ahorrado', cameIn: 'Entró', wentOut: 'Gastado', stayed: 'Quedó', missing: 'Faltó',
+    proven: (amount, year) => `Los experimentos que terminaron en ${year} han demostrado un ahorro de ${chf(amount)}. Ya está dentro de estas cifras, no se suma.`,
+    provenNone: (year) => `Ningún experimento que terminara en ${year} ha demostrado un ahorro.`,
+    tagsAside: 'Gastos compartidos',
+    empty: { title: 'Todavía no hay un año que repasar', body: 'Importad un archivo del banco. En cuanto termine un mes, aquí aparece el año.' },
+  },
   overview: {
     kept: 'Os quedaron', short: 'Os faltaron', keptSoFar: 'Hasta ahora os quedan', shortSoFar: 'Hasta ahora os faltan',
     inMonth: (month, difference) => {

@@ -23,7 +23,7 @@ export function squareValue(columns: SquareColumn[], cellsPerBar: number, rows: 
 }
 
 /** Squares filled one by one, two in a row, like counting in a school notebook. */
-function squares(value: number, square: number, x: number, zero: number, cell: number, perRow: number): string {
+export function squares(value: number, square: number, x: number, zero: number, cell: number, perRow: number): string {
   const total = Math.abs(value) / square
   const direction = value < 0 ? 1 : -1
   let path = ''

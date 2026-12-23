@@ -13,6 +13,7 @@ import type { ScenarioChange, SimulationBase } from './simulate.js'
 import type { SplitSource } from './categorise.js'
 import type { Suggestion } from './suggestions.js'
 import type { Verdict } from './ratings.js'
+import type { YearChange } from './year.js'
 
 export type Visibility = 'SHARED' | 'TOTAL_ONLY' | 'HIDDEN'
 
@@ -110,6 +111,8 @@ export interface TagCandidatesDto {
 export interface MonthsDto {
   months: { month: string; closed: boolean }[]
   latest: string | null
+  /** Those with a finished month, oldest first. Only they have a year in review. */
+  years: string[]
 }
 
 export type NextAction =
@@ -139,6 +142,24 @@ export interface OverviewDto {
   goal: string | null
   /** `partner` stays null until the month is closed. */
   private: { mine: number; partner: number | null }
+}
+
+export interface YearDto {
+  year: string
+  /** All twelve months are finished and have data. */
+  complete: boolean
+  /** It is this year now. */
+  running: boolean
+  /** Only finished ones with data, as Month shows them. */
+  months: MonthTotals[]
+  totals: { income: number; spending: number; kept: number; invested: number }
+  /** Against the year before. Null when the two have fewer than 3 months in common. */
+  changes: { months: number; changes: YearChange[] } | null
+  worth: { merchantName: string; verdict: Verdict; spent: number }[]
+  /** Net of experiments whose last measured month is in this year. */
+  proven: number
+  tags: { id: string; name: string; total: number }[]
+  years: string[]
 }
 
 export interface DoubleChargeDto {

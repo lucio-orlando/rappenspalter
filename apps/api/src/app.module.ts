@@ -29,6 +29,8 @@ import { LedgerWriter } from './ledger/ledger.writer.js'
 import { Relinker } from './ledger/relink.js'
 import { OverviewController } from './overview/overview.controller.js'
 import { OverviewService } from './overview/overview.service.js'
+import { YearController } from './overview/year.controller.js'
+import { YearService } from './overview/year.service.js'
 import { ReviewController } from './review/review.controller.js'
 import { ReviewService } from './review/review.service.js'
 import { SavingsController } from './savings/savings.controller.js'
@@ -78,8 +80,8 @@ export class PlanningModule {}
 
 @Module({
   imports: [LedgerModule, ImportModule, PlanningModule],
-  controllers: [OverviewController, CheckInController],
-  providers: [OverviewService, CheckInService],
+  controllers: [OverviewController, YearController, CheckInController],
+  providers: [OverviewService, YearService, CheckInService],
 })
 export class MonthModule {}
 

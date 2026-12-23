@@ -8,7 +8,7 @@ import { LedgerReader } from '../ledger/ledger.reader.js'
 import { LedgerWriter } from '../ledger/ledger.writer.js'
 import { CategoriesService } from './categories.service.js'
 import { AccountsService } from './accounts.service.js'
-import { HouseholdService } from './household.service.js'
+import { HouseholdService, yearsWithData } from './household.service.js'
 
 const NewAccount = z.object({
   name: z.string().trim().min(1).max(60),
@@ -67,6 +67,7 @@ export class HouseholdController {
     return {
       months: months.map((month) => ({ month, closed: closed.has(month) })),
       latest: months.includes(view.lastCompleteMonth) ? view.lastCompleteMonth : (months.at(-1) ?? null),
+      years: yearsWithData(view),
     }
   }
 

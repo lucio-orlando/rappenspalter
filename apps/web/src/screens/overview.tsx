@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Link, useNavigate, useParams } from '@tanstack/react-router'
+import { Link, type LinkProps, useNavigate, useParams } from '@tanstack/react-router'
 import { type DoubleChargeDto, median, type NextAction, type OverviewDto } from '@rappen/core'
 import { useState } from 'react'
 import { api } from '../lib/api.ts'
@@ -29,16 +29,29 @@ export function OverviewScreen() {
   if (error) return <ErrorNote error={error} onRetry={() => void refetch()} />
   return (
     <div>
-      <MonthSwitch month={month} previous={previous} next={next} />
+      <div className="flex flex-wrap items-center gap-x-8">
+        <PeriodSwitch label={monthYear(month)} previous={previous} next={next} link={(m) => ({ to: '/month/$month', params: { month: m } })} say={(m) => t.overview.previous(m)} keys={t.overview.keys} />
+        {months?.years.includes(month.slice(0, 4)) && (
+          <Link to="/year/$year" params={{ year: month.slice(0, 4) }} className="inline-flex min-h-11 items-center underline decoration-edge underline-offset-4 hover:decoration-ink">{t.year.link(month.slice(0, 4))}</Link>
+        )}
+      </div>
       {data ? <Month data={data} fading={isPlaceholderData} /> : <OverviewLoading />}
     </div>
   )
 }
 
-function MonthSwitch({ month, previous, next }: { month: string; previous: string | undefined; next: string | undefined }) {
-  const arrow = (to: string | undefined, label: (m: string) => string, path: string) =>
+/** The arrows of Month, also for the years. An arrow that leads nowhere is only drawn. */
+export function PeriodSwitch({ label, previous, next, link, say, keys }: {
+  label: string
+  previous: string | undefined
+  next: string | undefined
+  link: (to: string) => LinkProps
+  say: (to: string) => string
+  keys: string
+}) {
+  const arrow = (to: string | undefined, path: string) =>
     to ? (
-      <Link to="/month/$month" params={{ month: to }} aria-label={label(to)} className="grid size-11 place-items-center text-quiet transition-colors hover:text-ink">
+      <Link {...link(to)} aria-label={say(to)} className="grid size-11 place-items-center text-quiet transition-colors hover:text-ink">
         <Arrow path={path} />
       </Link>
     ) : (
@@ -47,12 +60,12 @@ function MonthSwitch({ month, previous, next }: { month: string; previous: strin
       </span>
     )
   return (
-    <div className="-ml-3 flex items-center" title={t.overview.keys}>
-      {arrow(previous, t.overview.previous, 'M10 2 4 8l6 6')}
+    <div className="-ml-3 flex items-center" title={keys}>
+      {arrow(previous, 'M10 2 4 8l6 6')}
       <p className="min-w-[9.500rem] text-center font-semibold" aria-hidden>
-        {monthYear(month)}
+        {label}
       </p>
-      {arrow(next, t.overview.next, 'm6 2 6 6-6 6')}
+      {arrow(next, 'm6 2 6 6-6 6')}
     </div>
   )
 }

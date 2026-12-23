@@ -84,6 +84,23 @@ export const t: Words = {
     haveCode: 'Ich habe einen Code', joinTitle: 'Schön, dass du da bist.', joinBody: 'Wähle dein eigenes Passwort. Niemand sonst erfährt es.', code: 'Code', join: 'Mitmachen', toLogin: 'Zur Anmeldung',
   },
 
+  year: {
+    title: 'Jahresrückblick', link: (year) => `Das ganze Jahr ${year}`, go: (year) => `Zu ${year}`, keys: 'Die Pfeiltasten links und rechts wechseln das Jahr.',
+    kept: 'Euch blieben', keptTail: (year, soFar) => `${soFar ? 'bisher ' : ''}im Jahr ${year}.`,
+    short: 'Ihr habt', shortTail: (year, soFar) => `mehr ausgegeben, als hereinkam, ${soFar ? 'bisher ' : ''}im Jahr ${year}.`,
+    counted: (months) => (months === 1 ? 'Aus einem abgeschlossenen Monat.' : `Aus ${months} abgeschlossenen Monaten.`),
+    months: 'Monat für Monat',
+    compared: (months, before) => `Verglichen mit ${before}, über die ${months} Monate, die beide Jahre haben`,
+    nothingToCompare: 'Noch gibt es nichts zu vergleichen: Dafür braucht es drei Monate, die beide Jahre haben.',
+    nothingChanged: (before) => `Gegenüber ${before} hat sich wenig geändert.`,
+    was: (actual, before, prior) => `${chf(actual)}, ${before} waren es ${chf(prior)}`,
+    worth: 'Was sich gelohnt hat', worthAside: 'Geschäfte, die ihr beide bewertet habt', worthNone: 'Zu keinem Geschäft gibt es in den Rückblicken dieses Jahres genug Antworten von euch beiden.',
+    saved: 'Was ihr gespart habt', cameIn: 'Hereingekommen', wentOut: 'Ausgegeben', stayed: 'Geblieben', missing: 'Gefehlt',
+    proven: (amount, year) => `Experimente, die ${year} zu Ende gingen, haben ${chf(amount)} Ersparnis belegt. Das steckt schon in diesen Zahlen und kommt nicht dazu.`,
+    provenNone: (year) => `Kein Experiment, das ${year} zu Ende ging, hat eine Ersparnis belegt.`,
+    tagsAside: 'Gemeinsame Ausgaben',
+    empty: { title: 'Noch kein Jahr zum Zurückschauen', body: 'Importiert eine Bankdatei. Sobald ein Monat darin vorbei ist, erscheint hier das Jahr.' },
+  },
   overview: {
     kept: 'Euch blieben', short: 'Euch fehlten', keptSoFar: 'Bisher bleiben euch', shortSoFar: 'Bisher fehlen euch',
     inMonth: (month, difference) => {

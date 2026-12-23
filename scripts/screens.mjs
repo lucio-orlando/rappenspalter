@@ -113,6 +113,8 @@ try {
   const lea = await person('lea')
   await open(lea, '/')
   await shot(lea, 'overview')
+  await open(lea, '/year/2026')
+  await shot(lea, 'year')
   for (const language of ['de', 'it', 'es', 'fr', 'en']) {
     await lea.context().request.put('/api/auth/language', { data: { language }, headers: { 'x-rappen': '1' } })
     await open(lea, '/')

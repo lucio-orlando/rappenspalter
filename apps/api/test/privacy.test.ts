@@ -63,6 +63,7 @@ async function urls(viewer: Person): Promise<string[]> {
     '/shared-costs': ['/shared-costs'],
     '/overview/:month': months.map((m) => `/overview/${m}`),
     '/check-ins/:month': months.map((m) => `/check-ins/${m}`),
+    '/years/:year': ['/years/2025', '/years/2026'],
     '/transactions': [
       ...Array.from({ length: 16 }, (_, page) => `/transactions?page=${page}`),
       ...months.map((m) => `/transactions?month=${m}`),

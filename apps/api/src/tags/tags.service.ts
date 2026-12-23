@@ -31,6 +31,13 @@ export class TagsService {
       .sort((a, b) => (b.lastDate ?? '').localeCompare(a.lastDate ?? '') || a.name.localeCompare(b.name))
   }
 
+  /** What the two share on each tag in these days, the largest first. The same for both people. */
+  async shared(viewer: Viewer, from: string, to: string): Promise<{ id: string; name: string; total: number }[]> {
+    const totals = await this.reader.tagTotals(viewer, { from, to })
+    const tags = await this.prisma.tag.findMany({ where: { householdId: viewer.householdId, id: { in: [...totals.keys()] } }, select: { id: true, name: true } })
+    return tags.map((tag) => ({ ...tag, total: totals.get(tag.id)!.total })).sort((a, b) => b.total - a.total || a.name.localeCompare(b.name))
+  }
+
   async create({ householdId }: Viewer, name: string): Promise<TagDto> {
     const tag = await this.unlessTaken(this.prisma.tag.create({ data: { householdId, name }, select: { id: true, name: true } }))
     return { ...tag, ...UNUSED }

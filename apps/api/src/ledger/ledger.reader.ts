@@ -177,11 +177,14 @@ export class LedgerReader {
     return [...totals].map(([id, total]) => ({ categoryId: id, total })).sort((a, b) => Math.abs(b.total) - Math.abs(a.total))
   }
 
-  /** What each tag adds up to, of the rows the viewer can see. Only spending counts, so a row that became something else drops out. */
-  async tagTotals(viewer: Viewer): Promise<Map<string, { count: number; total: number; firstDate: PlainDate; lastDate: PlainDate }>> {
-    const spending: RowFilter = { type: 'spending' }
+  /**
+   * What each tag adds up to, of the rows the viewer can see. Only spending counts, so a row that became something else drops out.
+   * With days given it is what the two share in them, the same for both people.
+   */
+  async tagTotals(viewer: Viewer, shared?: { from: PlainDate; to: PlainDate }): Promise<Map<string, { count: number; total: number; firstDate: PlainDate; lastDate: PlainDate }>> {
+    const spending: RowFilter = { type: 'spending', ...shared }
     const rows = await this.prisma.transaction.findMany({
-      where: { AND: [this.matching(viewer, spending), { tags: { some: {} } }] },
+      where: { AND: [this.matching(viewer, spending), { tags: { some: {} } }, shared ? { visibility: 'SHARED' } : {}] },
       select: { date: true, tags: { select: { tagId: true } }, splits: { where: wantedParts(spending)!, select: { amount: true } } },
       orderBy: { date: 'asc' },
     })

@@ -28,6 +28,9 @@ export interface HouseholdView {
   hasData: boolean
 }
 
+/** Those with a finished month, oldest first. */
+export const yearsWithData = ({ rows, lastCompleteMonth: last }: HouseholdView): string[] => [...new Set(rows.filter((r) => monthOf(r.date) <= last).map((r) => r.date.slice(0, 4)))]
+
 /** Which main category each category counts into. A main one counts into itself. */
 const mainCategories = (all: CategoryDto[]) => new Map(all.map((c) => [c.id, c.parentId ?? c.id]))
 
@@ -104,8 +107,8 @@ export class HouseholdService {
     )
   }
 
-  /** What both answers together say about a shop or category. Uses months both have finished. */
-  async verdicts(viewer: Viewer): Promise<{ merchants: Map<string, Verdict>; categories: Map<string, Verdict>; unloved: Set<string> }> {
+  /** What both answers together say about a shop or category. Uses months both have finished, of one year if it is given. */
+  async verdicts(viewer: Viewer, year?: string): Promise<{ merchants: Map<string, Verdict>; categories: Map<string, Verdict>; unloved: Set<string> }> {
     const [ratings, closed, users, categories] = await Promise.all([
       this.reader.sharedRatings(viewer),
       this.reader.closedMonths(viewer),
@@ -120,7 +123,7 @@ export class HouseholdService {
       const scores = new Map<string, { [userId: string]: number[] }>()
       for (const rating of ratings) {
         const key = keyOf(rating)
-        if (!key || !rating.checkIn || !closed.has(rating.checkIn.month)) continue
+        if (!key || !rating.checkIn || !closed.has(rating.checkIn.month) || (year && !rating.checkIn.month.startsWith(year))) continue
         const entry = scores.get(key) ?? {}
         ;(entry[rating.userId] ??= []).push(rating.score)
         scores.set(key, entry)

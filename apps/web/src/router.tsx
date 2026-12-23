@@ -22,6 +22,7 @@ import { SetupScreen } from './screens/setup/setup.tsx'
 import { TagScreen } from './screens/tag.tsx'
 import { TagsScreen } from './screens/tags.tsx'
 import { WhatIfScreen } from './screens/what-if.tsx'
+import { YearScreen } from './screens/year.tsx'
 import { t } from './strings.ts'
 import { Button, Empty } from './ui/basics.tsx'
 import { Shell } from './ui/shell.tsx'
@@ -114,6 +115,17 @@ const month = createRoute({
   },
   component: OverviewScreen,
 })
+const year = createRoute({
+  getParentRoute: () => app,
+  path: '/year/$year',
+  // Only years with a finished month have a page. Any other address leads to the latest, without asking for what is not there.
+  beforeLoad: async ({ context, params }) => {
+    const { years } = await context.client.ensureQueryData(monthsQuery)
+    const latest = years.at(-1)
+    if (latest && !years.includes(params.year)) throw redirect({ to: '/year/$year', params: { year: latest }, replace: true })
+  },
+  component: YearScreen,
+})
 const text = (value: unknown) => (typeof value === 'string' && value !== '' ? value : undefined)
 const day = (value: unknown) => (typeof value === 'string' && isPlainDate(value) ? value : undefined)
 const size = (value: unknown) => (typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 2_000_000_000 ? value : undefined)
@@ -170,7 +182,7 @@ const checkIn = createRoute({
   component: CheckInScreen,
 })
 
-const tree = root.addChildren([login, join, setup, app.addChildren([home, month, rows, tag, ...screens]), signedIn.addChildren([checkIn])])
+const tree = root.addChildren([login, join, setup, app.addChildren([home, month, year, rows, tag, ...screens]), signedIn.addChildren([checkIn])])
 
 export const createAppRouter = (client: QueryClient) =>
   createRouter({ routeTree: tree, context: { client }, scrollRestoration: true, defaultPreload: 'intent', defaultPreloadStaleTime: 0 })
