@@ -19,6 +19,8 @@ const LOOKUPS = {
     prisma.scenario.count({ where: { id, householdId: viewer.householdId } }),
   goal: (prisma: PrismaService, _: LedgerReader, viewer: Viewer, id: string) =>
     prisma.savingsGoal.count({ where: { id, householdId: viewer.householdId } }),
+  settlement: (prisma: PrismaService, _: LedgerReader, viewer: Viewer, id: string) =>
+    prisma.settlement.count({ where: { id, householdId: viewer.householdId } }),
   tag: (prisma: PrismaService, _: LedgerReader, viewer: Viewer, id: string) =>
     prisma.tag.count({ where: { id, householdId: viewer.householdId } }),
   category: (prisma: PrismaService, _: LedgerReader, viewer: Viewer, id: string) =>

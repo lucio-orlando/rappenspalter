@@ -4,7 +4,7 @@ import { findDoubleCharges, type LedgerRow } from '../src/index.js'
 let next = 0
 const row = (date: string, amount: number, merchant = 'M', over: Partial<LedgerRow> = {}): LedgerRow => ({
   id: `r${next++}`, date, amount, kind: 'NORMAL', accountId: 'a', merchantId: merchant, merchantName: merchant, isMissingCard: false,
-  doubleAnswer: null, splits: [{ categoryId: null, amount }], ...over,
+  doubleAnswer: null, paidFor: null, splits: [{ categoryId: null, amount }], ...over,
 })
 const found = (rows: LedgerRow[]) => findDoubleCharges(rows).map((d) => [d.first.date, d.second.date])
 

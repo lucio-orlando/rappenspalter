@@ -20,6 +20,8 @@ beforeAll(async () => {
     expect((await who.send('post', `/tags/${tag.id}/rows`, { add: spent, remove: [] })).status).toBe(204)
   }
   await lea.send('post', '/tags', { name: 'Still empty' })
+  // And their private rows say who they were for, so that what is between the two has something to give away as well.
+  await world.prisma.transaction.updateMany({ where: { visibility: { not: 'SHARED' } }, data: { paidFor: 'PARTNER' } })
 })
 afterAll(() => world.stop())
 
@@ -58,6 +60,7 @@ async function urls(viewer: Person): Promise<string[]> {
     '/simulator': ['/simulator'],
     '/forecast': ['/forecast'],
     '/goals': ['/goals'],
+    '/shared-costs': ['/shared-costs'],
     '/overview/:month': months.map((m) => `/overview/${m}`),
     '/check-ins/:month': months.map((m) => `/check-ins/${m}`),
     '/transactions': [
@@ -127,6 +130,8 @@ describe.each(pairs)('$viewer looking at $partner', ({ viewer, partner }) => {
       ['transfer', 'post', '/transactions/transfer', { ids: [id] }],
       ['not transfer', 'post', '/transactions/not-transfer', { ids: [id] }],
       ['undo', 'post', '/transactions/undo', { ruleId: null, rows: [{ id, visibility: 'SHARED', splits: [{ ...split, source: 'MANUAL' }] }] }],
+      ['paid for', 'post', '/transactions/paid-for', { ids: [id], paidFor: 'partner' }],
+      ['paid for mixed', 'post', '/transactions/paid-for', { ids: [own.id, id], paidFor: null }],
       ['rating', 'post', '/check-ins/2026-11/ratings', { transactionId: id, score: 1 }],
     ]
     const missing = '3b241101-e2bb-4255-8caf-4136c566a962'
@@ -181,6 +186,16 @@ it('hides a shared bill series once its rows become private', async () => {
   expect(await names()).not.toContain('Kraftwerk Gym')
   await marco.send('post', '/transactions/undo', body.undo)
   expect(await names()).toContain('Kraftwerk Gym')
+})
+
+it('shows both the same between them, from two sides', async () => {
+  const [a, b] = [(await lea.get('/shared-costs')).body, (await marco.get('/shared-costs')).body]
+  // The demo has something to show: a balance, a settlement, and a row that was only for the other.
+  expect(a.balance).not.toBe(0)
+  expect(a.settled).toHaveLength(1)
+  expect((await lea.get('/transactions?q=zalando')).body.rows.filter((r: { paidFor: string }) => r.paidFor === 'partner')).toHaveLength(1)
+  expect(b).toMatchObject({ balance: -a.balance, since: a.since })
+  expect(b.months).toEqual(a.months.map((m: { month: string; me: number; partner: number; joint: number }) => ({ ...m, me: m.partner, partner: m.me })))
 })
 
 // Last, because it removes rows for good.

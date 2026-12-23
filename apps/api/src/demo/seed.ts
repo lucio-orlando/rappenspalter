@@ -15,6 +15,7 @@ import type { Viewer } from '../common/viewer.js'
 import { ImportService } from '../imports/import.service.js'
 import { LedgerReader } from '../ledger/ledger.reader.js'
 import { LedgerWriter } from '../ledger/ledger.writer.js'
+import { SharedCostsService } from '../shared-costs/shared-costs.service.js'
 import { TagsService } from '../tags/tags.service.js'
 import { DEMO_MONTHS, type DemoAccount, generateDemo } from './generate.js'
 import { toBankCsv, toCamt053, toCardCsv } from './files.js'
@@ -148,6 +149,15 @@ export async function seedDemo(app: INestApplicationContext, options: SeedOption
 
   // A holiday to save for, seven months ahead.
   await prisma.savingsGoal.create({ data: { householdId, name: 'Holiday in Italy', amount: 300_000, saved: 90_000, month: shiftMonth(monthOf(today), 7) } })
+
+  // Half each since the third last month, a present that was only for Marco, and part of it paid back.
+  const shared = app.get(SharedCostsService)
+  const since = `${months.at(-3)}-01`
+  await shared.choose(lea, { way: 'half', from: since, eachOwn: [] })
+  const present = (await reader.rows(lea, { text: 'ZALANDO', from: since })).find((r) => r.amount < 0)!
+  await writer.setPaidFor(lea, [present.id], 'PARTNER')
+  const { balance } = await shared.get(lea)
+  await shared.settle(lea, { amount: Math.max(1, Math.round(Math.abs(balance) / 200)) * 100, byMe: balance < 0, date: `${months.at(-1)}-03` })
 
   await seedPlans(app, lea, marco, months, category)
   await seedCheckIns(app, lea, marco, months, options)

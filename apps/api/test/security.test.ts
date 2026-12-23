@@ -176,6 +176,7 @@ describe('somebody from another household', () => {
     const goal = { name: 'x', amount: 1000, saved: 0, month: '2027-05' }
     await lea.send('post', '/goals', goal)
     const goalId = (await lea.get('/goals')).body[0].id as string
+    const settledId = ((await lea.send('post', '/shared-costs/settled', { amount: 100, byMe: true, date: '2026-12-01' })).body as { id: string }).id
     const attempts: ['get' | 'post' | 'put' | 'delete', string, object?][] = [
       ['get', `/transactions/${rowId}`],
       ['get', `/transactions/${rowId}/affected?categoryId=${categories['gifts']}`],
@@ -209,6 +210,9 @@ describe('somebody from another household', () => {
       ['post', `/tags/${ninasTag}/rows`, { add: [], remove: [rowId] }],
       ['put', `/goals/${goalId}`, goal],
       ['delete', `/goals/${goalId}`],
+      ['post', '/transactions/paid-for', { ids: [rowId], paidFor: 'partner' }],
+      ['put', '/shared-costs/rule', { way: 'half', from: '2026-01-01', eachOwn: [categories['gifts']] }],
+      ['delete', `/shared-costs/settled/${settledId}`],
     ]
     for (const [method, path, body] of attempts) {
       const answer = method === 'get' ? await nina.get(path) : await nina.send(method, path, body)
@@ -218,6 +222,7 @@ describe('somebody from another household', () => {
     expect((await nina.get('/tags')).body).toEqual([expect.objectContaining({ id: ninasTag, count: 0 })])
     expect((await nina.get(`/transactions?tag=${tagId}`)).body).toMatchObject({ rows: [], count: 0 })
     await nina.send('delete', `/tags/${ninasTag}`)
+    expect((await nina.get('/shared-costs')).body).toMatchObject({ rule: null, balance: 0, months: [], settled: [], eachOwn: [] })
     for (const path of ['/goals', '/transactions', '/accounts', '/rules', '/imports', '/months', '/review', '/bills', '/savings', '/simulator', '/categories', '/transactions?type=spending', '/transactions?account=partner']) {
       const text = JSON.stringify((await nina.get(path)).body)
       expect(text.includes('merchantName') || text.includes('"name"'), path).toBe(false)

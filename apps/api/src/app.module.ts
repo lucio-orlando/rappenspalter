@@ -36,6 +36,8 @@ import { SavingsService } from './savings/savings.service.js'
 import { SetupController } from './setup/setup.controller.js'
 import { SetupService } from './setup/setup.service.js'
 import { SimulatorController } from './simulator/simulator.controller.js'
+import { SharedCostsController } from './shared-costs/shared-costs.controller.js'
+import { SharedCostsService } from './shared-costs/shared-costs.service.js'
 import { SimulatorService } from './simulator/simulator.service.js'
 import { TagsController } from './tags/tags.controller.js'
 import { TagsService } from './tags/tags.service.js'
@@ -68,8 +70,8 @@ export class ImportModule {}
 
 @Module({
   imports: [LedgerModule],
-  controllers: [BillsController, SavingsController, SimulatorController, ForecastController, GoalsController],
-  providers: [BillsService, SavingsService, SimulatorService, ForecastService, GoalsService],
+  controllers: [BillsController, SavingsController, SimulatorController, ForecastController, GoalsController, SharedCostsController],
+  providers: [BillsService, SavingsService, SimulatorService, ForecastService, GoalsService, SharedCostsService],
   exports: [BillsService, SavingsService],
 })
 export class PlanningModule {}

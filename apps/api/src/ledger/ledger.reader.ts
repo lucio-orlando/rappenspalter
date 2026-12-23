@@ -18,6 +18,7 @@ export const rowSelect = {
   isCardBill: true,
   visibility: true,
   doubleAnswer: true,
+  paidFor: true,
   tags: { select: { tagId: true, tag: { select: { name: true } } } },
   splits: { select: { amount: true, categoryId: true, source: true, rule: { select: { isPrivate: true, userId: true } } }, orderBy: { position: 'asc' } },
 } satisfies Prisma.TransactionSelect
@@ -221,6 +222,7 @@ export class LedgerReader {
       merchantName: shopName(r.merchant?.name ?? 'Unknown', viewer.language),
       isMissingCard: r.isCardBill && r.kind === 'NORMAL',
       doubleAnswer: r.doubleAnswer,
+      paidFor: r.paidFor,
       splits: r.splits.map(({ amount, categoryId }) => ({ amount, categoryId })),
     }))
   }

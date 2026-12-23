@@ -1,10 +1,11 @@
 import { Injectable } from '@nestjs/common'
-import { type ChangedDto, splitsBalance, type UndoDto, type Visibility } from '@rappen/core'
+import { type ChangedDto, type PaidFor, spendingSplits, splitsBalance, type UndoDto, type Visibility } from '@rappen/core'
 import { AppError, notFound } from '../common/errors.js'
 import { PrismaService, type Tx } from '../common/prisma.service.js'
 import type { Viewer } from '../common/viewer.js'
 import { LedgerReader, type RowRecord } from './ledger.reader.js'
 import { Relinker } from './relink.js'
+import { toRowDto } from './row.mapper.js'
 
 export interface CategoryCommand {
   ids: string[]
@@ -198,6 +199,22 @@ export class LedgerWriter {
         await this.replaceSplits(tx, row.id, splits)
       }
     })
+  }
+
+  /** Who rows were for, between the two. Null leaves it to their category again. */
+  async setPaidFor(viewer: Viewer, ids: string[], paidFor: PaidFor | null): Promise<void> {
+    const rows = await this.visibleRows(viewer, ids)
+    const { householdId } = viewer
+    const [categories, people, rules] = await Promise.all([
+      this.prisma.category.findMany({ where: { householdId }, select: { id: true, kind: true } }),
+      this.prisma.user.count({ where: { householdId } }),
+      this.prisma.shareRule.count({ where: { householdId } }),
+    ])
+    const byId = new Map(categories.map((c) => [c.id, c]))
+    // Only where it changes something: shared spending that one of the two paid, while they share.
+    const counted = (r: RowRecord) => r.visibility === 'SHARED' && r.account.ownerId !== null && spendingSplits(toRowDto(r, viewer), byId).length > 0
+    if (people < 2 || !rules || !rows.every(counted)) throw new AppError('invalid')
+    await this.prisma.transaction.updateMany({ where: { id: { in: ids } }, data: { paidFor } })
   }
 
   /** The answer to "Was this charged twice?". Null asks again. */

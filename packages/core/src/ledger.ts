@@ -3,6 +3,9 @@ import type { Month, PlainDate } from './dates.js'
 import type { RowDto } from './dto.js'
 import { monthOf } from './dates.js'
 
+/** Who a row was for, seen from the owner of its account, so that it reads the same for both people. */
+export type PaidFor = 'BOTH' | 'OWNER' | 'PARTNER'
+
 /** One row as the calculations see it. */
 export interface LedgerRow {
   id: string
@@ -16,6 +19,8 @@ export interface LedgerRow {
   isMissingCard: boolean
   /** What somebody said when asked whether this row was charged twice. */
   doubleAnswer: 'FINE' | 'CLAIMED' | null
+  /** Null when nobody chose. */
+  paidFor: PaidFor | null
   splits: { categoryId: string | null; amount: number }[]
 }
 

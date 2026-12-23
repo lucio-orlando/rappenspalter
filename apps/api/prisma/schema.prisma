@@ -26,6 +26,18 @@ enum TransactionKind {
   CARD_BILL
 }
 
+/// Who a row was for, seen from the owner of its account.
+enum PaidFor {
+  BOTH
+  OWNER
+  PARTNER
+}
+
+enum ShareWay {
+  HALF
+  SALARY
+}
+
 enum CategoryKind {
   FIXED
   FLEXIBLE
@@ -72,6 +84,8 @@ model Household {
   checkIns     CheckIn[]
   tags         Tag[]
   savingsGoals SavingsGoal[]
+  shareRules   ShareRule[]
+  settlements  Settlement[]
 }
 
 /// To look ahead: per month, and what is in all accounts on that day. Not on the household itself,
@@ -109,6 +123,8 @@ model User {
   rules          Rule[]
   ratings        Rating[]
   checkIns       CheckIn[]
+  shareRules     ShareRule[]
+  settlements    Settlement[]
 }
 
 model Account {
@@ -195,6 +211,8 @@ model Transaction {
   visibility      Visibility      @default(SHARED)
   /// Set on the second of two equal charges, when somebody was asked about them.
   doubleAnswer    DoubleAnswer?
+  /// Null when nobody chose. Kept while the row is private, when it counts nowhere.
+  paidFor         PaidFor?
   createdAt       DateTime        @default(now())
   splits          Split[]
   ratings         Rating[]
@@ -271,6 +289,8 @@ model Category {
   hidden      Boolean           @default(false)
   /// Rappen a month, for flexible main categories.
   limit       Int?
+  /// Each pays this for themselves, so it is left out between the two. Main categories only.
+  eachOwn     Boolean           @default(false)
   splits      Split[]
   rules       Rule[]
   experiments Experiment[]
@@ -339,6 +359,34 @@ model SavingsGoal {
   amount      Int
   saved       Int
   month       String    @db.Char(7)
+  createdAt   DateTime  @default(now())
+
+  @@index([householdId])
+}
+
+/// How the two share what is shared, from a day on. `userId` carries `permille`, the other person the rest.
+model ShareRule {
+  id          String    @id @default(uuid())
+  householdId String
+  household   Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  from        String    @db.Char(10)
+  way         ShareWay
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  permille    Int
+
+  @@unique([householdId, from])
+}
+
+/// Money one of the two gave the other to even things out.
+model Settlement {
+  id          String    @id @default(uuid())
+  householdId String
+  household   Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  date        String    @db.Char(10)
+  fromUserId  String
+  fromUser    User      @relation(fields: [fromUserId], references: [id], onDelete: Cascade)
+  amount      Int
   createdAt   DateTime  @default(now())
 
   @@index([householdId])

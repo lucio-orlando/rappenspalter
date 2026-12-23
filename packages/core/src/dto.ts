@@ -80,6 +80,8 @@ export interface RowDto {
   visibility: Visibility
   /** Only the account's owner can make a row private. Joint accounts are always shared. */
   canHide: boolean
+  /** Who it was for, between the two, seen from the owner of its account. Null when nobody chose, and on the joint account. */
+  paidFor: 'both' | 'owner' | 'partner' | null
   splits: SplitDto[]
   /** Ids of its tags, by name. */
   tags: string[]
@@ -371,6 +373,23 @@ export interface GoalInput {
 
 export interface GoalDto extends GoalInput {
   id: string
+}
+
+export interface SharedCostsDto {
+  /** The way chosen last. Null while they do not share. */
+  rule: { way: 'half' | 'salary'; from: string; myPercent: number } | null
+  /** The first day that counts. */
+  since: string | null
+  /** What the salaries under Ahead would give. Null when one is missing. */
+  salaryPercent: number | null
+  /** Positive: the partner owes me. */
+  balance: number
+  /** What was shared, by who paid it. `joint` is from the joint account. Oldest first. */
+  months: { month: string; me: number; partner: number; joint: number }[]
+  /** Newest first. `byMe`: I paid the partner. */
+  settled: { id: string; date: string; amount: number; byMe: boolean }[]
+  /** Main categories each pays for themselves. */
+  eachOwn: string[]
 }
 
 export interface CategoryDto extends CategoryInfo {

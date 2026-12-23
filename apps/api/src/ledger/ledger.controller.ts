@@ -57,6 +57,8 @@ function isWanted({ category, type }: z.infer<typeof Filter>, categories: readon
   }
 }
 const zIds = z.array(zId).min(1).max(500)
+const PAID_FOR = { both: 'BOTH', owner: 'OWNER', partner: 'PARTNER' } as const
+const SetPaidFor = z.object({ ids: zIds, paidFor: z.enum(['both', 'owner', 'partner']).nullable() })
 const zVisibility = z.enum(['SHARED', 'TOTAL_ONLY', 'HIDDEN'])
 const zRange = z.object({ min: zRappen.nullable(), max: zRappen.nullable() }).refine(({ min, max }) => min === null || max === null || min <= max)
 const SetCategory = z.object({ ids: zIds, categoryId: zId, scope: z.enum(['one', 'always']), range: zRange.optional() })
@@ -124,6 +126,12 @@ export class LedgerController {
   @Post('visibility')
   setVisibility(@CurrentViewer() viewer: Viewer, @Body(new ZodPipe(SetVisibility)) body: z.infer<typeof SetVisibility>) {
     return this.writer.setVisibility(viewer, body.ids, body.visibility)
+  }
+
+  @HttpCode(204)
+  @Post('paid-for')
+  setPaidFor(@CurrentViewer() viewer: Viewer, @Body(new ZodPipe(SetPaidFor)) { ids, paidFor }: z.infer<typeof SetPaidFor>) {
+    return this.writer.setPaidFor(viewer, ids, paidFor && PAID_FOR[paidFor])
   }
 
   @HttpCode(204)

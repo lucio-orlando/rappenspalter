@@ -1,0 +1,143 @@
+import { Injectable } from '@nestjs/common'
+import { sharedCosts, type SharedCostsDto } from '@rappen/core'
+import { Clock } from '../common/clock.js'
+import { AppError, notFound } from '../common/errors.js'
+import { PrismaService } from '../common/prisma.service.js'
+import type { Viewer } from '../common/viewer.js'
+import { HouseholdService } from '../household/household.service.js'
+
+interface Person {
+  id: string
+  salary: number | null
+  salaryPayments: number
+}
+
+export interface RuleBody {
+  way: 'half' | 'salary'
+  from: string
+  eachOwn: string[]
+}
+
+export interface SettledBody {
+  amount: number
+  byMe: boolean
+  date: string
+}
+
+/** The part of the first in what both earn in a year, in permille. Null unless both earn something. */
+function salaryPermille(me: Person, partner: Person): number | null {
+  const [mine, theirs] = [me, partner].map((p) => (p.salary ?? 0) * p.salaryPayments) as [number, number]
+  return mine > 0 && theirs > 0 ? Math.round((1000 * mine) / (mine + theirs)) : null
+}
+
+/** A whole percent of the viewer's. Rounded for one of the two, so that both screens add up to 100. */
+function percent(permille: number, of: string, [me, partner]: [Person, Person]): number {
+  const first = me.id < partner.id ? me.id : partner.id
+  const rounded = Math.round((of === first ? permille : 1000 - permille) / 10)
+  return me.id === first ? rounded : 100 - rounded
+}
+
+const OFF: SharedCostsDto = { rule: null, since: null, salaryPercent: null, balance: 0, months: [], settled: [], eachOwn: [] }
+
+/** Who paid what. Made of shared rows only, so it is the same for both, seen from two sides. */
+@Injectable()
+export class SharedCostsService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly household: HouseholdService,
+    private readonly clock: Clock,
+  ) {}
+
+  /** The viewer first. Null in a household of one, where there is nothing between two. */
+  private async people({ householdId, userId }: Viewer): Promise<[Person, Person] | null> {
+    const users = await this.prisma.user.findMany({ where: { householdId }, select: { id: true, salary: true, salaryPayments: true } })
+    const me = users.find((u) => u.id === userId)
+    const partner = users.find((u) => u.id !== userId)
+    return me && partner ? [me, partner] : null
+  }
+
+  private async two(viewer: Viewer): Promise<[Person, Person]> {
+    const people = await this.people(viewer)
+    if (!people) throw new AppError('invalid')
+    return people
+  }
+
+  async get(viewer: Viewer): Promise<SharedCostsDto> {
+    const { householdId } = viewer
+    const people = await this.people(viewer)
+    if (!people) return OFF
+    const [me, partner] = people
+    const salary = salaryPermille(me, partner)
+    const salaryPercent = salary === null ? null : percent(salary, me.id, people)
+    const rules = await this.prisma.shareRule.findMany({ where: { householdId }, orderBy: { from: 'asc' } })
+    const latest = rules.at(-1)
+    if (!latest) return { ...OFF, salaryPercent }
+
+    const [view, accounts, settlements, own] = await Promise.all([
+      this.household.view(viewer),
+      this.prisma.account.findMany({ where: { householdId }, select: { id: true, ownerId: true } }),
+      this.prisma.settlement.findMany({ where: { householdId }, orderBy: [{ date: 'desc' }, { createdAt: 'desc' }, { id: 'asc' }] }),
+      this.prisma.category.findMany({ where: { householdId, eachOwn: true }, select: { id: true }, orderBy: { position: 'asc' } }),
+    ])
+    const eachOwn = own.map((c) => c.id)
+    const { balance, months } = sharedCosts({
+      rows: view.rows,
+      categories: view.categories.map((c) => ({ ...c, eachOwn: eachOwn.includes(c.id) })),
+      ownerOf: new Map(accounts.map((a) => [a.id, a.ownerId])),
+      people: [me.id, partner.id],
+      rules,
+      settlements,
+    })
+    return {
+      rule: { way: latest.way === 'HALF' ? 'half' : 'salary', from: latest.from, myPercent: percent(latest.permille, latest.userId, people) },
+      since: rules[0]!.from,
+      salaryPercent,
+      balance,
+      months: months.map(({ month, paid, joint }) => ({ month, me: paid[0], partner: paid[1], joint })),
+      settled: settlements.map(({ id, date, amount, fromUserId }) => ({ id, date, amount, byMe: fromUserId === me.id })),
+      eachOwn,
+    }
+  }
+
+  async choose(viewer: Viewer, { way, from, eachOwn }: RuleBody): Promise<void> {
+    const { householdId, userId } = viewer
+    const ids = [...new Set(eachOwn)]
+    const found = await this.prisma.category.findMany({ where: { householdId, id: { in: ids } }, select: { parentId: true } })
+    if (found.length !== ids.length) throw notFound()
+    const [me, partner] = await this.two(viewer)
+    // Stored as a number with its first day, so that a raise does not rewrite what is past.
+    const permille = way === 'half' ? 500 : salaryPermille(me, partner)
+    if (from > this.clock.today() || found.some((c) => c.parentId) || permille === null) throw new AppError('invalid')
+    await this.prisma.$transaction([
+      this.prisma.shareRule.deleteMany({ where: { householdId, from: { gte: from } } }),
+      this.prisma.shareRule.create({ data: { householdId, from, way: way === 'half' ? 'HALF' : 'SALARY', userId, permille }, select: { id: true } }),
+      // One set for all time: unlike the share it has no history, so a change also counts for the days before `from`.
+      this.prisma.category.updateMany({ where: { householdId }, data: { eachOwn: false } }),
+      this.prisma.category.updateMany({ where: { householdId, id: { in: ids } }, data: { eachOwn: true } }),
+    ])
+  }
+
+  /** Forgets the ways and what was settled. What rows say about who they were for stays. */
+  async switchOff(viewer: Viewer): Promise<void> {
+    const { householdId } = viewer
+    await this.two(viewer)
+    await this.prisma.$transaction([
+      this.prisma.shareRule.deleteMany({ where: { householdId } }),
+      this.prisma.settlement.deleteMany({ where: { householdId } }),
+      this.prisma.category.updateMany({ where: { householdId }, data: { eachOwn: false } }),
+    ])
+  }
+
+  async settle(viewer: Viewer, { amount, byMe, date }: SettledBody): Promise<{ id: string }> {
+    const { householdId } = viewer
+    const [me, partner] = await this.two(viewer)
+    const first = await this.prisma.shareRule.findFirst({ where: { householdId }, orderBy: { from: 'asc' }, select: { from: true } })
+    if (!first || date < first.from || date > this.clock.today()) throw new AppError('invalid')
+    return this.prisma.settlement.create({ data: { householdId, date, amount, fromUserId: byMe ? me.id : partner.id }, select: { id: true } })
+  }
+
+  async unsettle(viewer: Viewer, id: string): Promise<void> {
+    await this.two(viewer)
+    await this.prisma.settlement.delete({ where: { id }, select: { id: true } })
+  }
+}

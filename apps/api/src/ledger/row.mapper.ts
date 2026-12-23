@@ -20,6 +20,7 @@ export const toRowDto = (row: RowRecord, viewer: Viewer): RowDto => ({
   owner: row.account.ownerId === null ? 'both' : row.account.ownerId === viewer.userId ? 'me' : 'partner',
   type: typeOf(row),
   visibility: row.visibility,
+  paidFor: row.account.ownerId === null || !row.paidFor ? null : (row.paidFor.toLowerCase() as Lowercase<typeof row.paidFor>),
   canHide: row.account.ownerId === viewer.userId && row.kind === 'NORMAL',
   splits: row.splits.map(({ amount, categoryId, source }) => ({ amount, categoryId, source })),
   // Ordered here: the database compares letter codes, which puts "bern" after "Zermatt".

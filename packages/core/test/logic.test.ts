@@ -7,7 +7,7 @@ import {
 const categories: CategoryInfo[] = CATEGORIES.map((c) => ({ ...c, id: c.key }))
 let next = 0
 const row = (date: string, amount: number, merchant: string, categoryId: string | null, over: Partial<LedgerRow> = {}): LedgerRow => ({
-  id: `r${next++}`, date, amount, kind: 'NORMAL', accountId: 'a', merchantId: merchant, merchantName: merchant, isMissingCard: false, doubleAnswer: null,
+  id: `r${next++}`, date, amount, kind: 'NORMAL', accountId: 'a', merchantId: merchant, merchantName: merchant, isMissingCard: false, doubleAnswer: null, paidFor: null,
   splits: [{ categoryId, amount }], ...over,
 })
 const through = (date: string) => new Map([['a', date]])
