@@ -398,9 +398,25 @@ export const t: Words = {
     parts: 'Subcategorías', rest: 'Sin subcategoría', change: 'Cambiar las categorías', count: (n) => `${n} categorías, las mismas para los dos.`,
   },
 
+  learned: {
+    count: (n) => (n === 1 ? '1 comercio se clasifica solo.' : `${n} comercios se clasifican solos.`),
+    open: 'Ver y cambiar',
+    lead: 'Los movimientos nuevos de estos comercios se clasifican solos. Toca uno para cambiar adónde va.',
+    search: 'Buscar un comercio o una categoría',
+    none: (typed) => `Aquí no hay nada para «${typed}».`,
+    rows: (n) => (n === 0 ? 'Aún no ha clasificado nada solo.' : `Ha clasificado solo ${count(n, 'movimiento', 'movimientos')}.`),
+    see: 'Ver sus movimientos',
+    goes: 'Va a',
+    only: (range) => `Solo para importes: ${range}.`,
+    moves: (n) => (n === 0 ? 'A partir de ahora, los movimientos nuevos van allí.' : `${n === 1 ? 'También cambia el movimiento que ha clasificado' : `También cambian los ${n} movimientos que ha clasificado`}. Lo que elegiste a mano se queda.`),
+    save: 'Guardar',
+    saved: (shop, category) => `${shop} ahora va a ${category}.`,
+    theirs: (partner) => `Lo decidió ${partner}, así que solo ${partner} puede cambiarlo.`,
+  },
+
   household: {
-    title: 'Hogar', titleFor: (a, b) => list([a, b]), ruleTo: (category) => `va a ${category}`, accounts: 'Cuentas', yours: 'tuya', ours: 'de los dos', through: (d) => (d ? `hasta el ${dayYear(d)}` : 'aún sin importar'), partnerNote: (partner) => `Las cuentas propias de ${partner} no aparecen aquí. Solo ves los movimientos que ${partner} comparte.`,
-    rules: 'Lo que la app ha aprendido', rulesLead: 'Los movimientos nuevos de estos comercios se clasifican solos.', noAccounts: 'Aún no hay ninguna cuenta. El primer archivo que importes abre una.', noRules: 'Aún nada. Elige «Siempre» cuando clasifiques un movimiento.', ruleRange: (min, max) => (min !== null && max !== null ? `de ${chf(min)} a ${chf(max)}` : max !== null ? `hasta ${chf(max)}` : `desde ${chf(min ?? 0)}`), forget: 'Olvidar', ruleBy: (partner) => `de ${partner}`, forgetOne: (n) => `Olvidar la regla para ${n}`, forgotten: 'Olvidada. Los movimientos ya clasificados se quedan como están.',
+    title: 'Hogar', titleFor: (a, b) => list([a, b]), accounts: 'Cuentas', yours: 'tuya', ours: 'de los dos', through: (d) => (d ? `hasta el ${dayYear(d)}` : 'aún sin importar'), partnerNote: (partner) => `Las cuentas propias de ${partner} no aparecen aquí. Solo ves los movimientos que ${partner} comparte.`,
+    rules: 'Lo que la app ha aprendido', noAccounts: 'Aún no hay ninguna cuenta. El primer archivo que importes abre una.', noRules: 'Aún nada. Elige «Siempre» cuando clasifiques un movimiento.', ruleRange: (min, max) => (min !== null && max !== null ? `de ${chf(min)} a ${chf(max)}` : max !== null ? `hasta ${chf(max)}` : `desde ${chf(min ?? 0)}`), forget: 'Olvidar', ruleBy: (partner) => `de ${partner}`, forgotten: 'Olvidada. Los movimientos ya clasificados se quedan como están.',
     look: 'Aspecto', themes: { system: 'Como el dispositivo', light: 'Claro', dark: 'Oscuro' }, privacy: 'Quién ve qué',
     changePassword: 'Cambiar la contraseña', changePasswordBody: 'En todos los demás sitios se cerrará tu sesión.', currentPassword: 'Contraseña actual', newPassword: 'Contraseña nueva', savePassword: 'Guardar la contraseña nueva', passwordChanged: 'Tu contraseña ha cambiado. En todos los demás sitios se ha cerrado tu sesión.',
     signedInAs: (name) => `Sesión de ${name}`,

@@ -395,9 +395,25 @@ export const t: Words = {
     parts: 'Unterkategorien', rest: 'Ohne Unterkategorie', change: 'Kategorien ändern', count: (n) => `${n} Kategorien, für euch beide die gleichen.`,
   },
 
+  learned: {
+    count: (n) => (n === 1 ? '1 Geschäft ordnet sich von selbst ein.' : `${n} Geschäfte ordnen sich von selbst ein.`),
+    open: 'Ansehen und ändern',
+    lead: 'Neue Buchungen dieser Geschäfte ordnen sich von selbst ein. Tippe auf eines, um das Ziel zu ändern.',
+    search: 'Geschäft oder Kategorie suchen',
+    none: (typed) => `Hier gibt es nichts zu «${typed}».`,
+    rows: (n) => (n === 0 ? 'Hat noch nichts von selbst eingeordnet.' : `Hat ${count(n, 'Buchung', 'Buchungen')} von selbst eingeordnet.`),
+    see: 'Buchungen ansehen',
+    goes: 'Kommt zu',
+    only: (range) => `Nur für Beträge: ${range}.`,
+    moves: (n) => (n === 0 ? 'Neue Buchungen kommen ab jetzt dorthin.' : `${n === 1 ? 'Die eingeordnete Buchung wechselt' : `Die ${n} eingeordneten Buchungen wechseln`} auch. Was du selbst gewählt hast, bleibt.`),
+    save: 'Speichern',
+    saved: (shop, category) => `${shop} kommt jetzt zu ${category}.`,
+    theirs: (partner) => `Das hat ${partner} festgelegt. Nur ${partner} kann es ändern.`,
+  },
+
   household: {
-    title: 'Haushalt', titleFor: (a, b) => `${a} und ${b}`, ruleTo: (category) => `kommt zu ${category}`, accounts: 'Konten', yours: 'deins', ours: 'euch beiden', through: (d) => (d ? `bis ${dayYear(d)}` : 'noch nichts importiert'), partnerNote: (partner) => `Die eigenen Konten von ${partner} stehen nicht hier. Du siehst nur die Buchungen, die ${partner} teilt.`,
-    rules: 'Was die App gelernt hat', rulesLead: 'Neue Buchungen dieser Geschäfte ordnen sich von selbst ein.', noAccounts: 'Noch kein Konto. Die erste Datei, die du importierst, eröffnet eines.', noRules: 'Noch nichts. Wähle «Immer», wenn du eine Buchung einordnest.', ruleRange: (min, max) => (min !== null && max !== null ? `${chf(min)} bis ${chf(max)}` : max !== null ? `bis ${chf(max)}` : `ab ${chf(min ?? 0)}`), forget: 'Vergessen', ruleBy: (partner) => `von ${partner}`, forgetOne: (n) => `Regel für ${n} vergessen`, forgotten: 'Vergessen. Was schon eingeordnet ist, bleibt so.',
+    title: 'Haushalt', titleFor: (a, b) => `${a} und ${b}`, accounts: 'Konten', yours: 'deins', ours: 'euch beiden', through: (d) => (d ? `bis ${dayYear(d)}` : 'noch nichts importiert'), partnerNote: (partner) => `Die eigenen Konten von ${partner} stehen nicht hier. Du siehst nur die Buchungen, die ${partner} teilt.`,
+    rules: 'Was die App gelernt hat', noAccounts: 'Noch kein Konto. Die erste Datei, die du importierst, eröffnet eines.', noRules: 'Noch nichts. Wähle «Immer», wenn du eine Buchung einordnest.', ruleRange: (min, max) => (min !== null && max !== null ? `${chf(min)} bis ${chf(max)}` : max !== null ? `bis ${chf(max)}` : `ab ${chf(min ?? 0)}`), forget: 'Vergessen', ruleBy: (partner) => `von ${partner}`, forgotten: 'Vergessen. Was schon eingeordnet ist, bleibt so.',
     look: 'Aussehen', themes: { system: 'Wie das Gerät', light: 'Hell', dark: 'Dunkel' }, privacy: 'Wer was sieht',
     changePassword: 'Passwort ändern', changePasswordBody: 'Überall sonst wirst du abgemeldet.', currentPassword: 'Aktuelles Passwort', newPassword: 'Neues Passwort', savePassword: 'Neues Passwort speichern', passwordChanged: 'Dein Passwort ist geändert. Überall sonst bist du abgemeldet.',
     signedInAs: (name) => `Angemeldet als ${name}`,

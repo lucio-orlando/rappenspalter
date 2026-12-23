@@ -12,6 +12,9 @@ const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toL
 /** Every word that was typed is the beginning of a word in the name. */
 const begins = (name: string, query: string) => query.split(' ').every((typed) => name.split(' ').some((word) => word.startsWith(typed)))
 
+/** For lists that are searched while typing: every word begins a word in the text, in any order. */
+export const matchesWords = (text: string, typed: string) => begins(plain(text), plain(typed))
+
 /**
  * The best match first. A word such as "fuel" leads to Transport, even if nobody made such a subcategory.
  * The category that exists always comes before the one that would be new.

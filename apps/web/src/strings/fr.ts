@@ -408,9 +408,25 @@ export const written: Words = {
     parts: 'Sous-catégories', rest: 'Sans sous-catégorie', change: 'Modifier les catégories', count: (n) => `${n} catégories, les mêmes pour vous deux.`,
   },
 
+  learned: {
+    count: (n) => (n === 1 ? '1 commerce se classe tout seul.' : `${n} commerces se classent tout seuls.`),
+    open: 'Voir et modifier',
+    lead: 'Les nouvelles écritures de ces commerces se classent toutes seules. Touche un commerce pour changer sa catégorie.',
+    search: 'Chercher un commerce ou une catégorie',
+    none: (typed) => `Il n’y a rien ici pour « ${typed} ».`,
+    rows: (n) => (n === 0 ? 'N’a encore rien classé tout seul.' : `A classé ${rows(n)} tout seul.`),
+    see: 'Voir ses écritures',
+    goes: 'Va dans',
+    only: (range) => `Seulement pour les montants : ${range}.`,
+    moves: (n) => (n === 0 ? 'Les nouvelles écritures y vont dès maintenant.' : `${n === 1 ? 'L’écriture déjà classée change' : `Les ${n} écritures déjà classées changent`} aussi. Ce que tu as choisi à la main reste.`),
+    save: 'Enregistrer',
+    saved: (shop, category) => `${shop} va maintenant dans ${category}.`,
+    theirs: (partner) => `C’est ${partner} qui l’a décidé, et personne d’autre ne peut le changer.`,
+  },
+
   household: {
-    title: 'Ménage', titleFor: (a, b) => `${a} et ${b}`, ruleTo: (category) => `va dans ${category}`, accounts: 'Comptes', yours: 'à toi', ours: 'à vous deux', through: (d) => (d ? `jusqu’au ${dayYear(d)}` : 'encore rien d’importé'), partnerNote: (partner) => `Les propres comptes ${de(partner)} ne figurent pas ici. Tu vois seulement les écritures que ${partner} partage.`,
-    rules: 'Ce que l’app a appris', rulesLead: 'Les nouvelles écritures de ces commerces se classent toutes seules.', noAccounts: 'Pas encore de compte. Le premier fichier que tu importes en ouvre un.', noRules: 'Encore rien. Choisis « Toujours » quand tu classes une écriture.', ruleRange: (min, max) => (min !== null && max !== null ? `${chf(min)} à ${chf(max)}` : max !== null ? `jusqu’à ${chf(max)}` : `dès ${chf(min ?? 0)}`), forget: 'Oublier', ruleBy: (partner) => `par ${partner}`, forgetOne: (n) => `Oublier la règle pour ${n}`, forgotten: 'Oublié. Les écritures déjà classées restent comme elles sont.',
+    title: 'Ménage', titleFor: (a, b) => `${a} et ${b}`, accounts: 'Comptes', yours: 'à toi', ours: 'à vous deux', through: (d) => (d ? `jusqu’au ${dayYear(d)}` : 'encore rien d’importé'), partnerNote: (partner) => `Les propres comptes ${de(partner)} ne figurent pas ici. Tu vois seulement les écritures que ${partner} partage.`,
+    rules: 'Ce que l’app a appris', noAccounts: 'Pas encore de compte. Le premier fichier que tu importes en ouvre un.', noRules: 'Encore rien. Choisis « Toujours » quand tu classes une écriture.', ruleRange: (min, max) => (min !== null && max !== null ? `${chf(min)} à ${chf(max)}` : max !== null ? `jusqu’à ${chf(max)}` : `dès ${chf(min ?? 0)}`), forget: 'Oublier', ruleBy: (partner) => `par ${partner}`, forgotten: 'Oublié. Les écritures déjà classées restent comme elles sont.',
     look: 'Apparence', themes: { system: 'Comme l’appareil', light: 'Clair', dark: 'Sombre' }, privacy: 'Qui voit quoi',
     changePassword: 'Changer le mot de passe', changePasswordBody: 'Partout ailleurs, ta session sera fermée.', currentPassword: 'Mot de passe actuel', newPassword: 'Nouveau mot de passe', savePassword: 'Enregistrer le nouveau mot de passe', passwordChanged: 'Ton mot de passe est changé. Partout ailleurs, ta session est fermée.',
     signedInAs: (name) => `Session ouverte : ${name}`,

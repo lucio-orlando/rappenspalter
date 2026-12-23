@@ -52,6 +52,8 @@ export interface RowFilter {
   /** 'none' finds rows without a category. */
   categoryId?: string
   merchantId?: string
+  /** What these rules have sorted. */
+  ruleIds?: string[]
   text?: string
   ids?: string[]
   needsLook?: boolean
@@ -104,6 +106,7 @@ export class LedgerReader {
     // Dates are plain text, so a month or a year is simply what they start with.
     if (filter.period) where.push({ date: { gte: `${filter.period}-`, lt: `${filter.period}.` } })
     if (filter.merchantId) where.push({ merchantId: filter.merchantId })
+    if (filter.ruleIds) where.push({ splits: { some: { ruleId: { in: filter.ruleIds } } } })
     if (filter.needsLook) where.push(NEEDS_LOOK)
     const parts = wantedParts(filter)
     if (parts) where.push({ kind: 'NORMAL', splits: { some: parts } })
@@ -206,6 +209,13 @@ export class LedgerReader {
       distinct: ['merchantId'],
     })
     return new Set(rows.map((r) => r.merchantId!))
+  }
+
+  /** How many rows each rule has sorted. */
+  async sortedByRules(viewer: Viewer): Promise<Map<string, number>> {
+    // A rule never splits a row, so its parts are its rows.
+    const counts = await this.prisma.split.groupBy({ by: ['ruleId'], where: { ruleId: { not: null }, transaction: this.visibleTo(viewer) }, _count: true })
+    return new Map(counts.map((c) => [c.ruleId!, c._count]))
   }
 
   /** Months both have finished. Only then does a private total become known to the other person. */

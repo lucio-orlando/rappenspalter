@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { api } from '../lib/api.ts'
 import { accountsQuery, meQuery, rulesQuery, useCategories } from '../lib/queries.ts'
 import { useSetupStep } from '../lib/session.ts'
 import { t } from '../strings.ts'
@@ -8,7 +7,6 @@ import { Button, ErrorNote, ImportFile, Loading, Placeholder, ScreenTitle, Secti
 import { ChooseLanguage } from '../ui/language.tsx'
 import { Look } from '../ui/look.tsx'
 import { PrivacyLevels } from '../ui/privacy-levels.tsx'
-import { useAction } from '../ui/use-action.ts'
 import { ChangePassword } from './change-password.tsx'
 import { Invite } from './setup/invite.tsx'
 
@@ -36,7 +34,7 @@ export function HouseholdScreen() {
       {!me.partnerJoined && <div className="mb-14"><Invite partner={partner} /></div>}
       <Accounts partner={partner} />
       <Categories />
-      <Rules partner={partner} />
+      <Rules />
       <Section title={h.privacy}>
         <PrivacyLevels partner={partner} />
       </Section>
@@ -85,24 +83,15 @@ function Categories() {
   )
 }
 
-function Rules({ partner }: { partner: string }) {
+function Rules() {
   const { data, error, refetch } = useQuery(rulesQuery)
-  const { name } = useCategories()
-  const act = useAction()
   return (
-    <Section title={h.rules} aside={h.rulesLead}>
+    <Section title={h.rules}>
       {error ? <ErrorNote error={error} onRetry={() => void refetch()} /> : !data ? null : data.length === 0 ? <p className="text-quiet">{h.noRules}</p> : (
-        <ul className="border-t border-rule">
-          {data.map((r) => (
-            <li key={r.id} className="flex items-center justify-between gap-6 border-b border-rule py-1.5">
-              <p className="min-w-0">
-                <span className="font-medium">{r.merchantName}</span>{' '}
-                <span className="text-quiet">{h.ruleTo(name(r.categoryId))}{(r.minAmount !== null || r.maxAmount !== null) && `, ${h.ruleRange(r.minAmount, r.maxAmount)}`}</span>
-              </p>
-              {r.mine ? <Button kind="quiet" className="shrink-0" aria-label={h.forgetOne(r.merchantName)} disabled={act.isPending} onClick={() => act.mutate({ run: () => api.delete(`/rules/${r.id}`), say: h.forgotten })}>{h.forget}</Button> : <span className="flex min-h-11 shrink-0 items-center text-small text-quiet">{h.ruleBy(partner)}</span>}
-            </li>
-          ))}
-        </ul>
+        <>
+          <p className="mb-3 text-quiet">{t.learned.count(data.length)}</p>
+          <Button asChild><Link to="/learned">{t.learned.open}</Link></Button>
+        </>
       )}
     </Section>
   )

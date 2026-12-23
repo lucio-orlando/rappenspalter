@@ -397,9 +397,25 @@ export const t = {
     parts: 'Subcategories', rest: 'Without a subcategory', change: 'Change categories', count: (n: number) => `${n} categories, the same for both of you.`,
   },
 
+  learned: {
+    count: (n: number) => (n === 1 ? '1 shop sorts itself.' : `${n} shops sort themselves.`),
+    open: 'See and change',
+    lead: 'New rows from these shops sort themselves. Tap one to change where it goes.',
+    search: 'Find a shop or category',
+    none: (typed: string) => `Nothing here for “${typed}”.`,
+    rows: (n: number) => (n === 0 ? 'Has not sorted anything by itself yet.' : `Has sorted ${count(n, 'row', 'rows')} by itself.`),
+    see: 'See its rows',
+    goes: 'Goes to',
+    only: (range: string) => `Only for amounts: ${range}.`,
+    moves: (n: number) => (n === 0 ? 'New rows go there from now on.' : `The ${n === 1 ? 'row' : `${n} rows`} it has sorted will move too. What you picked by hand stays.`),
+    save: 'Save',
+    saved: (shop: string, category: string) => `${shop} now goes to ${category}.`,
+    theirs: (partner: string) => `${partner} taught this, so only ${partner} can change it.`,
+  },
+
   household: {
-    title: 'Household', titleFor: (a: string, b: string) => `${a} and ${b}`, ruleTo: (category: string) => `goes to ${category}`, accounts: 'Accounts', yours: 'yours', ours: 'both of you', through: (d: string | null) => (d ? `up to ${dayYear(d)}` : 'nothing imported yet'), partnerNote: (partner: string) => `${partner}’s own accounts are not listed here. You only see the rows ${partner} shares.`,
-    rules: 'What the app has learned', rulesLead: 'New rows from these shops sort themselves.', noAccounts: 'No account yet. The first file you import opens one.', noRules: 'Nothing yet. Choose “Always” when you sort a row.', ruleRange: (min: number | null, max: number | null) => (min !== null && max !== null ? `${chf(min)} to ${chf(max)}` : max !== null ? `up to ${chf(max)}` : `from ${chf(min ?? 0)}`), forget: 'Forget', ruleBy: (partner: string) => `by ${partner}`, forgetOne: (n: string) => `Forget the rule for ${n}`, forgotten: 'Forgotten. Rows that are already sorted stay as they are.',
+    title: 'Household', titleFor: (a: string, b: string) => `${a} and ${b}`, accounts: 'Accounts', yours: 'yours', ours: 'both of you', through: (d: string | null) => (d ? `up to ${dayYear(d)}` : 'nothing imported yet'), partnerNote: (partner: string) => `${partner}’s own accounts are not listed here. You only see the rows ${partner} shares.`,
+    rules: 'What the app has learned', noAccounts: 'No account yet. The first file you import opens one.', noRules: 'Nothing yet. Choose “Always” when you sort a row.', ruleRange: (min: number | null, max: number | null) => (min !== null && max !== null ? `${chf(min)} to ${chf(max)}` : max !== null ? `up to ${chf(max)}` : `from ${chf(min ?? 0)}`), forget: 'Forget', ruleBy: (partner: string) => `by ${partner}`, forgotten: 'Forgotten. Rows that are already sorted stay as they are.',
     look: 'Look', themes: { system: 'Like the device', light: 'Light', dark: 'Dark' }, privacy: 'Who sees what',
     changePassword: 'Change password', changePasswordBody: 'You will be logged out everywhere else.', currentPassword: 'Current password', newPassword: 'New password', savePassword: 'Save the new password', passwordChanged: 'Your password is changed. Everywhere else you are logged out.',
     signedInAs: (name: string) => `Signed in as ${name}`,

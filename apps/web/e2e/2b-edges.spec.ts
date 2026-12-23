@@ -1,12 +1,15 @@
 import { expect, settled, test } from './people.ts'
 
 test('only your own rules can be forgotten', async ({ lea, marco }) => {
-  const rules = async (page: typeof lea) => ((await (await page.request.get('/api/rules')).json()) as { mine: boolean }[])
+  const rules = async (page: typeof lea) => ((await (await page.request.get('/api/rules')).json()) as { mine: boolean; merchantName: string }[])
   for (const page of [lea, marco]) {
-    await page.goto('/household')
-    await settled(page)
-    const mine = (await rules(page)).filter((r) => r.mine).length
-    await expect(page.getByRole('button', { name: /^Forget the rule for/ })).toHaveCount(mine)
+    for (const rule of await rules(page)) {
+      await page.goto('/learned')
+      await settled(page)
+      await page.getByRole('searchbox').fill(rule.merchantName)
+      await page.getByRole('button', { name: rule.merchantName }).first().click()
+      await expect(page.getByRole('dialog').getByRole('button', { name: 'Forget' }), rule.merchantName).toHaveCount(rule.mine ? 1 : 0)
+    }
   }
   const [a, b] = [await rules(lea), await rules(marco)]
   expect([...a, ...b].some((r) => !r.mine)).toBe(true)

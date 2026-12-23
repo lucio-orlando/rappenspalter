@@ -115,6 +115,25 @@ export class LedgerWriter {
     return { changed: rows.length + others.length, undo: this.snapshot([...rows, ...others], { ruleId }) }
   }
 
+  /**
+   * Another category for everything a rule sorts, now and later. What somebody picked by hand stays.
+   * A private rule leaves rows alone that the partner can see: they would change by themselves.
+   */
+  async changeRule(viewer: Viewer, id: string, categoryId: string): Promise<number> {
+    await this.checkCategories(viewer, [categoryId])
+    const { isPrivate, merchantId, minAmount, maxAmount } = await this.prisma.rule.findUniqueOrThrow({ where: { id } })
+    // Teaching a shop twice leaves the older rule behind. For the person it is one.
+    const same = await this.prisma.rule.findMany({ where: { userId: viewer.userId, merchantId, minAmount, maxAmount }, select: { id: true } })
+    const ruleIds = same.map((r) => r.id)
+    const rows = (await this.reader.rows(viewer, { ruleIds })).filter((r) => !isPrivate || r.visibility !== 'SHARED')
+    await this.prisma.$transaction(async (tx) => {
+      await this.lock(tx, rows)
+      await tx.rule.updateMany({ where: { id: { in: ruleIds } }, data: { categoryId } })
+      await tx.split.updateMany({ where: { ruleId: { in: ruleIds }, transactionId: { in: rows.map((r) => r.id) } }, data: { categoryId } })
+    })
+    return rows.length
+  }
+
   async setSplits(viewer: Viewer, id: string, splits: { amount: number; categoryId: string }[]): Promise<ChangedDto> {
     const [row] = await this.visibleRows(viewer, [id])
     if (row!.kind !== 'NORMAL') throw new AppError('invalid')

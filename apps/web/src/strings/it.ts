@@ -399,9 +399,25 @@ export const t: Words = {
     parts: 'Sottocategorie', rest: 'Senza sottocategoria', change: 'Cambia le categorie', count: (n) => `${n} categorie, le stesse per entrambi.`,
   },
 
+  learned: {
+    count: (n) => (n === 1 ? '1 negozio si assegna da solo.' : `${n} negozi si assegnano da soli.`),
+    open: 'Guarda e modifica',
+    lead: 'I nuovi movimenti di questi negozi si assegnano da soli. Tocca un negozio per cambiare dove va.',
+    search: 'Cerca un negozio o una categoria',
+    none: (typed) => `Qui non c’è niente per «${typed}».`,
+    rows: (n) => (n === 0 ? 'Non ha ancora assegnato niente da solo.' : `Ha assegnato da solo ${count(n, 'movimento', 'movimenti')}.`),
+    see: 'Guarda i movimenti',
+    goes: 'Va in',
+    only: (range) => `Solo per importi: ${range}.`,
+    moves: (n) => (n === 0 ? 'D’ora in poi i nuovi movimenti vanno lì.' : `${n === 1 ? 'Si sposta anche il movimento assegnato' : `Si spostano anche i ${n} movimenti assegnati`}. Quello che hai scelto a mano resta.`),
+    save: 'Salva',
+    saved: (shop, category) => `${shop} ora va in ${category}.`,
+    theirs: (partner) => `L’ha deciso ${partner}, quindi può cambiarlo solo ${partner}.`,
+  },
+
   household: {
-    title: 'Famiglia', titleFor: (a, b) => `${a} e ${b}`, ruleTo: (category) => `va in ${category}`, accounts: 'Conti', yours: 'tuo', ours: 'di entrambi', through: (d) => (d ? `${until(d)}${dayYear(d)}` : 'ancora niente di importato'), partnerNote: (partner) => `I conti personali di ${partner} non sono elencati qui. Vedi solo i movimenti che ${partner} condivide.`,
-    rules: 'Cosa ha imparato l’app', rulesLead: 'I nuovi movimenti di questi negozi si assegnano da soli.', noAccounts: 'Ancora nessun conto. Il primo file che importi ne apre uno.', noRules: 'Ancora niente. Scegli «Sempre» quando assegni un movimento.', ruleRange: (min, max) => (min !== null && max !== null ? `da ${chf(min)} a ${chf(max)}` : max !== null ? `fino a ${chf(max)}` : `da ${chf(min ?? 0)}`), forget: 'Dimentica', ruleBy: (partner) => `di ${partner}`, forgetOne: (n) => `Dimentica la regola per ${n}`, forgotten: 'Dimenticata. I movimenti già assegnati restano come sono.',
+    title: 'Famiglia', titleFor: (a, b) => `${a} e ${b}`, accounts: 'Conti', yours: 'tuo', ours: 'di entrambi', through: (d) => (d ? `${until(d)}${dayYear(d)}` : 'ancora niente di importato'), partnerNote: (partner) => `I conti personali di ${partner} non sono elencati qui. Vedi solo i movimenti che ${partner} condivide.`,
+    rules: 'Cosa ha imparato l’app', noAccounts: 'Ancora nessun conto. Il primo file che importi ne apre uno.', noRules: 'Ancora niente. Scegli «Sempre» quando assegni un movimento.', ruleRange: (min, max) => (min !== null && max !== null ? `da ${chf(min)} a ${chf(max)}` : max !== null ? `fino a ${chf(max)}` : `da ${chf(min ?? 0)}`), forget: 'Dimentica', ruleBy: (partner) => `di ${partner}`, forgotten: 'Dimenticata. I movimenti già assegnati restano come sono.',
     look: 'Aspetto', themes: { system: 'Come il dispositivo', light: 'Chiaro', dark: 'Scuro' }, privacy: 'Chi vede cosa',
     changePassword: 'Cambia la password', changePasswordBody: 'In tutti gli altri posti la sessione verrà chiusa.', currentPassword: 'Password attuale', newPassword: 'Nuova password', savePassword: 'Salva la nuova password', passwordChanged: 'La tua password è cambiata. In tutti gli altri posti la sessione è chiusa.',
     signedInAs: (name) => `Accesso come ${name}`,

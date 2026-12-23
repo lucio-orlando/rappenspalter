@@ -61,35 +61,35 @@ export class AccountsService {
   }
 
   async rules(viewer: Viewer): Promise<RuleDto[]> {
-    const [rules, visible] = await Promise.all([
+    const [rules, visible, sorted] = await Promise.all([
       this.prisma.rule.findMany({
         where: rulesFor(viewer),
         select: { id: true, userId: true, merchantId: true, merchant: { select: { name: true } }, categoryId: true, minAmount: true, maxAmount: true },
         orderBy: { createdAt: 'desc' },
       }),
       this.reader.visibleMerchantIds(viewer),
+      this.reader.sortedByRules(viewer),
     ])
-    const seen = new Set<string>()
-    return rules
-      .filter((r) => {
-        // A newer rule for the same shop and amounts replaces the older one.
-        const key = `${r.merchantId}|${r.minAmount}|${r.maxAmount}`
-        if (!(r.userId === viewer.userId || visible.has(r.merchantId)) || seen.has(key)) return false
-        seen.add(key)
-        return true
-      })
-      .map((r) => ({
-        id: r.id,
-        merchantName: shopName(r.merchant.name, viewer.language),
-        categoryId: r.categoryId,
-        minAmount: r.minAmount,
-        maxAmount: r.maxAmount,
-        mine: r.userId === viewer.userId,
+    const known = rules.filter((r) => r.userId === viewer.userId || visible.has(r.merchantId))
+    // A newer rule for the same shop and amounts replaces the older ones. The newest comes first.
+    const same = Map.groupBy(known, (r) => `${r.merchantId}|${r.minAmount}|${r.maxAmount}`)
+    return [...same.values()]
+      .map(([r, ...older]) => ({
+        id: r!.id,
+        merchantId: r!.merchantId,
+        merchantName: shopName(r!.merchant.name, viewer.language),
+        categoryId: r!.categoryId,
+        minAmount: r!.minAmount,
+        maxAmount: r!.maxAmount,
+        mine: r!.userId === viewer.userId,
+        rows: [r!, ...older.filter((o) => o.userId === r!.userId)].reduce((sum, o) => sum + (sorted.get(o.id) ?? 0), 0),
       }))
       .sort((a, b) => a.merchantName.localeCompare(b.merchantName))
   }
 
-  async deleteRule(id: string) {
-    await this.prisma.rule.delete({ where: { id } })
+  /** With the older ones it had replaced, or one of them would be back. */
+  async deleteRule(viewer: Viewer, id: string) {
+    const { merchantId, minAmount, maxAmount } = await this.prisma.rule.findUniqueOrThrow({ where: { id } })
+    await this.prisma.rule.deleteMany({ where: { userId: viewer.userId, merchantId, minAmount, maxAmount } })
   }
 }

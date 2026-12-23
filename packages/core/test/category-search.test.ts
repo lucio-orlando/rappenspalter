@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CATEGORIES, type CategoryDto, searchCategories } from '../src/index.js'
+import { CATEGORIES, type CategoryDto, matchesWords, searchCategories } from '../src/index.js'
 
 const main = (key: string, name: string, kind: CategoryDto['kind'] = 'FLEXIBLE'): CategoryDto => ({ id: key, key, name, kind, parentId: null, hidden: false })
 const part = (parentId: string, name: string, hidden = false): CategoryDto => ({ id: `${parentId}/${name}`, key: `own-${name}`, name, kind: 'FLEXIBLE', parentId, hidden })
@@ -32,5 +32,13 @@ describe('searching a category', () => {
   })
   it('finds nothing for nonsense or nothing', () => {
     expect([find('qqq'), find('  ')]).toEqual([[], []])
+  })
+})
+
+describe('searching a list', () => {
+  it('takes the beginnings of words in any order, without accents', () => {
+    expect(matchesWords('Bäckerei Zürich Restaurants', 'zur back')).toBe(true)
+    expect(matchesWords('Bäckerei Zürich Restaurants', 'erei')).toBe(false)
+    expect(matchesWords('Bäckerei Zürich Restaurants', 'zur migros')).toBe(false)
   })
 })

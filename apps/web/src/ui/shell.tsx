@@ -88,13 +88,13 @@ function Logout() {
 export function Shell() {
   const path = useRouterState({ select: (s) => s.location.pathname })
   const { data: months } = useQuery(monthsQuery)
-  const place = [['/import', t.nav.import], ['/household', t.nav.household], ['/categories', t.categories.title], ['/review', t.nav.review], ['/savings', t.nav.savings], ['/bills', t.nav.bills], ['/ahead', t.nav.ahead], ['/what-if', t.whatIf.title], ['/rows', t.nav.spending]].find(([start]) => path.startsWith(start!))?.[1] ?? t.nav.month
+  const place = [['/import', t.nav.import], ['/household', t.nav.household], ['/categories', t.categories.title], ['/learned', t.household.rules], ['/review', t.nav.review], ['/savings', t.nav.savings], ['/bills', t.nav.bills], ['/ahead', t.nav.ahead], ['/what-if', t.whatIf.title], ['/rows', t.nav.spending]].find(([start]) => path.startsWith(start!))?.[1] ?? t.nav.month
   useEffect(() => {
     document.title = `${place} – ${t.app}`
   }, [place])
   const at = (prefix: string) => path === prefix || path.startsWith(`${prefix}/`)
-  // The categories are a page of the household.
-  const isHere = (to: string) => at(to) || (to === '/household' && at('/categories'))
+  // Categories and what the app has learned are pages of the household.
+  const isHere = (to: string) => at(to) || (to === '/household' && (at('/categories') || at('/learned')))
   const main = [
     { to: months?.latest ? '/month/$month' : '/', params: months?.latest ? { month: months.latest } : undefined, label: t.nav.month, active: path === '/' || at('/month') },
     { to: '/rows', search: { type: 'spending' as const }, label: t.nav.spending, active: at('/rows') },

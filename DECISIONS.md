@@ -151,3 +151,11 @@ Ranked by money or time saved in a year against the effort, and by how well they
 - **Choosing loads the page again.** Only the chosen language is downloaded, and no text can stay behind in the old one.
 - **The letter starts in the language of the person** if that is German, French or Italian, otherwise in German. It can be changed there.
 - **The CSV has its headings in the person's language.**
+
+## What the app has learned (23 December 2026)
+- **A page of its own.** The list grows with every shop, and Household is for settings. There it is one sentence and a button.
+- **Up to 15 shops are a plain list, more are folded into their categories.** Search looks at shops and categories and always gives a plain list.
+- **Changing a shop also moves the rows it has sorted,** and the window says how many. What somebody picked by hand stays. There is an Undo.
+- **Only the person who taught a shop can change or forget it,** as before. The partner can look at it.
+- **A private rule never moves a row the partner can see,** also when it is changed.
+- **Forgetting takes older rules for the same shop and amounts with it.** Before, one of them came back.

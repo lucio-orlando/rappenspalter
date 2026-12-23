@@ -9,6 +9,7 @@ import { BillsScreen } from './screens/bills.tsx'
 import { CategoriesScreen } from './screens/categories.tsx'
 import { HouseholdScreen } from './screens/household.tsx'
 import { ImportScreen } from './screens/import/import.tsx'
+import { LearnedScreen } from './screens/learned.tsx'
 import { LoginScreen } from './screens/login.tsx'
 import { NoData, OverviewScreen } from './screens/overview.tsx'
 import { ReviewScreen } from './screens/review/review.tsx'
@@ -140,6 +141,7 @@ const screens = [
   createRoute({ getParentRoute: () => app, path: '/what-if', component: WhatIfScreen }),
   createRoute({ getParentRoute: () => app, path: '/household', component: HouseholdScreen }),
   createRoute({ getParentRoute: () => app, path: '/categories', component: CategoriesScreen }),
+  createRoute({ getParentRoute: () => app, path: '/learned', component: LearnedScreen }),
 ] as const
 /** The check-in has no navigation on purpose. */
 const checkIn = createRoute({

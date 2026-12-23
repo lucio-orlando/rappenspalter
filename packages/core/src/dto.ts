@@ -175,11 +175,14 @@ export interface ChangedDto {
 
 export interface RuleDto {
   id: string
+  merchantId: string
   merchantName: string
   categoryId: string
   minAmount: number | null
   maxAmount: number | null
   mine: boolean
+  /** How many of the rows the person can see it has sorted. */
+  rows: number
 }
 
 export interface ImportPlanItem {

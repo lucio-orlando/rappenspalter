@@ -5,6 +5,7 @@ import { Exists } from '../common/exists.guard.js'
 import { CurrentViewer, type Viewer } from '../common/viewer.js'
 import { ZodPipe } from '../common/zod.pipe.js'
 import { LedgerReader } from '../ledger/ledger.reader.js'
+import { LedgerWriter } from '../ledger/ledger.writer.js'
 import { CategoriesService } from './categories.service.js'
 import { AccountsService } from './accounts.service.js'
 import { HouseholdService } from './household.service.js'
@@ -21,6 +22,7 @@ const NewCategory = z.union([
   z.object({ name: CategoryName, parentId: z.uuid() }),
   z.object({ name: CategoryName, parentId: z.null(), kind: z.enum(['FIXED', 'FLEXIBLE']) }),
 ])
+const ChangedRule = z.object({ categoryId: z.uuid() })
 const ChangedCategory = z.object({ name: CategoryName, hidden: z.boolean() })
 
 @Controller()
@@ -30,6 +32,7 @@ export class HouseholdController {
     private readonly accounts: AccountsService,
     private readonly ownCategories: CategoriesService,
     private readonly reader: LedgerReader,
+    private readonly writer: LedgerWriter,
   ) {}
 
   @Get('categories')
@@ -84,7 +87,13 @@ export class HouseholdController {
   @UseGuards(Exists('rule'))
   @HttpCode(204)
   @Delete('rules/:id')
-  deleteRule(@Param('id') id: string) {
-    return this.accounts.deleteRule(id)
+  deleteRule(@CurrentViewer() viewer: Viewer, @Param('id') id: string) {
+    return this.accounts.deleteRule(viewer, id)
+  }
+
+  @UseGuards(Exists('rule'))
+  @Put('rules/:id')
+  async changeRule(@CurrentViewer() viewer: Viewer, @Param('id') id: string, @Body(new ZodPipe(ChangedRule)) { categoryId }: z.infer<typeof ChangedRule>) {
+    return { changed: await this.writer.changeRule(viewer, id, categoryId) }
   }
 }
