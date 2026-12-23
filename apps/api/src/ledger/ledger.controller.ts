@@ -109,7 +109,7 @@ export class LedgerController {
     const wanted = isWanted(f, categories)
     const inOrder = f.sort ? rows : rows.reverse()
     const parts = inOrder.map((r) => toRowDto(r, viewer)).map((r) => (f.category || f.type ? { ...r, splits: r.splits.filter(wanted) } : r))
-    response.send(toCsv(parts, categories))
+    response.send(toCsv(parts, categories, viewer.language))
   }
 
   @HttpCode(200)

@@ -3,6 +3,7 @@ import type { CategoryInfo } from './ledger.js'
 import type { CategoryChange, MonthTotals } from './overview.js'
 import type { ContractState } from './contracts.js'
 import type { CsvMapping } from './csv.js'
+import type { Language } from './language.js'
 import type { ExperimentResult } from './savings.js'
 import type { Interval, Series } from './recurring.js'
 import type { ParseProblem } from './parsed.js'
@@ -17,6 +18,7 @@ export type Visibility = 'SHARED' | 'TOTAL_ONLY' | 'HIDDEN'
 export interface MeDto {
   id: string
   name: string
+  language: Language
   partnerName: string
   /** False until the partner has chosen a password. */
   partnerJoined: boolean

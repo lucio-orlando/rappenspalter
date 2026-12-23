@@ -7,6 +7,7 @@ import { useSetupStep } from '../../lib/session.ts'
 import { t } from '../../strings.ts'
 import { AccountForm } from '../../ui/account-form.tsx'
 import { Button, Coin, ErrorNote, Loading, Placeholder, ScreenTitle } from '../../ui/basics.tsx'
+import { ChooseLanguage, PickLanguage } from '../../ui/language.tsx'
 import { Look } from '../../ui/look.tsx'
 import { Balance, Salary, usePlan, UsualMonth } from '../../ui/plan-fields.tsx'
 import { PrivacyLevels } from '../../ui/privacy-levels.tsx'
@@ -42,6 +43,8 @@ export function SetupScreen() {
     <div className="mx-auto flex min-h-dvh max-w-[70rem] flex-col px-5 pb-16 md:px-10">
       <header className="flex items-center justify-between gap-4 pt-4 md:pt-8">
         <p className="flex min-h-11 items-center gap-2 font-bold tracking-tight"><Coin className="size-7" />{t.app}</p>
+        {/* Choosing loads the page again, so only before anything is typed. Later it is under Settings. */}
+        {step === 'you' && <PickLanguage />}
         {props && step !== 'ready' && <Button kind="quiet" disabled={props.busy} onClick={() => props.go(null)}>{s.leave}</Button>}
       </header>
       <Steps names={ORDER.map((name) => s.steps[name])} at={at} spoken={s.stepOf(at + 1, ORDER.length, s.steps[step])} hint />
@@ -103,6 +106,7 @@ function Settings({ me, go, busy }: StepProps) {
       <p className="mt-2 mb-8 max-w-xl text-lead text-quiet">{s.settingsBody(me.partnerName)}</p>
       <PrivacyLevels partner={me.partnerName} />
       <p className="mt-3 max-w-xl text-quiet">{s.settingsHow}</p>
+      <div className="mt-12"><ChooseLanguage partner={me.partnerName} /></div>
       <div className="mt-12"><Look /></div>
       <StepActions>
         <Button kind="primary" disabled={busy} onClick={() => go('import')}>{s.next}</Button>

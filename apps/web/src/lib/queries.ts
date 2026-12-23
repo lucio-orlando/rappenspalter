@@ -6,8 +6,15 @@ import type {
 import { useMemo } from 'react'
 import { t } from '../strings.ts'
 import { api } from './api.ts'
+import { follow } from './language.ts'
 
-export const meQuery = queryOptions({ queryKey: ['me'], queryFn: () => api.get<MeDto>('/auth/me'), staleTime: 60_000 })
+/** The account knows the language, also on a browser that was used in another one before. */
+async function loadMe() {
+  const me = await api.get<MeDto>('/auth/me')
+  await follow(me.language)
+  return me
+}
+export const meQuery = queryOptions({ queryKey: ['me'], queryFn: loadMe, staleTime: 60_000 })
 export const loginOptionsQuery = queryOptions({ queryKey: ['login-options'], queryFn: () => api.get<LoginOptionsDto>('/auth/options') })
 export const categoriesQuery = queryOptions({ queryKey: ['categories'], queryFn: () => api.get<CategoryDto[]>('/categories'), staleTime: 60_000 })
 export const monthsQuery = queryOptions({ queryKey: ['ledger', 'months'], queryFn: () => api.get<MonthsDto>('/months') })

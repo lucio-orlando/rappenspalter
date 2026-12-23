@@ -1,4 +1,4 @@
-import type { RowDto } from '@rappen/core'
+import { type RowDto, shopName } from '@rappen/core'
 import type { Viewer } from '../common/viewer.js'
 import type { RowRecord } from './ledger.reader.js'
 
@@ -14,7 +14,7 @@ export const toRowDto = (row: RowRecord, viewer: Viewer): RowDto => ({
   amount: row.amount,
   currency: row.currency,
   merchantId: row.merchantId,
-  merchantName: row.merchant?.name ?? 'Unknown',
+  merchantName: shopName(row.merchant?.name ?? 'Unknown', viewer.language),
   text: row.rawText,
   accountName: row.account.name,
   owner: row.account.ownerId === null ? 'both' : row.account.ownerId === viewer.userId ? 'me' : 'partner',

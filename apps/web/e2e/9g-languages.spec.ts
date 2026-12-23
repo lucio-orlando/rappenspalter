@@ -1,0 +1,109 @@
+import type { Page } from '@playwright/test'
+import * as de from '../src/strings/de.ts'
+import * as es from '../src/strings/es.ts'
+import * as fr from '../src/strings/fr.ts'
+import * as it from '../src/strings/it.ts'
+import { expect, inspect, layout, settled, signIn, test } from './people.ts'
+
+const WORDS = { de, it, es, fr }
+const SIZES = [[360, 740], [768, 1024], [1024, 768], [1440, 900], [512, 384]] as const
+const SCREENS = ['/', '/rows', '/review', '/savings', '/bills', '/ahead', '/what-if', '/import', '/household', '/categories', '/check-in/2026-11']
+const speak = async (page: Page, language: string) => expect((await page.request.put('/api/auth/language', { data: { language }, headers: { 'x-rappen': '1' } })).status()).toBe(204)
+async function everySize(page: Page, where: string) {
+  const found: string[] = []
+  for (const [width, height] of SIZES) {
+    await page.setViewportSize({ width, height })
+    for (const problem of await layout(page)) found.push(`${where} at ${width}: ${problem}`)
+  }
+  return found
+}
+
+// The other tests read English.
+test.afterEach(async ({ browser }) => {
+  const context = await browser.newContext()
+  const page = await context.newPage()
+  for (const who of ['lea', 'marco', 'maxi']) {
+    await signIn(page, who)
+    await speak(page, 'en')
+  }
+  await context.close()
+})
+
+test('one person chooses German, the other keeps English', async ({ lea, marco, guest }) => {
+  await lea.goto('/household')
+  await expect(lea.locator('html')).toHaveAttribute('lang', 'en-CH')
+  await lea.getByRole('combobox', { name: 'Language' }).selectOption('de')
+  await expect(lea.getByRole('heading', { level: 2, name: 'Sprache' })).toBeVisible()
+  await expect(lea.locator('html')).toHaveAttribute('lang', 'de-CH')
+  await expect(lea.getByRole('combobox', { name: 'Sprache' })).toHaveValue('de')
+  await lea.goto('/categories')
+  await expect(lea.getByRole('main')).toContainText('Lebensmittel')
+  await expect(lea.getByRole('main')).not.toContainText('Groceries')
+  await lea.goto('/rows')
+  const waiting = lea.waitForEvent('download')
+  await lea.getByRole('link', { name: de.t.rows.save }).click()
+  const heading = await (await (await waiting).createReadStream()).toArray()
+  expect(Buffer.concat(heading).toString().split('\n')[0]).toContain('Kategorie')
+
+  // The account remembers it, not only this browser.
+  await signIn(guest, 'lea')
+  await guest.goto('/household')
+  await expect(guest.getByRole('combobox', { name: 'Sprache' })).toHaveValue('de')
+
+  await marco.goto('/categories')
+  await expect(marco.locator('html')).toHaveAttribute('lang', 'en-CH')
+  await expect(marco.getByRole('main')).toContainText('Groceries')
+  await expect(marco.getByRole('main')).not.toContainText('Lebensmittel')
+})
+
+test('a language picked before the login moves to the account', async ({ guest, marco }) => {
+  await guest.goto('/login')
+  await guest.getByRole('combobox', { name: 'Language' }).selectOption('fr')
+  await expect(guest.getByRole('heading', { level: 1 })).toHaveText(fr.t.login.title)
+  await inspect(guest, 'login in French')
+  await guest.getByRole('button', { name: fr.t.login.as('Marco') }).click()
+  await expect(guest.getByRole('navigation').getByText(fr.t.nav.bills).first()).toBeVisible()
+  await marco.goto('/household')
+  await expect(marco.getByRole('combobox', { name: 'Langue' })).toHaveValue('fr')
+
+  // Without picking anything, the account decides and not the browser of the person before.
+  await signIn(guest, 'lea')
+  await guest.goto('/household')
+  await expect(guest.getByRole('combobox', { name: 'Language' })).toHaveValue('en')
+})
+
+for (const [language, { t }] of Object.entries(WORDS)) {
+  for (const who of ['lea', 'maxi']) {
+    test(`every screen fits in ${language} for ${who}`, async ({ guest }) => {
+      test.setTimeout(120_000)
+      await signIn(guest, who)
+      await speak(guest, language)
+      const found: string[] = []
+      for (const path of SCREENS) {
+        await guest.goto(path)
+        await expect(guest.locator('html')).toHaveAttribute('lang', new RegExp(`^${language}`))
+        found.push(...(await everySize(guest, path)))
+      }
+      if (who === 'lea') {
+        for (const step of ['accounts', 'settings', 'import', 'salary', 'ready']) {
+          await guest.request.put('/api/setup/step', { data: { step }, headers: { 'x-rappen': '1' } })
+          await guest.goto('/setup')
+          found.push(...(await everySize(guest, `setup ${step}`)))
+        }
+        await guest.request.put('/api/setup/step', { data: { step: null }, headers: { 'x-rappen': '1' } })
+      } else {
+        await guest.goto('/rows')
+        await guest.getByRole('button', { name: /Donau/ }).first().click()
+        found.push(...(await everySize(guest, 'row dialog')))
+        await guest.goto('/bills')
+        await guest.getByRole('button', { name: new RegExp(`^${t.bills.letter}`) }).click()
+        found.push(...(await everySize(guest, 'letter')))
+        await guest.goto('/what-if')
+        await guest.getByRole('button', { name: t.whatIf.salary }).click()
+        found.push(...(await everySize(guest, 'what if with a change')))
+      }
+      expect(found).toEqual([])
+      await settled(guest)
+    })
+  }
+}

@@ -116,7 +116,7 @@ function Details({ result, data }: { result: Forecast; data: ForecastDto }) {
         <table className="w-full">
           <thead>
             <tr className="border-b border-ink text-small text-quiet">
-              {[a.month, a.in, a.out, a.left].map((label, i) => <th key={label} scope="col" className={cx('py-2 font-medium', i === 0 ? 'text-left' : 'pl-2 text-right')}>{label}</th>)}
+              {[a.month, a.in, a.out, a.left].map((label, i) => <th key={label} scope="col" className={cx('py-2 font-medium', i === 0 ? 'text-left' : 'pl-2 text-right whitespace-nowrap')}>{label}</th>)}
             </tr>
           </thead>
           <tbody>

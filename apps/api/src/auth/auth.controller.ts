@@ -1,5 +1,5 @@
 import { Body, Controller, Get, HttpCode, Post, Put, Req, Res } from '@nestjs/common'
-import { PASSWORD_MINIMUM } from '@rappen/core'
+import { LANGUAGES, PASSWORD_MINIMUM } from '@rappen/core'
 import type { Request, Response } from 'express'
 import { z } from 'zod'
 import { CurrentViewer, type Viewer } from '../common/viewer.js'
@@ -10,6 +10,7 @@ import { COOKIE, SESSION_DAYS } from './session.js'
 
 const Login = z.object({ email: z.string().min(1).max(200), password: z.string().min(1).max(200), stay: z.boolean().default(false) })
 const NewPassword = z.object({ current: z.string().min(1).max(200), next: z.string().min(PASSWORD_MINIMUM).max(200) })
+const Speak = z.object({ language: z.enum(LANGUAGES.map(([code]) => code)) })
 const DemoLogin = z.object({ email: z.string().max(200) })
 
 const cookieOptions = () => ({
@@ -90,6 +91,12 @@ export class AuthController {
     @Res({ passthrough: true }) response: Response,
   ) {
     remember(response, await this.auth.changePassword(viewer, request.headers.cookie, current, next, request.ip ?? ''))
+  }
+
+  @HttpCode(204)
+  @Put('language')
+  speak(@CurrentViewer() viewer: Viewer, @Body(new ZodPipe(Speak)) { language }: z.infer<typeof Speak>) {
+    return this.auth.speak(viewer, language)
   }
 
   @Get('me')

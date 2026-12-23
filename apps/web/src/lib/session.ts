@@ -38,6 +38,10 @@ export function useSetupStep() {
 }
 
 /** A code that goes from one person to the next at the same computer. Only in memory, never in the address. */
-let code = ''
+const CARRIED = 'code'
+let code = sessionStorage.getItem(CARRIED) ?? ''
+sessionStorage.removeItem(CARRIED)
+/** Choosing a language loads the page again. The code waits outside the memory for just that moment. */
+export const carryCode = (typed: string) => sessionStorage.setItem(CARRIED, typed)
 export const passCode = (next: string) => void (code = next)
 export const passedCode = () => code

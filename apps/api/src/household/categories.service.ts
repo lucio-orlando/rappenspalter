@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { Injectable } from '@nestjs/common'
-import type { CategoryDto, CategoryKind } from '@rappen/core'
+import { type CategoryDto, type CategoryKind, shownName, storedName } from '@rappen/core'
 import { AppError, notFound } from '../common/errors.js'
 import { PrismaService } from '../common/prisma.service.js'
 import type { Viewer } from '../common/viewer.js'
@@ -18,11 +18,13 @@ export const OFFERED = { hidden: false, OR: [{ parentId: null }, { parent: { is:
 export class CategoriesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  list(viewer: Viewer): Promise<CategoryDto[]> {
-    return this.prisma.category.findMany({ where: { householdId: viewer.householdId }, select, orderBy: [{ position: 'asc' }, { name: 'asc' }] })
+  /** The only place where categories are read for people, so the only one where their names are translated. */
+  async list(viewer: Viewer): Promise<CategoryDto[]> {
+    const categories = await this.prisma.category.findMany({ where: { householdId: viewer.householdId }, select, orderBy: [{ position: 'asc' }, { name: 'asc' }] })
+    return categories.map((c) => ({ ...c, name: shownName(c, viewer.language) }))
   }
 
-  async create({ householdId }: Viewer, input: NewCategory): Promise<CategoryDto> {
+  async create({ householdId, language }: Viewer, input: NewCategory): Promise<CategoryDto> {
     let kind: CategoryKind
     if (input.parentId === null) kind = input.kind
     else {
@@ -32,19 +34,20 @@ export class CategoriesService {
       kind = parent.kind
     }
     const { _max } = await this.prisma.category.aggregate({ where: { householdId }, _max: { position: true } })
-    return this.unlessTaken(
+    const made = await this.unlessTaken(
       this.prisma.category.create({
-        data: { householdId, key: `own-${randomUUID()}`, name: input.name, kind, parentId: input.parentId, position: (_max.position ?? 0) + 1 },
+        data: { householdId, key: `own-${randomUUID()}`, name: storedName(input, language), kind, parentId: input.parentId, position: (_max.position ?? 0) + 1 },
         select,
       }),
     )
+    return { ...made, name: shownName(made, language) }
   }
 
-  async change(id: string, { name, hidden }: { name: string; hidden: boolean }): Promise<void> {
+  async change({ language }: Viewer, id: string, { name, hidden }: { name: string; hidden: boolean }): Promise<void> {
     const { kind, parentId } = await this.prisma.category.findUniqueOrThrow({ where: { id }, select: { kind: true, parentId: true } })
     // There is only one of each, and the totals need them.
     if (hidden && !parentId && (kind === 'INCOME' || kind === 'INVESTED')) throw new AppError('invalid')
-    await this.unlessTaken(this.prisma.category.update({ where: { id }, data: { name, hidden }, select: { id: true } }))
+    await this.unlessTaken(this.prisma.category.update({ where: { id }, data: { name: storedName({ name, parentId }, language), hidden }, select: { id: true } }))
   }
 
   /** The database decides, so that two people adding the same name at once cannot both win. */

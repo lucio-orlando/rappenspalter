@@ -5,6 +5,7 @@ import { accountsQuery, meQuery, rulesQuery, useCategories } from '../lib/querie
 import { useSetupStep } from '../lib/session.ts'
 import { t } from '../strings.ts'
 import { Button, ErrorNote, ImportFile, Loading, Placeholder, ScreenTitle, Section } from '../ui/basics.tsx'
+import { ChooseLanguage } from '../ui/language.tsx'
 import { Look } from '../ui/look.tsx'
 import { PrivacyLevels } from '../ui/privacy-levels.tsx'
 import { useAction } from '../ui/use-action.ts'
@@ -39,6 +40,7 @@ export function HouseholdScreen() {
       <Section title={h.privacy}>
         <PrivacyLevels partner={partner} />
       </Section>
+      <ChooseLanguage partner={partner} />
       <Look />
       <div className="mt-14 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-ink pt-5">
         <p className="text-quiet">{h.signedInAs(me.name)}</p>

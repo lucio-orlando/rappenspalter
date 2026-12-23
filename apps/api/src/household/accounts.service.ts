@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common'
-import type { AccountDto, RuleDto } from '@rappen/core'
+import { type AccountDto, type RuleDto, shopName } from '@rappen/core'
 import { AppError } from '../common/errors.js'
 import { PrismaService } from '../common/prisma.service.js'
 import { rulesFor, type Viewer } from '../common/viewer.js'
@@ -80,7 +80,7 @@ export class AccountsService {
       })
       .map((r) => ({
         id: r.id,
-        merchantName: r.merchant.name,
+        merchantName: shopName(r.merchant.name, viewer.language),
         categoryId: r.categoryId,
         minAmount: r.minAmount,
         maxAmount: r.maxAmount,

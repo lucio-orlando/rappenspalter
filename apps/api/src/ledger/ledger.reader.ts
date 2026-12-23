@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common'
-import { monthOf, type LedgerRow, type Month, type PlainDate, type RowsDto } from '@rappen/core'
+import { monthOf, type LedgerRow, type Month, type PlainDate, type RowsDto, shopName } from '@rappen/core'
 import { PrismaService } from '../common/prisma.service.js'
 import type { Viewer } from '../common/viewer.js'
 import type { Prisma } from '../generated/prisma/client.js'
@@ -191,7 +191,7 @@ export class LedgerReader {
       kind: r.kind,
       accountId: r.accountId,
       merchantId: r.merchantId,
-      merchantName: r.merchant?.name ?? 'Unknown',
+      merchantName: shopName(r.merchant?.name ?? 'Unknown', viewer.language),
       isMissingCard: r.isCardBill && r.kind === 'NORMAL',
       doubleAnswer: r.doubleAnswer,
       splits: r.splits.map(({ amount, categoryId }) => ({ amount, categoryId })),

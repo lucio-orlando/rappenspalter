@@ -45,8 +45,8 @@ export class HouseholdController {
   @UseGuards(Exists('category'))
   @HttpCode(204)
   @Put('categories/:id')
-  changeCategory(@Param('id') id: string, @Body(new ZodPipe(ChangedCategory)) body: z.infer<typeof ChangedCategory>) {
-    return this.ownCategories.change(id, body)
+  changeCategory(@CurrentViewer() viewer: Viewer, @Param('id') id: string, @Body(new ZodPipe(ChangedCategory)) body: z.infer<typeof ChangedCategory>) {
+    return this.ownCategories.change(viewer, id, body)
   }
 
   @Get('months')

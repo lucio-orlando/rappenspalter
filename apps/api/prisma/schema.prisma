@@ -97,6 +97,8 @@ model User {
   setupStep      String?
   /// Raised on logout, so old cookies stop working.
   sessionVersion Int           @default(1)
+  /// What this person reads. See `language.ts` in the core.
+  language       String        @default("en")
   /// Net per payment, entered to look ahead. 12 or 13 payments a year.
   salary         Int?
   salaryPayments Int           @default(12)

@@ -76,8 +76,8 @@ export async function seedDemo(app: INestApplicationContext, options: SeedOption
   const { id: householdId } = await prisma.household.create({ data: { name: 'Lea and Marco' }, select: { id: true } })
   const person = (email: string, name: string) =>
     prisma.user.create({ data: { householdId, email, name, passwordHash }, select: { id: true } })
-  const lea: Viewer = { householdId, userId: (await person(DEMO_EMAILS.lea, 'Lea')).id }
-  const marco: Viewer = { householdId, userId: (await person(DEMO_EMAILS.marco, 'Marco')).id }
+  const lea: Viewer = { householdId, userId: (await person(DEMO_EMAILS.lea, 'Lea')).id, language: 'en' }
+  const marco: Viewer = { householdId, userId: (await person(DEMO_EMAILS.marco, 'Marco')).id, language: 'en' }
   const viewers = { lea, marco }
 
   await prisma.category.createMany({ data: CATEGORIES.map((c, position) => ({ householdId, position, ...c })) })

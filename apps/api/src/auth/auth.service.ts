@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common'
 import { hash, verify } from '@node-rs/argon2'
-import { lastCompleteMonth, type LoginOptionsDto, type MeDto, type SetupStep } from '@rappen/core'
+import { isLanguage, type Language, lastCompleteMonth, type LoginOptionsDto, type MeDto, type SetupStep } from '@rappen/core'
 import { Clock } from '../common/clock.js'
 import { AppError } from '../common/errors.js'
 import { PrismaService } from '../common/prisma.service.js'
@@ -45,8 +45,9 @@ export class AuthService {
   /** Who a cookie belongs to. Null when there is none, it is forged, or its owner logged out. */
   async viewerOf(cookies: string | undefined): Promise<Viewer | null> {
     const session = this.sessionOf(cookies)
-    const user = session && (await this.prisma.user.findUnique({ where: { id: session.userId }, select: { id: true, householdId: true, sessionVersion: true } }))
-    return user && user.sessionVersion === session.version ? { userId: user.id, householdId: user.householdId } : null
+    const user = session && (await this.prisma.user.findUnique({ where: { id: session.userId }, select: { id: true, householdId: true, sessionVersion: true, language: true } }))
+    if (!user || user.sessionVersion !== session.version) return null
+    return { userId: user.id, householdId: user.householdId, language: isLanguage(user.language) ? user.language : 'en' }
   }
 
   private sessionOf(cookies: string | undefined): Session | null {
@@ -92,6 +93,10 @@ export class AuthService {
     return this.seal(user, true)
   }
 
+  async speak(viewer: Viewer, language: Language) {
+    await this.prisma.user.update({ where: { id: viewer.userId }, data: { language } })
+  }
+
   async logout(viewer: Viewer) {
     await this.prisma.user.update({ where: { id: viewer.userId }, data: { sessionVersion: { increment: 1 } } })
   }
@@ -103,6 +108,7 @@ export class AuthService {
     return {
       id: viewer.userId,
       name: mine.name,
+      language: viewer.language,
       partnerName: partner?.name ?? '',
       partnerJoined: !!partner?.passwordHash,
       setup: mine.setupStep as SetupStep | null,

@@ -21,7 +21,7 @@ export async function seedExtremes(app: INestApplicationContext): Promise<void> 
     const { id: householdId } = await prisma.household.create({ data: { name } })
     await prisma.category.createMany({ data: CATEGORIES.map((c, position) => ({ householdId, position, ...c })) })
     const viewers = []
-    for (const [email, person] of people) viewers.push({ householdId, userId: (await prisma.user.create({ data: { householdId, email: `${email}@example.com`, name: person, passwordHash } })).id })
+    for (const [email, person] of people) viewers.push({ householdId, userId: (await prisma.user.create({ data: { householdId, email: `${email}@example.com`, name: person, passwordHash } })).id, language: 'en' as const })
     return viewers
   }
   await household('Nothing yet', [['noa', 'Noa'], ['kim', 'Kim']])

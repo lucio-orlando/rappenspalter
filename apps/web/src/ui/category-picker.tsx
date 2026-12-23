@@ -2,6 +2,7 @@ import { type CategoryDto, type CategoryKind, searchCategories } from '@rappen/c
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react'
 import { api } from '../lib/api.ts'
+import { language } from '../lib/language.ts'
 import { categoriesQuery, useCategories } from '../lib/queries.ts'
 import { t } from '../strings.ts'
 import { Button, CONTROL, cx, Input } from './basics.tsx'
@@ -93,7 +94,7 @@ function Picker({ value, onPick, purpose = 'sort' }: PickerProps) {
     purpose === 'savings' ? isOffered(c) && !c.parentId && (c.kind === 'FLEXIBLE' || c.kind === 'FIXED') : purpose === 'filter' || isOffered(c) || c.id === value || c.id === byId.get(value)?.parentId
   const option = (c: CategoryDto): Option => ({ key: c.id, label: name(c.id), text: c.name, chosen: c.id === value, take: () => onPick(c.id) })
   const typed = query.trim()
-  const results = searchCategories(list, typed, shown).flatMap(({ id, idea }): Option[] => {
+  const results = searchCategories(list, typed, shown, language).flatMap(({ id, idea }): Option[] => {
     if (!idea) return [{ ...option(byId.get(id)!), text: name(id) }]
     if (purpose !== 'sort') return []
     const text = `${name(id)}: ${idea}`

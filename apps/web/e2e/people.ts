@@ -97,7 +97,7 @@ export async function layout(page: Page): Promise<string[]> {
       if (!element.children.length && element.textContent?.trim() && element.scrollWidth > element.clientWidth + 1 && getComputedStyle(element).display !== 'inline') problems.add(`"${name(element)}" is cut off`)
     }
     // Only a word longer than its column may break. Short ones move to the next line as a whole.
-    for (const area of document.querySelectorAll('main, [role=dialog], header')) {
+    for (const area of document.querySelectorAll('body')) {
       const walker = document.createTreeWalker(area, NodeFilter.SHOW_TEXT)
       for (let node = walker.nextNode(); node; node = walker.nextNode()) {
         if (!node.parentElement || !drawn(node.parentElement) || node.parentElement.closest('svg, textarea, option')) continue
@@ -110,6 +110,16 @@ export async function layout(page: Page): Promise<string[]> {
         }
       }
     }
+    // The names in the bar at the bottom of a phone must not run into each other.
+    const names = [...document.querySelectorAll('nav a')].map((a) => {
+      const range = document.createRange()
+      range.selectNodeContents(a)
+      return { text: a.textContent, ...range.getBoundingClientRect().toJSON() as DOMRect }
+    })
+    names.forEach((a, i) => {
+      const next = names[i + 1]
+      if (next && Math.abs(next.top - a.top) < 4 && next.left - a.right < 6) problems.add(`"${a.text}" and "${next.text}" are ${Math.round(next.left - a.right)} px apart`)
+    })
     return [...problems]
   })
 }

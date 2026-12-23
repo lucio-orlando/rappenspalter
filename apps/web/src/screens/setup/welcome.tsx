@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { type FormEvent, useState } from 'react'
 import { api } from '../../lib/api.ts'
+import { keepPicked } from '../../lib/language.ts'
 import { loginOptionsQuery, meQuery } from '../../lib/queries.ts'
 import { t } from '../../strings.ts'
 import { Button, Field, Input, messageFor, ScreenTitle } from '../../ui/basics.tsx'
@@ -20,6 +21,7 @@ export function Welcome({ step, onStep }: { step: 'you' | 'partner'; onStep: (st
   const create = useMutation({
     mutationFn: () => api.post('/setup', { name, email, password, partnerName }),
     onSuccess: async () => {
+      await keepPicked(true)
       client.removeQueries({ queryKey: loginOptionsQuery.queryKey })
       window.scrollTo(0, 0)
       await client.fetchQuery(meQuery)

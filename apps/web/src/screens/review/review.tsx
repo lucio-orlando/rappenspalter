@@ -149,7 +149,7 @@ function Group({ item, review }: { item: GroupItem; review: ReturnType<typeof us
                 aria-checked={active}
                 onClick={() => setPicked(id)}
                 className={cx(
-                  'flex min-h-14 items-center gap-3 rounded-sm border px-3 text-left leading-tight transition-colors duration-150 md:min-h-12 md:rounded-none md:border-0 md:border-b md:border-rule',
+                  'flex min-h-14 items-center gap-3 rounded-sm border px-3 py-2 text-left leading-tight transition-colors duration-150 md:min-h-12 md:rounded-none md:border-0 md:border-b md:border-rule',
                   active ? 'border-green bg-green font-semibold text-on-green md:border-green' : 'border-edge hover:bg-rule/50',
                 )}
               >
@@ -182,7 +182,7 @@ function Group({ item, review }: { item: GroupItem; review: ReturnType<typeof us
         {/* On a phone the way forward stays under the thumb. */}
         <div className="sticky short:static bottom-[calc(3.550rem+env(safe-area-inset-bottom))] z-10 -mx-5 mt-2 border-t border-rule bg-paper px-5 pt-3 pb-3 md:static md:mx-0 md:mt-3 md:border-0 md:p-0">
           <div className="flex gap-3">
-            <Button ref={acceptButton} kind="primary" className="min-h-14 flex-1 text-lead md:min-h-12 md:text-body" disabled={!picked} onClick={accept}>
+            <Button ref={acceptButton} kind="primary" className="min-h-14 flex-1 py-2 text-lead leading-tight md:min-h-12 md:text-body" disabled={!picked} onClick={accept}>
               {picked ? r.accept(name(picked)) : r.pick}
             </Button>
             <Button className="min-h-14 md:min-h-12" onClick={() => review.skip(item)}>{r.skip}</Button>

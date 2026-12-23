@@ -2,9 +2,11 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { type FormEvent, useState } from 'react'
 import { api } from '../../lib/api.ts'
-import { passCode, passedCode } from '../../lib/session.ts'
+import { keepPicked } from '../../lib/language.ts'
+import { carryCode, passCode, passedCode } from '../../lib/session.ts'
 import { t } from '../../strings.ts'
 import { Button, Coin, Field, Input, messageFor, ScreenTitle } from '../../ui/basics.tsx'
+import { PickLanguage } from '../../ui/language.tsx'
 import { isTooShort, NewPassword } from '../../ui/new-password.tsx'
 import { StepActions } from '../../ui/steps.tsx'
 
@@ -21,6 +23,7 @@ export function JoinScreen() {
   const join = useMutation({
     mutationFn: () => api.post('/setup/join', { code, email, password }),
     onSuccess: async () => {
+      await keepPicked(true)
       passCode('')
       client.clear()
       await navigate({ to: '/setup' })
@@ -33,7 +36,7 @@ export function JoinScreen() {
   }
   return (
     <div className="mx-auto max-w-[70rem] px-5 pb-16 md:px-10">
-      <header className="pt-4 md:pt-8"><p className="flex min-h-11 items-center gap-2 font-bold tracking-tight"><Coin className="size-7" />{t.app}</p></header>
+      <header className="flex items-center justify-between gap-4 pt-4 md:pt-8"><p className="flex min-h-11 items-center gap-2 font-bold tracking-tight"><Coin className="size-7" />{t.app}</p><PickLanguage onLeave={() => carryCode(code)} /></header>
       <main className="max-w-xl pt-8 md:pt-14">
         <form onSubmit={submit}>
           <ScreenTitle>{s.joinTitle}</ScreenTitle>

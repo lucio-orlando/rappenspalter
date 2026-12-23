@@ -112,7 +112,7 @@ Ranked by money or time saved in a year against the effort, and by how well they
 - **Categories are hidden, not deleted.** Old months keep their numbers. New rows are not sorted into a hidden one, also not by a rule; they come to Review.
 - **The kind of a category cannot be changed later,** because that would rewrite every past month. Hide it and add a new one.
 - **One level of subcategories, and nobody is asked for them.** Every calculation uses main categories only (`HouseholdService.view` adds them up in one place). The parts show up in Rows, when the category is open, and in the CSV as "Travel: Hotel".
-- **Names are written exactly as somebody chose them,** also inside a sentence. "bello" is not Bello.
+- **Own names are written exactly as somebody chose them,** also inside a sentence. "bello" is not Bello.
 - **Common subcategories are suggested, never there by themselves.** Three per category, in the window of that category, added with one click each. The list for sorting stays short for everybody who does not want them.
 
 ## Picking a category (23 December 2026)
@@ -139,3 +139,15 @@ Ranked by money or time saved in a year against the effort, and by how well they
 - **Three filters are always there, the others behind "More filters".** What is active stays in sight as a button that removes it. Everything is in the address, so Back, reload and the CSV keep it.
 - **Categories come first, then rows.** A click on a category goes one step deeper, to its subcategories.
 - **The partner is one choice in the account filter,** "Shared by ...". Which of their accounts a row is on is not shown, and asking for it finds nothing.
+
+## Languages (23 December 2026)
+- **The language belongs to the person, not to the household or the browser.** Two people can read the same month in two languages. It is stored with the account, so it is there on every device.
+- **English is the default** until somebody chooses. The app does not guess from the browser.
+- **A language picked before the login moves to the account,** because it was a choice. Otherwise the account decides, not whoever used the browser before.
+- **Standard names are stored in English and translated when read:** main categories, suggested subcategories and general shop names like "Pharmacy". So "Fuel" and "Benzin" are one subcategory, and nobody's choice changes the partner's screen.
+- **What people write stays as written:** own categories, accounts, goals, experiments, scenarios. Guessing a translation would be wrong too often. A goal taken from an idea stays in the language it was chosen in.
+- **Amounts and number format stay Swiss in every language.** Dates follow the language.
+- **Tone:** one person is "du", "tu", "tú", both are "ihr", "voi", "vosotros", "vous". German has no ß, as in Switzerland. Texts avoid forms that assume a gender where the language allows it.
+- **Choosing loads the page again.** Only the chosen language is downloaded, and no text can stay behind in the old one.
+- **The letter starts in the language of the person** if that is German, French or Italian, otherwise in German. It can be changed there.
+- **The CSV has its headings in the person's language.**

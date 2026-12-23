@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { type CategoryDto, type CategoryKey, PART_IDEAS } from '@rappen/core'
+import { type CategoryDto, ideasFor } from '@rappen/core'
 import { type FormEvent, useState } from 'react'
 import { api } from '../lib/api.ts'
+import { language } from '../lib/language.ts'
 import { categoriesQuery, meQuery, useCategories, useRefreshLedger } from '../lib/queries.ts'
 import { t } from '../strings.ts'
 import { Button, Choice, cx, ErrorNote, Field, Input, Loading, messageFor, Placeholder, ScreenTitle } from '../ui/basics.tsx'
@@ -141,7 +142,7 @@ function Ideas({ category }: { category: CategoryDto }) {
   const { partsOf } = useCategories()
   const change = useChange(() => {})
   const taken = new Set(partsOf(category.id).map((part) => part.name.toLowerCase()))
-  const ideas = (PART_IDEAS[category.key as CategoryKey] ?? []).filter((name) => !taken.has(name.toLowerCase()))
+  const ideas = ideasFor(category.key, language).filter((name) => !taken.has(name.toLowerCase()))
   if (ideas.length === 0) return null
   return (
     <div className="mt-5">

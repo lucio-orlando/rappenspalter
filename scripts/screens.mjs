@@ -113,6 +113,12 @@ try {
   const lea = await person('lea')
   await open(lea, '/')
   await shot(lea, 'overview')
+  for (const language of ['de', 'it', 'es', 'fr', 'en']) {
+    await lea.context().request.put('/api/auth/language', { data: { language }, headers: { 'x-rappen': '1' } })
+    await open(lea, '/')
+    await lea.waitForFunction((now) => document.documentElement.lang.startsWith(now), language)
+    if (language !== 'en') await shot(lea, `overview-${language}`)
+  }
   await open(lea, '/rows?month=2026-11&category=')
   await shot(lea, 'rows')
   await button(lea, /^Coop /).first().click()

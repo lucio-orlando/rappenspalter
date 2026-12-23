@@ -2,8 +2,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { type FormEvent, useState } from 'react'
 import { api } from '../lib/api.ts'
+import { keepPicked } from '../lib/language.ts'
 import { loginOptionsQuery } from '../lib/queries.ts'
 import { t } from '../strings.ts'
+import { PickLanguage } from '../ui/language.tsx'
 import { Button, Coin, Field, Input, messageFor, ScreenTitle } from '../ui/basics.tsx'
 
 export function LoginScreen() {
@@ -18,6 +20,7 @@ export function LoginScreen() {
     mutationFn: (how: { demo: string } | 'password') =>
       how === 'password' ? api.post('/auth/login', { email, password, stay }) : api.post('/auth/demo', { email: how.demo }),
     onSuccess: async () => {
+      await keepPicked()
       client.clear()
       await navigate({ to: '/' })
     },
@@ -30,9 +33,12 @@ export function LoginScreen() {
   return (
     <main className="grid min-h-dvh lg:grid-cols-[1.1fr_1fr]">
       <div className="squares flex flex-col justify-between border-0 px-6 py-6 md:px-14 md:py-12">
-        <p className="flex items-center gap-2 font-bold tracking-tight">
-          <Coin className="size-7" /> {t.app}
-        </p>
+        <div className="flex items-center justify-between gap-4">
+          <p className="flex items-center gap-2 font-bold tracking-tight">
+            <Coin className="size-7" /> {t.app}
+          </p>
+          <PickLanguage />
+        </div>
         <p className="mt-12 mb-6 max-w-[11ch] text-[clamp(2.75rem,1.5rem+5vw,5.250rem)] leading-[0.98] font-semibold tracking-[-0.035em] text-balance lg:mb-0 lg:max-w-[12ch]">{t.promise}</p>
       </div>
       <div className="flex flex-col justify-center px-6 py-10 md:px-14">

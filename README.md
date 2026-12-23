@@ -34,6 +34,7 @@ Stop with Ctrl+C, start again with `pnpm start`. If the address is taken, the ne
 
 ## Good to know
 
+- **English, German, Italian, Spanish or French:** each person picks a language under Household, and it follows the account. What you write yourselves (your own categories, goals, account names) stays as you wrote it.
 - **Categories are yours to change,** under Household. Add your own, and subcategories such as Travel: Hotel if you want them. Money for an ETF or pillar 3a goes to "Invested": it is not spent, so it stays part of what you kept.
 - **Without activity you are logged out after 15 minutes.** "Stay logged in" on the login page keeps you in for 14 days. Only use it if nobody else uses the computer.
 - **Use your own account on the computer.** The database has its own random password, but whoever can open your files can read `.data/`, and with it everything in the app, hidden rows too.

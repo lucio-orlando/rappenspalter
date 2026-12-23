@@ -1,5 +1,5 @@
-import { type CategoryKey, PART_IDEAS } from './categories.js'
 import type { CategoryDto } from './dto.js'
+import { ideasFor, type Language } from './language.js'
 
 export interface CategoryMatch {
   id: string
@@ -16,7 +16,7 @@ const begins = (name: string, query: string) => query.split(' ').every((typed) =
  * The best match first. A word such as "fuel" leads to Transport, even if nobody made such a subcategory.
  * The category that exists always comes before the one that would be new.
  */
-export function searchCategories(all: readonly CategoryDto[], typed: string, allowed: (category: CategoryDto) => boolean): CategoryMatch[] {
+export function searchCategories(all: readonly CategoryDto[], typed: string, allowed: (category: CategoryDto) => boolean, language: Language = 'en'): CategoryMatch[] {
   const query = plain(typed)
   if (!query) return []
   const names = new Map(all.map((c) => [c.id, plain(c.name)]))
@@ -38,7 +38,7 @@ export function searchCategories(all: readonly CategoryDto[], typed: string, all
     .map(({ id }): CategoryMatch => ({ id, idea: null }))
   const ideas = all.filter((c) => !c.parentId && allowed(c)).flatMap((c) => {
     const taken = new Set(all.filter((part) => part.parentId === c.id).map((part) => names.get(part.id)))
-    const fitting = (PART_IDEAS[c.key as CategoryKey] ?? []).filter((idea) => begins(plain(idea), query) && !taken.has(plain(idea)))
+    const fitting = ideasFor(c.key, language).filter((idea) => begins(plain(idea), query) && !taken.has(plain(idea)))
     if (fitting.length === 0) return []
     const itself: CategoryMatch[] = found.some((m) => m.id === c.id) ? [] : [{ id: c.id, idea: null }]
     return [...itself, ...fitting.map((idea) => ({ id: c.id, idea }))]

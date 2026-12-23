@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common'
-import { type CategoryDto, hintFor, type ReviewDto, type ReviewGroupDto, sum, type TransferMatches, type TransferQuestionDto } from '@rappen/core'
+import { type CategoryDto, hintFor, type ReviewDto, type ReviewGroupDto, shopName, sum, type TransferMatches, type TransferQuestionDto } from '@rappen/core'
 import { PrismaService } from '../common/prisma.service.js'
 import type { Viewer } from '../common/viewer.js'
 import { HouseholdService } from '../household/household.service.js'
@@ -68,7 +68,7 @@ function groupByShop(viewer: Viewer, open: RowRecord[], all: RowRecord[], catego
       return {
         key,
         merchantId: first.merchantId,
-        merchantName: first.merchant?.name ?? 'Unknown',
+        merchantName: shopName(first.merchant?.name ?? 'Unknown', viewer.language),
         rows: rows.map((r) => toRowDto(r, viewer)),
         total: sum(rows.map((r) => r.amount)),
         likely: [...new Set([...evidence, ...common])].slice(0, CHOICES),

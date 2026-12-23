@@ -74,7 +74,7 @@ export function DropAnywhere() {
   )
 }
 
-const SIDE_ITEM = 'relative flex whitespace-nowrap min-h-11 items-center px-2 text-small transition-colors duration-150 last:-mr-2 lg:pl-6 lg:text-body'
+const SIDE_ITEM = 'relative flex whitespace-nowrap min-h-11 min-w-11 items-center justify-center px-2 text-small transition-colors duration-150 last:-mr-2 lg:justify-start lg:pl-6 lg:text-body'
 
 function Logout() {
   const out = useLogout()
