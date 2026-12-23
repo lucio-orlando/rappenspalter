@@ -1,4 +1,4 @@
-// pnpm screens [name …]: every screen at phone and desktop size, light and dark, into docs/screens.
+// pnpm screens [name …]: every screen at five sizes, light and dark, into docs/screens.
 import { mkdirSync, rmSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
@@ -9,7 +9,7 @@ import { startTestStack } from './stack.mjs'
 const { chromium } = createRequire(path.join(root, 'apps/web/package.json'))('@playwright/test')
 const only = process.argv.slice(2).filter((a) => !a.startsWith('--'))
 const out = process.env.RAPPEN_SCREENS_DIR ?? path.join(root, 'docs/screens')
-const SIZES = [[390, 844], [1440, 900], ...(process.argv.includes('--tablet') ? [[768, 1024]] : [])]
+const SIZES = [[360, 740], [390, 844], [768, 1024], [1024, 768], [1440, 900]]
 
 if (!process.argv.includes('--no-build')) buildAll()
 const webPort = await freePort(4720)
@@ -73,6 +73,9 @@ try {
   await shot(lea, 'savings')
   await open(lea, '/bills')
   await shot(lea, 'bills')
+  await button(lea, /^Write the letter/).first().click()
+  await shot(lea, 'letter-dialog', { full: false })
+  await lea.keyboard.press('Escape')
   await button(lea, 'Add a contract').click()
   await shot(lea, 'contract-dialog', { full: false })
   await open(lea, '/what-if')

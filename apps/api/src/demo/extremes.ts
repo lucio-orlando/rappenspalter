@@ -1,0 +1,77 @@
+import type { INestApplicationContext } from '@nestjs/common'
+import { hash } from '@node-rs/argon2'
+import { CATEGORIES, guessMapping, lastCompleteMonth, lastDay, monthsUpTo, type ParsedRow, shiftMonth } from '@rappen/core'
+import { BillsService } from '../bills/bills.service.js'
+import { CheckInService } from '../checkins/checkin.service.js'
+import { Clock } from '../common/clock.js'
+import { PrismaService } from '../common/prisma.service.js'
+import { ImportService } from '../imports/import.service.js'
+import { LedgerReader } from '../ledger/ledger.reader.js'
+import { toBankCsv } from './files.js'
+
+const LONG_SHOP = 'DONAUDAMPFSCHIFFFAHRTSGESELLSCHAFTSKAPITAENSMUETZENMANUFAKTUR HINTERTUPFINGEN'
+const WORDY_SHOP = 'GENOSSENSCHAFT FUER GEMEINSCHAFTLICHES WOHNEN UND ARBEITEN AM OBEREN STADTGRABEN'
+
+/** Only for tests: a household where every name and every amount is as long as it gets, and one with nothing at all. */
+export async function seedExtremes(app: INestApplicationContext): Promise<void> {
+  const prisma = app.get(PrismaService)
+  const passwordHash = await hash('extremes')
+  const last = lastCompleteMonth(app.get(Clock).today())
+  const household = async (name: string, people: [email: string, name: string][]) => {
+    const { id: householdId } = await prisma.household.create({ data: { name } })
+    await prisma.category.createMany({ data: CATEGORIES.map((c, position) => ({ householdId, position, ...c })) })
+    const viewers = []
+    for (const [email, person] of people) viewers.push({ householdId, userId: (await prisma.user.create({ data: { householdId, email: `${email}@example.com`, name: person, passwordHash } })).id })
+    return viewers
+  }
+  await household('Nothing yet', [['noa', 'Noa'], ['kim', 'Kim']])
+
+  const [maxi, partner] = await household('Long', [['maxi', 'Maximiliana-Alexandra'], ['bartholomaeus', 'Bartholomäus-Ferdinand']])
+  if (!maxi || !partner) return
+  const account = await prisma.account.create({
+    data: { householdId: maxi.householdId, name: 'Gemeinsames Haushalts- und Liegenschaftskonto Obere Vorstadt', kind: 'BANK', ownerId: null, iban: 'CH4309000000000000009', currency: 'CHF' },
+  })
+  const months = monthsUpTo(last, 8)
+  const rows = months.flatMap((month, i): ParsedRow[] =>
+    ([
+      [1, -1_234_550, `DAUERAUFTRAG ${WORDY_SHOP}`],
+      [5, -128_990, `LSV ${LONG_SHOP}`],
+      [9, -345_670 - i * 1111, `KARTENKAUF ${LONG_SHOP} FILIALE BAHNHOF`],
+      [10, -345_670 - i * 1111, `KARTENKAUF ${LONG_SHOP} FILIALE BAHNHOF`],
+      [14, -98_765 * (i + 1), 'TWINT ZAHLUNG HOCHSPEZIALISIERTE KLEINTIERPRAXIS UND TIERPHYSIOTHERAPIE'],
+      [18, -1_500_000 - i * 70_000, 'KARTENKAUF COOP PRONTO 4417 UNTERENTFELDEN'],
+      [25, 12_345_678, 'SALAER INTERNATIONALE RUECKVERSICHERUNGSGESELLSCHAFT'],
+    ] as const).map(([day, amount, text]) => ({ date: `${month}-${String(day).padStart(2, '0')}`, amount, text, bankRef: null, currency: 'CHF' })),
+  )
+  const content = toBankCsv('Long', rows)
+  await app.get(ImportService).run(maxi, [{ name: 'kontoauszug-gemeinsames-haushalts-und-liegenschaftskonto-obere-vorstadt-2026.csv', content }],
+    [{ accountId: account.id, mapping: guessMapping(content.toString('latin1'), 'windows-1252', { isCard: false }) }], true)
+
+  const bills = app.get(BillsService)
+  const { series } = await bills.bills(maxi)
+  for (const s of series.slice(1)) await bills.decide(maxi, s.key, 'CONFIRMED')
+  await bills.addContract(maxi, {
+    name: 'Rechtsschutzversicherung Privat Verkehr Premium Plus Familie', endDate: lastDay(shiftMonth(last, 4)), noticeValue: 2, noticeUnit: 'months', seriesKey: series[1]?.key ?? null,
+  })
+  const shopping = await prisma.category.findFirstOrThrow({ where: { householdId: maxi.householdId, key: 'shopping' } })
+  await prisma.experiment.create({
+    data: {
+      householdId: maxi.householdId, title: 'Keine Spontankäufe mehr bei Kapitänsmützenmanufakturen ausserhalb des Kantons', categoryId: shopping.id,
+      status: 'RUNNING', startMonth: months[4]!, watchedCategoryIds: [], decidedOn: `${months[4]!}-01`,
+    },
+  })
+
+  // One finished check-in, so that there are results and a goal to look at.
+  const checkIns = app.get(CheckInService)
+  const reader = app.get(LedgerReader)
+  for (const [index, viewer] of [maxi, partner].entries()) {
+    const { purchases } = await checkIns.goTo(viewer, months.at(-2)!, 'rate')
+    const visible = new Set((await reader.rows(viewer)).map((r) => r.id))
+    const mine = await prisma.checkIn.findUniqueOrThrow({ where: { userId_month: { userId: viewer.userId, month: months.at(-2)! } } })
+    await prisma.rating.createMany({ data: purchases.filter(({ row }) => visible.has(row.id)).map(({ row }, i) => ({ userId: viewer.userId, transactionId: row.id, checkInId: mine.id, score: (i + index) % 3 })) })
+    await prisma.checkIn.update({
+      where: { id: mine.id },
+      data: { ratedAt: new Date(), step: 'goal', goal: index ? 'Vor jedem Kauf über hundert Franken eine Nacht darüber schlafen und dann gemeinsam entscheiden, ob wir es brauchen' : null },
+    })
+  }
+}

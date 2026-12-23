@@ -6,9 +6,10 @@ import { api } from '../lib/api.ts'
 import { useKeys } from '../lib/use-keys.ts'
 import { meQuery, monthsQuery, overviewQuery, useCategories } from '../lib/queries.ts'
 import { monthYear, t } from '../strings.ts'
-import { Button, cx, Empty, ErrorNote, Loading, Money, Placeholder, ScreenTitle, Section } from '../ui/basics.tsx'
+import { Button, cx, Empty, ErrorNote, Hero, ImportFile, Loading, Money, Placeholder, ScreenTitle, Section } from '../ui/basics.tsx'
 import { SquareChart, squareValue, type SquareColumn } from '../ui/square-chart.tsx'
 import { useAction } from '../ui/use-action.ts'
+import { useRows } from '../ui/use-width.ts'
 
 const ROWS = 14
 
@@ -68,6 +69,7 @@ function Month({ data, fading }: { data: OverviewDto; fading: boolean }) {
   const before = history.slice(0, -1).slice(-6)
   const usual = before.length >= 3 ? median(before.map((m) => m.kept)) : null
   const short = totals.kept < 0
+  const rows = useRows(ROWS)
   const columns: SquareColumn[] = history.map((m) => ({
     month: m.month,
     strong: m.month === month,
@@ -77,9 +79,7 @@ function Month({ data, fading }: { data: OverviewDto; fading: boolean }) {
     <div className={cx('transition-opacity duration-150', fading && 'opacity-60')} aria-busy={fading}>
       <ScreenTitle className="mt-4 !text-lead !font-medium !tracking-normal md:mt-6">
         <span className="block text-title font-semibold tracking-tight">{data.inProgress ? (short ? s.shortSoFar : s.keptSoFar) : short ? s.short : s.kept}</span>{' '}
-        <span className="-ml-[0.030em] block py-1 text-hero font-semibold tracking-[-0.045em] whitespace-nowrap">
-          <Money amount={Math.abs(totals.kept)} />
-        </span>{' '}
+        <Hero amount={Math.abs(totals.kept)} />{' '}
         <span className="block max-w-2xl text-title font-semibold tracking-tight">{data.inProgress ? s.soFar(month) : s.inMonth(month, difference)}</span>
       </ScreenTitle>
       <Action action={data.action} partner={partner} />
@@ -89,9 +89,9 @@ function Month({ data, fading }: { data: OverviewDto; fading: boolean }) {
       <div className="mt-12 xl:grid xl:grid-cols-[minmax(0,1fr)_17rem] xl:gap-x-16">
         <div className="min-w-0">
           <section aria-label={s.chartTitle}>
-            <SquareChart columns={columns} text={s.chartText(history)} usual={usual} rows={ROWS} links />
+            <SquareChart columns={columns} text={s.chartText(history)} usual={usual} rows={rows} links />
             <p className="mt-1 text-small text-quiet">
-              {s.chartTitle}. {s.square(squareValue(columns, 2, ROWS))} {usual !== null && usual > 0 && s.usual(usual)}
+              {s.chartTitle}. {s.square(squareValue(columns, 2, rows))} {usual !== null && usual > 0 && s.usual(usual)}
             </p>
           </section>
           <Changes data={data} />
@@ -235,7 +235,7 @@ function Spending({ data }: { data: OverviewDto }) {
         <p className="flex items-center gap-2 text-small text-quiet">
           <span aria-hidden className="h-3.5 w-0.5 bg-ink" /> {s.usualTick}
         </p>
-        <div className="flex gap-6">
+        <div className="flex flex-wrap gap-x-6">
           {breakdown.length > SHOWN && (
             <Button kind="quiet" onClick={() => setOpen(!open)} aria-expanded={open}>
               {open ? s.fewer : s.more(breakdown.length - SHOWN)}
@@ -276,9 +276,7 @@ export function NoData() {
     <>
       <h1 className="sr-only">{t.app}</h1>
       <Empty title={t.overview.empty.title} body={t.overview.empty.body}>
-        <Button kind="primary" asChild>
-          <Link to="/import">{t.overview.empty.action}</Link>
-        </Button>
+        <ImportFile />
       </Empty>
     </>
   )

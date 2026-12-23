@@ -13,7 +13,7 @@ export class ZodPipe<T> implements PipeTransform<unknown, T> {
   constructor(private readonly schema: z.ZodType<T>) {}
   transform(value: unknown): T {
     const result = this.schema.safeParse(value)
-    if (!result.success || !isStorable(value)) throw new AppError('invalid')
+    if (!result.success || !isStorable(result.data)) throw new AppError('invalid')
     return result.data
   }
 }

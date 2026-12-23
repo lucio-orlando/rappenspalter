@@ -80,31 +80,31 @@ export function MappingEditor({ content, isCard, onUse }: { content: ArrayBuffer
       <p className="text-quiet">{t.mapping.lead}</p>
 
       {/* The real rows of the file. A table when there is room, one block per column on a phone. */}
-      <div className="mt-5 hidden md:block">
+      <div className="mt-5 hidden lg:block">
         <table className="w-full table-fixed text-left text-small">
           <thead>
-            <tr>{columns.map((c) => <th key={c} scope="col" className="pr-3 pb-2 align-bottom font-medium"><span className="mb-1 block truncate text-quiet" title={header[c]}>{t.mapping.column(header[c] ?? '', c + 1)}</span>{roleSelect(c)}</th>)}</tr>
+            <tr>{columns.map((c) => <th key={c} scope="col" className="pr-3 pb-2 align-bottom font-medium"><span className="mb-1 block text-quiet">{t.mapping.column(header[c] ?? '', c + 1)}</span>{roleSelect(c)}</th>)}</tr>
           </thead>
           <tbody>
             {body.slice(0, SAMPLE).map((cells, i) => (
               <tr key={i} className="border-t border-rule">
-                {columns.map((c) => <td key={c} title={cells[c]} className={`truncate py-2 pr-3 ${roleOf(mapping, c) === 'ignore' ? 'text-quiet' : ''}`}>{cells[c]}</td>)}
+                {columns.map((c) => <td key={c} className={`py-2 pr-3 align-top ${roleOf(mapping, c) === 'ignore' ? 'text-quiet' : ''}`}>{cells[c]}</td>)}
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <ul className="mt-5 grid grid-cols-1 gap-4 md:hidden">
+      <ul className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2 lg:hidden">
         {columns.map((c) => (
           <li key={c}>
             <p className="mb-1 text-small font-medium text-quiet">{t.mapping.column(header[c] ?? '', c + 1)}</p>
             {roleSelect(c)}
-            <p className="mt-1 truncate text-small text-quiet">{body.slice(0, 3).map((r) => r[c]).filter(Boolean).join(', ')}</p>
+            <p className="mt-1 text-small text-quiet">{body.slice(0, 3).map((r) => r[c]).filter(Boolean).join(', ')}</p>
           </li>
         ))}
       </ul>
 
-      <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="mt-6 grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-4">
         <Field label={t.mapping.dateFormat}>{(id) => <Select id={id} value={mapping.dateFormat} onChange={(e) => set({ dateFormat: e.target.value as DateFormat })}>{DATE_FORMATS.map((f) => <option key={f}>{f}</option>)}</Select>}</Field>
         <Field label={t.mapping.delimiter}>{(id) => <Select id={id} value={mapping.delimiter} onChange={(e) => setMapping({ ...guessMapping(text, mapping.encoding, { isCard }), delimiter: e.target.value as Delimiter })}>{DELIMITERS.map((d) => <option key={d} value={d}>{t.mapping.delimiters[d]}</option>)}</Select>}</Field>
         <Field label={t.mapping.encoding}>{(id) => <Select id={id} value={mapping.encoding} onChange={(e) => set({ encoding: e.target.value as Encoding })}>{ENCODINGS.map((e) => <option key={e} value={e}>{t.mapping.encodings[e]}</option>)}</Select>}</Field>
@@ -124,7 +124,7 @@ export function MappingEditor({ content, isCard, onUse }: { content: ArrayBuffer
             <ul className="mt-2 max-w-xl border-t border-rule">
               {good.slice(0, 3).map((row, i) => (
                 <li key={i} className="grid grid-cols-[4.500rem_1fr_auto] gap-x-3 border-b border-rule py-2 text-small ">
-                  <span className="text-quiet">{dayShort(row.date)}</span><span className="truncate">{row.text}</span><Money amount={row.amount} exact className={row.amount > 0 ? 'text-green' : ''} />
+                  <span className="text-quiet">{dayShort(row.date)}</span><span className="min-w-0">{row.text}</span><Money amount={row.amount} exact className={row.amount > 0 ? 'text-green' : ''} />
                 </li>
               ))}
             </ul>

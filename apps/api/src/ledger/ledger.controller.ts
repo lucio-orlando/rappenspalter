@@ -77,7 +77,10 @@ export class LedgerController {
   async export(@CurrentViewer() viewer: Viewer, @Query(new ZodPipe(Filter)) f: z.infer<typeof Filter>, @Res() response: Response) {
     const [rows, categories] = await Promise.all([this.reader.rows(viewer, toFilter(f)), this.household.categories(viewer)])
     response.attachment(`rows-${f.month ?? 'all'}.csv`).type('text/csv; charset=utf-8')
-    response.send(toCsv(rows.reverse().map((r) => toRowDto(r, viewer)), categories))
+    // Of a split purchase, only the part in the chosen category, so that the file adds up to the total on the screen.
+    const wanted = f.category && (f.category === 'none' ? null : f.category)
+    const parts = rows.reverse().map((r) => toRowDto(r, viewer)).map((r) => (wanted === undefined ? r : { ...r, splits: r.splits.filter((s) => s.categoryId === wanted) }))
+    response.send(toCsv(parts, categories))
   }
 
   @HttpCode(200)

@@ -40,7 +40,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             {toast.undo && (
               <button
                 type="button"
-                className="min-h-11 shrink-0 font-semibold underline underline-offset-4 focus-visible:outline-paper"
+                className="min-h-11 min-w-11 shrink-0 font-semibold underline underline-offset-4 focus-visible:outline-paper"
                 onClick={() => {
                   toast.undo!()
                   setToast(null)

@@ -37,6 +37,7 @@ export const t = {
   promise: 'Ten minutes a month, and you know what to change.',
   nav: { month: 'Month', review: 'Review', savings: 'Savings', bills: 'Bills', whatIf: 'What if', import: 'Import', household: 'Household', main: 'Main', skip: 'Skip to content' },
   common: {
+    importFile: 'Import a file',
     cancel: 'Cancel', close: 'Close', save: 'Save', undo: 'Undo', retry: 'Try again', back: 'Back', remove: 'Remove', delete: 'Delete', loading: 'One moment',
     around: (date: string) => `around ${date}`,
   },
@@ -89,7 +90,7 @@ export const t = {
     goal: 'Your goal this month',
     double: {
       title: 'Was this charged twice?', lead: 'Same shop, same amount, within three days. Two tickets for two people look like this too.',
-      row: (amount: number, first: string, second: string) => `${chfExact(amount)} ${first === second ? `twice on ${day(first)}` : `on ${day(first)} and ${day(second)}`}`,
+      row: (amount: number, first: string, second: string) => `${chfExact(amount)} ${first === second ? `twice on ${day(first)}` : `on ${first.slice(0, 7) === second.slice(0, 7) ? Number(first.slice(8)) : day(first)} and ${day(second)}`}`,
       fine: 'Both are right', claim: 'Ask for it back', waiting: (amount: number) => `You are getting ${chfExact(amount)} back. This goes away when the refund is imported.`, settled: 'It is settled',
       saidFine: 'Good. Both charges stay.', saidClaimed: (name: string) => `Noted. Write to ${name}, and this stays here until the refund arrives.`,
     },
@@ -106,7 +107,7 @@ export const t = {
       mine === 0 && partner === 0
         ? 'Neither of you had private spending to report.'
         : `Private spending is in the totals: ${list([...(mine ? [`${chf(mine)} from you`] : []), ...(partner ? [`${chf(partner)} from ${name}`] : [])])}.`,
-    empty: { title: 'Start with a bank file', body: 'Drop an export from your bank here, and your first month appears.', action: 'Import a file' },
+    empty: { title: 'Start with a bank file', body: 'Drop an export from your bank here, and your first month appears.' },
   },
   change: {
     amount: (difference: number) => `${abs(difference)} ${difference > 0 ? 'more' : 'less'}`,
@@ -245,7 +246,7 @@ export const t = {
     checking: 'Saving, and one last look.', endTitle: 'All sorted.', endBody: (rows: number, seconds: number) => `${count(rows, 'row')} in ${seconds < 90 ? count(Math.max(1, seconds), 'second') : count(Math.round(seconds / 60), 'minute')}.`,
     endRules: (n: number) => (n ? `${count(n, 'shop')} will sort ${n === 1 ? 'itself' : 'themselves'} from now on.` : ''), endMonth: (month: string) => `See ${monthName(month)}`,
     skippedTitle: (n: number) => `${count(n, 'row')} left for later.`, again: 'Look at them now',
-    empty: { title: 'Nothing to review.', body: 'Every row has its place. New ones show up here after an import.' },
+    empty: { title: 'Nothing to review.', body: 'Every row has its place. New ones show up here after an import.', first: 'Import your first file, and what the app cannot sort shows up here.' },
     keysTitle: 'Keys', keys: [['1 – 6', 'Pick a category'], ['Enter', 'Accept'], ['↑ ↓', 'Move between categories'], ['← →', 'Previous or later'], ['A', 'Remember for this shop, or not'], ['S', 'Split'], ['P', 'Privacy'], ['U', 'Undo'], ['?', 'This list']] as [string, string][],
   },
 
@@ -272,7 +273,7 @@ export const t = {
       copy: 'Copy', copied: 'Copied.', copyFailed: 'The browser did not allow copying. Select the text and copy it yourself.', print: 'Print', sent: 'I sent it',
     },
     markCancelled: 'I cancelled it', unmark: 'Not cancelled after all', edit: 'Edit', editTitle: 'Edit contract', name: 'What is it?', notice: 'Notice period', noticeUnit: 'Days or months', days: 'days', months: 'months', linked: 'Paid with', notLinked: 'No bill', delivery: 'Seven days for the letter are already included.', removed: 'Contract removed.', saved: 'Contract saved.', deadlinePreview: (by: string) => `Cancel by ${dayYear(by)}.`,
-    empty: { title: 'No regular bills yet', body: 'After three months of data, bills that repeat show up here on their own.' },
+    empty: { title: 'No regular bills yet', body: 'After three months of data, bills that repeat show up here on their own. Then you see what to put aside for the big ones.' },
   },
 
   savings: {
@@ -287,7 +288,7 @@ export const t = {
     watched: (names: string[]) => (names.length ? `Watching ${list(names.map((n) => n.toLowerCase()))} too, in case the money just moves there.` : 'No other category is being watched.'),
     chartText: (points: { month: string; actual: number }[], baseline: number | null) => `${baseline === null ? '' : `Usual: ${chf(baseline)}. `}${points.map((p) => `${monthYear(p.month)}: ${chf(p.actual)}`).join('. ')}.`,
     unusual: (month: string) => `${monthName(month)} was unusual, leave it out`, stop: 'Stop this', stopped: 'Stopped early', tooEarly: 'Not enough months before the start to compare with.', monthsMenu: 'Leave out a month',
-    ideas: 'Ideas', noIdeas: 'No ideas right now. That is a good sign.', tryIt: 'Try it', notForUs: 'Not for us', declined: 'Gone for six months.', yearly: (amount: number) => `${chf(amount)} a year`,
+    ideas: 'Ideas', noIdeas: 'No ideas right now. That is a good sign.', ideasLater: 'Ideas come from your own rows, once there are three complete months.', tryIt: 'Try it', notForUs: 'Not for us', declined: 'Gone for six months.', yearly: (amount: number) => `${chf(amount)} a year`,
     suggestion: (s: Suggestion): { title: string; reason: string } => {
       switch (s.type) {
         case 'unloved-subscription': return { title: `Let ${s.merchantName} go`, reason: `You both said it is not worth ${chfExact(s.perPayment)} ${PER[s.interval]}.` }
@@ -326,7 +327,7 @@ export const t = {
 
   household: {
     title: 'Household', titleFor: (a: string, b: string) => `${a} and ${b}`, ruleTo: (category: string) => `goes to ${category.toLowerCase()}`, accounts: 'Accounts', yours: 'yours', ours: 'both of you', through: (d: string | null) => (d ? `up to ${dayYear(d)}` : 'nothing imported yet'), partnerNote: (partner: string) => `${partner}’s own accounts are not listed here. You only see the rows ${partner} shares.`,
-    rules: 'What the app has learned', rulesLead: 'New rows from these shops sort themselves.', noRules: 'Nothing yet. Choose “Always” when you sort a row.', ruleRange: (min: number | null, max: number | null) => (min !== null && max !== null ? `${chf(min)} to ${chf(max)}` : max !== null ? `up to ${chf(max)}` : `from ${chf(min ?? 0)}`), forget: 'Forget', ruleBy: (partner: string) => `by ${partner}`, forgetOne: (n: string) => `Forget the rule for ${n}`, forgotten: 'Forgotten. Rows that are already sorted stay as they are.',
+    rules: 'What the app has learned', rulesLead: 'New rows from these shops sort themselves.', noAccounts: 'No account yet. The first file you import opens one.', noRules: 'Nothing yet. Choose “Always” when you sort a row.', ruleRange: (min: number | null, max: number | null) => (min !== null && max !== null ? `${chf(min)} to ${chf(max)}` : max !== null ? `up to ${chf(max)}` : `from ${chf(min ?? 0)}`), forget: 'Forget', ruleBy: (partner: string) => `by ${partner}`, forgetOne: (n: string) => `Forget the rule for ${n}`, forgotten: 'Forgotten. Rows that are already sorted stay as they are.',
     look: 'Look', themes: { system: 'Like the device', light: 'Light', dark: 'Dark' }, privacy: 'Who sees what',
     signedInAs: (name: string) => `Signed in as ${name}`, logout: 'Log out',
   },

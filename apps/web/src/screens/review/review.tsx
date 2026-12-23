@@ -5,7 +5,7 @@ import { type ReactNode, useState } from 'react'
 import { useKeys } from '../../lib/use-keys.ts'
 import { meQuery, monthsQuery, useCategories } from '../../lib/queries.ts'
 import { chfExact, dayShort, t } from '../../strings.ts'
-import { Button, cx, Empty, ErrorNote, Loading, Money, Placeholder, ScreenTitle } from '../../ui/basics.tsx'
+import { Button, cx, Empty, ErrorNote, ImportFile, Loading, Money, Placeholder, shopSize, ScreenTitle } from '../../ui/basics.tsx'
 import { CategorySelect } from '../../ui/category-select.tsx'
 import { Dialog } from '../../ui/dialog.tsx'
 import { Privacy } from '../../ui/row-dialog.tsx'
@@ -112,16 +112,16 @@ function Group({ item, review }: { item: GroupItem; review: ReturnType<typeof us
   })
 
   return (
-    <div className="mt-5 animate-enter md:mt-8 md:grid md:grid-cols-[1fr_1fr] md:gap-x-14 md:pt-2">
+    <div className="mt-5 animate-enter md:mt-8 md:grid md:grid-cols-2 md:gap-x-14 md:pt-2">
       <section aria-label={group.merchantName}>
-        <h2 className="text-[clamp(2.250rem,1.6rem+2.6vw,3.500rem)] leading-[1.02] font-semibold tracking-[-0.03em] text-balance break-words">{group.merchantName}</h2>
+        <h2 className={cx('font-semibold text-balance', shopSize(group.merchantName, 'text-[clamp(2.250rem,1.6rem+2.6vw,3.500rem)] leading-[1.02] tracking-[-0.03em]'))}>{group.merchantName}</h2>
         <p className="mt-2 text-lead text-quiet">{r.group(group.rows.length, group.total)}</p>
         <ul className="mt-4 max-h-[8.400rem] overflow-y-auto md:mt-5 md:max-h-72 border-t border-rule" tabIndex={group.rows.length > 1 ? 0 : undefined}>
           {group.rows.map((row) => (
             <li key={row.id} className="grid grid-cols-[4rem_1fr_auto] gap-x-3 border-b border-rule py-2.5">
               <span className="text-quiet">{dayShort(row.date)}</span>
               <span className="min-w-0">
-                <span className="block truncate text-small text-quiet md:break-words md:whitespace-normal">{row.text}</span>
+                <span className="block text-small text-quiet">{row.text}</span>
                 <span className="hidden text-small text-quiet md:block">{row.accountName}{row.visibility !== 'SHARED' && <span className="text-ink">{` (${t.privacy.mark[row.visibility]})`}</span>}</span>
               </span>
               <Money amount={row.amount} exact />
@@ -161,7 +161,7 @@ function Group({ item, review }: { item: GroupItem; review: ReturnType<typeof us
           <span>{r.always(group.merchantName)} <span className="block text-small text-quiet">{r.alwaysHint(group.pastRows)}</span></span>
         </label>
         {/* On a phone the way forward stays under the thumb. */}
-        <div className="sticky bottom-[calc(3.550rem+env(safe-area-inset-bottom))] z-10 -mx-5 mt-2 border-t border-rule bg-paper px-5 pt-3 pb-3 md:static md:mx-0 md:mt-3 md:border-0 md:p-0">
+        <div className="sticky short:static bottom-[calc(3.550rem+env(safe-area-inset-bottom))] z-10 -mx-5 mt-2 border-t border-rule bg-paper px-5 pt-3 pb-3 md:static md:mx-0 md:mt-3 md:border-0 md:p-0">
           <div className="flex gap-3">
             <Button kind="primary" className="min-h-14 flex-1 text-lead md:min-h-12 md:text-body" disabled={!picked} onClick={accept}>
               {picked ? r.accept(name(picked)) : r.pick}
@@ -253,7 +253,7 @@ function End({ review, onDone }: { review: ReturnType<typeof useReview>; onDone?
       </Empty>
     )
   }
-  if (review.done === 0) return <Empty title={r.empty.title} body={r.empty.body}>{away}</Empty>
+  if (review.done === 0) return months && !months.latest && !onDone ? <Empty title={r.empty.title} body={r.empty.first}><ImportFile /></Empty> : <Empty title={r.empty.title} body={r.empty.body}>{away}</Empty>
   return (
     <div className="animate-enter pt-2">
       <div aria-hidden className="flex max-w-2xl flex-wrap gap-1">

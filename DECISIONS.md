@@ -63,3 +63,13 @@ Ranked by money or time saved in a year against the effort, and by how well they
 - **Double charges are searched in shared rows only.** A pair with a private half would tell the partner that it exists.
 - **The letter comes in German, French, Italian, and English.** Swiss companies expect their own language. It is built in the browser, nothing is stored.
 - **The export contains exactly what the person sees on the screen**, including their own private rows, which are marked, so it is clear before the file is passed on.
+- **With a category chosen, the file holds only that part of a split purchase,** so it adds up to the total on the screen.
+
+## Decided while hardening (23 December 2026)
+- **One change per household at a time.** Every request that changes something waits for the one before it. Two people and double clicks cannot decide on the same old state, and a new endpoint cannot forget it. Reading never waits.
+- **A rule learned from a private row stays private,** and does not sort the partner's imports. Otherwise "Migros, CHF 360 to 540" gives the purchase away.
+- **Rows in another currency are left out, and the import says how many.** Adding euros to francs would make every sum wrong, and there is no exchange rate here.
+- **The date belongs to a bank reference.** Banks use the same reference every month for standing orders and QR bills.
+- **Years outside 1970 to 2099 are errors.** One mistyped year would stretch every overview.
+- **Text is never cut.** Long names wrap, and a long amount gets smaller, so there is nothing to hover over on a phone.
+- **`docs/screens` holds five sizes in light and dark.** Large, but it is the record of what was looked at.

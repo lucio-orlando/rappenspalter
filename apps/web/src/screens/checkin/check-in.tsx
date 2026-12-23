@@ -59,7 +59,7 @@ export function CheckInScreen() {
         <p className="flex min-h-11 items-center gap-2 font-bold tracking-tight"><Coin className="size-7" />{c.title(month)}</p>
         {step !== 'done' && <Button kind="quiet" asChild><Link to="/month/$month" params={{ month }}>{c.leave}</Link></Button>}
       </header>
-      {step !== 'done' && <Steps step={step} />}
+      <Steps step={step} />
       <main className="flex-1 pt-8 md:pt-14">
         {error ? <ErrorNote error={error} onRetry={() => void refetch()} /> : !props ? (
           <Loading><Placeholder className="h-10 w-96 max-w-full" /><Placeholder className="mt-8 h-48 max-w-2xl" /></Loading>
@@ -85,7 +85,7 @@ function Steps({ step }: { step: CheckInStep }) {
   const at = CHECK_IN_STEPS.indexOf(step)
   return (
     <div className="mt-4 md:mt-6">
-      <p className="sr-only" role="status">{c.stepOf(at + 1, c.steps[step])}</p>
+      {step !== 'done' && <p className="sr-only" role="status">{c.stepOf(at + 1, c.steps[step])}</p>}
       <ol aria-hidden className="grid grid-cols-5 gap-1">
         {CHECK_IN_STEPS.slice(0, 5).map((s, i) => (
           <li key={s} className={cx('text-small', i === at ? 'font-bold' : 'text-quiet')}>
@@ -113,10 +113,10 @@ function ImportStep({ data, go, busy }: StepProps) {
       {data.accounts.length > 0 && (
         <ul className="mt-6 border-t border-rule">
           {data.accounts.map((a) => (
-            <li key={a.name} className="grid grid-cols-[1fr_auto] gap-x-6 border-b border-rule py-3">
+            <li key={a.name} className="flex flex-wrap justify-between gap-x-6 border-b border-rule py-3">
               <span className="font-semibold">{a.name}</span>
               <span className={a.complete ? 'text-green' : 'text-ochre'}>{a.complete ? c.complete : c.incomplete}</span>
-              <span className="text-small text-quiet">{c.through(a.lastDate)}</span>
+              <span className="w-full text-small text-quiet">{c.through(a.lastDate)}</span>
             </li>
           ))}
         </ul>

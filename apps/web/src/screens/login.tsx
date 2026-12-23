@@ -39,7 +39,7 @@ export function LoginScreen() {
           {demo.length > 0 && (
             <div className="mt-6 border-b border-rule pb-8">
               <p className="text-quiet">{t.login.demoBody}</p>
-              <div className="mt-4 grid gap-3">
+              <div className="mt-4 grid grid-cols-1 gap-3">
                 {demo.map((person, i) => (
                   <Button key={person.email} kind={i === 0 ? 'primary' : 'secondary'} disabled={enter.isPending} onClick={() => enter.mutate({ demo: person.email })}>
                     {t.login.as(person.name)}
@@ -48,7 +48,7 @@ export function LoginScreen() {
               </div>
             </div>
           )}
-          <form onSubmit={submit} className="mt-8 grid gap-4">
+          <form onSubmit={submit} className="mt-8 grid grid-cols-1 gap-4">
             {demo.length > 0 && <h2 className="font-semibold">{t.login.or}</h2>}
             <Field label={t.login.email}>{(id) => <Input id={id} type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />}</Field>
             <Field label={t.login.password}>{(id) => <Input id={id} type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />}</Field>

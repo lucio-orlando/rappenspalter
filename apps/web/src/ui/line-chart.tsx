@@ -60,7 +60,7 @@ export function ExperimentChart({ points, baseline, baselineLabel, text, months 
                 className={p.excluded ? 'fill-paper stroke-edge stroke-2' : p.phase === 'run' ? 'fill-green' : 'fill-pencil'}
               />
               {p.phase === 'run' && (
-                <text x={x(p.index)} y={y(p.actual) + (baseline !== null && p.actual > baseline ? -14 : 26)} textAnchor="middle" className="fill-ink stroke-paper stroke-5 text-small font-bold tabular-nums [paint-order:stroke]" strokeLinejoin="round">
+                <text x={x(p.index)} y={y(p.actual) + ((baseline !== null && p.actual > baseline) || y(p.actual) + 30 > HEIGHT ? -14 : 26)} textAnchor="middle" className="fill-ink stroke-paper stroke-5 text-small font-bold tabular-nums [paint-order:stroke]" strokeLinejoin="round">
                   {formatMoney(p.actual, { bare: true })}
                 </text>
               )}

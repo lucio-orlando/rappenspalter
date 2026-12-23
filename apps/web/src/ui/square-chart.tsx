@@ -93,7 +93,9 @@ export function SquareChart({ columns, text, usual, rows = 14, links, className 
             )}
             {columns.map((column, i) => {
               const middle = (i * cellsPerColumn + (cellsPerColumn - 1) / 2 + 0.5) * cell
-              const labelled = column.bars.find((b) => b.label)
+              // Next to a taller column on a phone there is no room for a number.
+              const inTheWay = small && [columns[i - 1], columns[i + 1]].some((c) => c?.bars.some((b) => b.label && b.value > column.bars[0]!.value))
+              const labelled = inTheWay ? undefined : column.bars.find((b) => b.label)
               const top = labelled && zero - Math.max(0, Math.ceil(labelled.value / square / perBar - 0.02)) * cell - 7
               return (
                 <g key={column.month}>

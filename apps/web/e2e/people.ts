@@ -38,11 +38,13 @@ async function open(browser: Browser, name: string | null, problems: string[]) {
   const context = await browser.newContext()
   const page = await context.newPage()
   watch(page, problems)
-  if (name) {
-    const answer = await context.request.post('/api/auth/demo', { data: { email: `${name}@example.com` }, headers: { 'x-rappen': '1' } })
-    expect(answer.status()).toBe(204)
-  }
+  if (name) await signIn(page, name)
   return page
+}
+
+export async function signIn(page: Page, name: string) {
+  const answer = await page.request.post('/api/auth/demo', { data: { email: `${name}@example.com` }, headers: { 'x-rappen': '1' } })
+  expect(answer.status()).toBe(204)
 }
 
 export async function settled(page: Page) {
@@ -57,17 +59,51 @@ export async function inspect(page: Page, where: string) {
   await settled(page)
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']).analyze()
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`), `${where}: accessibility`).toEqual([])
-  const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
-  expect(wide, `${where}: sideways scrolling`).toBeLessThanOrEqual(0)
-  const small = await page.evaluate(() =>
-    [...document.querySelectorAll<HTMLElement>('button, a[href], select, input:not([type=file])')].flatMap((element) => {
+  expect(await layout(page), where).toEqual([])
+}
+
+/** What does not fit: sideways scrolling, words cut off, things outside the window, and targets a thumb misses. */
+export async function layout(page: Page): Promise<string[]> {
+  await settled(page)
+  return page.evaluate(async () => {
+    // Pictures follow a new window size one frame later.
+    for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame)
+    const problems = new Set<string>()
+    const { scrollWidth, clientWidth } = document.documentElement
+    if (scrollWidth > clientWidth) problems.add(`${scrollWidth - clientWidth} px of sideways scrolling`)
+    const name = (e: Element) => (e.getAttribute('aria-label') ?? e.textContent ?? e.tagName).trim().slice(0, 40)
+    const drawn = (e: Element) => {
+      const { width, height } = e.getBoundingClientRect()
+      return width > 1 && height > 1 && !e.closest('.sr-only, [aria-hidden=true]') && getComputedStyle(e).visibility !== 'hidden'
+    }
+    for (const element of document.querySelectorAll<HTMLElement>('button, a[href], select, textarea, input:not([type=file])')) {
       // Hidden inputs are drawn by their label. A checkbox is as large as the label around it.
       const target = element.matches('input') ? (element.closest('label') ?? element) : element
+      if (!drawn(target) || (target === element && element.classList.contains('sr-only'))) continue
       const { width, height } = target.getBoundingClientRect()
-      if (width <= 1 || height <= 1 || element.closest('[aria-hidden=true]') || element.classList.contains('sr-only')) return []
-      return height < 41.5 ? [`${element.tagName} "${(element.getAttribute('aria-label') ?? element.textContent ?? '').slice(0, 40)}" ${Math.round(width)}x${Math.round(height)}`] : []
-    }),
-  )
-  expect(small, `${where}: small targets`).toEqual([])
+      if (width < 43.9 || height < 43.9) problems.add(`"${name(element)}" is only ${Math.round(width)} x ${Math.round(height)}`)
+    }
+    for (const element of document.querySelectorAll<HTMLElement>('main *, [role=dialog] *')) {
+      if (!drawn(element) || element.closest('svg, [data-scrolls]')) continue
+      const { left, right } = element.getBoundingClientRect()
+      if (right > clientWidth + 1 || left < -1) problems.add(`"${name(element)}" leaves the window`)
+      if (!element.children.length && element.textContent?.trim() && element.scrollWidth > element.clientWidth + 1 && getComputedStyle(element).display !== 'inline') problems.add(`"${name(element)}" is cut off`)
+    }
+    // Only a word longer than its column may break. Short ones move to the next line as a whole.
+    for (const area of document.querySelectorAll('main, [role=dialog], nav')) {
+      const walker = document.createTreeWalker(area, NodeFilter.SHOW_TEXT)
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (!node.parentElement || !drawn(node.parentElement) || node.parentElement.closest('svg, textarea, option')) continue
+        for (const word of node.textContent!.matchAll(/\p{L}{2,14}(?![\p{L}\p{N}])/gu)) {
+          if (/[\p{L}\p{N}]/u.test(node.textContent![word.index - 1] ?? '')) continue
+          const range = document.createRange()
+          range.setStart(node, word.index)
+          range.setEnd(node, word.index + word[0].length)
+          if (new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 1) problems.add(`"${word[0]}" is broken in two`)
+        }
+      }
+    }
+    return [...problems]
+  })
 }
 export { expect }

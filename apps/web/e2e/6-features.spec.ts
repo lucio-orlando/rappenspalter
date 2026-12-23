@@ -4,7 +4,7 @@ import { expect, inspect, PHONE, settled, test } from './people.ts'
 test('a double charge is asked about, waits for the refund, and can be taken back', async ({ lea, marco }) => {
   await lea.goto('/month/2026-11')
   const box = lea.getByRole('region', { name: 'Was this charged twice?' })
-  await expect(box).toContainText(/Pharmacy CHF\s42\.60 on 10\sNovember and 11\sNovember/)
+  await expect(box).toContainText(/Pharmacy CHF\s42\.60 on 10 and 11\sNovember/)
   await box.getByRole('button', { name: 'Ask for it back: Pharmacy' }).click()
   await expect(box).toContainText('This goes away when the refund is imported.')
   await marco.setViewportSize(PHONE)

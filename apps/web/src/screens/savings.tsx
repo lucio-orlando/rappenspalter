@@ -2,9 +2,9 @@ import { useQuery } from '@tanstack/react-query'
 import { type CategoryKey, type ExperimentDto, LIKELY_SHIFTS, type SavingsDto, type Suggestion } from '@rappen/core'
 import { type FormEvent, useState } from 'react'
 import { api } from '../lib/api.ts'
-import { savingsQuery, useCategories } from '../lib/queries.ts'
+import { monthsQuery, savingsQuery, useCategories } from '../lib/queries.ts'
 import { t } from '../strings.ts'
-import { Button, cx, ErrorNote, Field, Input, Loading, messageFor, Money, Placeholder, ScreenTitle, Section } from '../ui/basics.tsx'
+import { Button, cx, ErrorNote, Field, Hero, ImportFile, Input, Loading, messageFor, Money, Placeholder, ScreenTitle, Section } from '../ui/basics.tsx'
 import { CategorySelect } from '../ui/category-select.tsx'
 import { Dialog } from '../ui/dialog.tsx'
 import { ExperimentChart } from '../ui/line-chart.tsx'
@@ -26,16 +26,16 @@ export function SavingsScreen() {
         {data.measured > 0 ? (
           <>
             <span className="block">{s.measured}</span>{' '}
-            <span className="-ml-[0.030em] block py-1 text-hero tracking-[-0.045em]"><Money amount={data.measured} /></span>
+            <Hero amount={data.measured} />
           </>
         ) : s.nothing}
       </ScreenTitle>
       <p className="max-w-xl text-lead text-quiet">{data.measured > 0 ? s.body(proven.length) : s.nothingBody}</p>
-      {running.length > 0 && <div className="mt-14 grid gap-16">{running.map((e) => <Story key={e.id} experiment={e} />)}</div>}
+      {running.length > 0 && <div className="mt-14 grid grid-cols-1 gap-16">{running.map((e) => <Story key={e.id} experiment={e} />)}</div>}
       <Ideas data={data} onTry={(suggestion) => setStarting({ suggestion })} />
       {past.length > 0 && (
         <Section large title={s.past} className="!mt-20">
-          <div className="mt-6 grid gap-16">{past.map((e) => <Story key={e.id} experiment={e} past />)}</div>
+          <div className="mt-6 grid grid-cols-1 gap-16">{past.map((e) => <Story key={e.id} experiment={e} past />)}</div>
         </Section>
       )}
       <Dialog open={starting !== null} onClose={() => setStarting(null)} title={s.startTitle} lead={s.measureNote}>
@@ -120,10 +120,12 @@ function Sum({ experiment }: { experiment: ExperimentDto }) {
 
 function Ideas({ data, onTry }: { data: SavingsDto; onTry: (suggestion: Suggestion | null) => void }) {
   const act = useAction()
+  const { data: months } = useQuery(monthsQuery)
+  const enough = (months?.months.length ?? 3) >= 3
   return (
     <Section large title={s.ideas} className="!mt-20 scroll-mt-8">
       <div id="ideas">
-        {data.suggestions.length === 0 ? <p className="text-quiet">{s.noIdeas}</p> : (
+        {data.suggestions.length === 0 ? (enough ? <p className="text-quiet">{s.noIdeas}</p> : <><p className="mb-4 text-quiet">{s.ideasLater}</p><ImportFile /></>) : (
           <ul className="border-t border-rule">
             {data.suggestions.map((idea) => {
               const { title, reason } = s.suggestion(idea)
@@ -142,7 +144,7 @@ function Ideas({ data, onTry }: { data: SavingsDto; onTry: (suggestion: Suggesti
             })}
           </ul>
         )}
-        <Button kind="quiet" className="mt-2" onClick={() => onTry(null)}>{s.own}</Button>
+        <Button kind="quiet" className={cx('mt-2', !enough && 'ml-3')} onClick={() => onTry(null)}>{s.own}</Button>
       </div>
     </Section>
   )
@@ -164,7 +166,7 @@ function Start({ suggestion, startMonth, onDone }: { suggestion: Suggestion | nu
   }
   const flexible = list.filter((c) => c.kind === 'FLEXIBLE' && c.id !== categoryId)
   return (
-    <form onSubmit={submit} className="grid gap-5">
+    <form onSubmit={submit} className="grid grid-cols-1 gap-5">
       <Field label={s.what}>{(id) => <Input id={id} required maxLength={100} value={title} onChange={(e) => setTitle(e.target.value)} />}</Field>
       <Field label={s.where}>{(id) => <CategorySelect id={id} value={categoryId} onChange={(next) => { setCategoryId(next); setWatched(likelyShifts(next)) }} />}</Field>
       <fieldset>

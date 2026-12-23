@@ -5,7 +5,7 @@ import { api } from '../../lib/api.ts'
 import { checkInQuery } from '../../lib/queries.ts'
 import { useKeys } from '../../lib/use-keys.ts'
 import { chfExact, day, t } from '../../strings.ts'
-import { Button, cx, messageFor, ScreenTitle } from '../../ui/basics.tsx'
+import { Button, cx, messageFor, ScreenTitle, shopSize } from '../../ui/basics.tsx'
 import { useToast } from '../../ui/toast.tsx'
 import { type StepProps, StepActions } from './check-in.tsx'
 
@@ -75,7 +75,7 @@ export function Rate({ data, partner, go, busy }: StepProps) {
       </div>
       <div key={row.id} className="animate-enter">
         <div className="flex min-h-[11.500rem] flex-col justify-center md:min-h-[14rem]">
-          <p className="text-[clamp(2.500rem,1.6rem+4vw,5rem)] leading-[1] font-semibold tracking-[-0.035em] text-balance break-words">{row.merchantName}</p>
+          <p className={cx('font-semibold text-balance', shopSize(row.merchantName, 'text-[clamp(2.500rem,1.6rem+4vw,5rem)] leading-[1] tracking-[-0.035em]'))}>{row.merchantName}</p>
           <p className="mt-3 text-lead text-quiet">{chfExact(-row.amount)}, {day(row.date)}</p>
         </div>
         <div role="group" aria-label={`${c.rateTitle} ${row.merchantName}`} className="grid gap-3 md:grid-cols-3">

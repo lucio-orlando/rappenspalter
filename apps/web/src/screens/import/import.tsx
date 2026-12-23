@@ -140,7 +140,7 @@ function FileEntry({ item, file, onRemove, onPlan }: { item: Item; file: ImportF
     <div>
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <p className="truncate font-semibold">{item.file.name}</p>
+          <h2 className="font-semibold">{item.file.name}</h2>
           <div className="min-h-6 text-quiet">
             {file === null && <span role="status" className="animate-breathe">{t.import.reading}</span>}
             {file?.status === 'ready' && (
@@ -161,7 +161,7 @@ function FileEntry({ item, file, onRemove, onPlan }: { item: Item; file: ImportF
       {file?.format === 'csv' && file.accountId && (file.status === 'ready' || (file.status === 'problem' && file.problem === 'no-rows')) && !editing && (
         <Button kind="quiet" onClick={() => setEditing(true)}>{t.mapping.change}</Button>
       )}
-      {file && (file.status === 'needs-account' || (file.status === 'problem' && file.problem === 'iban-mismatch')) && <AccountQuestion iban={file.iban} accounts={accounts ?? []} onPick={(accountId) => onPlan({ accountId })} />}
+      {file && accounts && (file.status === 'needs-account' || (file.status === 'problem' && file.problem === 'iban-mismatch')) && <AccountQuestion iban={file.iban} accounts={accounts} onPick={(accountId) => onPlan({ accountId })} />}
       {file && (file.status === 'needs-mapping' || editing) && <MappingEditor content={item.content} isCard={account?.kind === 'CARD'} onUse={useMapping} />}
     </div>
   )
@@ -171,7 +171,8 @@ function AccountQuestion({ iban, accounts, onPick }: { iban: string | null; acco
   const refresh = useRefreshLedger()
   // An account with another IBAN cannot be the one.
   const possible = accounts.filter((a) => !iban || !a.iban)
-  const [adding, setAdding] = useState(false)
+  // With nothing to choose from, the only answer is a new account.
+  const [adding, setAdding] = useState(possible.length === 0)
   const [name, setName] = useState('')
   const [kind, setKind] = useState<AccountDto['kind']>('BANK')
   const [owner, setOwner] = useState<'me' | 'both'>('me')
@@ -192,7 +193,7 @@ function AccountQuestion({ iban, accounts, onPick }: { iban: string | null; acco
       {iban && <p className="text-quiet">{iban.replace(/(.{4})/g, '$1 ')}</p>}
       <div className="mt-3 flex flex-wrap gap-3">
         {possible.map((a) => <Button key={a.id} onClick={() => onPick(a.id)}>{a.name}</Button>)}
-        <Button kind={possible.length ? 'quiet' : 'secondary'} aria-expanded={adding} onClick={() => setAdding(!adding)}>{t.import.newAccount}</Button>
+        {possible.length > 0 && <Button kind="quiet" aria-expanded={adding} onClick={() => setAdding(!adding)}>{t.import.newAccount}</Button>}
       </div>
       {adding && (
         <form onSubmit={submit} className="mt-5 grid max-w-md gap-4">
@@ -281,7 +282,7 @@ function History({ batches }: { batches: BatchDto[] }) {
         {batches.map((b) => (
           <li key={b.id} className="flex items-center justify-between gap-4 border-b border-rule py-2">
             <div className={cx('min-w-0', b.undone && 'text-quiet')}>
-              <p className="truncate font-medium">{b.fileName}</p>
+              <p className="font-medium">{b.fileName}</p>
               <p className="text-small text-quiet">{t.import.historyRow(b.counts.fresh, b.accountName)}{b.firstDate && `, ${t.import.period(b.firstDate, b.lastDate!)}`}</p>
             </div>
             {b.undone ? <span className="shrink-0 text-small text-quiet">{t.import.wasUndone}</span> : b.counts.fresh > 0 && <Button kind="quiet" className="shrink-0" aria-label={t.import.undoOne(b.fileName)} onClick={() => setAsking(b)}>{t.common.undo}</Button>}

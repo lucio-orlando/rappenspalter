@@ -4,11 +4,12 @@ import { type FormEvent, useState } from 'react'
 import { api } from '../lib/api.ts'
 import { billsQuery, meQuery } from '../lib/queries.ts'
 import { chf, day, monthYear, t } from '../strings.ts'
-import { Button, cx, Empty, ErrorNote, Field, Input, Loading, messageFor, Money, Placeholder, ScreenTitle, Section, Select } from '../ui/basics.tsx'
+import { Button, cx, ErrorNote, Field, Hero, ImportFile, Input, Loading, messageFor, Money, Placeholder, ScreenTitle, Section, Select } from '../ui/basics.tsx'
 import { LetterDialog } from './letter.tsx'
 import { Dialog } from '../ui/dialog.tsx'
 import { SquareChart } from '../ui/square-chart.tsx'
 import { useAction } from '../ui/use-action.ts'
+import { useRows } from '../ui/use-width.ts'
 
 const b = t.bills
 const per = (s: SeriesDto) => (s.amountKind === 'fixed' ? b.each(s.typicalAmount, s.interval) : b.about(s.typicalAmount, s.interval))
@@ -28,13 +29,13 @@ export function BillsScreen() {
         {monthly > 0 ? (
           <>
             <span className="block">{b.reserve}</span>{' '}
-            <span className="-ml-[0.030em] block py-1 text-hero tracking-[-0.045em]"><Money amount={monthly} /></span>{' '}
+            <Hero amount={monthly} />{' '}
             <span className="block max-w-2xl">{b.reserveBody(startBalance)}</span>
           </>
-        ) : b.noReserve}
+        ) : data.series.length ? b.noReserve : b.empty.title}
       </ScreenTitle>
-      <p className="mt-3 max-w-xl text-quiet">{monthly > 0 ? b.reserveWhy : b.noReserveBody}</p>
-      {data.series.length === 0 && <div className="mt-10"><Empty title={b.empty.title} body={b.empty.body} /></div>}
+      <p className="mt-3 max-w-xl text-quiet">{monthly > 0 ? b.reserveWhy : data.series.length ? b.noReserveBody : b.empty.body}</p>
+      {data.series.length === 0 && <div className="mt-6"><ImportFile /></div>}
       {found.length > 0 && <Found series={found} />}
       {monthly > 0 && <Timeline timeline={data.timeline} />}
       {subscriptions.length > 0 && (
@@ -76,10 +77,11 @@ function Found({ series }: { series: SeriesDto[] }) {
 }
 
 function Timeline({ timeline }: { timeline: BillsDto['timeline'] }) {
+  const rows = useRows(8)
   const landing = timeline.filter((m) => m.bills.length > 0)
   return (
     <Section title={b.timeline}>
-      <SquareChart columns={timeline.map((m) => ({ month: m.month, strong: m.total > 0, bars: [{ value: m.total, tone: 'mark', label: m.total > 0 }] }))} text={b.timelineText(landing.flatMap((m) => m.bills))} rows={8} />
+      <SquareChart columns={timeline.map((m) => ({ month: m.month, strong: m.total > 0, bars: [{ value: m.total, tone: 'mark', label: m.total > 0 }] }))} text={b.timelineText(landing.flatMap((m) => m.bills))} rows={rows} />
       <ul className="mt-5 grid gap-x-12 md:grid-cols-2">
         {landing.map((m) => (
           <li key={m.month} className="border-t border-rule py-3">
@@ -106,14 +108,15 @@ function BillList({ series }: { series: SeriesDto[] }) {
 
 function Bill({ series: s, tidying }: { series: SeriesDto; tidying: boolean }) {
   const act = useAction()
+  const asks = s.worth !== null && !s.possiblyEnded
   return (
     <li className="grid grid-cols-[1fr_auto] items-start gap-x-6 border-b border-rule py-3 md:grid-cols-[1fr_17rem_6rem]">
-      <div className="min-w-0">
+      <div className={cx('min-w-0', !asks && 'md:col-span-2')}>
         <p className={cx('font-semibold', s.possiblyEnded && 'text-quiet')}>{s.merchantName}</p>
         <p className="text-small text-quiet">{per(s)}. {s.possiblyEnded ? b.ended(s.lastDate) : b.next(s.nextDate)}.</p>
         {s.priceIncrease && <p className="text-small text-ochre">{b.increase(s.priceIncrease.from, s.priceIncrease.to, s.priceIncrease.date)}.</p>}
       </div>
-      <div className="order-last col-span-2 md:order-none md:col-span-1">{s.worth && !s.possiblyEnded && <Worth series={s} />}</div>
+      {asks && <div className="order-last col-span-2 md:order-none md:col-span-1"><Worth series={s} /></div>}
       <div className="text-right">
         <p><Money amount={s.yearlyCost} className={s.possiblyEnded ? 'text-quiet line-through' : 'font-medium'} /></p>
         {tidying && <button type="button" aria-label={`${b.notABill}: ${s.merchantName}`} disabled={act.isPending} className="-mr-2 inline-flex min-h-11 items-start px-2 text-small text-quiet underline decoration-transparent underline-offset-4 hover:text-ink hover:decoration-edge" onClick={() => act.mutate({ run: decide(s.key, 'dismiss'), say: b.dismissed(s.merchantName), undo: decide(s.key, 'confirm') })}>{b.notABill}</button>}
@@ -141,7 +144,7 @@ function Worth({ series }: { series: SeriesDto }) {
       <p className="text-small text-quiet">{b.worth}</p>
       <div className="flex">
         {b.answers.map((answer, score) => (
-          <button key={answer} type="button" disabled={act.isPending} className="min-h-11 px-2.5 font-medium underline decoration-edge underline-offset-4 hover:decoration-ink" onClick={() => act.mutate({ run: () => api.post('/bills/worth', { key: series.key, score: score as WorthAnswer }) }, { onSuccess: () => setChanging(false) })}>{answer}</button>
+          <button key={answer} type="button" disabled={act.isPending} className="min-h-11 min-w-11 px-2.5 font-medium underline decoration-edge underline-offset-4 hover:decoration-ink" onClick={() => act.mutate({ run: () => api.post('/bills/worth', { key: series.key, score: score as WorthAnswer }) }, { onSuccess: () => setChanging(false) })}>{answer}</button>
         ))}
       </div>
     </div>
@@ -171,9 +174,9 @@ function Contracts({ contracts, series }: { contracts: ContractDto[]; series: Se
               const soon = (c.state.state === 'open' && c.state.reminder !== null) || c.state.state === 'still-charged'
               return (
                 <li key={c.id} className="border-b border-rule py-4">
-                  <div className="flex items-baseline justify-between gap-6">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-6">
                     <p className="font-semibold">{c.name}</p>
-                    {c.yearlyCost !== null && <p className="shrink-0 text-quiet">{b.subscriptionsTotal(c.yearlyCost)}</p>}
+                    {c.yearlyCost !== null && <p className="text-quiet">{b.subscriptionsTotal(c.yearlyCost)}</p>}
                   </div>
                   <p className={cx('text-lead', soon && 'text-ochre')}>{words(c)}. {c.state.state === 'open' && c.state.reminder !== null && <span className="whitespace-nowrap">{b.daysLeft(c.state.daysLeft)}.</span>}</p>
                   <div className="flex flex-wrap gap-x-7">
@@ -211,7 +214,7 @@ function ContractForm({ contract, series, onDone }: { contract: ContractDto | nu
     act.mutate({ run: () => (contract ? api.put(`/bills/contracts/${contract.id}`, body) : api.post('/bills/contracts', body)), say: b.saved }, { onSuccess: onDone })
   }
   return (
-    <form onSubmit={submit} className="grid gap-5">
+    <form onSubmit={submit} className="grid grid-cols-1 gap-5">
       <Field label={b.name}>{(id) => <Input id={id} required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />}</Field>
       <Field label={b.renews}>{(id) => <Input id={id} type="date" required value={endDate} onChange={(e) => setEndDate(e.target.value)} />}</Field>
       <div className="grid grid-cols-2 gap-4">

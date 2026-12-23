@@ -5,7 +5,7 @@ import { api } from '../lib/api.ts'
 import { accountsQuery, meQuery, rulesQuery, useCategories } from '../lib/queries.ts'
 import { readTheme, setTheme, type Theme } from '../lib/theme.ts'
 import { t } from '../strings.ts'
-import { Button, Choice, ErrorNote, Loading, Placeholder, ScreenTitle, Section } from '../ui/basics.tsx'
+import { Button, Choice, ErrorNote, ImportFile, Loading, Placeholder, ScreenTitle, Section } from '../ui/basics.tsx'
 import { LEVELS } from '../ui/row-dialog.tsx'
 import { useToast } from '../ui/toast.tsx'
 import { useAction } from '../ui/use-action.ts'
@@ -14,10 +14,22 @@ const h = t.household
 
 export function HouseholdScreen() {
   const { data: me } = useQuery(meQuery)
+  const accounts = useQuery(accountsQuery)
+  const rules = useQuery(rulesQuery)
   const partner = me?.partnerName ?? ''
+  // The lists have no length yet, so nothing is drawn below them before they do.
+  if (!me || accounts.isPending || rules.isPending) {
+    return (
+      <Loading>
+        <Placeholder className="h-9 w-56" />
+        <Placeholder className="mt-12 h-48 max-w-3xl" />
+        <Placeholder className="mt-14 h-80 max-w-3xl" />
+      </Loading>
+    )
+  }
   return (
     <div className="max-w-3xl">
-      <ScreenTitle className="mb-10">{me ? h.titleFor(me.name, partner) : h.title}</ScreenTitle>
+      <ScreenTitle className="mb-10">{h.titleFor(me.name, partner)}</ScreenTitle>
       <Accounts partner={partner} />
       <Rules partner={partner} />
       <Section title={h.privacy}>
@@ -31,7 +43,7 @@ export function HouseholdScreen() {
         </dl>
       </Section>
       <Look />
-      {me && <Logout name={me.name} />}
+      <Logout name={me.name} />
     </div>
   )
 }
@@ -40,15 +52,15 @@ function Accounts({ partner }: { partner: string }) {
   const { data, error, refetch } = useQuery(accountsQuery)
   return (
     <Section title={h.accounts}>
-      {error ? <ErrorNote error={error} onRetry={() => void refetch()} /> : !data ? <Loading><Placeholder className="h-40" /></Loading> : (
+      {error ? <ErrorNote error={error} onRetry={() => void refetch()} /> : !data ? null : data.length === 0 ? <div><p className="mb-4 text-quiet">{h.noAccounts}</p><ImportFile /></div> : (
         <ul className="border-t border-rule">
           {data.map((a) => (
-            <li key={a.id} className="flex items-baseline justify-between gap-6 border-b border-rule py-3">
+            <li key={a.id} className="gap-6 border-b border-rule py-3 md:flex md:items-baseline md:justify-between">
               <div className="min-w-0">
                 <p className="font-semibold">{a.name}</p>
                 <p className="text-small text-quiet">{t.import.kinds[a.kind]}, {a.owner === 'me' ? h.yours : h.ours}</p>
               </div>
-              <p className="shrink-0 text-right text-small text-quiet">{h.through(a.lastDate)}</p>
+              <p className="shrink-0 text-small md:text-right text-quiet">{h.through(a.lastDate)}</p>
             </li>
           ))}
         </ul>
@@ -64,7 +76,7 @@ function Rules({ partner }: { partner: string }) {
   const act = useAction()
   return (
     <Section title={h.rules} aside={h.rulesLead}>
-      {error ? <ErrorNote error={error} onRetry={() => void refetch()} /> : !data ? <Loading><Placeholder className="h-40" /></Loading> : data.length === 0 ? <p className="text-quiet">{h.noRules}</p> : (
+      {error ? <ErrorNote error={error} onRetry={() => void refetch()} /> : !data ? null : data.length === 0 ? <p className="text-quiet">{h.noRules}</p> : (
         <ul className="border-t border-rule">
           {data.map((r) => (
             <li key={r.id} className="flex items-center justify-between gap-6 border-b border-rule py-1.5">

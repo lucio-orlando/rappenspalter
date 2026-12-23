@@ -5,6 +5,7 @@ import { Clock } from '../common/clock.js'
 import { AppError } from '../common/errors.js'
 import { PrismaService } from '../common/prisma.service.js'
 import type { Viewer } from '../common/viewer.js'
+import { DEMO_EMAILS } from '../demo/people.js'
 import { LoginRateLimit } from './rate-limit.js'
 import { COOKIE, openSession, readCookie, sealSession, SESSION_DAYS } from './session.js'
 
@@ -44,7 +45,7 @@ export class AuthService {
 
   async options(): Promise<LoginOptionsDto> {
     if (!isDemo()) return { demo: [] }
-    return { demo: await this.prisma.user.findMany({ select: { name: true, email: true }, orderBy: { name: 'asc' } }) }
+    return { demo: await this.prisma.user.findMany({ where: { email: { in: Object.values(DEMO_EMAILS) } }, select: { name: true, email: true }, orderBy: { name: 'asc' } }) }
   }
 
   async demoLogin(email: string): Promise<string> {

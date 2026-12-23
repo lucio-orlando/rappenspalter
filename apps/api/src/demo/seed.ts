@@ -17,9 +17,9 @@ import { LedgerReader } from '../ledger/ledger.reader.js'
 import { LedgerWriter } from '../ledger/ledger.writer.js'
 import { DEMO_MONTHS, type DemoAccount, generateDemo } from './generate.js'
 import { toBankCsv, toCamt053, toCardCsv } from './files.js'
+import { DEMO_EMAILS } from './people.js'
 
 export const DEMO_PASSWORD = 'rappenspalter'
-export const DEMO_EMAILS = { lea: 'lea@example.com', marco: 'marco@example.com' } as const
 
 // Invented, but with correct check digits and a bank number nobody uses.
 const IBANS = { joint: 'CH2609000000000000001', lea: 'CH9609000000000000002', marco: 'CH6909000000000000003' } as const

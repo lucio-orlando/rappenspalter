@@ -84,7 +84,7 @@ function RowDetails({ row, onClose }: { row: RowDto; onClose: () => void }) {
   const note = { transfer: t.row.transferNote, 'card-bill': t.row.cardNote, 'missing-card': t.row.missingCardNote, normal: null }[row.type]
   const counted = row.type === 'normal' || row.type === 'missing-card'
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       {note && <p className="bg-ochre-soft px-4 py-3">{note}</p>}
       {counted && (
         <div>
@@ -126,7 +126,7 @@ function RowDetails({ row, onClose }: { row: RowDto; onClose: () => void }) {
           ) : (
             counted && <p className="text-small text-quiet">{row.owner === 'partner' ? t.row.theirs(partner) : t.row.shared}</p>
           )}
-          <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 border-t border-rule pt-4 text-small">
+          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-1 border-t border-rule pt-4 text-small">
             <dt className="text-quiet">{t.row.account}</dt>
             <dd>{row.accountName}</dd>
             <dt className="text-quiet">{t.row.bankText}</dt>

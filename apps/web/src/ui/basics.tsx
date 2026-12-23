@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import { Slot } from 'radix-ui'
 import { type ComponentProps, type ReactNode, useEffect, useId, useRef } from 'react'
 import { ApiError } from '../lib/api.ts'
@@ -24,7 +25,7 @@ export function Button({
       {...(asChild ? {} : { type: props.type ?? 'button' })}
       {...props}
       className={cx(
-        'inline-flex min-h-11 items-center justify-center gap-2 rounded-sm text-center transition-[filter,border-color,color,background-color] duration-150',
+        'inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-sm text-center break-words transition-[filter,border-color,color,background-color] duration-150',
         'disabled:pointer-events-none disabled:opacity-50',
         BUTTON[kind],
         className,
@@ -37,6 +38,21 @@ export function Button({
 export const Money = ({ amount, exact = false, className }: { amount: number; exact?: boolean; className?: string }) => (
   <span className={cx('whitespace-nowrap tabular-nums', className)}>{exact ? chfExact(amount) : chf(amount)}</span>
 )
+
+/** The one big number of a screen. A long amount gets smaller, so it stays in its column and on one line. */
+export function Hero({ amount }: { amount: number }) {
+  const WIDTH = 0.56 // of a character, in em
+  return (
+    <span className="@container block py-1 tracking-[-0.045em]">
+      <span className="-ml-[0.030em] block font-semibold leading-[0.95]" style={{ fontSize: `min(var(--text-hero), calc(100cqi / ${(chf(amount).length * WIDTH).toFixed(2)}))` }}>
+        <Money amount={amount} />
+      </span>
+    </span>
+  )
+}
+
+/** A shop as the subject of a screen: large, unless its name is a sentence. */
+export const shopSize = (name: string, large: string) => (name.length > 30 ? 'text-title leading-tight tracking-tight' : large)
 
 /** The heading of a screen. It takes focus when the screen opens, so screen readers start in the right place. */
 export function ScreenTitle({ children, className, quiet }: { children: ReactNode; className?: string; quiet?: boolean }) {
@@ -111,7 +127,7 @@ export function Choice<T extends string>({ label, value, options, onChange, hide
           <label
             key={option}
             className={cx(
-              'flex min-h-[42px] cursor-pointer items-center border-l border-edge px-4 text-center transition-colors duration-150 first:border-l-0 has-focus-visible:outline-2 has-focus-visible:outline-offset-3 has-focus-visible:outline-green',
+              'flex min-h-11 min-w-11 cursor-pointer items-center border-l border-edge px-2.5 text-center break-words md:px-4 transition-colors duration-150 first:border-l-0 has-focus-visible:outline-2 has-focus-visible:outline-offset-3 has-focus-visible:outline-green',
               option === value ? 'bg-ink font-semibold text-paper' : 'hover:bg-rule/60',
             )}
           >
@@ -157,6 +173,9 @@ export function Empty({ title, body, children }: { title: string; body: string; 
     </div>
   )
 }
+
+/** The way out of an empty screen. */
+export const ImportFile = () => <Button asChild kind="primary"><Link to="/import">{t.common.importFile}</Link></Button>
 
 export function Coin({ className }: { className?: string }) {
   return (

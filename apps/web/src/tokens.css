@@ -5,6 +5,9 @@
 @import 'tailwindcss' source('./');
 @import '@fontsource-variable/familjen-grotesk/wght.css';
 
+/* A phone on its side, or a small window at 200 %: nothing may stick to the edges and cover the rest. */
+@custom-variant short (@media (max-height: 32rem));
+
 @theme {
   --color-*: initial;
   --color-paper: var(--paper);
@@ -136,10 +139,18 @@
     /* Always there, so nothing shifts between short and long screens. */
     overflow-y: scroll;
   }
+  /* The bars at the bottom of a phone must not cover what the keyboard has just reached. */
+  @media (max-width: 63.99rem) {
+    html {
+      scroll-padding-bottom: calc(9.5rem + env(safe-area-inset-bottom));
+    }
+  }
   body {
     font-size: var(--text-body);
     line-height: var(--text-body--line-height);
     min-height: 100dvh;
+    /* A shop or file name without a single space must not push anything out of the window. */
+    overflow-wrap: anywhere;
     -webkit-font-smoothing: antialiased;
   }
   body[data-scroll-locked] {

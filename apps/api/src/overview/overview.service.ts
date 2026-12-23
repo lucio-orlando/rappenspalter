@@ -55,7 +55,8 @@ export class OverviewService {
         .sort((a, b) => b.amount - a.amount),
       action,
       doubles: findDoubleCharges(view.rows)
-        .filter(({ second }) => monthOf(second.date) === month)
+        // A refund that was asked for is followed until it arrives, also in the months after.
+        .filter(({ second }) => monthOf(second.date) === month || (second.doubleAnswer === 'CLAIMED' && monthOf(second.date) < month))
         .map(({ first, second }) => ({
           id: second.id,
           firstId: first.id,

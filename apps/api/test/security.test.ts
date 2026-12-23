@@ -91,6 +91,14 @@ describe('a rule made before its row became private', () => {
 })
 
 describe('characters a database cannot store', () => {
+  it('are not looked for in what nobody reads, however deep it goes', async () => {
+    const deep = `{"key":"x","decision":"reset","more":${'['.repeat(300_000)}${']'.repeat(300_000)}}`
+    const browser = request.agent(world.app.getHttpServer())
+    await browser.post('/api/auth/demo').set(HEADER).send({ email: 'lea@example.com' }).expect(204)
+    const { status } = await browser.post('/api/bills/decision').set(HEADER).set('Content-Type', 'application/json').send(deep)
+    expect(status).toBeLessThan(500)
+  })
+
   it('are refused in every kind of request', async () => {
     const answers = [
       await lea.get('/transactions?q=%00'),

@@ -58,11 +58,41 @@ Checked and fine: argon2 with equal time for unknown emails; HttpOnly and SameSi
 
 | # | Severity | Where | What | Plan | Status |
 |---|---|---|---|---|---|
-| U1 | High | What if, 1024 px | The main number is cut off and the page scrolls sideways by 31 px | Size the number by its column | open |
-| U2 | Medium | Rows, dialogs, 360 px | Long shop names are cut in the list without another way to read them at a glance | Wrap to two lines | open |
-| U3 | Medium | Review, phone | Three rows show the same start of the bank text, `TWINT ZAHLUNG HO…`; the part that differs is cut off | Show the end, or wrap | open |
-| U4 | Low | Bills, all sizes | "No" is 41 px wide; the "Look" switch is 42 px high inside its border | 44 px | open |
+| U1 | High | What if, 1024 px | The main number is cut off and the page scrolls sideways by 31 px | Size the number by its column | fixed |
+| U2 | Medium | Rows, dialogs, 360 px | Long shop names are cut in the list without another way to read them at a glance | Wrap to two lines | fixed |
+| U3 | Medium | Review, phone | Three rows show the same start of the bank text, `TWINT ZAHLUNG HO…`; the part that differs is cut off | Show the end, or wrap | fixed |
+| U4 | Low | Bills, all sizes | "No" is 41 px wide; the "Look" switch is 42 px high inside its border | 44 px | fixed |
 | U5 | Medium | What if | Emptying an amount field keeps the old amount in the result | Treat empty as not entered and say so | fixed |
 | U6 | Low | Import | A statement IBAN is not remembered when an existing account without IBAN is picked, so the question returns every month | Save it | fixed |
 
-More interface findings are added in step 6, where every screen gets its own list.
+### Every screen, two rounds
+
+Looked at 360, 390, 768, 1024, and 1440 px, light and dark, at 200 % zoom, with the normal demo, a household where every name and amount is as long as it gets, and an empty one. The weakest points per screen, the fix, and what I left. A dash means that I looked and left it.
+
+| Screen | Weakest points | Now |
+|---|---|---|
+| Month | Chart flat on a phone. "On 10 November and 11 November". Two links under the list squeezed. Focused link hidden behind the bottom bar. Seven-digit amounts push the page | All fixed |
+| Rows | Long names cut (U2). Only the first 100 rows were added up. Name column too narrow on a desktop. No way to look at a year. Focus hidden behind the bottom bar | All fixed |
+| Row and contract dialogs | Long account names push the content out. Close button far from the thumb. Long shop names in buttons. Contract cost squeezes the name. Notice and unit in two fields | First, third, and fourth fixed; second and fifth – |
+| Review | Bank text cut (U3). Long shop name fills the screen. On a phone on its side the button bar covers the categories. Empty state led nowhere. The scrolling list shows half a row, which says that there is more | Four fixed, last – |
+| Savings | Values at zero drawn over the month names. "That is a good sign" with no data at all. No way to import from there. Pages get long with many experiments. Long category names in the sum wrap | First three fixed, the others – |
+| Bills | Numbers over the neighbouring column on a phone. "No" too small (U4). Names used half of the row although the rest was empty. Two empty messages at once. Cost and name collide with long names | All fixed |
+| What if | Number cut off at 1024 px (U1). Bar at the bottom in four lines at 360 px, and in the way on a low window. Chart flat on a phone. Empty state led nowhere. Buttons for scenarios narrower than 44 px | All fixed |
+| Import | With no account yet, "A new account" had to be opened first. File names cut. Column menus cut at 360 and 768 px. Sample rows cut. A heading level skipped | All fixed |
+| Household | Jumps while loading (shift 0.19). Account name squeezed by its date. Empty list without a word. Switch below 44 px (U4). Rules and accounts loaded one after the other | All fixed |
+| Check-in | Account name squeezed by its state. Last goal had to be remembered. Long shop name fills the screen. Focus hidden behind the bar in the sorting step. "Finish without a goal" next to "Back" looks alike | Four fixed, last – |
+| Login | Fits everywhere. Email and password come after the demo buttons, only in demo mode | – |
+| Letter (new) | Languages broken in the middle of a word at 360 px, caused by my own fix for long names. Text area taller than a small window. Placeholders easy to miss: hint below the letter. Copy needed an answer. Printing printed the page around it | All fixed |
+
+The checks stay in the browser tests (`7-extremes.spec.ts`): every screen at seven sizes for three households, nothing cut, no short word broken, nothing below 44 px, no words over each other in pictures, no jumps while loading, and a walk with Tab through every control. `8-first-evening.spec.ts` plays a first evening on a phone.
+
+## Final review of my own changes
+
+Read as a stranger would, from the first commit of the day to the last.
+
+| # | Severity | Where | What, and how to reproduce | Status |
+|---|---|---|---|---|
+| R1 | Medium | `ledger.controller.ts` export | With a category chosen, a split purchase also exported its parts in other categories, so the file did not add up to the total on the screen. Seen | fixed |
+| R2 | Medium | `overview.service.ts` | A claimed double charge was shown only in its own month, so the refund was forgotten a month later. Seen | fixed |
+| R3 | Low | `zod.pipe.ts` | A request with 300’000 nested brackets gave a 500: my check for unstorable text also walked through fields that nobody reads. Seen | fixed |
+| R4 | Low | `toast.tsx`, `check-in.tsx` | "Undo" in a message was 40 px wide; the finished check-in jumped while loading. Found by the new checks | fixed |

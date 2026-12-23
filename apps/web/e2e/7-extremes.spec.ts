@@ -1,0 +1,139 @@
+import type { Page } from '@playwright/test'
+import { expect, inspect, layout, settled, signIn, test } from './people.ts'
+
+const SIZES = [[360, 740], [390, 844], [768, 1024], [1024, 768], [1440, 900], [720, 450], [512, 384]] as const // the last two are 1440 and 1024 at 200 %
+const SCREENS = ['/', '/rows', '/review', '/savings', '/bills', '/what-if', '/import', '/household', '/check-in/2026-11']
+
+async function everySize(page: Page, where: string) {
+  const found: string[] = []
+  for (const [width, height] of SIZES) {
+    await page.setViewportSize({ width, height })
+    for (const problem of await layout(page)) found.push(`${where} at ${width}: ${problem}`)
+  }
+  return found
+}
+
+for (const who of ['lea', 'maxi', 'noa']) {
+  test(`every screen fits every size for ${who}`, async ({ guest }) => {
+    test.setTimeout(180_000)
+    await signIn(guest, who)
+    const found: string[] = []
+    for (const path of [...SCREENS, ...(who === 'maxi' ? ['/check-in/2026-10', '/rows?month=2026'] : [])]) {
+      await guest.goto(path)
+      found.push(...(await everySize(guest, path)))
+    }
+    expect(found).toEqual([])
+    await guest.emulateMedia({ colorScheme: 'dark' })
+    for (const path of SCREENS) {
+      await guest.goto(path)
+      await inspect(guest, `${path} in the dark`)
+    }
+  })
+}
+
+test('dialogs and changes fit every size with long names', async ({ guest }) => {
+  test.setTimeout(120_000)
+  await signIn(guest, 'maxi')
+  const found: string[] = []
+  await guest.goto('/rows')
+  await guest.getByRole('button', { name: /Donau/ }).first().click()
+  found.push(...(await everySize(guest, 'row dialog')))
+  await guest.goto('/bills')
+  await guest.getByRole('button', { name: /^Write the letter/ }).click()
+  found.push(...(await everySize(guest, 'letter')))
+  await guest.goto('/what-if')
+  await guest.getByRole('button', { name: 'A different salary' }).click()
+  found.push(...(await everySize(guest, 'what if with a change')))
+  expect(found).toEqual([])
+})
+
+test('the keyboard reaches everything, and what has the focus can be seen', async ({ guest }) => {
+  test.setTimeout(120_000)
+  await signIn(guest, 'lea')
+  for (const [width, height] of [[1440, 900], [390, 844]] as const) {
+    await guest.setViewportSize({ width, height })
+    for (const path of SCREENS) {
+      await guest.goto(path)
+      await settled(guest)
+      const expected = await guest.evaluate(() => [...document.querySelectorAll<HTMLElement>('main a[href], main button:not(:disabled), main select:not(:disabled), main input:not(:disabled)')].filter((e) => e.getClientRects().length && e.tabIndex >= 0 && !e.matches('[type=radio]:not(:checked)')).length)
+      const reached = new Set<string>()
+      const hidden: string[] = []
+      for (let i = 0; i < expected + 25; i++) {
+        await guest.keyboard.press('Tab')
+        const now = await guest.evaluate(() => {
+          const e = document.activeElement as HTMLElement
+          if (!e || e === document.body || !e.closest('main')) return null
+          const target = e.closest('label') ?? e
+          const { left, top, width, height } = target.getBoundingClientRect()
+          const at = document.elementFromPoint(left + Math.min(width / 2, 200), top + height / 2)
+          const ring = [e, target].some((x) => getComputedStyle(x).outlineStyle !== 'none' && parseFloat(getComputedStyle(x).outlineWidth) >= 2)
+          e.dataset['tab'] ??= String(Math.random())
+          return { id: e.dataset['tab'], name: (e.getAttribute('aria-label') ?? e.textContent ?? '').slice(0, 40), seen: !!at && (target.contains(at) || at.contains(target)), ring }
+        })
+        if (!now) continue
+        reached.add(now.id!)
+        if (!now.seen || !now.ring) hidden.push(`${now.name}${now.seen ? '' : ' is covered'}${now.ring ? '' : ' has no ring'}`)
+      }
+      expect.soft([...new Set(hidden)], `${path} at ${width}`).toEqual([])
+      expect.soft(reached.size, `${path} at ${width}: reached of ${expected}`).toBeGreaterThanOrEqual(expected)
+    }
+  }
+})
+
+test('with no data, every screen says what to do next', async ({ guest }) => {
+  await signIn(guest, 'noa')
+  for (const path of ['/', '/review', '/savings', '/bills', '/what-if', '/household']) {
+    await guest.goto(path)
+    await settled(guest)
+    await expect(guest.getByRole('main').getByRole('link', { name: 'Import a file' }), path).toHaveCount(1)
+  }
+  await guest.goto('/savings')
+  await expect(guest.getByText('That is a good sign')).toHaveCount(0)
+})
+
+/** Pairs of words in a picture that are drawn over each other. */
+const overlaps = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('svg[role=img]')].flatMap((picture) => {
+      const words = [...picture.querySelectorAll('text')].map((e) => ({ text: e.textContent, box: e.getBoundingClientRect() }))
+      return words.flatMap((a, i) => words.slice(i + 1).filter((b) => a.box.left < b.box.right - 1 && b.box.left < a.box.right - 1 && a.box.top < b.box.bottom - 5 && b.box.top < a.box.bottom - 5).map((b) => `${a.text} on ${b.text}`))
+    }),
+  )
+
+test('words in pictures never lie on top of each other', async ({ guest }) => {
+  const found: string[] = []
+  for (const who of ['lea', 'maxi']) {
+    await signIn(guest, who)
+    for (const path of ['/', '/savings', '/bills', '/what-if']) {
+      for (const [width, height] of SIZES) {
+        await guest.setViewportSize({ width, height })
+        await guest.goto(path)
+        await settled(guest)
+        for (const pair of await overlaps(guest)) found.push(`${who} ${path} at ${width}: ${pair}`)
+      }
+    }
+  }
+  expect(found).toEqual([])
+})
+
+test('nothing jumps while a screen loads slowly', async ({ guest }) => {
+  test.setTimeout(120_000)
+  await signIn(guest, 'lea')
+  await guest.addInitScript(() => {
+    const seen = window as unknown as { shift: number }
+    seen.shift = 0
+    new PerformanceObserver((list) => list.getEntries().forEach((e) => (seen.shift += (e as unknown as { value: number }).value))).observe({ type: 'layout-shift', buffered: true })
+  })
+  await guest.route('**/api/**', async (route) => {
+    await new Promise((done) => setTimeout(done, 200))
+    await route.continue().catch(() => {})
+  })
+  for (const [width, height] of [[390, 844], [1440, 900]] as const) {
+    await guest.setViewportSize({ width, height })
+    for (const path of SCREENS) {
+      await guest.goto(path)
+      await settled(guest)
+      expect.soft(await guest.evaluate(() => (window as unknown as { shift: number }).shift), `${path} at ${width}`).toBeLessThan(0.02)
+    }
+  }
+})

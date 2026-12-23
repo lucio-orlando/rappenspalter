@@ -1,0 +1,23 @@
+import { expect, inspect, PHONE, sample, signIn, test } from './people.ts'
+
+test('two people with nothing yet: first file, first month, first shop taught, all on a phone', async ({ guest }) => {
+  await signIn(guest, 'noa')
+  await guest.setViewportSize(PHONE)
+  await guest.goto('/')
+  await guest.getByRole('link', { name: 'Import a file' }).click()
+  await guest.getByTestId('files').setInputFiles(sample('household-account-overlap.camt053.xml'))
+  await guest.getByLabel(/name/i).fill('Our account')
+  await inspect(guest, 'the first account')
+  await guest.getByRole('button', { name: /^(Add|Create|Save)/ }).first().click()
+  await guest.getByRole('button', { name: /^Import \d+/ }).click()
+  await expect(guest.getByText(/imported\./)).toBeVisible()
+  await inspect(guest, 'the first import')
+  await guest.getByRole('link', { name: 'Review', exact: true }).click()
+  const shop = await guest.getByRole('heading', { level: 2 }).first().textContent()
+  await guest.getByRole('radio').first().click()
+  await guest.getByRole('button', { name: /^Accept / }).click()
+  await expect(guest.getByRole('heading', { level: 2 }).first()).not.toHaveText(shop!)
+  await guest.getByRole('link', { name: 'Month', exact: true }).click()
+  await expect(guest.getByRole('heading', { level: 1 })).toContainText(/CHF\s\S+/)
+  await inspect(guest, 'the first month')
+})

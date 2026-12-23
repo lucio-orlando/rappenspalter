@@ -32,6 +32,16 @@ describe('charged twice', () => {
     expect(await doubles(lea)).toEqual([])
   })
 
+  it('keeps waiting for the refund in the months after, but asks only once', async () => {
+    await home.importCsv(lea, 'lea', [row('2026-12-03', -1000, 'COOP AARAU')])
+    expect(await doubles(lea, '2026-12')).toEqual([])
+    const [{ id }] = await doubles(lea)
+    await lea.send('post', `/transactions/${id}/double`, { answer: 'claimed' })
+    expect(await doubles(lea, '2026-12')).toMatchObject([{ id, claimed: true }])
+    await home.importCsv(lea, 'lea', [row('2026-12-05', 8900, 'VELO ZENTRUM AARAU')])
+    expect(await doubles(lea, '2026-12')).toEqual([])
+  })
+
   it('tells the partner nothing once one half is private', async () => {
     const [{ id, firstId }] = await doubles(lea)
     await lea.send('post', '/transactions/visibility', { ids: [firstId], visibility: 'HIDDEN' })
@@ -63,6 +73,8 @@ describe('a year in one file', () => {
     const [gifts, groceries] = [await home.categoryId('gifts'), await home.categoryId('groceries')]
     await lea.send('put', `/transactions/${all.rows[0].id}/splits`, [{ amount: -400, categoryId: gifts }, { amount: all.rows[0].amount + 400, categoryId: groceries }])
     expect((await lea.get(`/transactions?month=2026-03&category=${gifts}`)).body).toMatchObject({ count: 1, total: -400 })
+    const file = (await lea.raw(`/transactions/export?month=2026-03&category=${gifts}`)).text.trim().split('\r\n').slice(1)
+    expect(file.map((line) => line.split(';').slice(2, 4))).toEqual([['Gifts', '-4.00']])
   })
 
   it('writes the same rows as a file that Excel reads and that cannot run anything', async () => {

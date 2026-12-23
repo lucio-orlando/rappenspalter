@@ -4,10 +4,11 @@ import { type ReactNode, useMemo, useState } from 'react'
 import { api } from '../lib/api.ts'
 import { simulatorQuery, useCategories } from '../lib/queries.ts'
 import { monthYear, t } from '../strings.ts'
-import { Button, Choice, cx, Empty, ErrorNote, Field, Input, Loading, Money, Placeholder, ScreenTitle, Select } from '../ui/basics.tsx'
+import { Button, Choice, cx, Empty, ErrorNote, Field, Hero, ImportFile, Input, Loading, Money, Placeholder, ScreenTitle, Select } from '../ui/basics.tsx'
 import { MoneyInput } from '../ui/money-input.tsx'
 import { SquareChart, squareValue, type SquareColumn } from '../ui/square-chart.tsx'
 import { useAction } from '../ui/use-action.ts'
+import { useRows } from '../ui/use-width.ts'
 
 const w = t.whatIf
 interface Draft {
@@ -24,7 +25,7 @@ export function WhatIfScreen() {
     return (
       <>
         <ScreenTitle className="mb-6">{w.title}</ScreenTitle>
-        <Empty title={w.empty.title} body={w.empty.body} />
+        <Empty title={w.empty.title} body={w.empty.body}><ImportFile /></Empty>
       </>
     )
   }
@@ -98,9 +99,9 @@ function Simulator({ data }: { data: SimulatorDto }) {
         </section>
         {/* On a phone the result scrolls away while a change is typed in, so its main number stays. */}
         {changes.length > 0 && (
-          <div aria-hidden className="fixed inset-x-0 bottom-[calc(3.550rem+env(safe-area-inset-bottom))] z-10 flex items-baseline justify-between gap-4 border-t border-rule bg-paper px-5 py-2.5 md:px-10 lg:hidden">
+          <div aria-hidden className="fixed inset-x-0 bottom-[calc(3.550rem+env(safe-area-inset-bottom))] z-10 flex items-baseline justify-between gap-4 border-t border-rule bg-paper px-5 py-2.5 md:px-10 short:hidden lg:hidden">
             <span className="text-small text-quiet">{w.sofar}</span>
-            <span><Money amount={after.typicalMonth} className="font-bold" /> <span className="text-small text-quiet">{w.diff(after.typicalMonth - before.typicalMonth)}</span></span>
+            <span><Money amount={after.typicalMonth} className="font-bold" /> <span className="text-small whitespace-nowrap text-quiet">{w.diff(after.typicalMonth - before.typicalMonth)}</span></span>
           </div>
         )}
         <Result before={before} after={after} changed={changes.length > 0} hasBalance={balance !== null} />
@@ -111,10 +112,11 @@ function Simulator({ data }: { data: SimulatorDto }) {
 const toDrafts = (scenario: ScenarioDto | null): Draft[] => scenario?.changes.map((change, i) => ({ key: i + 1, change })) ?? []
 
 const Tab = ({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) => (
-  <button type="button" aria-pressed={active} onClick={onClick} className={cx('-mb-px min-h-11 border-b-4 text-left transition-colors', active ? 'border-green font-semibold' : 'border-transparent text-quiet hover:text-ink')}>{children}</button>
+  <button type="button" aria-pressed={active} onClick={onClick} className={cx('-mb-px min-h-11 min-w-11 border-b-4 text-left transition-colors', active ? 'border-green font-semibold' : 'border-transparent text-quiet hover:text-ink')}>{children}</button>
 )
 
 function Result({ before, after, changed, hasBalance }: { before: SimulationResult; after: SimulationResult; changed: boolean; hasBalance: boolean }) {
+  const rows = useRows(ROWS)
   const columns: SquareColumn[] = before.months.map((m, i) => ({ month: m.month, bars: changed ? [{ value: m.net, tone: 'before' }, { value: after.months[i]!.net, tone: 'now' }] : [{ value: m.net, tone: 'before' }] }))
   const metrics: [string, number, number, string?][] = [
     [w.typical, before.typicalMonth, after.typicalMonth],
@@ -126,15 +128,15 @@ function Result({ before, after, changed, hasBalance }: { before: SimulationResu
     <section aria-label={w.result} className="min-w-0 lg:sticky lg:top-10 lg:self-start">
       <div aria-live="polite" aria-atomic>
         <p className="text-title font-semibold tracking-tight">{w.sentenceHead}</p>
-        <p className="-ml-[0.030em] py-1 text-hero font-semibold tracking-[-0.045em]"><Money amount={after.typicalMonth} /></p>
+        <p><Hero amount={after.typicalMonth} /></p>
         {changed ? <p className="text-title font-semibold tracking-tight">{w.diff(after.typicalMonth - before.typicalMonth)}</p> : <p className="mt-2 text-lead text-quiet">{w.sentence(0, 0)}</p>}
       </div>
       <div className="mt-8">
-        <SquareChart columns={columns} rows={ROWS} text={w.chartText(before.months.map((m, i) => ({ month: m.month, before: m.net, after: after.months[i]!.net })))} />
+        <SquareChart columns={columns} rows={rows} text={w.chartText(before.months.map((m, i) => ({ month: m.month, before: m.net, after: after.months[i]!.net })))} />
         <p className="mt-1 flex flex-wrap items-center gap-x-5 text-small text-quiet">
           <span className="flex items-center gap-2"><span aria-hidden className="size-3 bg-pencil" />{w.today}</span>
           {changed && <span className="flex items-center gap-2"><span aria-hidden className="size-3 bg-green" />{w.scenario}</span>}
-          <span>{t.overview.square(squareValue(columns, changed ? 1 : 2, ROWS))}</span>
+          <span>{t.overview.square(squareValue(columns, changed ? 1 : 2, rows))}</span>
         </p>
       </div>
       <table className="mt-8 w-full">
@@ -234,7 +236,7 @@ function ChangeEditor({ change, data, onChange, onRemove }: { change: ScenarioCh
     }
   }
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <div className="flex items-center justify-between gap-4">
         <h3 className="font-semibold">{title}</h3>
         <Button kind="quiet" className="-my-2 text-small" aria-label={w.remove(title)} onClick={onRemove}>{t.common.remove}</Button>

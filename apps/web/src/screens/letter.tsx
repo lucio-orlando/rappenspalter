@@ -34,10 +34,10 @@ function Letter({ contract, onClose }: { contract: ContractDto; onClose: () => v
   }
   const copy = () => navigator.clipboard.writeText(text).then(() => setNote(l.copied), () => setNote(l.copyFailed))
   return (
-    <div className="grid gap-5">
+    <div className="grid grid-cols-1 gap-5">
       <Choice label={l.language} value={language} options={LANGUAGES} onChange={(next) => { setLanguage(next); change(write(next)) }} />
       <Field label={l.text} hint={l.hint}>
-        {(id, hint) => <textarea id={id} aria-describedby={hint} lang={language} rows={14} value={text} onChange={(e) => change(e.target.value)} className="w-full rounded-sm border border-edge bg-sheet px-3 py-2 leading-relaxed transition-colors hover:border-ink" />}
+        {(id, hint) => <textarea id={id} aria-describedby={hint} lang={language} rows={14} value={text} onChange={(e) => change(e.target.value)} className="max-h-[45dvh] w-full rounded-sm border border-edge bg-sheet px-3 py-2 leading-relaxed transition-colors hover:border-ink" />}
       </Field>
       {/* On paper there is only the letter. */}
       {createPortal(<pre aria-hidden className="print-only">{text}</pre>, document.body)}
