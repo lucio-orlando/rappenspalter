@@ -14,11 +14,14 @@ const ENGLISH: ReadonlyMap<string, string> = new Map(standardCategories.map((c) 
 /** The name of a standard category as it comes, before anybody renames it. */
 export const categoryName = (key: CategoryKey, language: Language): string => (language === 'en' ? ENGLISH.get(key)! : CATEGORY_NAMES[key][language])
 
+/** Where the tree says it differently by now. */
+const AS_IT_WAS: Partial<Record<CategoryKey, Partial<Record<Other, string>>>> = { 'restaurants.lunch': { es: 'Almuerzo en el trabajo' }, 'leisure.going-out': { es: 'Salir' } }
+
 /**
  * What people made before the tree existed has an own key and may hold the English name of what was suggested then, so
  * it is translated by that name. The list stays as it was: a newer word that somebody writes is theirs.
  */
-const byName = (keys: CategoryKey[]): Names => Object.fromEntries(keys.map((key) => [ENGLISH.get(key)!, CATEGORY_NAMES[key]]))
+const byName = (keys: CategoryKey[]): Names => Object.fromEntries(keys.map((key) => [ENGLISH.get(key)!, { ...CATEGORY_NAMES[key], ...AS_IT_WAS[key] }]))
 const MAINS = byName([
   'housing', 'health-insurance', 'other-insurance', 'phone-internet', 'energy', 'subscriptions', 'taxes', 'transport-pass', 'groceries', 'restaurants',
   'shopping', 'leisure', 'travel', 'transport', 'health', 'gifts', 'household', 'other', 'income', 'invested',

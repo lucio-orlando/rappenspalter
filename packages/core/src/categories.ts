@@ -21,7 +21,7 @@ export const CATEGORY_TREE = [
     { key: 'streaming', name: 'Streaming' }, { key: 'music', name: 'Music' }, { key: 'apps', name: 'Apps' }, { key: 'software', name: 'Software' }, { key: 'cloud', name: 'Cloud storage' }, { key: 'ai', name: 'AI tools' }, { key: 'newspapers', name: 'Newspapers' }, { key: 'games', name: 'Games' }, { key: 'memberships', name: 'Memberships' }, { key: 'delivery', name: 'Delivery and shopping plans' },
   ] },
   { key: 'taxes', name: 'Taxes', kind: 'FIXED', parts: [
-    { key: 'federal', name: 'Federal tax' }, { key: 'cantonal', name: 'Cantonal and municipal tax' }, { key: 'radio-tv', name: 'Radio and TV fee' }, { key: 'road', name: 'Road tax' }, { key: 'offices', name: 'Fees of public offices' },
+    { key: 'federal', name: 'Federal tax' }, { key: 'cantonal', name: 'Cantonal and municipal tax' }, { key: 'radio-tv', name: 'Radio and TV fee' }, { key: 'road', name: 'Road tax' }, { key: 'offices', name: 'Public office fees' },
   ] },
   { key: 'transport-pass', name: 'Public transport pass', kind: 'FIXED', parts: [
     { key: 'ga', name: 'GA travelcard' }, { key: 'half-fare', name: 'Half-fare travelcard' }, { key: 'regional', name: 'Regional pass' },
@@ -81,10 +81,10 @@ export const CATEGORY_TREE = [
     { key: 'withdrawal', name: 'Cash withdrawal' }, { key: 'abroad', name: 'Cash abroad' },
   ] },
   { key: 'other', name: 'Other', kind: 'FLEXIBLE', parts: [
-    { key: 'postage', name: 'Postage' }, { key: 'printing', name: 'Photos and printing' }, { key: 'legal', name: 'Lawyer and notary' }, { key: 'official', name: 'Official papers' },
+    { key: 'postage', name: 'Postage' }, { key: 'printing', name: 'Photos and printing' }, { key: 'legal', name: 'Lawyer and notary' }, { key: 'official', name: 'ID and documents' },
   ] },
   { key: 'income', name: 'Income', kind: 'INCOME', parts: [
-    { key: 'salary', name: 'Salary' }, { key: 'bonus', name: 'Bonus' }, { key: 'child-allowance', name: 'Child allowance' }, { key: 'dividends', name: 'Dividends' }, { key: 'interest', name: 'Interest' }, { key: 'tax-refund', name: 'Tax refund' }, { key: 'insurance-refund', name: 'Insurance refund' }, { key: 'pension', name: 'Pension' }, { key: 'benefits', name: 'Benefits' }, { key: 'side-job', name: 'Side job' }, { key: 'sales', name: 'Things sold' }, { key: 'rent', name: 'Rent received' }, { key: 'family', name: 'Money from family' },
+    { key: 'salary', name: 'Salary' }, { key: 'bonus', name: 'Bonus' }, { key: 'child-allowance', name: 'Child allowance' }, { key: 'dividends', name: 'Dividends' }, { key: 'interest', name: 'Interest' }, { key: 'tax-refund', name: 'Tax refund' }, { key: 'insurance-refund', name: 'Insurance refund' }, { key: 'pension', name: 'Pension' }, { key: 'benefits', name: 'Benefits' }, { key: 'side-job', name: 'Side job' }, { key: 'sales', name: 'Sold items' }, { key: 'rent', name: 'Rent received' }, { key: 'family', name: 'Money from family' },
   ] },
   { key: 'invested', name: 'Invested', kind: 'INVESTED', parts: [
     { key: 'etf', name: 'ETF' }, { key: 'shares', name: 'Shares' }, { key: 'pillar-3a', name: 'Pillar 3a' }, { key: 'funds', name: 'Funds' }, { key: 'crypto', name: 'Crypto' }, { key: 'metals', name: 'Gold and silver' },

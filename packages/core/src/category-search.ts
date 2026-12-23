@@ -17,26 +17,34 @@ const WORDS: ReadonlyMap<string, readonly string[]> = new Map(standardCategories
   ...Object.values(OTHER_WORDS[key] ?? {}).flatMap((words) => words.split(', ')),
 ].map(plain)]))
 
-/** The ids, the best match first: by its own name, then by the name above, then by another word for it. */
+/** Every word that was typed is a whole word in the name. */
+const whole = (name: string, query: string) => query.split(' ').every((typed) => name.split(' ').includes(typed))
+
+/**
+ * The ids, the best match first: whole words of its name, then beginnings, then another word for it, then the name
+ * above, and only then the middle of a word. A category comes before a subcategory that matches as well.
+ */
 export function searchCategories(all: readonly CategoryDto[], typed: string, allowed: (category: CategoryDto) => boolean): string[] {
   const query = plain(typed)
   if (!query) return []
   const names = new Map(all.map((c) => [c.id, plain(c.name)]))
   const rank = (c: CategoryDto) => {
     const name = names.get(c.id)!
-    if (name === query) return 0
+    if (whole(name, query)) return 0
     if (name.startsWith(query)) return 1
     if (begins(name, query)) return 2
-    if (name.includes(query)) return 3
-    if (begins(`${names.get(c.parentId ?? '') ?? ''} ${name}`, query)) return 4
-    return WORDS.get(c.key)?.some((word) => begins(word, query)) ? 5 : null
+    const words = WORDS.get(c.key) ?? []
+    if (words.some((word) => whole(word, query))) return 3
+    if (words.some((word) => begins(word, query))) return 4
+    if (begins(`${names.get(c.parentId ?? '') ?? ''} ${name}`, query)) return 5
+    return name.includes(query) ? 6 : null
   }
   return all
     .filter(allowed)
     .flatMap((c) => {
       const at = rank(c)
-      return at === null ? [] : [{ id: c.id, at, length: c.name.length }]
+      return at === null ? [] : [{ id: c.id, at, part: c.parentId ? 1 : 0, length: c.name.length }]
     })
-    .sort((a, b) => a.at - b.at || a.length - b.length)
+    .sort((a, b) => a.at - b.at || a.part - b.part || a.length - b.length)
     .map(({ id }) => id)
 }

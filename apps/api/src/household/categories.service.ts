@@ -64,8 +64,14 @@ export class CategoriesService {
     if (hidden && !now.parentId && (now.kind === 'INCOME' || now.kind === 'INVESTED')) throw new AppError('invalid')
     // Saved as it reads, it keeps what is stored: hiding is no new name.
     const renamed = name !== shownName(now, language)
-    if (renamed) await this.checkName({ householdId, language }, now.parentId, name, id)
-    await this.unlessTaken(this.prisma.category.update({ where: { id }, data: { name: renamed ? storedName({ ...now, name }, language) : now.name, hidden }, select: { id: true } }))
+    let stored = now.name
+    if (renamed) {
+      const siblings = await this.checkName({ householdId, language }, now.parentId, name, id)
+      stored = storedName({ ...now, name }, language)
+      // Where one of theirs has the English name, what they typed is kept as it is.
+      if (siblings.some((c) => c.id !== id && c.name.toLowerCase() === stored.toLowerCase())) stored = name
+    }
+    await this.unlessTaken(this.prisma.category.update({ where: { id }, data: { name: stored, hidden }, select: { id: true } }))
   }
 
   /** Only where one can hold back: nobody does that on rent halfway through the month. */
@@ -78,6 +84,7 @@ export class CategoriesService {
   private async checkName({ householdId, language }: Pick<Viewer, 'householdId' | 'language'>, parentId: string | null, name: string, self?: string) {
     const there = await this.prisma.category.findMany({ where: { householdId, parentId }, select: { id: true, key: true, name: true, parentId: true } })
     if (there.some((c) => c.id !== self && shownName(c, language).toLowerCase() === name.toLowerCase())) throw new AppError('name-taken')
+    return there
   }
 
   /** The database decides, so that two people adding the same name at once cannot both win. */

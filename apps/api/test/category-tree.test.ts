@@ -68,6 +68,15 @@ describe('a new household', () => {
       expect(await names()).toBe('Fuel')
     })
 
+    it('gives a category its own name back although the English one is taken', async () => {
+      // As the update leaves it when "Haustiere" stood beside their own "Pets".
+      const id = await home.categoryId('pets')
+      await world.prisma.category.update({ where: { id }, data: { name: 'Haustiere' } })
+      await world.prisma.category.create({ data: { householdId: home.householdId, key: 'own-pets', name: 'Pets', kind: 'FIXED', position: 999 } })
+      for (const name of ['Tiere', 'Haustiere']) expect((await home.lea.send('put', `/categories/${id}`, { name, hidden: false })).status, name).toBe(204)
+      expect(await world.prisma.category.findUniqueOrThrow({ where: { id } })).toMatchObject({ name: 'Haustiere' })
+    })
+
     it('can hide a leftover that reads like a standard one', async () => {
       // As the update leaves it when there were both "Dentist" and "Zahnarzt".
       const parentId = await home.categoryId('health')
@@ -146,7 +155,10 @@ describe('a household that is there already', () => {
     await make('dentist', { name: 'Dentist', parent: 'health' })
     await make('apotheke', { name: 'APOTHEKE', parent: 'health' })
     await make('arzt', { name: 'doctor', parent: 'health', hidden: true })
-    await make('strom', { name: 'électricité', parent: 'energy' })
+    await make('strom', { name: 'ÉLECTRICITÉ', parent: 'energy' })
+    await make('geschenke', { name: 'Geschenke', parent: 'gifts' })
+    await make('sold', { name: 'Things sold', parent: 'income' })
+    await make('drogueria', { name: 'Droguería', parent: 'health' })
     await make('haustiere', { name: 'Haustiere', kind: 'FLEXIBLE' })
     await make('tierarzt', { name: 'Tierarzt', parent: 'haustiere' })
     await make('pets', { name: 'Pets', kind: 'FIXED' })
@@ -225,6 +237,7 @@ describe('a household that is there already', () => {
       ['own', 'Benzin'], ['own', 'Fuel'], ['travel.hotel', 'Hotel'], ['own', 'Zahnarzt'], ['health.dentist', 'Dentist'],
       ['health.pharmacy', 'Pharmacy'], ['health.doctor', 'Doctor'], ['energy.electricity', 'Electricity'],
     ])
+    expect(['geschenke', 'sold', 'drogueria'].map(is)).toEqual([['gifts.presents', 'Presents'], ['income.sales', 'Sold items'], ['own', 'Droguería']])
     // "Pets" is taken by one of their own, so theirs keeps its German name. It is the standard one all the same.
     expect(['haustiere', 'tierarzt', 'pets', 'kinder', 'windeln', 'bar', 'groceries'].map(is)).toEqual([
       ['pets', 'Haustiere'], ['pets.vet', 'Vet'], ['own', 'Pets'], ['children', 'Children'], ['own', 'Windeln'], ['own', 'Cash'], ['groceries', 'Znüni'],
@@ -235,11 +248,10 @@ describe('a household that is there already', () => {
     // A main of another kind with that name, and then none of its parts.
     expect(missing(after)).toEqual(['cash', 'cash.withdrawal', 'cash.abroad'])
     expect(new Set(keys(after)).size).toBe(keys(after).length)
-    // Parts of hidden ones come hidden, the others do not.
+    // What is added is visible, also under a hidden one: it comes back with its category.
     const under = (key: string) => after.filter((c) => c.parentId === after.find((m) => m.key === key)!.id)
-    expect(under('energy').every((c) => c.hidden)).toBe(false) // the one they made was not hidden itself
-    expect(under('energy').filter((c) => c.key !== 'energy.electricity').every((c) => c.hidden)).toBe(true)
-    expect(under('children').filter((c) => !c.key.startsWith('own-')).every((c) => c.hidden)).toBe(true)
+    for (const key of ['energy', 'children']) expect(under(key).filter((c) => !c.key.startsWith('own-') && c.hidden)).toEqual([])
+    expect(under('energy').length).toBeGreaterThan(1)
     expect(under('pets').map((c) => [c.key, c.kind, c.hidden])).toEqual([['pets.food', 'FLEXIBLE', false], ['pets.vet', 'FLEXIBLE', false], ['pets.care', 'FLEXIBLE', false]])
     // In the order of the tree, own ones after them.
     const standard = standardCategories.length

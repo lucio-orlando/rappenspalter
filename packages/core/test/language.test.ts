@@ -47,9 +47,9 @@ describe('the category tree', () => {
     }
   })
   it('is translated, apart from words that are the same', () => {
-    // Very few names may be equal to the English one in German.
+    // Exactly these read the same in German as in English.
     const same = standardCategories.filter((c) => categoryName(c.key, 'de') === c.name).map((c) => c.name)
-    expect(same.filter((name) => !['Shopping', 'Streaming', 'Apps', 'Software', 'Leasing', 'Restaurant', 'Kiosk', 'Delivery', 'Lunch', 'Bar', 'Sport', 'Camping', 'Hotel', 'Taxi', 'Car Sharing', 'ETF', 'TV', 'Internet', 'Hobbies', 'Bonus', 'Outlet', 'Fitness', 'Gas', 'Games', 'Babysitter'].includes(name))).toEqual([])
+    expect([...new Set(same)].sort()).toEqual(['Apps', 'Babysitter', 'Bar', 'Bonus', 'Camping', 'ETF', 'Games', 'Gas', 'Hotel', 'Leasing', 'Restaurant', 'Shopping', 'Software', 'Sport', 'Streaming'])
   })
 })
 
@@ -69,6 +69,10 @@ describe('names in five languages', () => {
   it('keeps the translations from before', () => {
     const before: [CategoryKey, Language, string][] = [['groceries', 'de', 'Lebensmittel'], ['transport.train', 'fr', 'Train'], ['car.fuel', 'de', 'Benzin'], ['car.parking', 'de', 'Parkieren'], ['other-insurance.car', 'it', 'Auto'], ['travel.hotel', 'fr', 'Hôtel'], ['invested.pillar-3a', 'es', 'Pilar 3a']]
     for (const [key, language, name] of before) expect(categoryName(key, language)).toBe(name)
+  })
+  it('translates what was made from a suggestion as it did then, also where the tree says it better now', () => {
+    expect([shownName(own('Going out', 'leisure'), 'es'), shownName(own('Lunch at work', 'restaurants'), 'es')]).toEqual(['Salir', 'Almuerzo en el trabajo'])
+    expect([categoryName('leisure.going-out', 'es'), categoryName('restaurants.lunch', 'es')]).toEqual(['Salidas', 'Comida en el trabajo'])
   })
   it('leaves a standard category that was renamed as it is written', () => {
     expect(shownName({ key: 'groceries', name: 'Znüni', parentId: null }, 'de')).toBe('Znüni')
