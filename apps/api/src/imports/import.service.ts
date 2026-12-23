@@ -130,7 +130,7 @@ export class ImportService {
           if (statement.iban && !account.iban) {
             // The partner may have the same account as a private one. Then the question simply comes back next month.
             const taken = await tx.account.count({ where: { householdId: viewer.householdId, iban: statement.iban } })
-            if (!taken) await tx.account.update({ where: { id: account.id }, data: { iban: (account.iban = statement.iban) } })
+            if (!taken) await tx.account.update({ where: { id: account.id }, data: { iban: (account.iban = statement.iban), ibanFromFile: true } })
           }
           outcomes.push(await this.store(tx, viewer, account, file, 'camt.053', statement.rows, statement.skipped, statement.iban))
         }
@@ -218,7 +218,8 @@ export class ImportService {
     const categoryIds = new Map(categories.map((c) => [c.key, c.id]))
     const rules = (
       await tx.rule.findMany({
-        where: { ...rulesFor(viewer), merchantId: { in: merchants.map((m) => m.id) } },
+        // On the joint account a private rule would show the partner what it does.
+        where: { ...rulesFor(viewer), ...(account.ownerId ? {} : { isPrivate: false }), merchantId: { in: merchants.map((m) => m.id) } },
         select: { id: true, merchantId: true, categoryId: true, minAmount: true, maxAmount: true, createdAt: true },
       })
     ).map((r): CategoryRule => ({ ...r, createdAt: r.createdAt.toISOString() }))
@@ -293,6 +294,11 @@ export class ImportService {
       })
       await tx.transaction.deleteMany({ where: { importBatchId: batchId } })
       await tx.importBatch.update({ where: { id: batchId }, data: { undoneAt: new Date() } })
+      // The file may have been put into the wrong account. Then its IBAN must not send the next one there too.
+      await tx.account.updateMany({
+        where: { ibanFromFile: true, batches: { some: { id: batchId }, none: { format: 'camt.053', undoneAt: null } } },
+        data: { iban: null, ibanFromFile: false },
+      })
       await this.relinker.relink(tx, viewer.householdId)
     })
   }

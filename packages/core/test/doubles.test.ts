@@ -26,6 +26,15 @@ describe('double charges', () => {
     expect(found(['10-01', '10-01', '11-01', '11-01'].map((d) => row(`2026-${d}`, -4600)))).toEqual([['2026-10-01', '2026-10-01']])
     expect(found(['01', '02', '03', '04'].map((d) => row(`2026-11-${d}`, -2500)))).toEqual([['2026-11-01', '2026-11-02']])
   })
+  it('lets a refund settle one charge, so a real double does not count as a habit', () => {
+    const march = [row('2026-03-02', -5000), row('2026-03-03', -5000), row('2026-03-10', 5000)]
+    expect(found([...march, row('2026-11-02', -5000), row('2026-11-03', -5000)])).toEqual([['2026-11-02', '2026-11-03']])
+    const three = ['11-01', '11-01', '11-01'].map((d) => row(`2026-${d}`, -5000))
+    expect(found([...three, row('2026-11-09', 5000)])).toHaveLength(1)
+    expect(found([...three, row('2026-11-09', 5000), row('2026-11-09', 5000)])).toEqual([])
+    // A monthly bill in between does not take the refund away from the pair.
+    expect(found([row('2026-11-08', -5000), row('2026-11-10', -5000), row('2026-12-08', -5000), row('2026-12-20', 5000)])).toEqual([])
+  })
   it('is settled by a refund or by an answer, and waits when somebody asked for the money', () => {
     const pair = [row('2026-11-01', -8900), row('2026-11-02', -8900)]
     expect(found([...pair, row('2026-11-20', 8900)])).toEqual([])

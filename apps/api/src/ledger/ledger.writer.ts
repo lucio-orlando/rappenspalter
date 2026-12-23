@@ -36,8 +36,9 @@ export class LedgerWriter {
     if (found !== wanted.length) throw notFound()
   }
 
-  private snapshot(rows: RowRecord[], ruleId: string | null = null): UndoDto {
-    return { ruleId, rows: rows.map((r) => ({ id: r.id, visibility: r.visibility, splits: r.splits })) }
+  /** Visibility is only part of it when that is what changed, or a late undo would show a row that was hidden since. */
+  private snapshot(rows: RowRecord[], { ruleId = null, withVisibility = false }: { ruleId?: string | null; withVisibility?: boolean } = {}): UndoDto {
+    return { ruleId, rows: rows.map((r) => ({ id: r.id, visibility: withVisibility ? r.visibility : null, splits: r.splits })) }
   }
 
   /** Two changes to the same rows wait for each other. Always in the same order, so they cannot block each other. */
@@ -51,10 +52,17 @@ export class LedgerWriter {
     await tx.split.createMany({ data: splits.map((s, position) => ({ ...s, transactionId, position })) })
   }
 
-  /** Rows a rule would change: same shop, one category, never decided by hand. */
-  private ruleTargets(rows: RowRecord[], categoryId: string, range: CategoryCommand['range']) {
-    return rows.filter(
+  /**
+   * Rows a rule would change: same shop, one category, never decided by hand. A rule from a private
+   * row only touches other private ones: a shared row that changes by itself would tell of it.
+   */
+  private async ruleTargets(viewer: Viewer, chosen: RowRecord[], categoryId: string, range: CategoryCommand['range']) {
+    const ids = new Set(chosen.map((r) => r.id))
+    const isPrivate = chosen.some((r) => r.visibility !== 'SHARED')
+    return (await this.reader.rows(viewer, { merchantId: chosen[0]!.merchantId! })).filter(
       (r) =>
+        !ids.has(r.id) &&
+        (!isPrivate || r.visibility !== 'SHARED') &&
         r.kind === 'NORMAL' &&
         r.splits.length === 1 &&
         r.splits[0]!.source !== 'MANUAL' &&
@@ -66,8 +74,7 @@ export class LedgerWriter {
   async countAffected(viewer: Viewer, id: string, categoryId: string, range?: CategoryCommand['range']): Promise<number> {
     const [row] = await this.visibleRows(viewer, [id])
     if (!row!.merchantId) return 0
-    const rows = await this.reader.rows(viewer, { merchantId: row!.merchantId })
-    return this.ruleTargets(rows, categoryId, range).filter((r) => r.id !== id).length
+    return (await this.ruleTargets(viewer, [row!], categoryId, range)).length
   }
 
   async setCategory(viewer: Viewer, command: CategoryCommand): Promise<ChangedDto> {
@@ -78,10 +85,7 @@ export class LedgerWriter {
     const always = command.scope === 'always' && merchantId !== null
     if (always && rows.some((r) => r.merchantId !== merchantId)) throw new AppError('invalid')
 
-    const chosen = new Set(command.ids)
-    const others = always
-      ? this.ruleTargets(await this.reader.rows(viewer, { merchantId }), command.categoryId, command.range).filter((r) => !chosen.has(r.id))
-      : []
+    const others = always ? await this.ruleTargets(viewer, rows, command.categoryId, command.range) : []
     const ruleId = await this.prisma.$transaction(async (tx) => {
       await this.lock(tx, [...rows, ...others])
       const rule = always
@@ -108,7 +112,7 @@ export class LedgerWriter {
       }
       return rule?.id ?? null
     })
-    return { changed: rows.length + others.length, undo: this.snapshot([...rows, ...others], ruleId) }
+    return { changed: rows.length + others.length, undo: this.snapshot([...rows, ...others], { ruleId }) }
   }
 
   async setSplits(viewer: Viewer, id: string, splits: { amount: number; categoryId: string }[]): Promise<ChangedDto> {
@@ -134,7 +138,7 @@ export class LedgerWriter {
       await tx.transaction.updateMany({ where: { id: { in: ids } }, data: { visibility } })
       if (visibility !== 'SHARED') await this.keepRulesPrivate(tx, viewer, rows)
     })
-    return { changed: rows.length, undo: this.snapshot(rows) }
+    return { changed: rows.length, undo: this.snapshot(rows, { withVisibility: true }) }
   }
 
   /** A rule must not tell what the row no longer does: its amounts, or a shop nobody shares any more. */
@@ -168,8 +172,9 @@ export class LedgerWriter {
       if (undo.ruleId) await tx.rule.deleteMany({ where: { id: undo.ruleId, userId: viewer.userId } })
       for (const row of rows) {
         const { visibility, splits } = before.get(row.id)!
-        if (visibility !== row.visibility && row.account.ownerId === viewer.userId && row.kind === 'NORMAL') {
+        if (visibility && visibility !== row.visibility && row.account.ownerId === viewer.userId && row.kind === 'NORMAL') {
           await tx.transaction.update({ where: { id: row.id }, data: { visibility } })
+          if (visibility !== 'SHARED') await this.keepRulesPrivate(tx, viewer, [row])
         }
         await this.replaceSplits(tx, row.id, splits)
       }

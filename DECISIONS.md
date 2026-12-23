@@ -58,7 +58,7 @@ Ranked by money or time saved in a year against the effort, and by how well they
 | 9 | Alert for new subscriptions after a free trial | Money | Medium | Partly there: found as a regular bill after three payments |
 | 10 | Receipts attached to rows | Time, rarely | Large | No: photos are private, heavy, and need storage |
 
-- **A double charge is a question, never a claim.** Two tickets for two people look the same. A shop where it happened before is not asked about again.
+- **A double charge is a question, never a claim.** Two tickets for two people look the same. A shop where it happened before is not asked about again, unless that one was refunded.
 - **"Ask for it back" stays until the refund is in the rows.** Nobody has to remember to tick it off.
 - **Double charges are searched in shared rows only.** A pair with a private half would tell the partner that it exists.
 - **The letter comes in German, French, Italian, and English.** Swiss companies expect their own language. It is built in the browser, nothing is stored.
@@ -67,8 +67,10 @@ Ranked by money or time saved in a year against the effort, and by how well they
 
 ## Decided while hardening (23 December 2026)
 - **One change per household at a time.** Every request that changes something waits for the one before it. Two people and double clicks cannot decide on the same old state, and a new endpoint cannot forget it. Reading never waits.
-- **A rule learned from a private row stays private,** and does not sort the partner's imports. Otherwise "Migros, CHF 360 to 540" gives the purchase away.
+- **A rule learned from a private row stays private.** It sorts only its owner's accounts, and changes no row that is already shared. Otherwise "Migros, CHF 360 to 540" gives the purchase away.
 - **Rows in another currency are left out, and the import says how many.** Adding euros to francs would make every sum wrong, and there is no exchange rate here.
+- **A card bill on the joint account shows whether its card was imported,** even when every purchase on it is hidden. Hiding that would count the money twice. A card for surprises is better paid from one's own account.
+- **An IBAN learned from a file is forgotten with that import,** so a file put into the wrong account can be corrected.
 - **The date belongs to a bank reference.** Banks use the same reference every month for standing orders and QR bills.
 - **Years outside 1970 to 2099 are errors.** One mistyped year would stretch every overview.
 - **Text is never cut.** Long names wrap, and a long amount gets smaller, so there is nothing to hover over on a phone.

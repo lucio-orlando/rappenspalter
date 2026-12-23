@@ -96,3 +96,14 @@ Read as a stranger would, from the first commit of the day to the last.
 | R2 | Medium | `overview.service.ts` | A claimed double charge was shown only in its own month, so the refund was forgotten a month later. Seen | fixed |
 | R3 | Low | `zod.pipe.ts` | A request with 300’000 nested brackets gave a 500: my check for unstorable text also walked through fields that nobody reads. Seen | fixed |
 | R4 | Low | `toast.tsx`, `check-in.tsx` | "Undo" in a message was 40 px wide; the finished check-in jumped while loading. Found by the new checks | fixed |
+
+An independent reviewer then read the same changes. Six more findings, no critical or high one:
+
+| # | Severity | Where | What, and how to reproduce | Status |
+|---|---|---|---|---|
+| R5 | Medium | `ledger.writer.ts`, `import.service.ts` | "Always" on a hidden row also sorted the partner's own rows and joint rows, and the api named the rule as the reason. Seen | fixed |
+| R6 | Medium | `import.service.ts` | A camt file put into the wrong account by mistake taught that account its IBAN. Undo did not take that back, so every later file went there too. Seen | fixed |
+| R7 | Low | `ledger.writer.ts` | Undo of a category, clicked late, showed a row again that was hidden in between; undo of "shared" left a rule with amounts visible. Seen | fixed |
+| R8 | Low | `prisma.service.ts` | Ten or more households changing something at the same moment used up all database connections. Seen with 14 | fixed |
+| R9 | Low | `core/doubles.ts` | A double charge that was refunded silenced that shop and amount for good. Seen | fixed |
+| R10 | Low | `relink.ts` | The joint account pays a partner's card, and all purchases on it are hidden: the bill counts as covered, so the partner can tell that purchases exist. Read | accepted: the bill is on the joint statement anyway, and not covering it would count the money twice |

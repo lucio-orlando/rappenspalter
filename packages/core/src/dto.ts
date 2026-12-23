@@ -139,7 +139,8 @@ export interface ReviewDto {
 
 export interface UndoDto {
   ruleId: string | null
-  rows: { id: string; visibility: Visibility; splits: SplitDto[] }[]
+  /** Visibility is null when it was not what changed. */
+  rows: { id: string; visibility: Visibility | null; splits: SplitDto[] }[]
 }
 export interface ChangedDto {
   changed: number

@@ -18,10 +18,21 @@ export const rowSelect = {
   isCardBill: true,
   visibility: true,
   doubleAnswer: true,
-  splits: { select: { amount: true, categoryId: true, source: true }, orderBy: { position: 'asc' } },
+  splits: { select: { amount: true, categoryId: true, source: true, rule: { select: { isPrivate: true, userId: true } } }, orderBy: { position: 'asc' } },
 } satisfies Prisma.TransactionSelect
 
-export type RowRecord = Prisma.TransactionGetPayload<{ select: typeof rowSelect }>
+type StoredRow = Prisma.TransactionGetPayload<{ select: typeof rowSelect }>
+export type RowRecord = Omit<StoredRow, 'splits'> & { splits: Omit<StoredRow['splits'][number], 'rule'>[] }
+
+/** A rule the viewer may not know about looks like a choice made by hand. */
+const forViewer = (viewer: Viewer, row: StoredRow): RowRecord => ({
+  ...row,
+  splits: row.splits.map(({ rule, ...split }) => {
+    const byRule = split.source === 'RULE' || split.source === 'RULE_RANGE'
+    const mayKnow = rule ? !rule.isPrivate || rule.userId === viewer.userId : row.account.ownerId === viewer.userId
+    return byRule && !mayKnow ? { ...split, source: 'MANUAL' } : split
+  }),
+})
 
 export interface RowFilter {
   /** A month, or a whole year. */
@@ -80,13 +91,14 @@ export class LedgerReader {
   }
 
   async rows(viewer: Viewer, filter: RowFilter = {}): Promise<RowRecord[]> {
-    return this.prisma.transaction.findMany({
+    const rows = await this.prisma.transaction.findMany({
       where: this.matching(viewer, filter),
       select: rowSelect,
       orderBy: [{ date: 'desc' }, { amount: 'asc' }, { id: 'asc' }],
       ...(filter.limit ? { take: filter.limit } : {}),
       ...(filter.offset ? { skip: filter.offset } : {}),
     })
+    return rows.map((row) => forViewer(viewer, row))
   }
 
   /** How many rows match and what they add up to. With a category, only the parts in that category count. */

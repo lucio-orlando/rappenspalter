@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { Injectable, type OnModuleDestroy } from '@nestjs/common'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { type Prisma, PrismaClient } from '../generated/prisma/client.js'
@@ -14,7 +15,8 @@ export class PrismaService extends PrismaClient implements OnModuleDestroy {
     })
   }
 
-  private readonly lines = new Map<string, Promise<unknown>>()
+  /** Fewer than there are connections: each turn holds one, and its work needs others. */
+  private readonly lines: Promise<unknown>[] = Array.from({ length: 4 }, () => Promise.resolve())
 
   /**
    * Changes to one household happen one after the other. Most of them read first and then decide,
@@ -23,14 +25,19 @@ export class PrismaService extends PrismaClient implements OnModuleDestroy {
    * Calls cannot be nested: the inner one would wait for the outer one forever.
    */
   exclusively<T>(householdId: string, work: (tx: Tx) => Promise<T>): Promise<T> {
-    const turn = async () =>
-      this.$transaction(async (tx) => {
-        await tx.$queryRaw`select id from "Household" where id = ${householdId} for no key update`
-        return work(tx)
-      })
-    const result = (this.lines.get(householdId) ?? Promise.resolve()).then(turn)
-    const settled = result.catch(() => undefined).then(() => void (this.lines.get(householdId) === settled && this.lines.delete(householdId)))
-    this.lines.set(householdId, settled)
+    // One household always waits in the same line. With many of them, some share one.
+    const line = Number.parseInt(createHash('sha256').update(householdId).digest('hex').slice(0, 8), 16) % this.lines.length
+    const result = this.lines[line]!.then(() =>
+      this.$transaction(
+        async (tx) => {
+          await tx.$queryRaw`select id from "Household" where id = ${householdId} for no key update`
+          return work(tx)
+        },
+        // Longer than the changes inside may take, or it would report a failure after they were saved.
+        { timeout: 300_000 },
+      ),
+    )
+    this.lines[line] = result.catch(() => undefined)
     return result
   }
 

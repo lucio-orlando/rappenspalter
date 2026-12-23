@@ -96,6 +96,8 @@ model Account {
   name         String
   kind         AccountKind
   iban         String?
+  /// Learned from an imported file, and forgotten when that import is taken back.
+  ibanFromFile Boolean       @default(false)
   currency     String        @db.Char(3)
   csvMapping   Json?
   createdAt    DateTime      @default(now())

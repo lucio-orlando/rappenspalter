@@ -1,4 +1,4 @@
-import { daysBetween, type PlainDate } from './dates.js'
+import { daysBetween } from './dates.js'
 import { counts, type LedgerRow } from './ledger.js'
 
 export const DOUBLE_WITHIN_DAYS = 3
@@ -12,7 +12,7 @@ export interface DoubleCharge {
 
 /**
  * Same shop, same amount, within three days. Only the first time: where it happened before, it is
- * a habit, such as two tickets for two people. A refund of that amount settles it.
+ * a habit, such as two tickets for two people. A refund of that amount settles one charge.
  */
 export function findDoubleCharges(rows: readonly LedgerRow[]): DoubleCharge[] {
   const byShopAndAmount = Map.groupBy(
@@ -21,13 +21,21 @@ export function findDoubleCharges(rows: readonly LedgerRow[]): DoubleCharge[] {
   )
   const found: DoubleCharge[] = []
   for (const group of byShopAndAmount.values()) {
+    if (group.some((r) => r.doubleAnswer === 'FINE')) continue
     const sorted = group.toSorted((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
-    const charges = sorted.filter((r) => r.amount < 0)
-    const at = charges.findIndex((charge, i) => i > 0 && daysBetween(charges[i - 1]!.date, charge.date) <= DOUBLE_WITHIN_DAYS)
-    if (at < 0) continue
-    const [first, second] = [charges[at - 1]!, charges[at]!]
-    const isRefunded = (since: PlainDate) => sorted.some((r) => r.amount > 0 && r.date >= since)
-    if (second.doubleAnswer !== 'FINE' && !isRefunded(first.date)) found.push({ first, second })
+    let charges = sorted.filter((r) => r.amount < 0)
+    for (const refund of sorted.filter((r) => r.amount > 0)) {
+      const settled = pairs(charges).findLast(({ first }) => first.date <= refund.date)
+      if (settled) charges = charges.filter((r) => r !== settled.second)
+    }
+    const [open] = pairs(charges)
+    if (open) found.push(open)
   }
   return found.sort((a, b) => a.second.date.localeCompare(b.second.date) || a.second.id.localeCompare(b.second.id))
 }
+
+const pairs = (charges: LedgerRow[]): DoubleCharge[] =>
+  charges.slice(1).flatMap((second, i) => {
+    const first = charges[i]!
+    return daysBetween(first.date, second.date) <= DOUBLE_WITHIN_DAYS ? [{ first, second }] : []
+  })
