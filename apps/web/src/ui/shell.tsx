@@ -45,14 +45,15 @@ function useDropAnywhere() {
 
 const Marker = () => <span aria-hidden className="absolute -top-px left-1/2 h-1 w-8 -translate-x-1/2 bg-green lg:top-1/2 lg:left-0 lg:size-2.5 lg:translate-x-0 lg:-translate-y-1/2" />
 
-function NavItem({ to, params, active, children }: { to: string; params?: Record<string, string>; active: boolean; children: ReactNode }) {
+function NavItem({ to, params, search, active, children }: { to: string; params?: Record<string, string>; search?: Record<string, string>; active: boolean; children: ReactNode }) {
   return (
     <Link
       to={to}
       {...(params ? { params } : {})}
+      {...(search ? { search } : {})}
       aria-current={active ? 'page' : undefined}
       className={cx(
-        'relative flex min-h-14 flex-1 items-center justify-center text-small transition-colors duration-150 lg:min-h-11 lg:flex-none lg:justify-start lg:pl-6 lg:text-body',
+        'relative flex min-h-14 min-w-11 flex-auto items-center justify-center text-small transition-colors duration-150 lg:min-h-11 lg:flex-none lg:justify-start lg:pl-6 lg:text-body',
         active ? 'font-bold text-ink' : 'font-medium text-quiet hover:text-ink',
       )}
     >
@@ -87,7 +88,7 @@ function Logout() {
 export function Shell() {
   const path = useRouterState({ select: (s) => s.location.pathname })
   const { data: months } = useQuery(monthsQuery)
-  const place = [['/import', t.nav.import], ['/household', t.nav.household], ['/categories', t.categories.title], ['/review', t.nav.review], ['/savings', t.nav.savings], ['/bills', t.nav.bills], ['/what-if', t.nav.whatIf]].find(([start]) => path.startsWith(start!))?.[1] ?? t.nav.month
+  const place = [['/import', t.nav.import], ['/household', t.nav.household], ['/categories', t.categories.title], ['/review', t.nav.review], ['/savings', t.nav.savings], ['/bills', t.nav.bills], ['/ahead', t.nav.ahead], ['/what-if', t.whatIf.title], ['/rows', t.nav.spending]].find(([start]) => path.startsWith(start!))?.[1] ?? t.nav.month
   useEffect(() => {
     document.title = `${place} – ${t.app}`
   }, [place])
@@ -95,11 +96,12 @@ export function Shell() {
   // The categories are a page of the household.
   const isHere = (to: string) => at(to) || (to === '/household' && at('/categories'))
   const main = [
-    { to: months?.latest ? '/month/$month' : '/', params: months?.latest ? { month: months.latest } : undefined, label: t.nav.month, active: path === '/' || at('/month') || at('/rows') },
+    { to: months?.latest ? '/month/$month' : '/', params: months?.latest ? { month: months.latest } : undefined, label: t.nav.month, active: path === '/' || at('/month') },
+    { to: '/rows', search: { type: 'spending' as const }, label: t.nav.spending, active: at('/rows') },
     { to: '/review', label: t.nav.review, active: at('/review') },
     { to: '/savings', label: t.nav.savings, active: at('/savings') },
     { to: '/bills', label: t.nav.bills, active: at('/bills') },
-    { to: '/what-if', label: t.nav.whatIf, active: at('/what-if') },
+    { to: '/ahead', label: t.nav.ahead, active: at('/ahead') || at('/what-if') },
   ]
   return (
     <div className="mx-auto max-w-[85rem] lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] xl:grid-cols-[15rem_minmax(0,1fr)]">
@@ -114,7 +116,7 @@ export function Shell() {
         </Link>
         <nav aria-label={t.nav.main} className="fixed inset-x-0 bottom-0 z-20 flex border-t border-rule bg-paper pb-[env(safe-area-inset-bottom)] lg:static lg:mt-10 lg:flex-col lg:border-0 lg:pb-0">
           {main.map((item) => (
-            <NavItem key={item.label} to={item.to} {...(item.params ? { params: item.params } : {})} active={item.active}>
+            <NavItem key={item.label} to={item.to} {...(item.params ? { params: item.params } : {})} {...(item.search ? { search: item.search } : {})} active={item.active}>
               {item.label}
             </NavItem>
           ))}

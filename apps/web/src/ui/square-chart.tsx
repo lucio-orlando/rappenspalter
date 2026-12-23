@@ -13,7 +13,7 @@ export interface SquareColumn {
 }
 
 const FILL: Record<Tone, string> = { now: 'fill-green', before: 'fill-pencil', mark: 'fill-ochre-mark' }
-const STEPS = [2500, 5000, 10000, 20000, 25000, 50000, 100000, 200000, 250000, 500000, 1000000, 5000000]
+const STEPS = [2500, 5000, 10000, 20000, 25000, 50000, 100000, 200000, 250000, 500000, 1000000, 2000000, 5000000, 10000000, 25000000, 100000000, 500000000]
 
 /** How much one square stands for, so that the tallest column still fits. */
 export function squareValue(columns: SquareColumn[], cellsPerBar: number, rows: number): number {

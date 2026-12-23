@@ -35,7 +35,7 @@ const BILL: Record<Interval, string> = { monthly: 'monthly', quarterly: 'quarter
 export const t = {
   app: 'Rappenspalter',
   promise: 'Ten minutes a month, and you know what to change.',
-  nav: { month: 'Month', review: 'Review', savings: 'Savings', bills: 'Bills', whatIf: 'What if', import: 'Import', household: 'Household', logout: 'Log out', main: 'Main', skip: 'Skip to content' },
+  nav: { month: 'Month', review: 'Review', savings: 'Savings', bills: 'Bills', spending: 'Spending', ahead: 'Ahead', import: 'Import', household: 'Household', logout: 'Log out', main: 'Main', skip: 'Skip to content' },
   common: {
     importFile: 'Import a file',
     cancel: 'Cancel', close: 'Close', save: 'Save', undo: 'Undo', retry: 'Try again', back: 'Back', remove: 'Remove', delete: 'Delete', loading: 'One moment',
@@ -184,9 +184,14 @@ export const t = {
   rows: {
     title: 'Rows', titleIn: (category: string, period?: string) => (period ? `${category} in ${periodName(period)}` : category),
     search: 'Search', searchHint: 'Shop or text', month: 'Month or year', category: 'Category', allMonths: 'All months', wholeYear: (year: string) => `All of ${year}`, allCategories: 'All categories',
-    summary: (n: number, total: number) => `${count(n, 'row')}, ${chfExact(total)} without transfers`, page: (from: number, to: number) => `Showing ${from} to ${to}`,
+    summary: (n: number, total: number, isOneThing: boolean) => `${count(n, 'row')}, ${chfExact(total)}${isOneThing ? '' : ' without transfers'}`, page: (from: number, to: number) => `Showing ${from} to ${to}`,
     save: 'Save as CSV', saveHint: 'For a spreadsheet or the tax return. It contains exactly these rows, including the ones only you can see.',
     unsorted: 'Not sorted yet',
+    show: 'Show', types: { spending: 'Spending', income: 'Income', all: 'Everything' }, where: 'Where it went',
+    filters: 'Filters', moreFilters: 'More filters', fewerFilters: 'Fewer filters', clear: 'Clear all filters', remove: (what: string) => `Remove filter: ${what}`,
+    from: 'From day', to: 'To day', min: 'At least', max: 'At most', account: 'Account', allAccounts: 'All accounts', sharedBy: (partner: string) => `Shared by ${partner}`,
+    order: 'Order', newest: 'Newest first', largest: 'Largest first',
+    chips: { from: (d: string) => `from ${d}`, to: (d: string) => `to ${d}`, min: (amount: string) => `at least ${amount}`, max: (amount: string) => `at most ${amount}` },
     type: { transfer: 'Transfer', 'card-bill': 'Card bill, purchases are listed one by one', 'missing-card': 'Card, details missing' } as Record<string, string>,
     split: (n: number) => `Split in ${n}`,
     more: 'Next 100 rows', newer: 'Previous 100 rows',
@@ -350,6 +355,26 @@ export const t = {
     verdict: { cut: 'Neither of you values it. A good place to cut.', keep: 'You both love it. Leave it alone.', talk: 'You see it differently.' }, verdictsTitle: 'Across all your check-ins',
     toGoal: 'Pick one goal', seeResults: 'See the results again', goalTitle: 'One thing for next month', goalLead: 'Pick one. More than one rarely works.', goalOwn: 'Something of your own', goalAgain: 'Keep the one from last month', goalOwnHint: 'For example: cook on Sundays', goalSave: 'Make this our goal', goalSaved: (partner: string, mine: boolean) => (mine ? 'Your goal' : `${partner} picked this goal`), goalKeep: 'Good, let’s do that', goalChange: 'Pick another', goalNone: 'Finish without a goal',
     doneTitle: (month: string) => `${monthName(month)} is done.`, doneBody: (goal: string | null) => (goal ? `Your goal: ${goal}.` : 'See you next month.'), doneAction: 'Back to your month',
+  },
+
+  ahead: {
+    tab: 'Forecast', title: 'The next 12 months', lead: 'What comes in, what goes out, and what grows, if things go on like this.', form: 'What you know', result: 'What to expect', details: 'In detail',
+    salary: (name: string) => `Net salary, ${name}`, payments: (name: string) => `Payments a year, ${name}`, use: (amount: number, from: string) => `Use ${chf(amount)} from ${from}`,
+    other: 'Other income a month', otherHint: 'Child allowance, rent, a side job.', spending: 'A usual month costs',
+    spendingUsual: (amount: number, months: number) => `Empty counts as usual: ${chf(amount)}, ${months === 1 ? 'like your last month' : `the middle of your last ${months} months`}, without yearly bills.`,
+    spendingNeeded: 'A rough number is enough. After the first import the app knows it.',
+    balance: 'In your accounts today', balanceHint: 'All accounts together, with investments if you like.', balanceDate: (d: string) => `As of ${dayYear(d)}. Enter it again now and then.`,
+    shared: 'You both see and change these numbers.', saved: 'Saved for both of you.', unreadable: 'Enter an amount such as 5400.',
+    keep: 'In a year you keep', lose: 'In a year you are short', have: 'In a year you have',
+    more: (kept: number) => (kept === 0 ? 'the same as today.' : `${abs(kept)} ${kept > 0 ? 'more' : 'less'} than today.`),
+    fromImports: 'With the usual income from your imports. Enter your salaries to be exact, also for a 13th.', missing: (name: string) => `Nothing is entered for ${name}, so ${name} counts as no income.`,
+    chart: 'In your accounts at the end of each month', chartKept: 'What you have kept by the end of each month',
+    chartText: (months: { month: string; balance: number }[]) => `${months.map((m) => `${monthYear(m.month)}: ${chf(m.balance)}`).join('. ')}.`,
+    year: 'The whole year', comesIn: 'Comes in', goesOut: 'Goes out', leftOver: 'Left over', goesOn: 'If it goes on like this', inYears: (n: number) => (n === 1 ? 'In 1 year' : `In ${n} years`),
+    noGuess: 'No interest, no gains on investments, and no rising prices. Those would be guesses.',
+    months: 'Month by month', month: 'Month', in: 'In', out: 'Out', left: 'Left', bare: (amount: number) => whole(formatMoney(amount, { bare: true })),
+    billsNote: 'Yearly bills are in their month once you have confirmed them.', billsLink: 'Go to Bills',
+    empty: 'Enter a salary and what a usual month costs.', emptySalary: 'Enter a salary.', emptyBody: 'Then you see here what the next 12 months bring. After your first import the app fills in what is usual.',
   },
 
   whatIf: {

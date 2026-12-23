@@ -1,6 +1,6 @@
 import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query'
 import type {
-  AccountDto, BatchDto, BillsDto, CategoryDto, CheckInDto, LoginOptionsDto, MeDto, MonthsDto, OverviewDto, ReviewDto, RowsDto, RuleDto,
+  AccountDto, BatchDto, BillsDto, CategoryDto, CheckInDto, ForecastDto, LoginOptionsDto, MeDto, MonthsDto, OverviewDto, ReviewDto, RowsDto, RuleDto,
   SavingsDto, SimulatorDto,
 } from '@rappen/core'
 import { useMemo } from 'react'
@@ -18,6 +18,7 @@ export const reviewQuery = queryOptions({ queryKey: ['ledger', 'review'], queryF
 export const billsQuery = queryOptions({ queryKey: ['ledger', 'bills'], queryFn: () => api.get<BillsDto>('/bills') })
 export const savingsQuery = queryOptions({ queryKey: ['ledger', 'savings'], queryFn: () => api.get<SavingsDto>('/savings') })
 export const simulatorQuery = queryOptions({ queryKey: ['ledger', 'simulator'], queryFn: () => api.get<SimulatorDto>('/simulator') })
+export const forecastQuery = queryOptions({ queryKey: ['ledger', 'forecast'], queryFn: () => api.get<ForecastDto>('/forecast') })
 export const overviewQuery = (month: string) =>
   queryOptions({ queryKey: ['ledger', 'overview', month], queryFn: () => api.get<OverviewDto>(`/overview/${month}`) })
 export const checkInQuery = (month: string) =>
@@ -29,6 +30,15 @@ export interface RowSearch {
   merchant?: string | undefined
   q?: string | undefined
   page?: number | undefined
+  type?: 'spending' | 'income' | undefined
+  from?: string | undefined
+  to?: string | undefined
+  /** In Rappen, for either direction. */
+  min?: number | undefined
+  max?: number | undefined
+  /** An account, or 'partner' for everything the partner shares. */
+  account?: string | undefined
+  sort?: 'amount' | undefined
 }
 const rowParams = (search: RowSearch) => {
   const params = new URLSearchParams()

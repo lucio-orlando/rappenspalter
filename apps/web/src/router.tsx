@@ -1,8 +1,9 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { createRootRouteWithContext, createRoute, createRouter, Link, Outlet, redirect } from '@tanstack/react-router'
-import { isMonth } from '@rappen/core'
+import { isMonth, isPlainDate } from '@rappen/core'
 import { api, ApiError } from './lib/api.ts'
 import { loginOptionsQuery, meQuery, monthsQuery, type RowSearch } from './lib/queries.ts'
+import { AheadScreen } from './screens/ahead.tsx'
 import { CheckInScreen } from './screens/checkin/check-in.tsx'
 import { BillsScreen } from './screens/bills.tsx'
 import { CategoriesScreen } from './screens/categories.tsx'
@@ -109,6 +110,8 @@ const month = createRoute({
   component: OverviewScreen,
 })
 const text = (value: unknown) => (typeof value === 'string' && value !== '' ? value : undefined)
+const day = (value: unknown) => (typeof value === 'string' && isPlainDate(value) ? value : undefined)
+const size = (value: unknown) => (typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 2_000_000_000 ? value : undefined)
 const rows = createRoute({
   getParentRoute: () => app,
   path: '/rows',
@@ -118,6 +121,13 @@ const rows = createRoute({
     merchant: text(search['merchant']),
     q: search['q'] === undefined ? undefined : String(search['q']) || undefined,
     page: Number(search['page']) || undefined,
+    type: search['type'] === 'spending' || search['type'] === 'income' ? search['type'] : undefined,
+    from: day(search['from']),
+    to: day(search['to']),
+    min: size(search['min']),
+    max: size(search['max']),
+    account: text(search['account']),
+    sort: search['sort'] === 'amount' ? 'amount' : undefined,
   }),
   component: RowsScreen,
 })
@@ -126,6 +136,7 @@ const screens = [
   createRoute({ getParentRoute: () => app, path: '/review', component: ReviewScreen }),
   createRoute({ getParentRoute: () => app, path: '/savings', component: SavingsScreen }),
   createRoute({ getParentRoute: () => app, path: '/bills', component: BillsScreen }),
+  createRoute({ getParentRoute: () => app, path: '/ahead', component: AheadScreen }),
   createRoute({ getParentRoute: () => app, path: '/what-if', component: WhatIfScreen }),
   createRoute({ getParentRoute: () => app, path: '/household', component: HouseholdScreen }),
   createRoute({ getParentRoute: () => app, path: '/categories', component: CategoriesScreen }),

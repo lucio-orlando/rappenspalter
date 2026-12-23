@@ -5,6 +5,7 @@ import { api } from '../lib/api.ts'
 import { simulatorQuery, useCategories } from '../lib/queries.ts'
 import { monthYear, t } from '../strings.ts'
 import { Button, Choice, cx, Empty, ErrorNote, Field, Hero, ImportFile, Input, Loading, Money, Placeholder, ScreenTitle, Select } from '../ui/basics.tsx'
+import { AheadTabs } from '../ui/ahead-tabs.tsx'
 import { MoneyInput } from '../ui/money-input.tsx'
 import { SquareChart, squareValue, type SquareColumn } from '../ui/square-chart.tsx'
 import { useAction } from '../ui/use-action.ts'
@@ -17,7 +18,14 @@ interface Draft {
 }
 const ROWS = 12
 
-export function WhatIfScreen() {
+export const WhatIfScreen = () => (
+  <>
+    <AheadTabs active="whatIf" />
+    <WhatIf />
+  </>
+)
+
+function WhatIf() {
   const { data, error, refetch } = useQuery(simulatorQuery)
   if (error) return <ErrorNote error={error} onRetry={() => void refetch()} />
   if (!data) return <WhatIfLoading />

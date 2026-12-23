@@ -57,6 +57,7 @@ model Household {
   id           String            @id @default(uuid())
   name         String
   createdAt    DateTime          @default(now())
+  plan         Plan?
   users        User[]
   accounts     Account[]
   categories   Category[]
@@ -69,6 +70,17 @@ model Household {
   experiments  Experiment[]
   scenarios    Scenario[]
   checkIns     CheckIn[]
+}
+
+/// To look ahead: per month, and what is in all accounts on that day. Not on the household itself,
+/// because that row is locked while anything changes.
+model Plan {
+  householdId String    @id
+  household   Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  otherIncome Int?
+  spending    Int?
+  balance     Int?
+  balanceDate String?
 }
 
 model User {
@@ -85,6 +97,9 @@ model User {
   setupStep      String?
   /// Raised on logout, so old cookies stop working.
   sessionVersion Int           @default(1)
+  /// Net per payment, entered to look ahead. 12 or 13 payments a year.
+  salary         Int?
+  salaryPayments Int           @default(12)
   accounts       Account[]
   batches        ImportBatch[]
   rules          Rule[]

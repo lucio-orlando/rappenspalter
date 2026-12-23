@@ -121,3 +121,20 @@ Ranked by money or time saved in a year against the effort, and by how well they
 - **In Review, subcategories come after the category, and only if there are some.** Accept works without them, so the routine stays as short as it was.
 - **On a phone the search does not take the focus,** because the keyboard would cover the list.
 - **Closing a window puts the focus back where it was.** Radix does this only for its own trigger buttons, so it was lost in every window of the app.
+
+## Looking ahead (23 December 2026)
+- **A salary is typed, not guessed.** The app offers the regular payments it sees, but a 13th or a new job is known only to the person. It is the net amount per payment, 12 or 13 times a year, the 13th in December.
+- **Both see and change all numbers of the forecast,** also the salary of the other. A forecast for two needs both. The screen says so. The offered amounts come from shared rows only.
+- **Typed income replaces the income from the imports,** it is never added to it. If one salary is missing, the screen says that this person counts as no income.
+- **A usual month is the middle of the last six,** so a holiday or a new sofa does not change it. Confirmed yearly bills are taken out of it and come back in the month they are due. The number can be replaced by an own one, so the forecast works before the first import.
+- **No interest, no gains, no rising prices.** Those would be guesses. "In 3 years" is the same year again and again.
+- **The forecast starts with next month.** What is left of this month is not in it.
+- **"Ahead" replaces "What if" in the navigation** and holds both, because both are about the future and six places are the most a phone has room for.
+- **The plan has a table of its own.** The household row is locked while anything changes, so writing to it waits for itself.
+
+## All spending (23 December 2026)
+- **The page for rows became "Spending" in the navigation,** instead of a second page with the same list. Income and everything are one click away.
+- **Spending is counted as on Month:** with refunds, without income, transfers and invested money, so both show the same total.
+- **Three filters are always there, the others behind "More filters".** What is active stays in sight as a button that removes it. Everything is in the address, so Back, reload and the CSV keep it.
+- **Categories come first, then rows.** A click on a category goes one step deeper, to its subcategories.
+- **The partner is one choice in the account filter,** "Shared by ...". Which of their accounts a row is on is not shown, and asking for it finds nothing.

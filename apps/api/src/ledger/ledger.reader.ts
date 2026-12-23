@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common'
-import { monthOf, type LedgerRow, type Month, type PlainDate } from '@rappen/core'
+import { monthOf, type LedgerRow, type Month, type PlainDate, type RowsDto } from '@rappen/core'
 import { PrismaService } from '../common/prisma.service.js'
 import type { Viewer } from '../common/viewer.js'
 import type { Prisma } from '../generated/prisma/client.js'
@@ -37,6 +37,18 @@ const forViewer = (viewer: Viewer, row: StoredRow): RowRecord => ({
 export interface RowFilter {
   /** A month, or a whole year. */
   period?: Month | string
+  /** Days, both included. */
+  from?: PlainDate
+  to?: PlainDate
+  /** Spending and income as the month counts them. */
+  type?: 'spending' | 'income'
+  /** Size of the whole row, in either direction. */
+  min?: number
+  max?: number
+  /** One of the viewer's own or joint accounts, or everything the partner shares. */
+  accountId?: string
+  /** The largest first instead of the newest. */
+  largest?: boolean
   /** 'none' finds rows without a category. */
   categoryId?: string
   merchantId?: string
@@ -49,6 +61,15 @@ export interface RowFilter {
 
 /** A category with everything that is below it. */
 const inCategory = (id: string) => ({ category: { is: { OR: [{ id }, { parentId: id }] } } }) satisfies Prisma.SplitWhereInput
+
+/** The parts of a row that a filter is about. Null when it is about whole rows. */
+function wantedParts({ categoryId, type }: RowFilter): Prisma.SplitWhereInput | null {
+  const wanted: Prisma.SplitWhereInput[] = []
+  if (categoryId) wanted.push(categoryId === 'none' ? { categoryId: null } : inCategory(categoryId))
+  if (type === 'spending') wanted.push({ OR: [{ category: { is: { kind: { in: ['FIXED', 'FLEXIBLE'] } } } }, { categoryId: null, amount: { lt: 0 } }] })
+  if (type === 'income') wanted.push({ OR: [{ category: { is: { kind: 'INCOME' } } }, { categoryId: null, amount: { gt: 0 } }] })
+  return wanted.length ? { AND: wanted } : null
+}
 
 /** Rows a person still has to sort. A card bill without details explains itself. */
 const NEEDS_LOOK = { kind: 'NORMAL', isCardBill: false, splits: { some: { categoryId: null } } } as const satisfies Prisma.TransactionWhereInput
@@ -84,8 +105,15 @@ export class LedgerReader {
     if (filter.period) where.push({ date: { gte: `${filter.period}-`, lt: `${filter.period}.` } })
     if (filter.merchantId) where.push({ merchantId: filter.merchantId })
     if (filter.needsLook) where.push(NEEDS_LOOK)
-    if (filter.categoryId === 'none') where.push({ kind: 'NORMAL', splits: { some: { categoryId: null } } })
-    else if (filter.categoryId) where.push({ kind: 'NORMAL', splits: { some: inCategory(filter.categoryId) } })
+    const parts = wantedParts(filter)
+    if (parts) where.push({ kind: 'NORMAL', splits: { some: parts } })
+    if (filter.from) where.push({ date: { gte: filter.from } })
+    if (filter.to) where.push({ date: { lte: filter.to } })
+    if (filter.min !== undefined) where.push({ OR: [{ amount: { gte: filter.min } }, { amount: { lte: -filter.min } }] })
+    if (filter.max !== undefined) where.push({ amount: { gte: -filter.max, lte: filter.max } })
+    if (filter.accountId === 'partner') where.push({ account: { AND: [{ ownerId: { not: null } }, { ownerId: { not: viewer.userId } }] } })
+    // Which of the partner's accounts a row is on is not for the viewer to find out.
+    else if (filter.accountId) where.push({ accountId: filter.accountId, account: { OR: [{ ownerId: viewer.userId }, { ownerId: null }] } })
     if (filter.text) {
       const contains = { contains: filter.text, mode: 'insensitive' } as const
       where.push({ OR: [{ rawText: contains }, { merchant: { name: contains } }] })
@@ -97,14 +125,14 @@ export class LedgerReader {
     const rows = await this.prisma.transaction.findMany({
       where: this.matching(viewer, filter),
       select: rowSelect,
-      orderBy: [{ date: 'desc' }, { amount: 'asc' }, { id: 'asc' }],
+      orderBy: filter.largest ? [{ amount: filter.type === 'income' ? 'desc' : 'asc' }, { date: 'desc' }, { id: 'asc' }] : [{ date: 'desc' }, { amount: 'asc' }, { id: 'asc' }],
       ...(filter.limit ? { take: filter.limit } : {}),
       ...(filter.offset ? { skip: filter.offset } : {}),
     })
     return rows.map((row) => forViewer(viewer, row))
   }
 
-  /** How many rows match and what they add up to. With a category, only the parts in that category count. */
+  /** How many rows match and what they add up to. Of a split row, only the parts the filter is about count. */
   async totals(viewer: Viewer, filter: RowFilter): Promise<{ count: number; total: number }> {
     const where = this.matching(viewer, filter)
     const [count, { _sum }] = await Promise.all([
@@ -112,7 +140,7 @@ export class LedgerReader {
       this.prisma.split.aggregate({
         where: {
           transaction: { AND: [where, { kind: 'NORMAL' }] },
-          ...(filter.categoryId ? (filter.categoryId === 'none' ? { categoryId: null } : inCategory(filter.categoryId)) : {}),
+          ...wantedParts(filter),
         },
         _sum: { amount: true },
       }),
@@ -120,17 +148,24 @@ export class LedgerReader {
     return { count, total: _sum.amount ?? 0 }
   }
 
-  /** What the parts of a category add up to, of all rows that match. Nothing for a category without parts. */
-  async parts(viewer: Viewer, filter: RowFilter): Promise<{ categoryId: string; total: number }[]> {
-    const { categoryId } = filter
-    if (!categoryId || categoryId === 'none') return []
-    if (!(await this.prisma.category.count({ where: { parentId: categoryId, householdId: viewer.householdId } }))) return []
+  /** What all matching rows are made of: main categories for all spending, subcategories for one category. */
+  async parts(viewer: Viewer, filter: RowFilter): Promise<RowsDto['parts']> {
+    const { categoryId, type } = filter
+    if (categoryId ? categoryId === 'none' : type !== 'spending') return []
+    const categories = await this.prisma.category.findMany({ where: { householdId: viewer.householdId, parentId: { not: null } }, select: { id: true, parentId: true } })
+    if (categoryId && !categories.some((c) => c.parentId === categoryId)) return []
+    const mainOf = new Map(categories.map((c) => [c.id, c.parentId]))
     const sums = await this.prisma.split.groupBy({
       by: ['categoryId'],
-      where: { transaction: { AND: [this.matching(viewer, filter), { kind: 'NORMAL' }] }, ...inCategory(categoryId) },
+      where: { transaction: { AND: [this.matching(viewer, filter), { kind: 'NORMAL' }] }, ...wantedParts(filter) },
       _sum: { amount: true },
     })
-    return sums.map((s) => ({ categoryId: s.categoryId!, total: s._sum.amount ?? 0 })).sort((a, b) => Math.abs(b.total) - Math.abs(a.total))
+    const totals = new Map<string | null, number>()
+    for (const { categoryId: id, _sum } of sums) {
+      const key = categoryId ? id : (mainOf.get(id ?? '') ?? id)
+      totals.set(key, (totals.get(key) ?? 0) + (_sum.amount ?? 0))
+    }
+    return [...totals].map(([id, total]) => ({ categoryId: id, total })).sort((a, b) => Math.abs(b.total) - Math.abs(a.total))
   }
 
   async canSee(viewer: Viewer, ids: readonly string[]): Promise<boolean> {

@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 import { expect, inspect, layout, settled, signIn, test } from './people.ts'
 
 const SIZES = [[360, 740], [390, 844], [768, 1024], [1024, 768], [1440, 900], [720, 450], [512, 384]] as const // the last two are 1440 and 1024 at 200 %
-const SCREENS = ['/', '/rows', '/review', '/savings', '/bills', '/what-if', '/import', '/household', '/categories', '/check-in/2026-11']
+const SCREENS = ['/', '/rows', '/review', '/savings', '/bills', '/ahead', '/what-if', '/import', '/household', '/categories', '/check-in/2026-11']
 
 async function everySize(page: Page, where: string) {
   const found: string[] = []
@@ -82,7 +82,7 @@ test('the keyboard reaches everything, and what has the focus can be seen', asyn
 
 test('with no data, every screen says what to do next', async ({ guest }) => {
   await signIn(guest, 'noa')
-  for (const path of ['/', '/review', '/savings', '/bills', '/what-if', '/household']) {
+  for (const path of ['/', '/review', '/savings', '/bills', '/ahead', '/what-if', '/household']) {
     await guest.goto(path)
     await settled(guest)
     await expect(guest.getByRole('main').getByRole('link', { name: 'Import a file' }), path).toHaveCount(1)
@@ -104,7 +104,7 @@ test('words in pictures never lie on top of each other', async ({ guest }) => {
   const found: string[] = []
   for (const who of ['lea', 'maxi']) {
     await signIn(guest, who)
-    for (const path of ['/', '/savings', '/bills', '/what-if']) {
+    for (const path of ['/', '/savings', '/bills', '/ahead', '/what-if']) {
       for (const [width, height] of SIZES) {
         await guest.setViewportSize({ width, height })
         await guest.goto(path)
@@ -136,4 +136,14 @@ test('nothing jumps while a screen loads slowly', async ({ guest }) => {
       expect.soft(await guest.evaluate(() => (window as unknown as { shift: number }).shift), `${path} at ${width}`).toBeLessThan(0.02)
     }
   }
+})
+
+test('ahead says what it needs when nothing is known', async ({ guest }) => {
+  await signIn(guest, 'noa')
+  await guest.goto('/ahead')
+  await expect(guest.getByText('Enter a salary and what a usual month costs.')).toBeVisible()
+  await inspect(guest, 'ahead without data')
+  await guest.getByLabel(/^Net salary/).first().fill('5000')
+  await guest.getByLabel('A usual month costs').fill('4000')
+  await expect(guest.getByRole('region', { name: 'What to expect' })).toContainText('12’000')
 })

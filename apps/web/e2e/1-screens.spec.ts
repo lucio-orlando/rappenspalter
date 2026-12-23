@@ -1,6 +1,6 @@
 import { expect, inspect, PHONE, settled, signIn, test } from './people.ts'
 
-const SCREENS = ['/', '/month/2026-09', '/rows?month=2026-11', '/rows?q=nothinglikethis', '/import', '/review', '/savings', '/bills', '/what-if', '/household', '/check-in/2026-11']
+const SCREENS = ['/', '/month/2026-09', '/rows?month=2026-11', '/rows?q=nothinglikethis', '/import', '/review', '/savings', '/bills', '/ahead', '/what-if', '/household', '/check-in/2026-11']
 const LOOKS = [
   { name: 'desktop light', size: { width: 1440, height: 900 }, colorScheme: 'light' },
   { name: 'desktop dark', size: { width: 1440, height: 900 }, colorScheme: 'dark' },
@@ -47,7 +47,7 @@ for (const [size, width] of [['a small phone', 360], ['a desktop', 1440]] as con
   test(`logging out is in sight on every screen, on ${size}`, async ({ guest }) => {
     await signIn(guest, 'lea')
     await guest.setViewportSize({ width, height: 800 })
-    for (const path of ['/', '/review', '/savings', '/bills', '/what-if', '/import', '/household']) {
+    for (const path of ['/', '/review', '/savings', '/bills', '/ahead', '/what-if', '/import', '/household']) {
       await guest.goto(path)
       await expect(guest.getByRole('banner').getByRole('button', { name: 'Log out' })).toBeInViewport({ ratio: 1 })
     }
@@ -82,7 +82,7 @@ test('the chosen look stays', async ({ lea }) => {
 test('nothing jumps while a screen loads', async ({ lea }) => {
   for (const size of [PHONE, { width: 1440, height: 900 }]) {
     await lea.setViewportSize(size)
-    for (const url of ['/month/2026-11', '/savings', '/bills', '/what-if', '/review']) {
+    for (const url of ['/month/2026-11', '/savings', '/bills', '/ahead', '/what-if', '/review']) {
       await lea.goto(url)
       await settled(lea)
       const shift = await lea.evaluate(

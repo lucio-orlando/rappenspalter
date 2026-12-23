@@ -199,7 +199,7 @@ describe('somebody from another household', () => {
       const answer = method === 'get' ? await nina.get(path) : await nina.send(method, path, body)
       expect([method, path, answer.status]).toEqual([method, path, 404])
     }
-    for (const path of ['/transactions', '/accounts', '/rules', '/imports', '/months', '/review', '/bills', '/savings', '/simulator', '/categories']) {
+    for (const path of ['/transactions', '/accounts', '/rules', '/imports', '/months', '/review', '/bills', '/savings', '/simulator', '/categories', '/transactions?type=spending', '/transactions?account=partner']) {
       const text = JSON.stringify((await nina.get(path)).body)
       expect(text.includes('merchantName') || text.includes('"name"'), path).toBe(false)
     }

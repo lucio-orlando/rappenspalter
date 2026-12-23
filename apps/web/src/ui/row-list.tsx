@@ -1,20 +1,21 @@
 import type { RowDto } from '@rappen/core'
 import { useCategories } from '../lib/queries.ts'
-import { day, t } from '../strings.ts'
+import { day, dayYear, t } from '../strings.ts'
+import type { ReactNode } from 'react'
 import { cx, Money } from './basics.tsx'
 
-/** Rows grouped by day, amounts on the right. */
-export function RowList({ rows, onOpen }: { rows: RowDto[]; onOpen: (row: RowDto) => void }) {
+/** Rows grouped by day, amounts on the right. In any other order every row says its own day. */
+export function RowList({ rows, onOpen, byDay = true }: { rows: RowDto[]; onOpen: (row: RowDto) => void; byDay?: boolean }) {
   const { name } = useCategories()
-  const days = [...new Set(rows.map((r) => r.date))]
+  const groups = byDay ? [...Map.groupBy(rows, (r) => r.date)].map(([date, own]) => ({ key: date, date, rows: own })) : rows.map((row) => ({ key: row.id, date: row.date, rows: [row] }))
   const describe = (row: RowDto) => (row.type !== 'normal' ? t.rows.type[row.type] : row.splits.length > 1 ? t.rows.split(row.splits.length) : name(row.splits[0]?.categoryId ?? null))
   return (
     <div>
-      {days.map((date) => (
-        <section key={date} aria-label={day(date)} className="border-t border-rule md:grid md:grid-cols-[7.500rem_1fr]">
-          <h2 className="pt-3 text-small text-quiet md:py-3">{day(date)}</h2>
+      {groups.map(({ key, date, rows: own }) => (
+        <Group key={key} name={byDay ? day(date) : null}>
+          {byDay ? <h2 className="pt-3 text-small text-quiet md:py-3">{day(date)}</h2> : <p className="pt-3 text-small text-quiet md:py-3">{dayYear(date)}</p>}
           <ul>
-            {rows.filter((r) => r.date === date).map((row) => {
+            {own.map((row) => {
               const quiet = row.type === 'transfer' || row.type === 'card-bill'
               const unsorted = row.type === 'normal' && row.splits.some((s) => !s.categoryId)
               return (
@@ -25,7 +26,7 @@ export function RowList({ rows, onOpen }: { rows: RowDto[]; onOpen: (row: RowDto
                       {describe(row)}
                       {row.visibility !== 'SHARED' && <span className="text-ink">{` (${t.privacy.mark[row.visibility]})`}</span>}
                     </span>
-                    <span className={cx('text-right', quiet && 'text-quiet', row.amount > 0 && !quiet && 'text-green')}>
+                    <span data-amount={row.amount} className={cx('text-right', quiet && 'text-quiet', row.amount > 0 && !quiet && 'text-green')}>
                       <Money amount={row.amount} exact />
                     </span>
                   </button>
@@ -33,8 +34,14 @@ export function RowList({ rows, onOpen }: { rows: RowDto[]; onOpen: (row: RowDto
               )
             })}
           </ul>
-        </section>
+        </Group>
       ))}
     </div>
   )
+}
+
+/** A day is a place to jump to for a screen reader, a single row is not. */
+const Group = ({ name, children }: { name: string | null; children: ReactNode }) => {
+  const look = 'border-t border-rule md:grid md:grid-cols-[7.500rem_1fr]'
+  return name ? <section aria-label={name} className={look}>{children}</section> : <div className={look}>{children}</div>
 }

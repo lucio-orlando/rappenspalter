@@ -131,8 +131,11 @@ export interface RowsDto {
   /** Of all rows that match, not only the ones on this page. Transfers do not count into the total. */
   count: number
   total: number
-  /** When a category with subcategories is open: what each part adds up to, the largest first. Its own id stands for the rest. */
-  parts: { categoryId: string; total: number }[]
+  /**
+   * What the rows are made of, the largest first. Of all spending: the main categories, null is not sorted yet.
+   * Of a category with subcategories: its parts, its own id stands for the rest.
+   */
+  parts: { categoryId: string | null; total: number }[]
 }
 
 export interface ReviewGroupDto {
@@ -307,6 +310,24 @@ export interface SimulatorDto {
   bills: { id: string; name: string; categoryId: string; perPayment: number; interval: Interval }[]
   categories: { id: string; typical: number }[]
   scenarios: ScenarioDto[]
+}
+
+/** What two people enter to look ahead. Null means nothing is entered. */
+export interface PlanInput {
+  people: { id: string; salary: number | null; payments: 12 | 13 }[]
+  otherIncome: number | null
+  spending: number | null
+  balance: number | null
+}
+
+export interface ForecastDto extends PlanInput {
+  from: string
+  /** `sources` are regular payments the imports show, as a proposal. */
+  people: (PlanInput['people'][number] & { name: string; sources: { name: string; amount: number }[] })[]
+  balanceDate: string | null
+  /** Null when the imports do not say: no complete month, or no income in them. */
+  usual: { income: number | null; spending: number | null; months: number }
+  bills: { month: string; name: string; amount: number }[]
 }
 
 export interface CategoryDto extends CategoryInfo {

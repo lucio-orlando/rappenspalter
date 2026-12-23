@@ -1,10 +1,10 @@
 import { Body, Controller, Get, HttpCode, Param, Post, Put, Query, Res, UseGuards } from '@nestjs/common'
-import type { RowDto, RowsDto } from '@rappen/core'
+import { type CategoryDto, isSpending, type RowDto, type RowsDto } from '@rappen/core'
 import type { Response } from 'express'
 import { z } from 'zod'
 import { Exists } from '../common/exists.guard.js'
 import { CurrentViewer, type Viewer } from '../common/viewer.js'
-import { zId, zPeriod, zRappen, ZodPipe } from '../common/zod.pipe.js'
+import { zDate, zId, zPeriod, zRappen, ZodPipe } from '../common/zod.pipe.js'
 import { HouseholdService } from '../household/household.service.js'
 import { LedgerReader, type RowFilter } from './ledger.reader.js'
 import { LedgerWriter } from './ledger.writer.js'
@@ -14,11 +14,19 @@ import { toCsv } from './rows.csv.js'
 const PAGE = 100
 const Double = z.object({ answer: z.enum(['fine', 'claimed']).nullable() })
 const DOUBLE_ANSWERS = { fine: 'FINE', claimed: 'CLAIMED' } as const
+const zSize = z.coerce.number().int().min(0).max(2_000_000_000)
 const Filter = z.object({
   month: zPeriod.optional(),
   category: z.union([zId, z.literal('none')]).optional(),
   merchant: zId.optional(),
   q: z.string().trim().max(100).optional(),
+  type: z.enum(['spending', 'income']).optional(),
+  from: zDate.optional(),
+  to: zDate.optional(),
+  min: zSize.optional(),
+  max: zSize.optional(),
+  account: z.union([zId, z.literal('partner')]).optional(),
+  sort: z.literal('amount').optional(),
   page: z.coerce.number().int().min(0).max(1000).default(0),
 })
 const toFilter = (f: z.infer<typeof Filter>): RowFilter => ({
@@ -26,7 +34,26 @@ const toFilter = (f: z.infer<typeof Filter>): RowFilter => ({
   ...(f.category ? { categoryId: f.category } : {}),
   ...(f.merchant ? { merchantId: f.merchant } : {}),
   ...(f.q ? { text: f.q } : {}),
+  ...(f.type ? { type: f.type } : {}),
+  ...(f.from ? { from: f.from } : {}),
+  ...(f.to ? { to: f.to } : {}),
+  ...(f.min === undefined ? {} : { min: f.min }),
+  ...(f.max === undefined ? {} : { max: f.max }),
+  ...(f.account ? { accountId: f.account } : {}),
+  ...(f.sort ? { largest: true } : {}),
 })
+
+/** The same question as `wantedParts` in the reader, for rows that are already here. */
+function isWanted({ category, type }: z.infer<typeof Filter>, categories: readonly CategoryDto[]) {
+  const byId = new Map(categories.map((c) => [c.id, c]))
+  return ({ categoryId, amount }: RowDto['splits'][number]) => {
+    const own = byId.get(categoryId ?? '')
+    if (category && (category === 'none' ? own : own?.id !== category && own?.parentId !== category)) return false
+    if (type === 'spending') return own ? isSpending(own) : amount < 0
+    if (type === 'income') return own ? own.kind === 'INCOME' : amount > 0
+    return true
+  }
+}
 const zIds = z.array(zId).min(1).max(500)
 const zVisibility = z.enum(['SHARED', 'TOTAL_ONLY', 'HIDDEN'])
 const zRange = z.object({ min: zRappen.nullable(), max: zRappen.nullable() }).refine(({ min, max }) => min === null || max === null || min <= max)
@@ -78,9 +105,10 @@ export class LedgerController {
   async export(@CurrentViewer() viewer: Viewer, @Query(new ZodPipe(Filter)) f: z.infer<typeof Filter>, @Res() response: Response) {
     const [rows, categories] = await Promise.all([this.reader.rows(viewer, toFilter(f)), this.household.categories(viewer)])
     response.attachment(`rows-${f.month ?? 'all'}.csv`).type('text/csv; charset=utf-8')
-    // Of a split purchase, only the part in the chosen category, so that the file adds up to the total on the screen.
-    const wanted = f.category && new Set<string | null>(f.category === 'none' ? [null] : [f.category, ...categories.filter((c) => c.parentId === f.category).map((c) => c.id)])
-    const parts = rows.reverse().map((r) => toRowDto(r, viewer)).map((r) => (wanted ? { ...r, splits: r.splits.filter((s) => wanted.has(s.categoryId)) } : r))
+    // Of a split purchase, only the parts the filter is about, so that the file adds up to the total on the screen.
+    const wanted = isWanted(f, categories)
+    const inOrder = f.sort ? rows : rows.reverse()
+    const parts = inOrder.map((r) => toRowDto(r, viewer)).map((r) => (f.category || f.type ? { ...r, splits: r.splits.filter(wanted) } : r))
     response.send(toCsv(parts, categories))
   }
 

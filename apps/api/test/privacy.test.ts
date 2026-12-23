@@ -44,6 +44,7 @@ async function urls(viewer: Person): Promise<string[]> {
     '/bills': ['/bills'],
     '/savings': ['/savings'],
     '/simulator': ['/simulator'],
+    '/forecast': ['/forecast'],
     '/overview/:month': months.map((m) => `/overview/${m}`),
     '/check-ins/:month': months.map((m) => `/check-ins/${m}`),
     '/transactions': [
@@ -52,6 +53,8 @@ async function urls(viewer: Person): Promise<string[]> {
       '/transactions?month=2026',
       ...categories.map((c) => `/transactions?category=${c}`),
       '/transactions?category=none',
+      '/transactions?type=spending', '/transactions?type=income', '/transactions?account=partner', '/transactions?sort=amount', '/transactions?min=1',
+      ...months.map((m) => `/transactions?type=spending&month=${m}`),
       ...['uhren', 'goldschmied', 'steam', 'coiffeur', 'huber'].map((q) => `/transactions?q=${q}`),
     ],
     '/transactions/export': ['/transactions/export', ...months.map((m) => `/transactions/export?month=${m}`), '/transactions/export?month=2026', '/transactions/export?q=steam'],

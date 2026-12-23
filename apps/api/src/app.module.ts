@@ -10,6 +10,8 @@ import { CheckInController } from './checkins/checkin.controller.js'
 import { CheckInService } from './checkins/checkin.service.js'
 import { Clock } from './common/clock.js'
 import { ErrorFilter } from './common/error.filter.js'
+import { ForecastController } from './forecast/forecast.controller.js'
+import { ForecastService } from './forecast/forecast.service.js'
 import { HealthController } from './common/health.controller.js'
 import { OneAtATime } from './common/one-at-a-time.js'
 import { PrismaService } from './common/prisma.service.js'
@@ -62,8 +64,8 @@ export class ImportModule {}
 
 @Module({
   imports: [LedgerModule],
-  controllers: [BillsController, SavingsController, SimulatorController],
-  providers: [BillsService, SavingsService, SimulatorService],
+  controllers: [BillsController, SavingsController, SimulatorController, ForecastController],
+  providers: [BillsService, SavingsService, SimulatorService, ForecastService],
   exports: [BillsService, SavingsService],
 })
 export class PlanningModule {}
