@@ -225,6 +225,7 @@ export const t: Words = {
     salaryName: 'Nach Lohn', salaryNote: (mine, name, theirs) => `Du ${mine} %, ${name} ${theirs} %, nach den Löhnen unter Plan.`,
     salaryMissing: 'Dafür braucht es unter Plan beide Löhne.', toAhead: 'Löhne eingeben',
     from: 'Ab welchem Tag', fromFirst: 'Was vor diesem Tag bezahlt wurde, zählt nicht.', fromLater: 'Was vor diesem Tag bezahlt wurde, bleibt so gezählt, wie es ist.',
+    raise: (old, now, day) => `Mit «Speichern» ändert sich dein Anteil ab dem ${day} von ${old} % auf ${now} %.`,
     again: (day) => `Ab dem ${day} wird alles neu auf diese Art gezählt.`, badDay: 'Wähl einen Tag bis heute.', saved: 'Gespeichert.',
     settleLead: 'Wenn das Geld übergeben ist, halte es hier fest. Die App bezahlt nichts.',
     amountFrom: (name) => `Was ${name} dir bezahlt hat`, amountTo: (name) => `Was du ${name} bezahlt hast`, day: 'An welchem Tag',

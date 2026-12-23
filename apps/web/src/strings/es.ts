@@ -228,6 +228,7 @@ export const t: Words = {
     salaryName: 'Según el sueldo', salaryNote: (mine, name, theirs) => `Tú ${mine} %, ${name} ${theirs} %, según los sueldos de Futuro.`,
     salaryMissing: 'Para esto hacen falta los dos sueldos en Futuro.', toAhead: 'Introducir sueldos',
     from: 'Desde qué día', fromFirst: 'Lo pagado antes de este día no cuenta.', fromLater: 'Lo pagado antes de este día se queda contado como está.',
+    raise: (old, now, day) => `Al guardar, tu parte pasa del ${old} % al ${now} % desde el ${day}.`,
     again: (day) => `Desde el ${day} se vuelve a contar todo de esta forma.`, badDay: 'Elige un día hasta hoy.', saved: 'Guardado.',
     settleLead: 'Cuando el dinero haya cambiado de manos, anótalo aquí. La app no paga nada.',
     amountFrom: (name) => `Lo que ${name} te ha pagado`, amountTo: (name) => `Lo que has pagado a ${name}`, day: 'Qué día',

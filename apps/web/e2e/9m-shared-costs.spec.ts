@@ -256,6 +256,91 @@ test('by salary needs both salaries', async ({ lea }) => {
   }
 })
 
+/** The changes of the way that the page sends. */
+const writes = (page: Page) => {
+  const sent: string[] = []
+  page.on('request', (r) => r.method() === 'PUT' && r.url().endsWith('/api/shared-costs/rule') && sent.push(r.postData()!))
+  return sent
+}
+const saveUnchanged = async (page: Page) => {
+  await change(page).click()
+  const dialog = page.getByRole('dialog', { name: 'Change how you share' })
+  await expect(dialog.getByText('With Save, your share')).toHaveCount(0)
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await expect(dialog).toBeHidden()
+}
+
+test('saving an unchanged window writes nothing', async ({ lea }) => {
+  const back = await keep(lea)
+  try {
+    const sent = writes(lea)
+    await lea.goto('/shared-costs')
+    const before = await costs(lea)
+    await saveUnchanged(lea)
+    expect(sent).toEqual([])
+    expect(await costs(lea)).toEqual(before)
+    await expect(section(lea, 'How you share')).toContainText('Half each, from 1 September 2026.')
+  } finally {
+    await back()
+  }
+})
+
+test('a raise is announced, and applied by saving', async ({ lea }) => {
+  const back = await keep(lea)
+  const forecast = await get(lea, 'forecast')
+  const salaries = (leas: number, marcos: number) =>
+    lea.request.put('/api/forecast', { data: { people: forecast.people.map((p: { id: string; name: string }) => ({ id: p.id, salary: p.name === 'Lea' ? leas : marcos, payments: 12 })), otherIncome: null, spending: forecast.spending, balance: forecast.balance }, headers })
+  try {
+    await salaries(600_000, 400_000)
+    const { today } = await get(lea, 'auth/me')
+    const first = `${today.slice(0, 7)}-01`
+    expect((await lea.request.put('/api/shared-costs/rule', { data: { way: 'salary', from: first }, headers })).status()).toBe(204)
+    const sent = writes(lea)
+    await lea.goto('/shared-costs')
+    const before = await costs(lea)
+    await saveUnchanged(lea)
+    expect(sent).toEqual([])
+    expect(await costs(lea)).toEqual(before)
+
+    await salaries(600_000, 200_000)
+    await lea.reload()
+    await change(lea).click()
+    const dialog = lea.getByRole('dialog', { name: 'Change how you share' })
+    await expect(dialog.getByText('With Save, your share goes from 60 % to 75 %, from 1 December 2026 on.')).toBeVisible()
+    await look(lea, 'a raise before it is applied')
+    await dialog.getByRole('button', { name: 'Save' }).click()
+    await expect(dialog).toBeHidden()
+    await expect(section(lea, 'How you share')).toContainText('By salary from 1 December 2026: you 75 %, Marco 25 %.')
+    expect(sent).toHaveLength(1)
+  } finally {
+    await lea.request.put('/api/forecast', { data: forecast, headers })
+    await back()
+  }
+})
+
+test('a way that began later in this month keeps its day', async ({ lea }) => {
+  const back = await keep(lea)
+  try {
+    const { today } = await get(lea, 'auth/me')
+    expect(today.slice(8), 'the clock of the tests is past the first of the month').not.toBe('01')
+    expect((await lea.request.put('/api/shared-costs/rule', { data: { way: 'half', from: today }, headers })).status()).toBe(204)
+    const sent = writes(lea)
+    await lea.goto('/shared-costs')
+    const before = await costs(lea)
+    await change(lea).click()
+    const dialog = lea.getByRole('dialog', { name: 'Change how you share' })
+    await expect(dialog.getByLabel('From which day')).toHaveValue(today)
+    // Nothing would be written, so nothing is said to be counted again.
+    await expect(dialog.getByText('counted again')).toHaveCount(0)
+    await dialog.getByRole('button', { name: 'Save' }).click()
+    await expect(dialog).toBeHidden()
+    expect(sent).toEqual([])
+    expect((await costs(lea)).rule).toEqual(before.rule)
+  } finally {
+    await back()
+  }
+})
+
 test('stopping asks first', async ({ lea }) => {
   const back = await keep(lea)
   try {

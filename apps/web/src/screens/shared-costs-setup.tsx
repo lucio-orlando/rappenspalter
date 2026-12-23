@@ -19,15 +19,23 @@ export function WayForm({ data, onDone }: { data: SharedCostsDto; onDone: () => 
   const { rule, salaryPercent } = data
   // By salary without the salaries: nothing is picked for them.
   const [way, setWay] = useState(rule?.way === 'salary' && salaryPercent === null ? null : (rule?.way ?? 'half'))
-  // A change starts with this month, never silently on the old day.
-  const [from, setFrom] = useState(`${rule ? monthOf(me.today) : lastCompleteMonth(me.today)}-01`)
+  // A change starts with this month, never silently on the old day. A way that began later in this month keeps its
+  // day, so that the days before it are not counted anew.
+  const month = `${monthOf(me.today)}-01`
+  const [preset] = useState(!rule ? `${lastCompleteMonth(me.today)}-01` : rule.from > month ? rule.from : month)
+  const [from, setFrom] = useState(preset)
   const [own, setOwn] = useState(data.eachOwn)
   const [unfolded, setUnfolded] = useState(false)
   const badDay = !isPlainDate(from) || from > me.today || from < EARLIEST
+  // The share that other salaries than back then would give, when the way stays by salary.
+  const newShare = rule?.way === 'salary' && way === 'salary' && salaryPercent !== rule.myPercent ? salaryPercent : null
+  // A window that was only looked at writes nothing.
+  const unchanged = rule !== null && way === rule.way && from === preset && newShare === null
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
     if (badDay || !way) return
+    if (unchanged) return onDone()
     act.mutate({ run: () => api.put('/shared-costs/rule', { way, from, ...(rule ? {} : { eachOwn: own }) }), say: s.saved }, { onSuccess: onDone })
   }
   return (
@@ -45,9 +53,10 @@ export function WayForm({ data, onDone }: { data: SharedCostsDto; onDone: () => 
         ]}
       />
       {salaryPercent === null && <Button asChild kind="quiet" className="-mt-4 justify-self-start"><Link to="/ahead">{s.toAhead}</Link></Button>}
-      <Field label={s.from} error={badDay ? s.badDay : null} hint={!rule ? s.fromFirst : from <= rule.from ? s.again(dayYear(badDay ? rule.from : from)) : s.fromLater}>
+      <Field label={s.from} error={badDay ? s.badDay : null} hint={!rule ? s.fromFirst : !unchanged && from <= rule.from ? s.again(dayYear(badDay ? rule.from : from)) : s.fromLater}>
         {(id, note) => <Input id={id} type="date" min={EARLIEST} max={me.today} aria-describedby={note} aria-invalid={badDay} value={from} onChange={(e) => setFrom(e.target.value)} />}
       </Field>
+      {newShare !== null && !badDay && <p className="bg-ochre-soft px-4 py-3">{s.raise(rule!.myPercent, newShare, dayYear(from))}</p>}
       {!rule && (
         <div>
           <Button kind="quiet" className="text-left" aria-expanded={unfolded} onClick={() => setUnfolded(!unfolded)}>{s.ownFold(own.length)}</Button>

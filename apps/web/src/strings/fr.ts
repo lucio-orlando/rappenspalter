@@ -238,6 +238,7 @@ export const written: Words = {
     salaryName: 'Selon le salaire', salaryNote: (mine, name, theirs) => `Toi ${mine} %, ${name} ${theirs} %, d’après les salaires sous Prévoir.`,
     salaryMissing: 'Pour cela, les deux salaires doivent figurer sous Prévoir.', toAhead: 'Saisir les salaires',
     from: 'À partir de quel jour', fromFirst: 'Ce qui a été payé avant ce jour ne compte pas.', fromLater: 'Ce qui a été payé avant ce jour reste compté tel quel.',
+    raise: (old, now, day) => `En enregistrant, ta part passe de ${old} % à ${now} % à partir du ${day}.`,
     again: (day) => `À partir du ${day}, tout est recompté de cette façon.`, badDay: 'Choisis un jour jusqu’à aujourd’hui.', saved: 'Enregistré.',
     settleLead: 'Une fois l’argent remis, note-le ici. L’application ne paie rien.',
     amountFrom: (name) => `Ce que ${name} t’a payé`, amountTo: (name) => `Ce que tu as payé à ${name}`, day: 'Quel jour',

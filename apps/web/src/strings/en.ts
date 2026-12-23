@@ -227,6 +227,7 @@ export const t = {
     salaryName: 'By salary', salaryNote: (mine: number, name: string, theirs: number) => `You ${mine} %, ${name} ${theirs} %, from the salaries under Ahead.`,
     salaryMissing: 'For this, both salaries have to be entered under Ahead.', toAhead: 'Enter salaries',
     from: 'From which day', fromFirst: 'What was paid before this day does not count.', fromLater: 'What was paid before this day stays counted as it is.',
+    raise: (old: number, now: number, day: string) => `With Save, your share goes from ${old} % to ${now} %, from ${day} on.`,
     again: (day: string) => `From ${day} on, everything is counted again this way.`, badDay: 'Pick a day up to today.', saved: 'Saved.',
     settleLead: 'Once the money has changed hands, note it here. The app does not pay anything.',
     amountFrom: (name: string) => `What ${name} paid you`, amountTo: (name: string) => `What you paid ${name}`, day: 'On which day',
