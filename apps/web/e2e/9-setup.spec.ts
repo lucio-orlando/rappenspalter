@@ -74,6 +74,21 @@ test('a new installation leads two people from nothing to their first month', as
   await expect(guest.getByText(/imported\./)).toBeVisible()
   await press(guest, 'Next')
 
+  // The salary for the forecast: a wrong amount stops, and what is saved is there again after going back.
+  await expect(title(guest)).toHaveText('What do you earn?')
+  await expect(guest.getByLabel('Net salary, Ben')).toHaveCount(0)
+  await expect(guest.getByRole('button', { name: 'Do this later' })).toBeVisible()
+  await guest.getByLabel('Net salary, Anna').fill('abc')
+  await expect(guest.getByRole('button', { name: 'Next' })).toBeDisabled()
+  await guest.getByLabel('Net salary, Anna').fill('5400')
+  await guest.getByRole('group', { name: 'Payments a year, Anna' }).getByText('13').click()
+  await guest.getByLabel('A usual month costs').fill('4000')
+  await press(guest, 'Next')
+  await expect(title(guest)).toHaveText('Ready, Anna.')
+  await press(guest, 'Back')
+  await expect(guest.getByLabel('Net salary, Anna')).toHaveValue('5400.00')
+  await press(guest, 'Next')
+
   await expect(title(guest)).toHaveText('Ready, Anna.')
   await press(guest, 'Make a code for Ben')
   await expect(guest.getByTestId('code')).toHaveText(/^[A-Z2-9]{5}-[A-Z2-9]{5}$/)
@@ -96,10 +111,18 @@ test('a new installation leads two people from nothing to their first month', as
   await expect(title(guest)).toHaveText('What Anna can see')
   await press(guest, 'Next')
   await press(guest, 'Go on without another file')
+  // Ben adds their own, and Anna's stays as it is.
+  await expect(title(guest)).toHaveText('What do you earn?')
+  await expect(guest.getByLabel('A usual month costs')).toHaveValue('4000.00')
+  await guest.getByLabel('Net salary, Ben').fill('4000')
+  await press(guest, 'Next')
   await expect(title(guest)).toHaveText('Ready, Ben.')
   await expect(guest.getByRole('button', { name: /code/ })).toHaveCount(0)
   await press(guest, 'Go to your month')
   await expect(title(guest)).toContainText('CHF')
+  await guest.goto(`${HOME}/ahead`)
+  await expect(guest.getByLabel('Net salary, Anna')).toHaveValue('5400.00')
+  await expect(guest.getByLabel('Net salary, Ben')).toHaveValue('4000.00')
 })
 
 test('afterwards nobody can set it up again, and the setup can be opened from the household', async ({ guest }) => {
@@ -124,7 +147,7 @@ test('every step fits every size, in light and dark', async ({ guest }) => {
   await look(guest, 'join')
   const answer = await guest.request.post(`${HOME}/api/auth/login`, { data: { email: 'anna@example.com', password: 'a long password' }, headers: { 'x-rappen': '1' } })
   expect(answer.status()).toBe(204)
-  for (const step of ['accounts', 'settings', 'import', 'ready']) {
+  for (const step of ['accounts', 'settings', 'import', 'salary', 'ready']) {
     await guest.request.put(`${HOME}/api/setup/step`, { data: { step }, headers: { 'x-rappen': '1' } })
     await guest.goto(`${HOME}/setup`)
     await look(guest, step)

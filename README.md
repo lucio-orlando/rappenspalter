@@ -21,7 +21,8 @@ Then open http://rappenspalter.localhost:4700. The first time, it leads you thro
 3. **Accounts:** which ones you want to import, and whose they are
 4. **Settings:** what your partner can see, light or dark
 5. **First file:** where to find it in your e-banking, and the import itself
-6. **Ready:** the code for your partner, and how a month works
+6. **Salary:** what you earn and what a usual month costs, for the forecast
+7. **Ready:** the code for your partner, and how a month works
 
 Everything but the first two can wait, and the setup goes on where you left it. You can open it again under Household.
 

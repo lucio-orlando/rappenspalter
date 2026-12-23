@@ -78,7 +78,7 @@ export const t = {
 
   setup: {
     title: 'Setup', leave: 'Finish later', next: 'Next', later: 'Do this later', goOn: 'Go on without another file', again: 'Go through the setup again',
-    steps: { you: 'You', partner: 'Partner', accounts: 'Accounts', settings: 'Settings', import: 'First file', ready: 'Ready' },
+    steps: { you: 'You', partner: 'Partner', accounts: 'Accounts', settings: 'Settings', import: 'First file', salary: 'Salary', ready: 'Ready' },
     stepOf: (n: number, all: number, name: string) => `Step ${n} of ${all}: ${name}`,
     youTitle: 'Welcome. Who are you?', youBody: 'This takes about five minutes. Everything stays on this computer.',
     yourName: 'Your first name', emailHint: 'Only for logging in. Nothing is ever sent to it.',
@@ -92,6 +92,7 @@ export const t = {
     settingsHow: 'To change it, open a row and pick a level. You can do that at any time.',
     importTitle: 'Your first bank file',
     importHow: ['Log in to your e-banking and look for “Export” or “Download” near your bookings.', 'Pick camt.053 if your bank offers it, otherwise CSV.', 'Take the last twelve months if you can. Three are enough to start, and more finds yearly bills too.'],
+    salaryTitle: 'What do you earn?', salaryBody: (partner: string) => `With this, the app predicts your next 12 months. You find it under Ahead, and can change it there at any time. ${partner} sees these numbers too, and can add their own salary.`,
     readyTitle: (name: string) => `Ready, ${name}.`, readyBody: 'From now on it takes ten minutes, once a month.', finish: 'Go to your month',
     routine: [['Import', 'Each of you loads the newest files from the bank. Rows that are already here are never added twice.'], ['Review', 'Sort the few shops the app does not know yet. It remembers them.'], ['Check-in', 'Say what was worth it, look at the answers together, and pick one goal.']],
     inviteTitle: (partner: string) => `Let ${partner} in`, inviteBody: (partner: string) => `${partner} needs a code once, to choose their own password.`,

@@ -1,13 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
-import { type AccountDto, type MeDto, SETUP_STEPS, type SetupStep } from '@rappen/core'
-import { useEffect, useState } from 'react'
+import { type AccountDto, type ForecastDto, type MeDto, SETUP_STEPS, type SetupStep } from '@rappen/core'
+import { type FormEvent, useEffect, useState } from 'react'
 import { api } from '../../lib/api.ts'
-import { accountsQuery, meQuery } from '../../lib/queries.ts'
+import { accountsQuery, forecastQuery, meQuery } from '../../lib/queries.ts'
 import { useSetupStep } from '../../lib/session.ts'
 import { t } from '../../strings.ts'
 import { AccountForm } from '../../ui/account-form.tsx'
 import { Button, Coin, ErrorNote, Loading, Placeholder, ScreenTitle } from '../../ui/basics.tsx'
 import { Look } from '../../ui/look.tsx'
+import { Balance, Salary, usePlan, UsualMonth } from '../../ui/plan-fields.tsx'
 import { PrivacyLevels } from '../../ui/privacy-levels.tsx'
 import { DropAnywhere } from '../../ui/shell.tsx'
 import { StepActions, Steps } from '../../ui/steps.tsx'
@@ -50,6 +51,7 @@ export function SetupScreen() {
             {step === 'accounts' && <Accounts {...props} />}
             {step === 'settings' && <Settings {...props} />}
             {step === 'import' && <FirstFile {...props} />}
+            {step === 'salary' && <SalaryStep {...props} />}
             {step === 'ready' && <Ready {...props} />}
           </div>
         )}
@@ -119,13 +121,49 @@ function FirstFile({ go, busy }: StepProps) {
       <ol className="mt-4 max-w-xl list-decimal space-y-2 pl-6 text-quiet marker:font-semibold marker:text-ink">
         {s.importHow.map((line) => <li key={line}>{line}</li>)}
       </ol>
-      <Importer onDone={() => go('ready')} />
+      <Importer onDone={() => go('salary')} />
       <StepActions>
-        <Button disabled={busy} onClick={() => go('ready')}>{hasRows ? s.goOn : s.later}</Button>
+        <Button disabled={busy} onClick={() => go('salary')}>{hasRows ? s.goOn : s.later}</Button>
         <Button kind="quiet" disabled={busy} onClick={() => go('settings')}>{t.common.back}</Button>
       </StepActions>
       <DropAnywhere />
     </>
+  )
+}
+
+/** After the first file, because then the app can offer the salary and the usual month it found. */
+function SalaryStep(props: StepProps) {
+  const { data, error, refetch } = useQuery(forecastQuery)
+  if (error) return <ErrorNote error={error} onRetry={() => void refetch()} />
+  if (!data) return <Loading><Placeholder className="h-10 w-96 max-w-full" /><Placeholder className="mt-8 h-64 max-w-md" /></Loading>
+  return <SalaryForm data={data} {...props} />
+}
+
+function SalaryForm({ data, me, go, busy }: StepProps & { data: ForecastDto }) {
+  const act = useAction()
+  const { plan, set, setPerson, mark, changed, readable } = usePlan(data)
+  const person = data.people.find((p) => p.id === me.id)!
+  const own = plan.people.find((p) => p.id === me.id)!
+  const nothing = readable && !changed && own.salary === null
+  const next = (event: FormEvent) => {
+    event.preventDefault()
+    if (!changed) return go('ready')
+    act.mutate({ run: () => api.put('/forecast', plan) }, { onSuccess: () => go('ready') })
+  }
+  return (
+    <form onSubmit={next}>
+      <ScreenTitle>{s.salaryTitle}</ScreenTitle>
+      <p className="mt-2 max-w-xl text-lead text-quiet">{s.salaryBody(me.partnerName)}</p>
+      <div className="mt-8 grid max-w-md gap-7">
+        <Salary person={person} own={own} onChange={(patch) => setPerson(me.id, patch)} onUnreadable={mark(me.id)} />
+        <UsualMonth data={data} plan={plan} set={set} mark={mark} />
+        <Balance data={data} plan={plan} set={set} mark={mark} />
+      </div>
+      <StepActions>
+        <Button type="submit" kind={nothing ? 'secondary' : 'primary'} disabled={busy || act.isPending || !readable}>{nothing ? s.later : s.next}</Button>
+        <Button kind="quiet" disabled={busy} onClick={() => go('import')}>{t.common.back}</Button>
+      </StepActions>
+    </form>
   )
 }
 
@@ -145,7 +183,7 @@ function Ready({ me, go, busy }: StepProps) {
       {!me.partnerJoined && <div className="mt-12"><Invite partner={me.partnerName} beforeLeaving={() => api.put('/setup/step', { step: null })} /></div>}
       <StepActions>
         <Button kind="primary" disabled={busy} onClick={() => go(null)}>{s.finish}</Button>
-        <Button kind="quiet" disabled={busy} onClick={() => go('import')}>{t.common.back}</Button>
+        <Button kind="quiet" disabled={busy} onClick={() => go('salary')}>{t.common.back}</Button>
       </StepActions>
     </>
   )

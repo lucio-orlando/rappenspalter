@@ -1,13 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { type Forecast, forecast, type ForecastDto, type PlanInput } from '@rappen/core'
-import { type FormEvent, type ReactNode, useState } from 'react'
+import { type Forecast, forecast, type ForecastDto } from '@rappen/core'
+import type { FormEvent } from 'react'
 import { api } from '../lib/api.ts'
 import { forecastQuery } from '../lib/queries.ts'
 import { chf, monthYear, t } from '../strings.ts'
 import { AheadTabs } from '../ui/ahead-tabs.tsx'
-import { Button, Choice, cx, ErrorNote, Field, Hero, ImportFile, Loading, Money, Placeholder, ScreenTitle, Section } from '../ui/basics.tsx'
-import { MoneyInput } from '../ui/money-input.tsx'
+import { Button, cx, ErrorNote, Hero, ImportFile, Loading, Money, Placeholder, ScreenTitle, Section } from '../ui/basics.tsx'
+import { Amount, Balance, Salary, usePlan, UsualMonth } from '../ui/plan-fields.tsx'
 import { SquareChart, squareValue, type SquareColumn } from '../ui/square-chart.tsx'
 import { useAction } from '../ui/use-action.ts'
 import { useRows } from '../ui/use-width.ts'
@@ -25,21 +25,9 @@ export function AheadScreen() {
   )
 }
 
-const planOf = ({ people, otherIncome, spending, balance }: ForecastDto): PlanInput => ({ people: people.map(({ id, salary, payments }) => ({ id, salary, payments })), otherIncome, spending, balance })
-
 function Ahead({ data }: { data: ForecastDto }) {
   const act = useAction()
-  const [plan, setPlan] = useState(() => planOf(data))
-  const [unreadable, setUnreadable] = useState<ReadonlySet<string>>(new Set())
-  const mark = (field: string) => (isBad: boolean) => setUnreadable((old) => {
-    const next = new Set(old)
-    if (isBad) next.add(field)
-    else next.delete(field)
-    return next
-  })
-  const set = (patch: Partial<PlanInput>) => setPlan((old) => ({ ...old, ...patch }))
-  const setPerson = (id: string, patch: Partial<PlanInput['people'][number]>) => setPlan((old) => ({ ...old, people: old.people.map((p) => (p.id === id ? { ...p, ...patch } : p)) }))
-
+  const { plan, set, setPerson, mark, changed, readable } = usePlan(data)
   const typedIncome = plan.otherIncome !== null || plan.people.some((p) => p.salary !== null)
   // Either what was entered or what the imports say, never a mix that counts a salary twice.
   const income = typedIncome ? { salaries: plan.people.flatMap((p) => (p.salary === null ? [] : [{ amount: p.salary, payments: p.payments }])), otherIncome: plan.otherIncome ?? 0 }
@@ -47,7 +35,6 @@ function Ahead({ data }: { data: ForecastDto }) {
   const spending = plan.spending ?? data.usual.spending
   const result = income && spending !== null ? forecast({ from: data.from, ...income, spending, bills: data.bills, balance: plan.balance ?? 0 }) : null
   const missing = plan.people.some((p) => p.salary !== null) ? data.people.filter((p) => plan.people.find((x) => x.id === p.id)?.salary === null).map((p) => p.name) : []
-  const changed = JSON.stringify(plan) !== JSON.stringify(planOf(data))
 
   const save = (event: FormEvent) => {
     event.preventDefault()
@@ -68,58 +55,18 @@ function Ahead({ data }: { data: ForecastDto }) {
           )}
         </section>
         <form onSubmit={save} aria-label={a.form} className="grid grid-cols-1 content-start gap-7 lg:col-start-1 lg:row-span-2 lg:row-start-1">
-          {data.people.map((person) => {
-            const own = plan.people.find((p) => p.id === person.id)!
-            return (
-              <div key={person.id} className="grid gap-3 border-b border-rule pb-6">
-                <Amount label={a.salary(person.name)} amount={own.salary} onAmount={(salary) => setPerson(person.id, { salary })} onUnreadable={mark(person.id)}>
-                  {(put) => own.salary === null && person.sources.slice(0, 2).map((s) => (
-                    <Button key={`${s.name}${s.amount}`} kind="quiet" className="justify-self-start text-left text-small" onClick={() => put(s.amount)}>{a.use(s.amount, s.name)}</Button>
-                  ))}
-                </Amount>
-                <Choice label={a.payments(person.name)} value={String(own.payments) as '12' | '13'} options={[['12', '12'], ['13', '13']]} onChange={(n) => setPerson(person.id, { payments: n === '13' ? 13 : 12 })} />
-              </div>
-            )
-          })}
+          {data.people.map((person) => <Salary key={person.id} person={person} own={plan.people.find((p) => p.id === person.id)!} onChange={(patch) => setPerson(person.id, patch)} onUnreadable={mark(person.id)} />)}
           <Amount label={a.other} hint={a.otherHint} amount={plan.otherIncome} onAmount={(otherIncome) => set({ otherIncome })} onUnreadable={mark('other')} />
-          <Amount label={a.spending} hint={data.usual.spending === null ? a.spendingNeeded : a.spendingUsual(data.usual.spending, data.usual.months)} amount={plan.spending} onAmount={(next) => set({ spending: next })} onUnreadable={mark('spending')} />
-          <Amount label={a.balance} hint={data.balanceDate && plan.balance === data.balance ? a.balanceDate(data.balanceDate) : a.balanceHint} mayBeNegative amount={plan.balance} onAmount={(balance) => set({ balance })} onUnreadable={mark('balance')} />
+          <UsualMonth data={data} plan={plan} set={set} mark={mark} />
+          <Balance data={data} plan={plan} set={set} mark={mark} />
           <div>
-            <Button type="submit" kind="primary" disabled={!changed || unreadable.size > 0 || act.isPending}>{t.common.save}</Button>
+            <Button type="submit" kind="primary" disabled={!changed || !readable || act.isPending}>{t.common.save}</Button>
             <p className="mt-2 text-small text-quiet">{a.shared}</p>
           </div>
         </form>
         {result && <Details result={result} data={data} />}
       </div>
     </div>
-  )
-}
-
-/** An amount that may stay empty. What cannot be read counts as empty, and the field says so. */
-function Amount({ label, hint, amount, onAmount, onUnreadable, mayBeNegative = false, children }: { label: string; hint?: string; amount: number | null; onAmount: (amount: number | null) => void; onUnreadable: (isBad: boolean) => void; mayBeNegative?: boolean; children?: (put: (amount: number) => void) => ReactNode }) {
-  const [isBad, setIsBad] = useState(false)
-  const [version, setVersion] = useState(0)
-  const report = (next: boolean) => {
-    setIsBad(next)
-    onUnreadable(next)
-  }
-  return (
-    <>
-      <Field label={label} hint={hint} error={isBad ? a.unreadable : null}>
-        {(id, note) => (
-          <MoneyInput key={version} id={id} aria-describedby={note} aria-invalid={isBad} amount={amount} onAmount={(next, isEmpty) => {
-            const usable = next !== null && (mayBeNegative || next >= 0) && Math.abs(next) <= 2_000_000_000
-            report(!usable && !isEmpty)
-            onAmount(usable ? next : null)
-          }} />
-        )}
-      </Field>
-      {children?.((next) => {
-        report(false)
-        onAmount(next)
-        setVersion(version + 1)
-      })}
-    </>
   )
 }
 

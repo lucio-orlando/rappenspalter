@@ -36,7 +36,7 @@ export interface LoginOptionsDto {
   invited: boolean
 }
 
-export const SETUP_STEPS = ['accounts', 'settings', 'import', 'ready'] as const
+export const SETUP_STEPS = ['accounts', 'settings', 'import', 'salary', 'ready'] as const
 export type SetupStep = (typeof SETUP_STEPS)[number]
 export const PASSWORD_MINIMUM = 10
 

@@ -82,9 +82,10 @@ Ranked by money or time saved in a year against the effort, and by how well they
 - **`pnpm clean` leaves the household alone.** It used to delete everything, which was fine for a demo and terrible for real data. `--everything` does it on purpose.
 - **The first visitor creates the household, then the door is gone (404).** Right for an app on one's own computer. On a server, somebody else could be first.
 - **The partner exists from the first evening, but joins with a code.** So nobody ever knows the other's password. The code works once, for seven days, only its hash is stored, and five wrong ones cause a pause.
-- **Six steps, one question each.** Only the first two are needed, everything else can wait. The place is kept on the server, for each person.
+- **Seven steps, one topic each.** Only the first two are needed, everything else can wait. The place is kept on the server, for each person.
 - **An account can be removed while it is empty.** With rows, the import has to be undone first, so nothing disappears by accident.
 - **No password reset.** Without email there is no safe way to do it, so the setup says so before a password is chosen.
+- **The salary comes after the first file,** because then the app can offer the one it found and knows a usual month. Each person is asked only for their own. Skipping it changes nothing.
 
 ## Login (23 December 2026)
 - **Still a signed cookie, no JWT.** One server, and page scripts must never be able to read the login.
