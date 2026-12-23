@@ -100,7 +100,7 @@ describe('between you', () => {
     await spent()
     await rule({ from: '2026-06-01' })
     expect(await costs()).toMatchObject({ balance: -2_000, since: '2026-06-01' })
-    for (const bad of [{ from: '2026-12-31' }, { from: '2027-01-01' }, { from: '2026-02-30' }, { way: 'thirds' }, { eachOwn: undefined }]) {
+    for (const bad of [{ from: '2026-12-31' }, { from: '2027-01-01' }, { from: '2026-02-30' }, { way: 'thirds' }]) {
       expect([bad, await rule(bad)]).toMatchObject([bad, invalid])
     }
   })
@@ -122,6 +122,79 @@ describe('between you', () => {
     expect(await rule({ eachOwn: [own] })).toMatchObject(invalid)
     expect((await rule({ eachOwn: ['3b241101-e2bb-4255-8caf-4136c566a962'] })).status).toBe(404)
     expect((await costs()).eachOwn).toEqual([groceries])
+  })
+
+  it('keeps what each pays for themselves when a way is chosen without saying', async () => {
+    const clothes = await home.categoryId('shopping')
+    await rule({ eachOwn: [clothes] })
+    expect((await rule({ eachOwn: undefined, from: '2026-12-01' })).status).toBe(204)
+    expect((await costs()).eachOwn).toEqual([clothes])
+    await rule({ eachOwn: [] })
+    expect((await costs()).eachOwn).toEqual([])
+  })
+
+  it('changes what each pays for themselves without touching the ways of sharing', async () => {
+    await spent()
+    const own = (ids: string[], who: Person = home.lea) => who.send('put', '/shared-costs/each-own', { ids })
+    const clothes = await home.categoryId('shopping')
+    const groceries = await home.categoryId('groceries')
+    expect(await own([clothes])).toMatchObject(invalid)
+    await salaries(500_000, 600_000)
+    await rule({ way: 'salary', from: '2026-01-01' })
+    await rule({ from: '2026-06-01' })
+    await salaries(900_000, 600_000)
+    const rules = await world.prisma.shareRule.findMany({ where: { householdId: home.householdId }, orderBy: { from: 'asc' } })
+    expect((await own([groceries, clothes, groceries], home.marco)).status).toBe(204)
+    expect((await costs()).eachOwn.sort()).toEqual([clothes, groceries].sort())
+    expect((await own([clothes])).status).toBe(204)
+    expect((await costs()).eachOwn).toEqual([clothes])
+    expect(await world.prisma.shareRule.findMany({ where: { householdId: home.householdId }, orderBy: { from: 'asc' } })).toEqual(rules)
+
+    const part = (await home.lea.send('post', '/categories', { name: 'Shoes', parentId: clothes })).body.id as string
+    for (const id of [part, await home.categoryId('invested'), await home.categoryId('income')]) {
+      expect([await own([id]), await rule({ eachOwn: [id] })]).toMatchObject([invalid, invalid])
+    }
+    expect((await own(['3b241101-e2bb-4255-8caf-4136c566a962'])).status).toBe(404)
+    expect((await costs()).eachOwn).toEqual([clothes])
+    expect((await own([])).status).toBe(204)
+    expect((await costs()).eachOwn).toEqual([])
+  })
+
+  it('stores the same share whoever chooses by salary, and the two percents add up to 100', async () => {
+    await spent()
+    // 12 times each: 464.5 and 535.5 of 1000, which round apart to 1001.
+    for (const [name, salary] of [['lea', 464_500], ['marco', 535_500]] as const) {
+      await world.prisma.user.update({ where: { email: `${name}@example.com` }, data: { salary, salaryPayments: 12 } })
+    }
+    expect((await costs()).salaryPercent! + (await costs(home.marco)).salaryPercent!).toBe(100)
+    const leaUser = await world.prisma.user.findUniqueOrThrow({ where: { email: 'lea@example.com' } })
+    const chosenBy = async (who: Person) => {
+      await rule({ way: 'salary' }, who)
+      const stored = await world.prisma.shareRule.findFirstOrThrow({ where: { householdId: home.householdId } })
+      const percents = (await costs()).rule!.myPercent + (await costs(home.marco)).rule!.myPercent
+      return { leas: stored.userId === leaUser.id ? stored.permille : 1000 - stored.permille, percents, balance: (await costs()).balance }
+    }
+    const byLea = await chosenBy(home.lea)
+    expect(byLea.percents).toBe(100)
+    expect(await chosenBy(home.marco)).toEqual(byLea)
+  })
+
+  it('lets the first day move earlier while something is settled', async () => {
+    await spent()
+    await rule({ from: '2026-06-01' })
+    await settle(1_000)
+    expect((await rule({ from: '2026-01-01' })).status).toBe(204)
+    // May now counts as well: 5 000 of Lea's less 2 000 of Marco's, less what he paid back.
+    expect(await costs()).toMatchObject({ since: '2026-01-01', balance: 2_000, settled: [{ amount: 1_000 }] })
+  })
+
+  it('says who a card bill without details was for', async () => {
+    await home.importCsv(home.lea, 'lea', [row('2026-11-05', -11_000, 'VISECA PAYMENT SERVICES')])
+    await rule()
+    expect((await rowOf(-11_000)).type).toBe('missing-card')
+    expect((await costs()).balance).toBe(5_500)
+    expect((await paidFor([await idOf(-11_000)], 'partner')).status).toBe(204)
+    expect((await costs()).balance).toBe(11_000)
   })
 
   it('takes off what was settled, until that is removed', async () => {

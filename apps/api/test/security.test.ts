@@ -213,6 +213,7 @@ describe('somebody from another household', () => {
       ['post', '/transactions/paid-for', { ids: [rowId], paidFor: 'partner' }],
       ['put', '/shared-costs/rule', { way: 'half', from: '2026-01-01', eachOwn: [categories['gifts']] }],
       ['delete', `/shared-costs/settled/${settledId}`],
+      ['put', '/shared-costs/each-own', { ids: [categories['gifts']] }],
     ]
     for (const [method, path, body] of attempts) {
       const answer = method === 'get' ? await nina.get(path) : await nina.send(method, path, body)

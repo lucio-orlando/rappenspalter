@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common'
-import { sharedCosts, type SharedCostsDto } from '@rappen/core'
+import { isSpending, sharedCosts, type SharedCostsDto } from '@rappen/core'
 import { Clock } from '../common/clock.js'
 import { AppError, notFound } from '../common/errors.js'
 import { PrismaService } from '../common/prisma.service.js'
@@ -15,7 +15,8 @@ interface Person {
 export interface RuleBody {
   way: 'half' | 'salary'
   from: string
-  eachOwn: string[]
+  /** Left out: stays as it is. */
+  eachOwn?: string[] | undefined
 }
 
 export interface SettledBody {
@@ -24,17 +25,23 @@ export interface SettledBody {
   date: string
 }
 
+/** The one of the two for whom shares are rounded, so that both sides get the same numbers. */
+const roundedFor = ([me, partner]: [Person, Person]) => (me.id < partner.id ? me.id : partner.id)
+
 /** The part of the first in what both earn in a year, in permille. Null unless both earn something. */
-function salaryPermille(me: Person, partner: Person): number | null {
-  const [mine, theirs] = [me, partner].map((p) => (p.salary ?? 0) * p.salaryPayments) as [number, number]
-  return mine > 0 && theirs > 0 ? Math.round((1000 * mine) / (mine + theirs)) : null
+function salaryPermille(people: [Person, Person]): number | null {
+  const [mine, theirs] = people.map((p) => (p.salary ?? 0) * p.salaryPayments) as [number, number]
+  if (!(mine > 0 && theirs > 0)) return null
+  const first = people[0].id === roundedFor(people)
+  const rounded = Math.round((1000 * (first ? mine : theirs)) / (mine + theirs))
+  return first ? rounded : 1000 - rounded
 }
 
 /** A whole percent of the viewer's. Rounded for one of the two, so that both screens add up to 100. */
-function percent(permille: number, of: string, [me, partner]: [Person, Person]): number {
-  const first = me.id < partner.id ? me.id : partner.id
+function percent(permille: number, of: string, people: [Person, Person]): number {
+  const first = roundedFor(people)
   const rounded = Math.round((of === first ? permille : 1000 - permille) / 10)
-  return me.id === first ? rounded : 100 - rounded
+  return people[0].id === first ? rounded : 100 - rounded
 }
 
 const OFF: SharedCostsDto = { rule: null, since: null, salaryPercent: null, balance: 0, months: [], settled: [], eachOwn: [] }
@@ -67,7 +74,7 @@ export class SharedCostsService {
     const people = await this.people(viewer)
     if (!people) return OFF
     const [me, partner] = people
-    const salary = salaryPermille(me, partner)
+    const salary = salaryPermille(people)
     const salaryPercent = salary === null ? null : percent(salary, me.id, people)
     const rules = await this.prisma.shareRule.findMany({ where: { householdId }, orderBy: { from: 'asc' } })
     const latest = rules.at(-1)
@@ -101,20 +108,41 @@ export class SharedCostsService {
 
   async choose(viewer: Viewer, { way, from, eachOwn }: RuleBody): Promise<void> {
     const { householdId, userId } = viewer
-    const ids = [...new Set(eachOwn)]
-    const found = await this.prisma.category.findMany({ where: { householdId, id: { in: ids } }, select: { parentId: true } })
-    if (found.length !== ids.length) throw notFound()
-    const [me, partner] = await this.two(viewer)
+    const own = eachOwn && (await this.mainSpending(householdId, eachOwn))
+    const people = await this.two(viewer)
     // Stored as a number with its first day, so that a raise does not rewrite what is past.
-    const permille = way === 'half' ? 500 : salaryPermille(me, partner)
-    if (from > this.clock.today() || found.some((c) => c.parentId) || permille === null) throw new AppError('invalid')
+    const permille = way === 'half' ? 500 : salaryPermille(people)
+    if (from > this.clock.today() || permille === null) throw new AppError('invalid')
     await this.prisma.$transaction([
       this.prisma.shareRule.deleteMany({ where: { householdId, from: { gte: from } } }),
       this.prisma.shareRule.create({ data: { householdId, from, way: way === 'half' ? 'HALF' : 'SALARY', userId, permille }, select: { id: true } }),
-      // One set for all time: unlike the share it has no history, so a change also counts for the days before `from`.
+      ...(own ? this.setEachOwn(householdId, own) : []),
+    ])
+  }
+
+  async changeEachOwn(viewer: Viewer, ids: string[]): Promise<void> {
+    const { householdId } = viewer
+    const own = await this.mainSpending(householdId, ids)
+    await this.two(viewer)
+    if (!(await this.prisma.shareRule.count({ where: { householdId } }))) throw new AppError('invalid')
+    await this.prisma.$transaction(this.setEachOwn(householdId, own))
+  }
+
+  /** The ids once each. Only main categories of spending, and only the household's own. */
+  private async mainSpending(householdId: string, given: string[]): Promise<string[]> {
+    const ids = [...new Set(given)]
+    const found = await this.prisma.category.findMany({ where: { householdId, id: { in: ids } }, select: { parentId: true, kind: true } })
+    if (found.length !== ids.length) throw notFound()
+    if (found.some((c) => c.parentId || !isSpending(c))) throw new AppError('invalid')
+    return ids
+  }
+
+  /** One set for all time: unlike the share it has no history, so a change also counts for the days before. */
+  private setEachOwn(householdId: string, ids: string[]) {
+    return [
       this.prisma.category.updateMany({ where: { householdId }, data: { eachOwn: false } }),
       this.prisma.category.updateMany({ where: { householdId, id: { in: ids } }, data: { eachOwn: true } }),
-    ])
+    ]
   }
 
   /** Forgets the ways and what was settled. What rows say about who they were for stays. */

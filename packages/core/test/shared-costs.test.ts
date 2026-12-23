@@ -60,6 +60,14 @@ describe('who paid what', () => {
     expect(costs([row('lea', -14_000, { splits })]).balance).toBe(1_500)
   })
 
+  it('lets a split row say who it was for, for all of its spending', () => {
+    const splits = [{ categoryId: 'food', amount: -3_000 }, { categoryId: 'clothes', amount: -2_000 }, { categoryId: 'etf', amount: -9_000 }]
+    const split = (paidFor: LedgerRow['paidFor']) => costs([row('lea', -14_000, { splits, paidFor })])
+    expect(split('BOTH')).toEqual({ balance: 2_500, months: [{ month: '2026-05', paid: [5_000, 0], joint: 0 }] })
+    expect(split('PARTNER')).toEqual({ balance: 5_000, months: [{ month: '2026-05', paid: [5_000, 0], joint: 0 }] })
+    expect(split('OWNER')).toEqual({ balance: 0, months: [] })
+  })
+
   it('shows the joint account only as information', () => {
     expect(costs([row('joint', -8_000), row('joint', -200_000, { category: 'rent' })])).toEqual({ balance: 0, months: [{ month: '2026-05', paid: [0, 0], joint: 208_000 }] })
   })

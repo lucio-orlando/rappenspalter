@@ -6,7 +6,8 @@ import { CurrentViewer, type Viewer } from '../common/viewer.js'
 import { zDate, zId, ZodPipe, zRappen } from '../common/zod.pipe.js'
 import { SharedCostsService } from './shared-costs.service.js'
 
-const Rule = z.object({ way: z.enum(['half', 'salary']), from: zDate, eachOwn: z.array(zId).max(200) })
+const Rule = z.object({ way: z.enum(['half', 'salary']), from: zDate, eachOwn: z.array(zId).max(200).optional() })
+const EachOwn = z.object({ ids: z.array(zId).max(200) })
 const Settled = z.object({ amount: zRappen.min(1), byMe: z.boolean(), date: zDate })
 
 @Controller('shared-costs')
@@ -22,6 +23,12 @@ export class SharedCostsController {
   @Put('rule')
   choose(@CurrentViewer() viewer: Viewer, @Body(new ZodPipe(Rule)) body: z.infer<typeof Rule>) {
     return this.shared.choose(viewer, body)
+  }
+
+  @HttpCode(204)
+  @Put('each-own')
+  eachOwn(@CurrentViewer() viewer: Viewer, @Body(new ZodPipe(EachOwn)) { ids }: z.infer<typeof EachOwn>) {
+    return this.shared.changeEachOwn(viewer, ids)
   }
 
   @HttpCode(204)
