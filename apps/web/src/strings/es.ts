@@ -186,8 +186,8 @@ export const t: Words = {
     empty: { title: 'Ningún movimiento coincide', body: 'Prueba otro mes o borra la búsqueda.', action: 'Borrar todo' },
   },
   tags: {
-    title: 'Etiquetas', one: 'Etiqueta', all: 'Todos', lead: 'Nombres para lo que va junto, como unas vacaciones. Cada uno suma lo que costó.',
-    new: 'Nueva etiqueta', createIt: 'Crear etiqueta', name: 'Nombre', shared: (partner) => `El nombre lo veis los dos, tú y ${partner}.`, taken: 'Ya hay una etiqueta con este nombre.',
+    title: 'Etiquetas', one: 'Etiqueta', gone: 'Etiqueta eliminada', all: 'Todos', lead: 'Nombres para lo que va junto, como unas vacaciones. Cada uno suma lo que costó.',
+    new: 'Nueva etiqueta', createIt: 'Crear etiqueta', name: 'Nombre', shared: (partner) => `El nombre lo veis tanto tú como ${partner}.`, taken: 'Ya hay una etiqueta con este nombre.',
     search: 'Buscar una etiqueta', none: (typed) => `Ninguna etiqueta se llama «${typed}».`, showAll: (n) => `Ver las ${n}`,
     empty: { title: 'Todavía no hay etiquetas', body: 'Después de unas vacaciones, poned nombre a esos días, por ejemplo Italia, y mirad cuánto costó todo.' },
     unused: 'Todavía sin nada', rows: (n) => rows(n),

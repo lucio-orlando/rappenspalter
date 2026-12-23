@@ -259,3 +259,87 @@ test('two hundred tags stay easy to look through', async ({ guest }) => {
   await expect(picker.getByRole('listitem')).toHaveCount(1)
   expect(await layout(guest)).toEqual([])
 })
+
+/** A row of Marco's that Lea sees, so that he can take it away from them. */
+const marcosRow = async (marco: Page, from: string, to: string) =>
+  (await rowsOf(marco, `type=spending&from=${from}&to=${to}`)).rows.find((row) => row.canHide && row.owner === 'me' && row.amount < 0)!
+const show = (marco: Page, id: string, visibility: string) => marco.request.post('/api/transactions/visibility', { data: { ids: [id], visibility }, headers })
+
+test('a row that is hidden while the window is open leaves the list, and the rest can be added', async ({ lea, marco, problems }) => {
+  const { id } = (await (await lea.request.post('/api/tags', { data: { name: 'Meanwhile' }, headers })).json()) as Tag
+  const theirs = await marcosRow(marco, '2026-08-01', '2026-08-31')
+  await lea.goto(`/tags/${id}`)
+  await lea.getByRole('button', { name: 'Add spending' }).click()
+  const period = lea.getByRole('dialog', { name: 'Add spending' })
+  await pickDays(period, '2026-08-01', '2026-08-31')
+  await period.getByRole('button', { name: 'Tick all' }).click()
+  const all = await period.getByRole('checkbox').count()
+  await show(marco, theirs.id, 'HIDDEN')
+  try {
+    const add = period.getByRole('button', { name: 'Add', exact: true })
+    await add.click()
+    await expect(lea.getByText('This is no longer here.')).toBeVisible()
+    expect(problems.splice(0).join()).toContain('404')
+    await expect(period.getByRole('checkbox')).toHaveCount(all - 1)
+    await add.click()
+    await expect(lea.getByText(`${all - 1} rows added.`)).toBeVisible()
+  } finally {
+    await show(marco, theirs.id, 'SHARED')
+    await lea.request.delete(`/api/tags/${id}`, { headers })
+  }
+})
+
+test('a tag that is deleted while its window is open is gone from the screen', async ({ lea, marco, problems }) => {
+  const { id } = (await (await lea.request.post('/api/tags', { data: { name: 'Short lived' }, headers })).json()) as Tag
+  await lea.goto(`/tags/${id}`)
+  await lea.getByRole('button', { name: 'Add spending' }).click()
+  const period = lea.getByRole('dialog', { name: 'Add spending' })
+  await pickDays(period, '2026-08-01', '2026-08-31')
+  await marco.request.delete(`/api/tags/${id}`, { headers })
+  await period.getByRole('button', { name: 'Add', exact: true }).click()
+  await expect(main(lea)).toContainText('This is no longer here')
+  await expect(lea.getByRole('dialog')).toHaveCount(0)
+  expect(problems.splice(0).join()).toContain('404')
+
+  // The filter of a deleted tag, kept in an address, says what it is.
+  await lea.goto(`/rows?type=spending&tag=${id}`)
+  await expect(lea.getByRole('button', { name: 'Remove filter: Deleted tag' })).toBeVisible()
+  await lea.getByRole('button', { name: 'More filters' }).click()
+  await expect(lea.getByLabel('Tag', { exact: true }).locator('option:checked')).toHaveText('Deleted tag')
+})
+
+test('a tag name that the partner took a moment ago is said to be a tag, and is then offered', async ({ lea, marco, problems }) => {
+  await lea.goto('/rows?type=spending&month=2026-08')
+  await main(lea).locator('li button').first().click()
+  await lea.getByRole('dialog').getByRole('button', { name: 'Add a tag' }).click()
+  const picker = lea.getByRole('dialog', { name: 'Add a tag' })
+  await picker.getByRole('searchbox').fill('Same idea')
+  const { id } = (await (await marco.request.post('/api/tags', { data: { name: 'Same idea' }, headers })).json()) as Tag
+  await picker.getByRole('button', { name: 'Add “Same idea”' }).click()
+  await expect(lea.getByText('There is already a tag with this name.')).toBeVisible()
+  expect(problems.splice(0).join()).toContain('409')
+  await picker.getByRole('button', { name: 'Same idea', exact: true }).click()
+  await expect(lea.getByText('Added to Same idea.')).toBeVisible()
+  await lea.request.delete(`/api/tags/${id}`, { headers })
+})
+
+test('Enter takes the first tag shown, and makes one only when none fits', async ({ lea }) => {
+  const made = async (name: string) => ((await (await lea.request.post('/api/tags', { data: { name }, headers })).json()) as Tag).id
+  const id = await made('Sailing week')
+  await lea.goto('/rows?type=spending&month=2026-08')
+  const open = async () => {
+    await main(lea).locator('li button').first().click()
+    await lea.getByRole('dialog').getByRole('button', { name: 'Add a tag' }).click()
+  }
+  const box = lea.getByRole('dialog', { name: 'Add a tag' }).getByRole('searchbox')
+  await open()
+  await box.fill('sail')
+  await box.press('Enter')
+  await expect(lea.getByText('Added to Sailing week.')).toBeVisible()
+  expect((await tags(lea)).map((tag) => tag.name)).not.toContain('sail')
+  await open()
+  await box.fill('Rowing')
+  await box.press('Enter')
+  await expect(lea.getByText('Added to Rowing.')).toBeVisible()
+  for (const gone of [id, (await tagged(lea, 'Rowing')).id]) await lea.request.delete(`/api/tags/${gone}`, { headers })
+})

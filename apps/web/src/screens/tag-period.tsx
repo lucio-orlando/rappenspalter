@@ -1,12 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
-import type { RowDto, TagCandidatesDto, TagDto } from '@rappen/core'
+import { type RowDto, spendingSplits, type TagCandidatesDto, type TagDto } from '@rappen/core'
 import { useState } from 'react'
 import { api } from '../lib/api.ts'
 import { useCategories } from '../lib/queries.ts'
 import { chfExact, day, t } from '../strings.ts'
 import { Button, ErrorNote, Field, Input, Loading, Money, Placeholder } from '../ui/basics.tsx'
 import { Dialog } from '../ui/dialog.tsx'
-import { spendingSplits } from '../ui/tag-field.tsx'
 import { useAction } from '../ui/use-action.ts'
 
 const p = t.tags.period

@@ -183,11 +183,11 @@ export const t: Words = {
     empty: { title: 'Keine Buchung passt', body: 'Versuche einen anderen Monat oder lösche die Suche.', action: 'Alles löschen' },
   },
   tags: {
-    title: 'Etiketten', one: 'Etikett', all: 'Alle', lead: 'Namen für das, was zusammengehört, zum Beispiel Ferien. Jedes zählt zusammen, was es gekostet hat.',
+    title: 'Etiketten', one: 'Etikett', gone: 'Gelöschtes Etikett', all: 'Alle', lead: 'Namen für das, was zusammengehört, zum Beispiel Ferien. Jedes zählt zusammen, was es gekostet hat.',
     new: 'Neues Etikett', createIt: 'Etikett anlegen', name: 'Name', shared: (partner) => `Den Namen seht ihr beide, du und ${partner}.`, taken: 'Ein Etikett mit diesem Namen gibt es schon.',
     search: 'Etikett suchen', none: (typed) => `Kein Etikett heisst «${typed}».`, showAll: (n) => `Alle ${n} zeigen`,
     empty: { title: 'Noch keine Etiketten', body: 'Gebt nach den Ferien diesen Tagen einen Namen, etwa Italien, und seht, was alles zusammen gekostet hat.' },
-    unused: 'Noch nichts damit versehen', rows: (n) => rows(n),
+    unused: 'Noch nichts dabei', rows: (n) => rows(n),
     days: (from, to) => (from === to ? dayYear(from) : `${firstOf(from, to, calendar)} bis ${dayYear(to)}`),
     add: 'Ausgaben hinzufügen', nothingYet: 'Noch ist nichts dabei. Füge die Ausgaben der Tage hinzu, um die es ging.',
     period: {
@@ -198,7 +198,7 @@ export const t: Words = {
     },
     allOf: (name) => `Alles von ${name}`, toAll: 'Alle Etiketten',
     rename: 'Umbenennen', renamed: 'Umbenannt.', deleteAsk: (name) => `${name} löschen?`, deleteBody: 'Die Buchungen bleiben, wie sie sind. Nur das Etikett verschwindet.', deleted: (name) => `${name} ist gelöscht.`,
-    addOne: 'Etikett hinzufügen', findOrName: 'Etikett suchen oder neu benennen', create: (name) => `«${name}» anlegen`, remove: (name) => `Etikett ${name} entfernen`,
+    addOne: 'Etikett hinzufügen', findOrName: 'Etikett suchen oder ein neues benennen', create: (name) => `«${name}» anlegen`, remove: (name) => `Etikett ${name} entfernen`,
     added: (name) => `Zu ${name} hinzugefügt.`, removed: (name) => `Aus ${name} entfernt.`, onThis: 'Diese Buchung hat es schon.',
   },
 

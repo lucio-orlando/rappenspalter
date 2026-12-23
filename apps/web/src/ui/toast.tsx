@@ -11,8 +11,10 @@ interface Toast {
 interface ToastApi {
   say: (text: string, undo?: () => void) => void
   fail: (error: unknown) => void
+  /** Something went wrong, in words that are more exact than those of the error. */
+  warn: (text: string) => void
 }
-const Context = createContext<ToastApi>({ say: () => {}, fail: () => {} })
+const Context = createContext<ToastApi>({ say: () => {}, fail: () => {}, warn: () => {} })
 export const useToast = () => useContext(Context)
 
 const SECONDS = 8
@@ -22,7 +24,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<Toast | null>(null)
   const show = useCallback((next: Omit<Toast, 'id'>) => setToast((old) => ({ ...next, id: (old?.id ?? 0) + 1 })), [])
   const value = useMemo<ToastApi>(
-    () => ({ say: (text, undo) => show({ text, undo }), fail: (error) => show({ text: messageFor(error), isError: true }) }),
+    () => ({ say: (text, undo) => show({ text, undo }), fail: (error) => show({ text: messageFor(error), isError: true }), warn: (text) => show({ text, isError: true }) }),
     [show],
   )
   useEffect(() => {

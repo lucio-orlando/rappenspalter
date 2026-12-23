@@ -103,10 +103,12 @@ function Filters({ search, set, onClear, pickCategory }: { search: RowSearch; se
   const text = useTyped(search.q ?? '', (q) => set({ q: q || undefined }))
   const years = [...new Set((months?.months ?? []).map(({ month }) => month.slice(0, 4)))].reverse()
   const account = search.account === 'partner' ? r.sharedBy(me?.partnerName ?? '') : (accounts?.find((x) => x.id === search.account)?.name ?? r.account)
+  // An address can still name a tag that is gone by now. The filter is on all the same, so it has to say so.
+  const isGone = Boolean(search.tag && tags && !tags.some((x) => x.id === search.tag))
   const tag = tags?.find((x) => x.id === search.tag)?.name
   const further: [keyof RowSearch, string | false | undefined][] = [
     ['from', search.from && r.chips.from(dayYear(search.from))], ['to', search.to && r.chips.to(dayYear(search.to))], ['account', search.account && account],
-    ['min', search.min !== undefined && r.chips.min(chf(search.min))], ['max', search.max !== undefined && r.chips.max(chf(search.max))], ['sort', search.sort && r.largest.toLowerCase()], ['tag', search.tag && r.chips.tag(tag ?? t.tags.one)],
+    ['min', search.min !== undefined && r.chips.min(chf(search.min))], ['max', search.max !== undefined && r.chips.max(chf(search.max))], ['sort', search.sort && r.largest.toLowerCase()], ['tag', isGone ? t.tags.gone : tag !== undefined && r.chips.tag(tag)],
   ]
   const active = further.filter(([, label]) => label)
   const isFiltered = active.length > 0 || Boolean(search.q || search.month || search.category || search.merchant)
@@ -161,6 +163,7 @@ function Filters({ search, set, onClear, pickCategory }: { search: RowSearch; se
                   <Select id={id} value={search.tag ?? ''} onChange={(e) => set({ tag: e.target.value || undefined })}>
                     <option value="">{r.anyTag}</option>
                     {tags?.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                    {isGone && <option value={search.tag}>{t.tags.gone}</option>}
                   </Select>
                 )}
               </Field>

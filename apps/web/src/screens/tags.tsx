@@ -8,6 +8,7 @@ import { t } from '../strings.ts'
 import { Button, Empty, ErrorNote, Field, Input, Loading, messageFor, Money, Placeholder, ScreenTitle } from '../ui/basics.tsx'
 import { Dialog } from '../ui/dialog.tsx'
 import { SpendingTabs } from '../ui/spending-tabs.tsx'
+import { isBehind } from '../ui/use-action.ts'
 
 /** A list that fits on a screen or two is just a list. */
 const SEARCHED = 8
@@ -72,7 +73,9 @@ export function TagsScreen() {
 export function NameForm({ initial = '', submit, save }: { initial?: string; submit: string; save: (name: string) => Promise<unknown> }) {
   const { data: me } = useQuery(meQuery)
   const [name, setName] = useState(initial)
-  const change = useMutation({ mutationFn: save })
+  const refresh = useRefreshLedger()
+  // The partner may have taken the name or deleted the tag.
+  const change = useMutation({ mutationFn: save, onError: (error) => void (isBehind(error) && refresh()) })
   const onSubmit = (event: FormEvent) => {
     event.preventDefault()
     if (name.trim()) change.mutate(name.trim())

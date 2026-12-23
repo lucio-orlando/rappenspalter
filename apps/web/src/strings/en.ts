@@ -185,7 +185,7 @@ export const t = {
     empty: { title: 'No rows match', body: 'Try another month, or clear the search.', action: 'Clear all' },
   },
   tags: {
-    title: 'Tags', one: 'Tag', all: 'All', lead: 'Names for what belongs together, such as a holiday. Each one adds up what it cost.',
+    title: 'Tags', one: 'Tag', gone: 'Deleted tag', all: 'All', lead: 'Names for what belongs together, such as a holiday. Each one adds up what it cost.',
     new: 'New tag', createIt: 'Create tag', name: 'Name', shared: (partner: string) => `You and ${partner} both see the name.`, taken: 'There is already a tag with this name.',
     search: 'Find a tag', none: (typed: string) => `No tag called “${typed}”.`, showAll: (n: number) => `Show all ${n}`,
     empty: { title: 'No tags yet', body: 'After a holiday, give those days a name, such as Italy, and see what it all cost.' },

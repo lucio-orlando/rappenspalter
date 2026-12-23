@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { type CategoryDto, isSpending, matchesWords, type RowDto, type TagDto } from '@rappen/core'
+import { matchesWords, type RowDto, spendingSplits, type TagDto } from '@rappen/core'
 import { type FormEvent, useState } from 'react'
 import { api } from '../lib/api.ts'
 import { meQuery, tagsQuery, useCategories } from '../lib/queries.ts'
@@ -10,12 +10,6 @@ import { useAction } from './use-action.ts'
 
 /** As many as fit a window without scrolling. The others are found by their name. */
 const OFFERED = 8
-
-/** The parts of a row that are spending, as the server counts them for a tag. */
-export const spendingSplits = (row: RowDto, byId: Map<string, CategoryDto>) =>
-  row.type === 'normal' || row.type === 'missing-card'
-    ? row.splits.filter((s) => (s.categoryId ? isSpending(byId.get(s.categoryId) ?? { kind: 'INCOME' }) : s.amount < 0))
-    : []
 
 /** The tags of one row, in its window. Only spending gets new ones, so that a tag always adds up. */
 export function TagField({ row, onDone }: { row: RowDto; onDone: () => void }) {
@@ -37,6 +31,7 @@ export function TagField({ row, onDone }: { row: RowDto; onDone: () => void }) {
         await change(id, 'add')
       },
       say: t.tags.added(tag.name),
+      taken: t.tags.taken,
       undo: () => change(id!, 'remove'),
     }, { onSuccess: onDone })
   }
@@ -70,10 +65,14 @@ function Picker({ tags, has, busy, onPick }: { tags: TagDto[]; has: string[]; bu
   const same = tags.find((tag) => tag.name.toLowerCase() === name.toLowerCase())
   const found = tags.filter((tag) => !has.includes(tag.id) && (!name || matchesWords(tag.name, name))).slice(0, OFFERED)
   const onThis = same !== undefined && has.includes(same.id)
+  const make = () => !busy && onPick({ name })
+  // Enter takes the tag of that name, or else the first one shown. A new one only when none fits.
   const submit = (event: FormEvent) => {
     event.preventDefault()
     if (busy || !name || onThis) return
-    onPick(same ? { id: same.id, name: same.name } : { name })
+    const first = same ?? found[0]
+    if (first) onPick({ id: first.id, name: first.name })
+    else make()
   }
   return (
     <form onSubmit={submit}>
@@ -86,7 +85,7 @@ function Picker({ tags, has, busy, onPick }: { tags: TagDto[]; has: string[]; bu
         ))}
       </ul>
       {onThis && <p role="status" className="mt-4 text-quiet">{t.tags.onThis}</p>}
-      {name && !same && <Button type="submit" kind="primary" className="mt-4" disabled={busy}>{t.tags.create(name)}</Button>}
+      {name && !same && <Button kind="primary" className="mt-4" disabled={busy} onClick={make}>{t.tags.create(name)}</Button>}
       <p className="mt-4 text-small text-quiet">{t.tags.shared(me?.partnerName ?? '')}</p>
     </form>
   )
