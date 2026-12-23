@@ -27,14 +27,11 @@ export class AuthService {
 
   async login(emailInput: string, password: string, address: string): Promise<string> {
     const email = emailInput.trim().toLowerCase()
-    if (this.limit.isBlocked(email, address)) throw new AppError('too-many-attempts')
+    if (!this.limit.attempt(email, address)) throw new AppError('too-many-attempts')
     const user = await this.prisma.user.findUnique({ where: { email }, select: { id: true, passwordHash: true, sessionVersion: true } })
     const matches = await verify(user?.passwordHash ?? (await this.decoy), password)
-    if (!user || !matches) {
-      this.limit.failed(email, address)
-      throw new AppError('login-failed')
-    }
-    this.limit.succeeded(email)
+    if (!user || !matches) throw new AppError('login-failed')
+    this.limit.succeeded(email, address)
     return this.seal(user)
   }
 

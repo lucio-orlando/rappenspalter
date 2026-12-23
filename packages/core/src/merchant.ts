@@ -22,14 +22,19 @@ const LEAD_INS = [
   /^(SUMUP|PAYPAL|SQ|ZETTLE|WL|PP|SP) ?\*/,
 ]
 
+/** No bank writes more. Everything after it is ignored when looking for the shop. */
+const LONGEST = 300
+
 export function stripNoise(raw: string): string {
   let text = raw
+    .slice(0, LONGEST)
     .toUpperCase()
     .replace(/\s+/g, ' ')
     // Card numbers, whole or masked: 4444 5555 6666 7777, XXXX XXXX XXXX 1234, 5123**1234
     .replace(/\b(?:\d{4}[ -]?){3}\d{4}\b/g, ' ')
-    .replace(/(?:[X*•]{2,}[ -]?)+\d{2,4}\b/g, ' ')
-    .replace(/\b\d{4,6}[X*•]{2,}\d{2,4}\b/g, ' ')
+    // At most 40 characters each, so that no text can make the search run for long.
+    .replace(/[X*•]{2}[X*• -]{0,40}\d{2,4}\b/g, ' ')
+    .replace(/\b\d{4,6}[X*•]{2,12}\d{2,4}\b/g, ' ')
     .replace(/\b(KARTE|CARD|KARTEN)[- ]?(NR|NO|NUMMER)?\.?:? ?(?=\s|$)/g, ' ')
     // Dates and times
     .replace(/\b\d{1,2}\.\d{1,2}\.(\d{4}|\d{2})?\b/g, ' ')
@@ -65,7 +70,7 @@ const toKey = (name: string) => name.toUpperCase().replace(/[^\p{L}\p{N}]+/gu, '
 
 export function cleanMerchant(raw: string): CleanedMerchant {
   const stripped = stripNoise(raw)
-  const upper = raw.toUpperCase().replace(/\s+/g, ' ')
+  const upper = raw.slice(0, LONGEST).toUpperCase().replace(/\s+/g, ' ')
   const shop = SHOPS.find((s) => s.match.test(stripped)) ?? SHOPS.find((s) => s.match.test(upper))
   if (shop?.name) return { key: toKey(shop.name), name: shop.name, category: shop.category ?? null }
 

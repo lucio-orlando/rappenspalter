@@ -56,3 +56,14 @@ it('has a demo login in demo mode only', async () => {
     process.env['DEMO_MODE'] = 'true'
   }
 })
+
+it('answers nobody who is signed out, on every route but those of the login page and the health check', async () => {
+  const open = ['get /auth/options', 'get /auth/session', 'post /auth/login', 'post /auth/demo', 'get /health']
+  const routes = world.routes().filter(({ method, path }) => !open.includes(`${method} ${path}`))
+  expect(routes.length).toBeGreaterThan(40)
+  for (const { method, path } of routes) {
+    const url = `/api${path.replace(':month', '2026-11').replace(':id', '3b241101-e2bb-4255-8caf-4136c566a962')}`
+    const response = await request(world.server)[method as 'get'](url).set(HEADER)
+    expect([method, path, response.status, response.body]).toEqual([method, path, 401, { code: 'signed-out' }])
+  }
+})

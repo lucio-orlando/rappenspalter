@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common'
 import type { AccountDto, RuleDto } from '@rappen/core'
 import { AppError } from '../common/errors.js'
 import { PrismaService } from '../common/prisma.service.js'
-import type { Viewer } from '../common/viewer.js'
+import { rulesFor, type Viewer } from '../common/viewer.js'
 import { LedgerReader } from '../ledger/ledger.reader.js'
 
 export interface NewAccountInput {
@@ -57,7 +57,7 @@ export class AccountsService {
   async rules(viewer: Viewer): Promise<RuleDto[]> {
     const [rules, visible] = await Promise.all([
       this.prisma.rule.findMany({
-        where: { householdId: viewer.householdId },
+        where: rulesFor(viewer),
         select: { id: true, userId: true, merchantId: true, merchant: { select: { name: true } }, categoryId: true, minAmount: true, maxAmount: true },
         orderBy: { createdAt: 'desc' },
       }),

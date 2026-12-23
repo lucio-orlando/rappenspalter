@@ -91,6 +91,7 @@ export class LedgerWriter {
               categoryId: command.categoryId,
               minAmount: command.range?.min ?? null,
               maxAmount: command.range?.max ?? null,
+              isPrivate: rows.some((r) => r.visibility !== 'SHARED'),
             },
             select: { id: true },
           })
@@ -121,12 +122,34 @@ export class LedgerWriter {
   }
 
   async setVisibility(viewer: Viewer, ids: string[], visibility: Visibility): Promise<ChangedDto> {
-    const rows = await this.visibleRows(viewer, ids)
-    // Somebody else's row, or one on the joint account: nothing here for you to change.
-    if (rows.some((r) => r.account.ownerId !== viewer.userId)) throw notFound()
-    if (rows.some((r) => r.kind !== 'NORMAL')) throw new AppError('transfer-is-shared')
-    await this.prisma.transaction.updateMany({ where: { id: { in: ids } }, data: { visibility } })
-    return { changed: rows.length, undo: this.snapshot(rows) }
+    return this.prisma.exclusively(viewer.householdId, async (tx) => {
+      const rows = await this.visibleRows(viewer, ids)
+      // Somebody else's row, or one on the joint account: nothing here for you to change.
+      if (rows.some((r) => r.account.ownerId !== viewer.userId)) throw notFound()
+      if (rows.some((r) => r.kind !== 'NORMAL')) throw new AppError('transfer-is-shared')
+      await tx.transaction.updateMany({ where: { id: { in: ids } }, data: { visibility } })
+      if (visibility !== 'SHARED') await this.keepRulesPrivate(tx, viewer, rows)
+      return { changed: rows.length, undo: this.snapshot(rows) }
+    })
+  }
+
+  /** A rule must not tell what the row no longer does: its amounts, or a shop nobody shares any more. */
+  private async keepRulesPrivate(tx: Tx, viewer: Viewer, rows: RowRecord[]) {
+    const merchantIds = [...new Set(rows.flatMap((r) => r.merchantId ?? []))]
+    const stillShared = await tx.transaction.findMany({
+      where: { householdId: viewer.householdId, visibility: 'SHARED', merchantId: { in: merchantIds } },
+      select: { merchantId: true },
+      distinct: ['merchantId'],
+    })
+    const shared = stillShared.flatMap((r) => r.merchantId ?? [])
+    await tx.rule.updateMany({
+      where: {
+        userId: viewer.userId,
+        merchantId: { in: merchantIds },
+        OR: [{ minAmount: { not: null } }, { maxAmount: { not: null } }, { merchantId: { notIn: shared } }],
+      },
+      data: { isPrivate: true },
+    })
   }
 
   async restore(viewer: Viewer, undo: UndoDto): Promise<void> {

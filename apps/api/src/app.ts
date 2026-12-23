@@ -4,6 +4,7 @@ import { NestFactory } from '@nestjs/core'
 import type { NestExpressApplication } from '@nestjs/platform-express'
 import type { NextFunction, Request, Response } from 'express'
 import { AppModule } from './app.module.js'
+import { secret } from './auth/session.js'
 
 export function configure(app: INestApplication): void {
   app.setGlobalPrefix('api')
@@ -16,6 +17,7 @@ export function configure(app: INestApplication): void {
 }
 
 export async function createApp(): Promise<INestApplication> {
+  secret()
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { logger: ['error', 'warn'] })
   app.disable('x-powered-by')
   // The undo of a rule can carry a few thousand rows.

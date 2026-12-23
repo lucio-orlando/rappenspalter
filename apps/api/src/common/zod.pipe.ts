@@ -3,11 +3,17 @@ import { isMonth, isPlainDate } from '@rappen/core'
 import { z } from 'zod'
 import { AppError } from './errors.js'
 
+/** A NUL or half a character cannot be stored. No honest request contains one. */
+const isStorable = (value: unknown): boolean => {
+  if (typeof value === 'string') return !value.includes('\0') && value.isWellFormed()
+  return typeof value !== 'object' || value === null || Object.values(value).every(isStorable)
+}
+
 export class ZodPipe<T> implements PipeTransform<unknown, T> {
   constructor(private readonly schema: z.ZodType<T>) {}
   transform(value: unknown): T {
     const result = this.schema.safeParse(value)
-    if (!result.success) throw new AppError('invalid')
+    if (!result.success || !isStorable(value)) throw new AppError('invalid')
     return result.data
   }
 }

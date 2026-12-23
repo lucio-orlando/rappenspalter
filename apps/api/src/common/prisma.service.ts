@@ -13,6 +13,26 @@ export class PrismaService extends PrismaClient implements OnModuleDestroy {
       transactionOptions: { timeout: 60_000, maxWait: 10_000 },
     })
   }
+
+  private readonly lines = new Map<string, Promise<unknown>>()
+
+  /**
+   * Changes to one household happen one after the other. Most of them read first and then decide,
+   * and two people, or one double click, must not both decide on the old state.
+   * The line in memory keeps those who wait from using up connections, the row lock covers a second process.
+   */
+  exclusively<T>(householdId: string, work: (tx: Tx) => Promise<T>): Promise<T> {
+    const turn = async () =>
+      this.$transaction(async (tx) => {
+        await tx.$queryRaw`select id from "Household" where id = ${householdId} for update`
+        return work(tx)
+      })
+    const result = (this.lines.get(householdId) ?? Promise.resolve()).then(turn)
+    const settled = result.catch(() => undefined).then(() => void (this.lines.get(householdId) === settled && this.lines.delete(householdId)))
+    this.lines.set(householdId, settled)
+    return result
+  }
+
   async onModuleDestroy() {
     await this.$disconnect()
   }

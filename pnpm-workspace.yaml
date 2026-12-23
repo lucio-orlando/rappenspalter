@@ -12,3 +12,7 @@ allowBuilds:
   '@prisma/engines': true
   prisma: true
   '@swc/core': false
+# Both sit inside the Prisma command line only. Patched versions of what its own release still pins.
+overrides:
+  effect: '>=3.22.1 <4'
+  mysql2: '>=3.25.0 <4'

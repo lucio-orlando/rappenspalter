@@ -1,6 +1,8 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Post, UploadedFiles, UseGuards, UseInterceptors } from '@nestjs/common'
+import { applyDecorators, Body, type CanActivate, Controller, Delete, type ExecutionContext, Get, HttpCode, Param, Post, UploadedFiles, UseGuards, UseInterceptors } from '@nestjs/common'
 import { FilesInterceptor } from '@nestjs/platform-express'
 import { DATE_FORMATS, DELIMITERS, ENCODINGS, type ImportPlanItem } from '@rappen/core'
+import type { Request } from 'express'
+import { finished } from 'node:stream/promises'
 import multer from 'multer'
 import { z } from 'zod'
 import { AppError } from '../common/errors.js'
@@ -33,11 +35,23 @@ const readPlan = (json: unknown): ImportPlanItem[] => {
     throw new AppError('invalid')
   }
 }
+/** Files are held in memory, so the request as a whole has a limit too. Checked before anything is read. */
+const MAX_UPLOAD_BYTES = 40 * 1024 * 1024
+class UploadSize implements CanActivate {
+  async canActivate(context: ExecutionContext) {
+    const request = context.switchToHttp().getRequest<Request>()
+    if (Number(request.headers['content-length']) <= MAX_UPLOAD_BYTES) return true
+    // Let the rest run into nothing. Answering while the browser still sends looks like a broken connection.
+    request.resume()
+    await finished(request).catch(() => undefined)
+    throw new AppError('file-too-large')
+  }
+}
 const Upload = () =>
-  UseInterceptors(FilesInterceptor('files', 20, { storage: multer.memoryStorage(), limits: { fileSize: MAX_FILE_BYTES }, defParamCharset: 'utf8' }))
+  applyDecorators(UseGuards(UploadSize), UseInterceptors(FilesInterceptor('files', 20, { storage: multer.memoryStorage(), limits: { fileSize: MAX_FILE_BYTES }, defParamCharset: 'utf8' })))
 const toFiles = (files: Express.Multer.File[] | undefined) => {
   if (!files?.length) throw new AppError('invalid')
-  return files.map((f) => ({ name: f.originalname, content: f.buffer }))
+  return files.map((f) => ({ name: f.originalname.replace(/\p{Cc}/gu, ''), content: f.buffer }))
 }
 
 @Controller('imports')

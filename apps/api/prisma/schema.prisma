@@ -226,6 +226,8 @@ model Rule {
   maxAmount   Int?
   categoryId  String
   category    Category  @relation(fields: [categoryId], references: [id])
+  /// Made on a row the partner cannot see. Stays with its author.
+  isPrivate   Boolean   @default(false)
   createdAt   DateTime  @default(now())
   splits      Split[]
 

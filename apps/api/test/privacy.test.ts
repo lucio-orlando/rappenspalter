@@ -26,14 +26,6 @@ const privateRows = (owner: 'lea' | 'marco') =>
     select: { id: true, amount: true, visibility: true, date: true, merchantId: true, importBatchId: true },
   })
 
-/** Every GET route the application has, read from the router, so a new endpoint cannot be forgotten here. */
-function routes(): { method: string; path: string }[] {
-  const { stack } = (world.app.getHttpAdapter().getInstance() as { router: { stack: { route?: { path: string; methods: Record<string, boolean> } }[] } }).router
-  return stack.flatMap(({ route }) =>
-    route ? Object.keys(route.methods).map((method) => ({ method, path: route.path.replace(/^\/api/, '') })) : [],
-  )
-}
-
 async function urls(viewer: Person): Promise<string[]> {
   const months = (await viewer.get('/months')).body.months.map((m: { month: string }) => m.month) as string[]
   const row = (await viewer.get('/transactions')).body.rows[0].id
@@ -64,7 +56,7 @@ async function urls(viewer: Person): Promise<string[]> {
     '/transactions/:id': [`/transactions/${row}`],
     '/transactions/:id/affected': categories.slice(0, 3).map((c) => `/transactions/${row}/affected?categoryId=${c}`),
   }
-  const existing = routes().filter((r) => r.method === 'get').map((r) => r.path)
+  const existing = world.routes().filter((r) => r.method === 'get').map((r) => r.path)
   expect(existing.length).toBeGreaterThan(15)
   expect(existing.filter((path) => !concrete[path])).toEqual([])
   return Object.values(concrete).flat()

@@ -46,7 +46,7 @@ export const t = {
     'signed-out': 'You are signed out. Log in to go on.',
     'not-found': 'This is no longer here. Go back and pick something else.',
     invalid: 'That did not fit. Check what you entered and try again.',
-    'file-too-large': 'One file is larger than 10 MB. Export a shorter period and try again.',
+    'file-too-large': 'That is too much at once: 10 MB for one file, 40 MB together. Take fewer files, or a shorter period.',
     'splits-do-not-balance': 'The parts do not add up to the whole amount.',
     'transfer-is-shared': 'Transfers are already left out of all totals, so there is nothing to hide.',
     'import-not-ready': 'One file still needs an answer. Nothing was imported.',

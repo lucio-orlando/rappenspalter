@@ -7,7 +7,7 @@ import {
 } from '@rappen/core'
 import { AppError } from '../common/errors.js'
 import { PrismaService, type Tx } from '../common/prisma.service.js'
-import type { Viewer } from '../common/viewer.js'
+import { rulesFor, type Viewer } from '../common/viewer.js'
 import type { Prisma } from '../generated/prisma/client.js'
 import { Relinker } from '../ledger/relink.js'
 
@@ -45,7 +45,8 @@ class PreviewOnly extends Error {
   }
 }
 
-const decode = (content: Buffer, encoding: string) => new TextDecoder(encoding).decode(content)
+/** Without NUL characters, which some exports contain and no database takes. */
+const decode = (content: Buffer, encoding: string) => new TextDecoder(encoding).decode(content).replaceAll('\0', '')
 const isXml = (content: Buffer) => /^\s*(\uFEFF)?\s*<(\?xml|[A-Za-z!])/.test(decode(content.subarray(0, 300), 'utf-8'))
 const guessEncoding = (content: Buffer) => (decode(content, 'utf-8').includes('\uFFFD') ? 'windows-1252' : 'utf-8')
 
@@ -206,7 +207,7 @@ export class ImportService {
     const categoryIds = new Map(categories.map((c) => [c.key, c.id]))
     const rules = (
       await tx.rule.findMany({
-        where: { householdId, merchantId: { in: merchants.map((m) => m.id) } },
+        where: { ...rulesFor(viewer), merchantId: { in: merchants.map((m) => m.id) } },
         select: { id: true, merchantId: true, categoryId: true, minAmount: true, maxAmount: true, createdAt: true },
       })
     ).map((r): CategoryRule => ({ ...r, createdAt: r.createdAt.toISOString() }))

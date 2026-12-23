@@ -7,6 +7,9 @@ export interface Viewer {
   readonly householdId: string
 }
 
+/** Rules this person may know about and use. */
+export const rulesFor = ({ householdId, userId }: Viewer) => ({ householdId, OR: [{ isPrivate: false }, { userId }] })
+
 export type ViewerRequest = Request & { viewer?: Viewer }
 
 export const CurrentViewer = createParamDecorator((_: unknown, context: ExecutionContext): Viewer => {

@@ -8,16 +8,16 @@ Status is updated as findings are fixed. Severity: **critical** (data exposed or
 
 | # | Severity | Where | What, and how to reproduce | Plan | Status |
 |---|---|---|---|---|---|
-| S1 | High | `core/merchant.ts` `stripNoise` | One row of text such as 60 × `X` followed by `!` freezes the api: the pattern for masked card numbers backtracks exponentially. 38 letters take 0.5 s, every 10 more about 100 times as long. Seen | Linear pattern, cap text length | open |
-| S2 | High | `auth/auth.service.ts` | The login limit counts failures after the slow password check. 25 wrong logins sent at once all get 401, none 429. Seen | Count the attempt before checking | open |
-| S3 | Medium | `household/accounts.service.ts`, `ledger.writer.ts` | A rule made on a hidden row is shown to the partner when both know the shop, with its amount range: "Migros, CHF 360 to 540". That gives away a hidden purchase. It also sorts the partner's imports. Seen | Rules from non-shared rows stay with their author | open |
-| S4 | Medium | all inputs, imports | A NUL character in a search, a name, or a CSV cell gives a 500. Seen | Refuse it in requests, remove it in files | open |
-| S5 | Medium | dependencies | `pnpm audit`: 2 high advisories, `effect` and `mysql2`, both only inside the Prisma command line, never loaded by the running api. Seen | Override to patched versions | open |
-| S6 | Low | `ledger.writer.ts` `setVisibility` | Check and change are separate steps, so a row can become hidden and a transfer at the same moment. Read | Do both under one lock | open |
-| S7 | Low | `auth/session.ts` | Without `SESSION_SECRET` the api starts and fails at the first login. Read | Refuse to start | open |
-| S8 | Low | `auth/rate-limit.ts` | Behind the proxy every visitor has the same address, so 30 failures block everybody for 15 minutes. Old entries are never removed. Read | Remove old entries. The address needs a decision about the proxy at deployment | open |
+| S1 | High | `core/merchant.ts` `stripNoise` | One row of text such as 60 × `X` followed by `!` freezes the api: the pattern for masked card numbers backtracks exponentially. 38 letters take 0.5 s, every 10 more about 100 times as long. Seen | Linear pattern, cap text length | fixed |
+| S2 | High | `auth/auth.service.ts` | The login limit counts failures after the slow password check. 25 wrong logins sent at once all get 401, none 429. Seen | Count the attempt before checking | fixed |
+| S3 | Medium | `household/accounts.service.ts`, `ledger.writer.ts` | A rule made on a hidden row is shown to the partner when both know the shop, with its amount range: "Migros, CHF 360 to 540". That gives away a hidden purchase. It also sorts the partner's imports. Seen | Rules from non-shared rows stay with their author | fixed |
+| S4 | Medium | all inputs, imports | A NUL character in a search, a name, or a CSV cell gives a 500. Seen | Refuse it in requests, remove it in files | fixed |
+| S5 | Medium | dependencies | `pnpm audit`: 2 high advisories, `effect` and `mysql2`, both only inside the Prisma command line, never loaded by the running api. Seen | Override to patched versions | fixed |
+| S6 | Low | `ledger.writer.ts` `setVisibility` | Check and change are separate steps, so a row can become hidden and a transfer at the same moment. Read | Do both under one lock | fixed |
+| S7 | Low | `auth/session.ts` | Without `SESSION_SECRET` the api starts and fails at the first login. Read | Refuse to start | fixed |
+| S8 | Low | `auth/rate-limit.ts` | Behind the proxy every visitor has the same address, so 30 failures block everybody for 15 minutes. Old entries are never removed. Read | Remove old entries. The address needs a decision about the proxy at deployment | fixed |
 | S9 | Low | `accounts.service.ts` `create` | Adding an IBAN the partner has privately is refused, which confirms that it exists in the household. Read | Accepted: needs the exact IBAN, and allowing it would count money twice | accepted |
-| S10 | Low | `import.controller.ts` | 20 files × 10 MB are held in memory at once. Read | Limit the whole request | open |
+| S10 | Low | `import.controller.ts` | 20 files × 10 MB are held in memory at once. Read | Limit the whole request | fixed |
 
 Checked and fine: argon2 with equal time for unknown emails; HttpOnly and SameSite=Strict cookie, signed and compared in constant time; logout ends all sessions; custom header against forged requests; household and viewer checks on every route; 404 for foreign ids; DTDs refused in XML; no text in logs; CSP without foreign sources or inline scripts; host check of the server; body and file limits; secrets created per checkout with mode 600 and ignored by git.
 

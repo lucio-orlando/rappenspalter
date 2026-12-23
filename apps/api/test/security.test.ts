@@ -1,0 +1,162 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import request from 'supertest'
+import { guessMapping, type ParsedRow } from '@rappen/core'
+import { HEADER, type Person, startWorld, type World } from './world.js'
+
+let world: World
+let lea: Person, marco: Person
+let marcosAccount: string, leasAccount: string
+let categories: Record<string, string>
+beforeAll(async () => {
+  world = await startWorld({ marcoIsDone: true })
+  lea = await world.as('lea@example.com')
+  marco = await world.as('marco@example.com')
+  const own = async (who: Person) => (await who.get('/accounts')).body.find((a: any) => a.owner === 'me' && a.kind === 'BANK').id
+  marcosAccount = await own(marco)
+  leasAccount = await own(lea)
+  categories = Object.fromEntries((await lea.get('/categories')).body.map((c: any) => [c.key, c.id]))
+})
+afterAll(() => world.stop())
+
+const row = (date: string, amount: number, text: string): ParsedRow => ({ date, amount, text, bankRef: null, currency: 'CHF' })
+const importRows = async (who: Person, accountId: string, rows: ParsedRow[]) => {
+  const { toBankCsv } = await import('../src/demo/files.js')
+  const content = toBankCsv('x', rows)
+  return who.upload('/imports', [['x.csv', content]], [{ accountId, mapping: guessMapping(content.toString('latin1'), 'windows-1252') }])
+}
+
+describe('login', () => {
+  beforeEach(async () => (world.app.get((await import('../src/auth/rate-limit.js')).LoginRateLimit) as any).failures.clear())
+
+  it('lets no more guesses through when they all come at once', async () => {
+    const guess = () => request(world.server).post('/api/auth/login').set(HEADER).send({ email: 'lea@example.com', password: 'wrong' })
+    await new Promise<void>((ready) => (world.server.listening ? ready() : world.server.listen(0, '127.0.0.1', () => ready())))
+    const statuses = (await Promise.all(Array.from({ length: 25 }, guess))).map((r) => r.status)
+    expect(statuses.filter((s) => s === 401)).toHaveLength(5)
+    expect(statuses.filter((s) => s === 429)).toHaveLength(20)
+  })
+
+  it('forgets old failures, and gives back the place of a correct login', async () => {
+    const { LoginRateLimit } = await import('../src/auth/rate-limit.js')
+    const limit = new LoginRateLimit()
+    for (let i = 0; i < 40; i++) expect(limit.attempt(`somebody${i}@example.com`, `address${i}`, 0)).toBe(true)
+    expect(limit.attempt('lea@example.com', 'home', 16 * 60_000)).toBe(true)
+    expect((limit as any).failures.size).toBe(2)
+    for (let i = 0; i < 50; i++) {
+      expect(limit.attempt('lea@example.com', 'home', 20 * 60_000)).toBe(true)
+      limit.succeeded('lea@example.com', 'home')
+    }
+  })
+})
+
+it('does not start without a proper secret', async () => {
+  const { createApp } = await import('../src/app.js')
+  const secret = process.env['SESSION_SECRET']!
+  process.env['SESSION_SECRET'] = 'short'
+  try {
+    await expect(createApp()).rejects.toThrow('SESSION_SECRET')
+  } finally {
+    process.env['SESSION_SECRET'] = secret
+  }
+})
+
+describe('a rule made on a private row', () => {
+  it('stays with its author: the partner neither sees it nor gets rows sorted by it', async () => {
+    await importRows(marco, marcosAccount, [row('2026-12-01', -45000, 'MIGROS M AARAU 4412')])
+    const present = (await marco.get('/transactions?q=migros&month=2026-12')).body.rows.find((r: any) => r.amount === -45000)
+    await marco.send('post', '/transactions/visibility', { ids: [present.id], visibility: 'HIDDEN' })
+    const before = JSON.stringify((await lea.get('/rules')).body)
+    const range = { min: 36000, max: 54000 }
+    expect((await marco.send('post', '/transactions/category', { ids: [present.id], categoryId: categories['gifts'], scope: 'always', range })).status).toBe(200)
+
+    expect(JSON.stringify((await lea.get('/rules')).body)).toBe(before)
+    expect((await marco.get('/rules')).body).toContainEqual(expect.objectContaining({ merchantName: 'Migros', minAmount: 36000, mine: true }))
+
+    await importRows(lea, leasAccount, [row('2026-12-02', -44000, 'MIGROS M AARAU 4412')])
+    const hers = (await lea.get('/transactions?q=migros&month=2026-12')).body.rows.find((r: any) => r.amount === -44000)
+    expect(hers.splits[0]).toMatchObject({ categoryId: categories['groceries'], source: 'SHOP' })
+  })
+})
+
+describe('a rule made before its row became private', () => {
+  it('goes with the row', async () => {
+    await importRows(marco, marcosAccount, [row('2026-12-03', -61000, 'COOP AARAU')])
+    const present = (await marco.get('/transactions?q=coop&month=2026-12')).body.rows.find((r: any) => r.amount === -61000)
+    await marco.send('post', '/transactions/category', { ids: [present.id], categoryId: categories['gifts'], scope: 'always', range: { min: 60000, max: 62000 } })
+    const seen = async () => (await lea.get('/rules')).body.some((r: any) => r.minAmount === 60000)
+    expect(await seen()).toBe(true)
+    await marco.send('post', '/transactions/visibility', { ids: [present.id], visibility: 'TOTAL_ONLY' })
+    expect(await seen()).toBe(false)
+  })
+})
+
+describe('characters a database cannot store', () => {
+  it('are refused in every kind of request', async () => {
+    const answers = [
+      await lea.get('/transactions?q=%00'),
+      await lea.send('post', '/accounts', { name: 'a\u0000b', kind: 'BANK', owner: 'me', iban: null }),
+      await lea.send('post', '/simulator/scenarios', { name: 'x', startBalance: 0, changes: [{ type: 'add-monthly', label: 'a\u0000', amount: 1 }] }),
+      await lea.send('post', '/auth/login', { email: 'a\u0000', password: 'b' }),
+    ]
+    expect(answers.map((a) => [a.status, a.body.code])).toEqual(answers.map(() => [400, 'invalid']))
+  })
+
+  it('are dropped from files, and the rest of the row is kept', async () => {
+    const content = 'Datum;Text;Betrag\n01.12.2026;NULL\u0000ZEICHEN;-5.00\n'
+    const result = await lea.upload('/imports', [['nul.csv', content]], [{ accountId: leasAccount, mapping: guessMapping(content, 'utf-8') }])
+    expect(result.body).toMatchObject({ committed: true, total: { fresh: 1 } })
+  })
+})
+
+it('refuses an upload that is too large as a whole', async () => {
+  const nine = Buffer.alloc(9 * 1024 * 1024, 'a')
+  const result = await lea.upload('/imports/preview', Array.from({ length: 5 }, (_, i) => [`${i}.csv`, nine] as [string, Buffer]))
+  expect([result.status, (result.body as any).code]).toEqual([413, 'file-too-large'])
+})
+
+describe('somebody from another household', () => {
+  it('finds nothing: every id is unknown and every list is empty', async () => {
+    const { prisma } = world
+    const other = await prisma.household.create({ data: { name: 'Others' } })
+    await prisma.user.create({ data: { householdId: other.id, name: 'Nina', email: 'nina@example.com', passwordHash: 'x' } })
+    const nina = await world.as('nina@example.com')
+    const id = async (table: 'transaction' | 'importBatch' | 'contract' | 'experiment' | 'scenario' | 'rule' | 'checkIn' | 'account') =>
+      ((await (prisma[table] as any).findFirst({ where: { householdId: { not: other.id } }, select: { id: true } })) as { id: string }).id
+    await lea.send('post', '/simulator/scenarios', { name: 'x', startBalance: 0, changes: [] })
+    await lea.send('post', '/bills/contracts', { name: 'x', endDate: '2027-05-31', noticeValue: 1, noticeUnit: 'months', seriesKey: null })
+    const scenario = { name: 'x', startBalance: 0, changes: [] }
+    const contract = { name: 'x', endDate: '2027-01-31', noticeValue: 1, noticeUnit: 'months', seriesKey: null }
+    const rowId = await id('transaction')
+    const attempts: ['get' | 'post' | 'put' | 'delete', string, object?][] = [
+      ['get', `/transactions/${rowId}`],
+      ['get', `/transactions/${rowId}/affected?categoryId=${categories['gifts']}`],
+      ['put', `/transactions/${rowId}/splits`, [{ amount: -1, categoryId: categories['gifts'] }]],
+      ['post', `/transactions/${rowId}/peer`, { peerId: rowId }],
+      ['post', '/transactions/category', { ids: [rowId], categoryId: categories['gifts'], scope: 'one' }],
+      ['post', '/transactions/visibility', { ids: [rowId], visibility: 'HIDDEN' }],
+      ['post', '/transactions/transfer', { ids: [rowId] }],
+      ['post', '/transactions/not-transfer', { ids: [rowId] }],
+      ['delete', `/imports/${await id('importBatch')}`],
+      ['put', `/bills/contracts/${await id('contract')}`, contract],
+      ['post', `/bills/contracts/${await id('contract')}/cancelled`, { cancelled: true }],
+      ['delete', `/bills/contracts/${await id('contract')}`],
+      ['post', `/savings/experiments/${await id('experiment')}/stop`],
+      ['post', `/savings/experiments/${await id('experiment')}/exclude`, { month: '2026-11', excluded: true }],
+      ['post', '/savings/experiments', { title: 'x', categoryId: categories['gifts'], watchedCategoryIds: [], suggestionKey: null }],
+      ['put', `/simulator/scenarios/${await id('scenario')}`, scenario],
+      ['delete', `/simulator/scenarios/${await id('scenario')}`],
+      ['delete', `/rules/${await id('rule')}`],
+      ['post', '/check-ins/2026-11/ratings', { transactionId: rowId, score: 1 }],
+      ['get', '/overview/2026-11'],
+    ]
+    for (const [method, path, body] of attempts) {
+      const answer = method === 'get' ? await nina.get(path) : await nina.send(method, path, body)
+      expect([method, path, answer.status]).toEqual([method, path, 404])
+    }
+    for (const path of ['/transactions', '/accounts', '/rules', '/imports', '/months', '/review', '/bills', '/savings', '/simulator', '/categories']) {
+      const text = JSON.stringify((await nina.get(path)).body)
+      expect(text.includes('merchantName') || text.includes('"name"'), path).toBe(false)
+    }
+    await prisma.household.delete({ where: { id: other.id } }).catch(async () => { await prisma.user.deleteMany({ where: { householdId: other.id } }); await prisma.household.delete({ where: { id: other.id } }) })
+  })
+})

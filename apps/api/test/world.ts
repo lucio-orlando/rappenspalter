@@ -37,6 +37,11 @@ export async function startWorld(demo: false | { marcoIsDone: boolean } = { marc
       },
     }
   }
-  return { app, prisma, seeded: seeded!, as, server: app.getHttpServer(), stop: () => app.close() }
+  /** Every route the application has, read from the router, so a new endpoint cannot be forgotten in a test. */
+  const routes = (): { method: string; path: string }[] => {
+    const { stack } = (app.getHttpAdapter().getInstance() as unknown as { router: { stack: { route?: { path: string; methods: Record<string, boolean> } }[] } }).router
+    return stack.flatMap(({ route }) => (route ? Object.keys(route.methods).map((method) => ({ method, path: route.path.replace(/^\/api/, '') })) : []))
+  }
+  return { app, prisma, routes, seeded: seeded!, as, server: app.getHttpServer(), stop: () => app.close() }
 }
 export type World = Awaited<ReturnType<typeof startWorld>>

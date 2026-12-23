@@ -3,7 +3,8 @@ import { createHmac, timingSafeEqual } from 'node:crypto'
 export const COOKIE = 'rappen_session'
 export const SESSION_DAYS = 14
 
-const secret = () => {
+/** Also called at the start, so that a missing secret is noticed then and not at the first login. */
+export const secret = () => {
   const value = process.env['SESSION_SECRET']
   if (!value || value.length < 32) throw new Error('SESSION_SECRET must have at least 32 characters')
   return value
