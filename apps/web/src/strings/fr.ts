@@ -350,7 +350,7 @@ export const written: Words = {
 
   review: {
     title: 'Trier', left: (n) => `encore ${n}`, group: (n, total) => `${rows(n)}, ${chfExact(total)}`,
-    question: 'C’était quoi ?', accept: (category) => `Accepter ${category}`, pick: 'Choisir une catégorie', otherLabel: 'Toutes les catégories', parts: 'Plus précisément, si tu veux',
+    question: 'C’était quoi ?', accept: (category) => `Accepter ${category}`, pick: 'Choisir une catégorie', otherLabel: 'Toutes les catégories', more: 'Plus précis', parts: 'Plus précisément, si tu veux',
     always: (name) => `Retenir pour ${name}`, alwaysHint: (past) => (past ? `Change aussi ${count(past, 'écriture passée', 'écritures passées')}.` : 'La prochaine fois, cela se classe tout seul.'),
     split: 'Diviser', privacy: 'Confidentialité', transfer: 'C’est un transfert', undo: 'Annuler', help: 'Touches', skip: 'Plus tard', actions: 'Plus pour ce groupe',
     progress: (done, total) => `${done} écritures sur ${total} terminées`,
@@ -478,6 +478,8 @@ export const written: Words = {
     noSpending: 'Pas une dépense', nothing: (typed) => `Il n’y a pas de catégorie pour « ${typed} ».`,
     addLead: 'La créer maintenant ? Tu pourras la modifier plus tard sous Ménage.', addAlso: (typed) => `Aucune ne convient ? Crée « ${typed} » comme catégorie à part.`,
     addFlexible: 'Créer comme flexible', addFixed: 'Créer comme fixe',
+    back: 'Retour à toutes les catégories', inGeneral: (name) => `${name}, en général`, everythingIn: (name) => `Tout dans ${name}`,
+    addTo: (name) => `Ajouter à ${name}`, addAlsoTo: (typed, name) => `Aucune ne convient ? Ajoute « ${typed} » à ${name}.`,
   },
 
   categories: {
@@ -491,6 +493,7 @@ export const written: Words = {
     partHint: (name) => `Elle compte dans ${name}. Tu la vois en ouvrant ${name}.`,
     hide: 'Masquer', show: 'Afficher de nouveau', hidden: 'Masquée', wasHidden: (name) => `${name} : catégorie masquée.`, shown: (name) => `${name} est de retour.`,
     hideHint: 'Elle n’est plus proposée, et les nouvelles écritures n’y vont plus. Celles qui s’y trouvent restent et comptent toujours.',
+    partCount: (n) => count(n, 'sous-catégorie', 'sous-catégories'), edit: 'Renommer ou masquer', rename: 'Renommer',
     parts: 'Sous-catégories', rest: 'Sans sous-catégorie', change: 'Modifier les catégories', count: (n) => `${n} catégories, les mêmes pour vous deux.`,
   },
 

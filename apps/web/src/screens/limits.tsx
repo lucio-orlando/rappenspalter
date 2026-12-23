@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import type { OverviewDto } from '@rappen/core'
+import type { CategoryDto, OverviewDto } from '@rappen/core'
 import { type FormEvent, useId, useState } from 'react'
 import { api } from '../lib/api.ts'
 import { categoriesQuery, useCategories } from '../lib/queries.ts'
@@ -32,8 +32,12 @@ function LimitsForm({ breakdown, done }: { breakdown: OverviewDto['breakdown']; 
   const client = useQueryClient()
   const act = useAction()
   const id = useId()
-  // As it was when the window opened: Undo goes back to this.
-  const [listed] = useState(() => mains.filter((c) => c.kind === 'FLEXIBLE' && !c.hidden).sort((a, b) => Number(a.limit === null) - Number(b.limit === null)))
+  const usualOf = (id: string) => breakdown.find((b) => b.categoryId === id)?.usual ?? 0
+  // As it was when the window opened: Undo goes back to this. First those with a limit, last those nothing is usually spent on.
+  const [listed] = useState(() => {
+    const place = (c: CategoryDto) => (c.limit !== null ? 0 : usualOf(c.id) > 0 ? 1 : 2)
+    return mains.filter((c) => c.kind === 'FLEXIBLE' && !c.hidden).sort((a, b) => place(a) - place(b))
+  })
   /** What was typed: null for an empty field, NaN for one that cannot be read. */
   const [typed, setTyped] = useState<Record<string, number | null>>({})
   const isBad = (amount: number | null | undefined) => amount !== null && amount !== undefined && !(amount >= 1 && amount <= MOST)
@@ -60,7 +64,7 @@ function LimitsForm({ breakdown, done }: { breakdown: OverviewDto['breakdown']; 
     <form onSubmit={submit} noValidate>
       <ul className="border-t border-rule">
         {listed.map((c) => {
-          const usual = breakdown.find((b) => b.categoryId === c.id)?.usual ?? 0
+          const usual = usualOf(c.id)
           const bad = isBad(typed[c.id])
           const field = `${id}-${c.id}`
           return (

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, inspect, PHONE, pickCategory, test } from './people.ts'
+import { expect, inspect, mainOption, PHONE, pickCategory, test } from './people.ts'
 
 const look = async (page: Page, where: string) => {
   for (const colorScheme of ['light', 'dark'] as const) {
@@ -13,6 +13,8 @@ const look = async (page: Page, where: string) => {
 const idOf = async (page: Page, key: string) => ((await (await page.request.get('/api/categories')).json()) as { id: string; key: string }[]).find((c) => c.key === key)!.id
 const save = (page: Page, name: string | RegExp) => page.getByRole('dialog').getByRole('button', { name }).click()
 
+const fold = (page: Page, name: string) => page.getByRole('main').getByRole('button', { name: new RegExp(`^${name}( \\d+ subcategor(y|ies))?( Hidden)?$`) })
+
 test('own categories and subcategories: add, rename, hide', async ({ lea, marco, problems }) => {
   await lea.goto('/household')
   await lea.getByRole('link', { name: 'Change categories' }).click()
@@ -20,64 +22,131 @@ test('own categories and subcategories: add, rename, hide', async ({ lea, marco,
   await look(lea, 'categories')
 
   await lea.getByRole('button', { name: 'Add a category' }).click()
-  await lea.getByLabel('Name').fill('travel')
+  await lea.getByRole('dialog').getByLabel('Name').fill('travel')
   await save(lea, 'Add')
   await expect(lea.getByRole('dialog').getByRole('alert')).toHaveText('There is already a category with this name here.')
   // The browser itself reports every refused request.
   expect(problems.splice(0).join()).toContain('409')
   await look(lea, 'new category')
-  await lea.getByLabel('Name').fill('Dog')
+  await lea.getByRole('dialog').getByLabel('Name').fill('Dog')
   await lea.getByText('Fixed', { exact: true }).last().click()
   await save(lea, 'Add')
-  await expect(lea.getByRole('region', { name: 'Fixed' }).getByRole('button', { name: /^Dog/ })).toBeVisible()
+  // What is new is where the eye goes next.
+  await expect(lea.getByRole('region', { name: 'Fixed' }).getByRole('button', { name: 'Dog', exact: true })).toBeFocused()
 
-  await lea.getByRole('button', { name: 'Travel', exact: true }).click()
+  await fold(lea, 'Travel').click()
   await look(lea, 'one category')
-  await save(lea, 'Add a subcategory')
-  await lea.getByLabel('Name').fill('Glamping')
+  await lea.getByRole('button', { name: 'Add a subcategory' }).click()
+  await lea.getByRole('dialog').getByLabel('Name').fill('Glamping')
   await save(lea, 'Add')
-  await expect(lea.getByRole('button', { name: 'Glamping', exact: true })).toBeVisible()
+  const glamping = lea.getByRole('button', { name: 'Glamping', exact: true })
+  await expect(glamping).toBeFocused()
+  await expect(glamping).toBeInViewport()
+  await expect(lea.getByRole('list', { name: 'Travel' }).getByRole('listitem').last()).toHaveText('Glamping')
 
-  await lea.getByRole('button', { name: /^Dog/ }).click()
-  await lea.getByLabel('Name').fill('Bello')
+  await fold(lea, 'Dog').click()
+  await lea.getByRole('button', { name: 'Rename or hide: Dog' }).click()
+  await lea.getByRole('dialog').getByLabel('Name').fill('Bello')
   await save(lea, 'Save')
-  await lea.getByRole('button', { name: /^Bello/ }).click()
+  // Still open, and the focus where it was.
+  await expect(lea.getByRole('button', { name: 'Rename or hide: Bello' })).toBeFocused()
+  await lea.getByRole('button', { name: 'Rename or hide: Bello' }).click()
   await save(lea, 'Hide it')
-  await expect(lea.getByRole('button', { name: 'Bello Hidden' })).toBeVisible()
+  await expect(fold(lea, 'Bello')).toHaveAccessibleName('Bello Hidden')
 
   // The partner has the same ones, and hidden ones are not offered.
   await marco.goto('/rows')
   await marco.getByRole('region').first().getByRole('button').first().click()
   await marco.getByRole('dialog').getByRole('button', { name: /^Category:/ }).click()
-  await expect(marco.getByRole('option', { name: 'Travel: Glamping' })).toBeVisible()
-  await expect(marco.getByRole('option', { name: 'Bello' })).toHaveCount(0)
+  const picker = marco.getByRole('dialog', { name: 'Pick a category' })
+  await expect(picker.getByRole('option', { name: 'Bello' })).toHaveCount(0)
+  await mainOption(picker, 'Travel').click()
+  await expect(picker.getByRole('option', { name: 'Travel: Glamping' })).toBeVisible()
 })
 
-test('every subcategory is there from the start, and stays when its category is renamed', async ({ lea, problems }) => {
+test('two hundred categories are a short page, and the search opens what fits', async ({ lea }) => {
   await lea.goto('/categories')
-  const flexible = lea.getByRole('region', { name: 'Flexible' })
-  await expect(flexible.getByRole('button', { name: 'Charging', exact: true })).toBeVisible()
-  await lea.getByRole('button', { name: 'Transport', exact: true }).click()
-  await lea.getByLabel('Name').fill('Getting around')
+  await expect(fold(lea, 'Groceries')).toHaveAttribute('aria-expanded', 'false')
+  await expect(fold(lea, 'Groceries')).toHaveAccessibleName('Groceries 10 subcategories')
+  await expect(lea.getByRole('button', { name: 'Charging', exact: true })).toHaveCount(0)
+  await fold(lea, 'Groceries').click()
+  await expect(lea.getByRole('list', { name: 'Groceries' }).getByRole('listitem')).toHaveCount(10)
+  await fold(lea, 'Groceries').click()
+  await expect(lea.getByRole('list', { name: 'Groceries' })).toHaveCount(0)
+
+  // Another word is as good as the name.
+  const search = lea.getByRole('searchbox', { name: 'Search a category' })
+  await search.fill('tanken')
+  await expect(fold(lea, 'Car and motorbike')).toHaveAttribute('aria-expanded', 'true')
+  await expect(lea.getByRole('list', { name: 'Car and motorbike' }).getByRole('listitem')).toHaveText(['Fuel'])
+  await expect(fold(lea, 'Groceries')).toHaveCount(0)
+  await look(lea, 'categories found')
+  // What is added shows up, also when it is not what was searched for.
+  await lea.getByRole('button', { name: 'Add a subcategory' }).click()
+  await lea.getByRole('dialog').getByLabel('Name').fill('Roof box')
+  await save(lea, 'Add')
+  await expect(lea.getByRole('button', { name: 'Roof box', exact: true })).toBeFocused()
+
+  // The best match is on top, as in the picker, and not "Personal care".
+  const first = lea.getByRole('main').getByRole('region').first().getByRole('button').first()
+  await search.fill('car')
+  await expect(first).toHaveAccessibleName(/^Car and motorbike/)
+  await search.fill('insurance')
+  await expect(first).toHaveAccessibleName('Other insurance 8 subcategories')
+  await search.fill('groceries')
+  await expect(lea.getByRole('list', { name: 'Groceries' }).getByRole('listitem')).toHaveCount(10)
+  await search.fill('xylophone')
+  await expect(lea.getByText('There is no category for “xylophone”.')).toBeVisible()
+  await search.fill('')
+  await expect(fold(lea, 'Groceries')).toHaveAttribute('aria-expanded', 'false')
+})
+
+test('hidden ones go to the end, and changing one leaves everything where it was', async ({ lea, problems }) => {
+  await lea.goto('/categories')
+  const inTransport = lea.getByRole('list', { name: /^(Transport|Getting around)$/ })
+  await fold(lea, 'Transport').click()
+  await lea.getByRole('button', { name: 'Rename or hide: Transport' }).click()
+  await lea.getByRole('dialog').getByLabel('Name').fill('Getting around')
   await save(lea, 'Save')
-  await lea.getByRole('button', { name: 'Getting around', exact: true }).click()
-  // Nothing is suggested any more: it is all there.
-  await expect(lea.getByRole('dialog').getByRole('list')).toHaveCount(0)
-  await save(lea, 'Add a subcategory')
-  await lea.getByLabel('Name').fill('Bus and tram')
+  await expect(inTransport.getByRole('listitem')).toHaveCount(5)
+  await lea.getByRole('button', { name: 'Add a subcategory' }).click()
+  await expect(lea.getByRole('dialog')).toContainText('It counts into Getting around.')
+  await lea.getByRole('dialog').getByLabel('Name').fill('Bus and tram')
   await save(lea, 'Add')
   await expect(lea.getByRole('dialog').getByRole('alert')).toHaveText('There is already a category with this name here.')
   expect(problems.splice(0).join()).toContain('409')
   await lea.keyboard.press('Escape')
-  await lea.getByRole('button', { name: 'Charging', exact: true }).click()
+
+  await inTransport.getByRole('button', { name: 'Train', exact: true }).click()
+  // A name that says little alone comes with its category.
+  await expect(lea.getByRole('dialog', { name: 'Getting around: Train' })).toBeVisible()
   await save(lea, 'Hide it')
-  await expect(lea.getByRole('button', { name: 'Charging Hidden' })).toBeVisible()
+  await expect(inTransport.getByRole('listitem').last()).toHaveText('Train Hidden')
+  await expect(inTransport.getByRole('button', { name: 'Train Hidden' })).toBeFocused()
+  await expect(fold(lea, 'Getting around')).toHaveAccessibleName('Getting around 4 subcategories')
+  await inTransport.getByRole('button', { name: 'Train Hidden' }).click()
+  await save(lea, 'Show it again')
+  await expect(inTransport.getByRole('listitem').first()).toHaveText('Train')
+
+  // A whole category goes to the end of its kind.
+  await fold(lea, 'Cash').click()
+  await lea.getByRole('button', { name: 'Rename or hide: Cash' }).click()
+  await save(lea, 'Hide it')
+  await expect(lea.getByRole('region', { name: 'Flexible' }).getByRole('button', { name: /subcategories/ }).last()).toHaveAccessibleName('Cash 2 subcategories Hidden')
+  await look(lea, 'categories with hidden ones')
+  await lea.getByRole('button', { name: 'Rename or hide: Cash' }).click()
+  await save(lea, 'Show it again')
+  await expect(fold(lea, 'Cash')).toHaveAccessibleName('Cash 2 subcategories')
+  // There is only one income, so it can only get another name.
+  await fold(lea, 'Income').click()
+  await expect(lea.getByRole('button', { name: 'Rename: Income' })).toBeVisible()
 })
 
 test('a name as long as it can be, in one word', async ({ lea }) => {
   const name = 'Tierarztkostenrückerstattungsantragsgeld'
   expect((await lea.request.post('/api/categories', { data: { name, parentId: await idOf(lea, 'health') }, headers: { 'x-rappen': '1' } })).status()).toBe(201)
   await lea.goto('/categories')
+  await fold(lea, 'Health').click()
   await expect(lea.getByRole('button', { name })).toBeVisible()
   await look(lea, 'a very long name')
   await lea.getByRole('button', { name }).click()

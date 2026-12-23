@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import type { RowDto } from '@rappen/core'
-import { type ReactNode, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { useKeys } from '../../lib/use-keys.ts'
 import { meQuery, monthsQuery, useCategories } from '../../lib/queries.ts'
 import { chfExact, dayShort, t } from '../../strings.ts'
@@ -87,12 +87,8 @@ function Group({ item, review }: { item: GroupItem; review: ReturnType<typeof us
   const { data: me } = useQuery(meQuery)
   const partner = me?.partnerName ?? ''
   const [picked, setPicked] = useState<string | null>(group.confident ? group.likely[0]! : null)
-  // Up to thirteen subcategories only come for a category somebody pointed at: a proposal is accepted as it is.
-  const [pointed, setPointed] = useState(false)
-  const pick = (id: string) => {
-    setPointed(true)
-    setPicked(id)
-  }
+  // Up to thirteen subcategories only come when somebody asks for them: a proposal is accepted as it is.
+  const [exact, setExact] = useState(false)
   const [always, setAlways] = useState(true)
   const [dialog, setDialog] = useState<'split' | 'privacy' | 'categories' | null>(null)
   const [splitRow, setSplitRow] = useState<RowDto>(group.rows[0]!)
@@ -105,13 +101,28 @@ function Group({ item, review }: { item: GroupItem; review: ReturnType<typeof us
   const marked = picked && choices.includes(picked) ? picked : main
   const parts = main ? partsOf(main).filter(isOffered) : []
   const acceptButton = useRef<HTMLButtonElement>(null)
+  const partList = useRef<HTMLDivElement>(null)
+  // On a phone they would open under the bar at the bottom.
+  useEffect(() => {
+    if (exact) partList.current?.scrollIntoView({ block: 'nearest' })
+  }, [exact])
+  // The next question starts at its name, also when this one was scrolled.
+  const top = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (top.current!.getBoundingClientRect().top < 0) top.current!.scrollIntoView()
+  }, [])
+  const pickPart = (id: string) => {
+    setPicked(id === picked ? main! : id)
+    // So that the next Enter accepts, as after the picker.
+    if (id !== picked) acceptButton.current?.focus({ preventScroll: true })
+  }
   const accept = () => picked && review.accept(item, picked, always)
   const step = (by: number) => {
     const at = marked ? choices.indexOf(marked) : by > 0 ? -1 : choices.length
-    pick(choices[(at + by + choices.length) % choices.length]!)
+    setPicked(choices[(at + by + choices.length) % choices.length]!)
   }
   useKeys({
-    ...Object.fromEntries(choices.map((id, i) => [String(i + 1), () => pick(id)])),
+    ...Object.fromEntries(choices.map((id, i) => [String(i + 1), () => setPicked(id)])),
     Enter: accept,
     ArrowDown: () => step(1),
     ArrowUp: () => step(-1),
@@ -126,7 +137,7 @@ function Group({ item, review }: { item: GroupItem; review: ReturnType<typeof us
   return (
     <div className="mt-5 animate-enter md:mt-8 md:grid md:grid-cols-2 md:gap-x-14 md:pt-2">
       <section aria-label={group.merchantName}>
-        <h2 className={cx('font-semibold text-balance', shopSize(group.merchantName, 'text-[clamp(2.250rem,1.6rem+2.6vw,3.500rem)] leading-[1.02] tracking-[-0.03em]'))}>{group.merchantName}</h2>
+        <h2 ref={top} className={cx('scroll-mt-6 font-semibold text-balance', shopSize(group.merchantName, 'text-[clamp(2.250rem,1.6rem+2.6vw,3.500rem)] leading-[1.02] tracking-[-0.03em]'))}>{group.merchantName}</h2>
         <p className="mt-2 text-lead text-quiet">{r.group(group.rows.length, group.total)}</p>
         <ul className="mt-4 max-h-[8.400rem] overflow-y-auto md:mt-5 md:max-h-72 border-t border-rule" tabIndex={group.rows.length > 1 ? 0 : undefined}>
           {group.rows.map((row) => (
@@ -143,8 +154,17 @@ function Group({ item, review }: { item: GroupItem; review: ReturnType<typeof us
       </section>
 
       <section aria-label={r.question} className="mt-5 md:mt-0">
-        <h3 className="font-semibold">{r.question}</h3>
-        <div role="radiogroup" aria-label={r.question} className="mt-2 grid grid-cols-2 gap-2 md:grid-cols-1 md:gap-0 md:border-t md:border-rule">
+        {/* Up here and not below the choices, where the bar would cover it on a small phone. */}
+        <div className="-mt-2 flex min-h-11 items-center justify-between gap-4">
+          <h3 className="font-semibold">{r.question}</h3>
+          {parts.length > 0 && (
+            <Button kind="quiet" className="shrink-0" aria-expanded={exact} onClick={() => setExact(!exact)}>
+              {r.more}
+              <svg aria-hidden viewBox="0 0 12 8" className={cx('w-3 shrink-0 fill-none stroke-current stroke-2 transition-transform duration-150', exact && 'rotate-180')}><path d="m1 1.500 5 5 5-5" /></svg>
+            </Button>
+          )}
+        </div>
+        <div role="radiogroup" aria-label={r.question} className="grid grid-cols-2 gap-2 md:grid-cols-1 md:gap-0 md:border-t md:border-rule">
           {choices.map((id, i) => {
             const active = id === marked
             return (
@@ -153,30 +173,27 @@ function Group({ item, review }: { item: GroupItem; review: ReturnType<typeof us
                 type="button"
                 role="radio"
                 aria-checked={active}
-                onClick={() => pick(id)}
+                onClick={() => setPicked(id)}
                 className={cx(
                   'flex min-h-14 items-center gap-3 rounded-sm border px-3 py-2 text-left leading-tight transition-colors duration-150 md:min-h-12 md:rounded-none md:border-0 md:border-b md:border-rule',
                   active ? 'border-green bg-green font-semibold text-on-green md:border-green' : 'border-edge hover:bg-rule/50',
                 )}
               >
                 <Key>{i + 1}</Key>
-                <span className="min-w-0 break-words">{name(id)}</span>
+                <span className="min-w-0 break-words">{name(active ? picked : id)}</span>
               </button>
             )
           })}
         </div>
-        {parts.length > 0 && (pointed || picked !== main) && (
-          <div role="group" aria-labelledby="parts" className="mt-4 border-l-4 border-green pl-4">
-            <p id="parts" className="text-small text-quiet">{r.parts}</p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {parts.map((part) => (
-                <Button key={part.id} aria-pressed={part.id === picked} className={cx('!px-3', part.id === picked && 'border-green bg-green text-on-green')} onClick={() => pick(part.id === picked ? main! : part.id)}>{part.name}</Button>
-              ))}
-            </div>
+        {exact && parts.length > 0 && (
+          <div ref={partList} role="group" aria-label={r.parts} className="mt-3 flex scroll-mb-8 flex-wrap gap-2 border-l-4 border-green pl-4">
+            {parts.map((part) => (
+              <Button key={part.id} aria-pressed={part.id === picked} className={cx('!px-3', part.id === picked && 'border-green bg-green text-on-green')} onClick={() => pickPart(part.id)}>{part.name}</Button>
+            ))}
           </div>
         )}
         <Button className="mt-3 w-full !justify-start gap-3 !px-3" aria-haspopup="dialog" onClick={() => setDialog('categories')}><Key>C</Key>{r.otherLabel}</Button>
-        <CategoryPicker open={dialog === 'categories'} value={picked ?? ''} onClose={() => setDialog(null)} onPick={pick} onCloseAutoFocus={(event) => {
+        <CategoryPicker open={dialog === 'categories'} value={picked ?? ''} onClose={() => setDialog(null)} onPick={setPicked} onCloseAutoFocus={(event) => {
           // So that the next Enter accepts, and does not open the list again.
           event.preventDefault()
           acceptButton.current?.focus()
@@ -188,7 +205,7 @@ function Group({ item, review }: { item: GroupItem; review: ReturnType<typeof us
         {/* On a phone the way forward stays under the thumb. */}
         <div className="sticky short:static bottom-[calc(3.550rem+env(safe-area-inset-bottom))] z-10 -mx-5 mt-2 border-t border-rule bg-paper px-5 pt-3 pb-3 md:static md:mx-0 md:mt-3 md:border-0 md:p-0">
           <div className="flex gap-3">
-            <Button ref={acceptButton} kind="primary" className="min-h-14 flex-1 py-2 text-lead leading-tight md:min-h-12 md:text-body" disabled={!picked} onClick={accept}>
+            <Button ref={acceptButton} kind="primary" className={cx('min-h-14 flex-1 py-2 leading-tight md:min-h-12', name(picked).length < 16 && 'text-lead md:text-body')} disabled={!picked} onClick={accept}>
               {picked ? r.accept(name(picked)) : r.pick}
             </Button>
             <Button className="min-h-14 md:min-h-12" onClick={() => review.skip(item)}>{r.skip}</Button>

@@ -25,9 +25,9 @@ const PLURAL = /^(s|es|x|e|n|en|er|ren)$/
 const plural = (name: string, query: string) => query.split(' ').every((typed) => name.split(' ').some((word) => word.startsWith(typed) && (typed.length > 3 ? PLURAL : /^(s|es)?$/).test(word.slice(typed.length))))
 
 /**
- * The ids, the best match first: a whole word of its name, a whole other word for it, the beginning of its name, the
+ * The ids, the best match first: its name typed in full, a whole word of its name, a whole other word for it, the beginning of its name, the
  * beginning of another word, the name above, and last the middle of a word. A category comes before a subcategory
- * that matches as well; for a category its plural and its own other words are as good as its name.
+ * that matches as well; for a category the first word ("Car" of "Car and motorbike") is a full name, and its plural and its own other words are as good as its name.
  */
 export function searchCategories(all: readonly CategoryDto[], typed: string, allowed: (category: CategoryDto) => boolean): string[] {
   const query = plain(typed)
@@ -36,6 +36,7 @@ export function searchCategories(all: readonly CategoryDto[], typed: string, all
   const rank = (c: CategoryDto) => {
     const name = names.get(c.id)!
     const words = WORDS.get(c.key)
+    if (name === query || (!c.parentId && name.startsWith(`${query} `))) return -1
     if (whole(name, query) || (!c.parentId && (plural(name, query) || words?.other.some((word) => whole(word, query))))) return 0
     if (words?.all.some((word) => whole(word, query))) return 1
     if (name.startsWith(query)) return 2

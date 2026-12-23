@@ -41,6 +41,13 @@ describe('searching a category', () => {
     // "Benzin" is the name for a German reader.
     expect(find('benzin', standard('de'))[0]).toBe('car.fuel')
   })
+  it('puts a name that is typed in full before everything else, also before a category with the word in it', () => {
+    expect(find('takeaway')[0]).toBe('restaurants.takeaway')
+    expect(find('internet')[0]).toBe('phone-internet.internet')
+    // The first word of a category is how people call it.
+    expect(find('car')[0]).toBe('car')
+    expect(find('restaurants')[0]).toBe('restaurants')
+  })
   it('puts a whole word before a beginning, and another word before the middle of one', () => {
     const german = standard('de')
     // Not "Bussen", which only begins so.
@@ -93,7 +100,7 @@ const EVERYDAY: Record<Language, Record<string, CategoryKey>> = {
     gasolina: 'car.fuel', bus: 'transport.bus-tram', regalo: 'gifts', declaración: 'taxes', impuesto: 'taxes', clínica: 'health.hospital',
     'clínica veterinaria': 'pets.vet', películas: 'leisure.cinema', droguería: 'health.drugstore', programas: 'subscriptions.software',
     coche: 'car', alquiler: 'housing.rent', pan: 'groceries.bakery', cajero: 'cash.withdrawal', hijo: 'children', mascota: 'pets',
-    dentista: 'health.dentist', sueldo: 'income.salary',
+    médico: 'health.doctor', dentista: 'health.dentist', sueldo: 'income.salary',
   },
   fr: {
     essence: 'car.fuel', impôt: 'taxes', épicerie: 'groceries.supermarket', dépanneur: 'groceries.kiosk', clinique: 'health.hospital',

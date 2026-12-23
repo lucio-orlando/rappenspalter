@@ -116,10 +116,14 @@ Ranked by money or time saved in a year against the effort, and by how well they
 - **The whole tree is there from the start:** 29 categories with 182 subcategories. The suggestions are gone, since what they offered exists now. Households that were there get the tree with the next start: what they made with the same name in the same place becomes the standard one, with its rows and rules, and nothing else of theirs changes.
 
 ## Picking a category (23 December 2026)
-- **One picker everywhere, no dropdown.** With subcategories the dropdown became a long list of "Travel: ..." lines. The picker shows main categories side by side, and subcategories on the line of theirs. Rows, split, filter, savings and Review use the same one.
-- **The search knows common words,** in every language: "tanken" or "essence" lead to Car and motorbike: Fuel. A name comes before another word for something.
-- **What is missing can be added while sorting,** as a category of its own. Not in the filter, where nobody wants a new one.
-- **In Review, subcategories come after the category.** Accept works without them. They unfold once somebody points at a category, or when the proposal is one of them: under every proposal they were up to thirteen buttons nobody asked for.
+- **One picker everywhere, no dropdown.** Rows, split, filter, savings and Review use the same one.
+- **Two levels in one window, so that 200 feel like 30.** First only the categories. An arrow on one says that it opens its subcategories, one without an arrow is picked at once. Inside, the first and widest choice is the category itself ("Groceries, in general"), already marked: whoever does not care about subcategories taps twice or presses Enter twice. The search takes a category in one go.
+- **The picker opens at the subcategories only when one of them is chosen.** With "Groceries" chosen it opens at the categories: whoever comes to correct it mostly wants another one, and would have to go back first.
+- **Escape takes one thing back at a time:** the search, the level, the window. The window keeps its height, so nothing jumps under the finger.
+- **The search knows common words,** in every language: "tanken" or "essence" lead to Car and motorbike: Fuel. A name typed in full comes first of all, and a name comes before another word for something.
+- **What is missing can be added while sorting,** as a category of its own, or inside a category as a subcategory of it. Not in the filter, where nobody wants a new one.
+- **In Review, subcategories come only when asked for.** "More exactly" stands beside the question, where the bar at the bottom of a phone never covers it. Before, they unfolded with every category somebody pointed at, up to thirteen buttons that moved everything below. Accept takes the proposal as it is, also a subcategory.
+- **The page of categories is folded,** one line per category with the number of its subcategories. The search opens what fits. Hidden ones stay on the page, after the others: behind a button nobody would find them again.
 - **On a phone the search does not take the focus,** because the keyboard would cover the list.
 - **Closing a window puts the focus back where it was.** Radix does this only for its own trigger buttons, so it was lost in every window of the app.
 

@@ -1,5 +1,10 @@
-import type { Page } from '@playwright/test'
-import { expect, inspect, PHONE, signIn, test } from './people.ts'
+import type { Locator, Page } from '@playwright/test'
+import * as de from '../src/strings/de.ts'
+import * as en from '../src/strings/en.ts'
+import * as es from '../src/strings/es.ts'
+import * as fr from '../src/strings/fr.ts'
+import * as it from '../src/strings/it.ts'
+import { expect, inspect, layout, mainOption, PHONE, signIn, test } from './people.ts'
 
 const look = async (page: Page, where: string) => {
   for (const colorScheme of ['light', 'dark'] as const) {
@@ -19,56 +24,121 @@ const openRow = async (page: Page) => {
   return picker
 }
 
-test('the picker shows everything at once, subcategories next to their category', async ({ lea }) => {
+const headers = { 'x-rappen': '1' }
+const heightOf = async (picker: Locator) => Math.round((await picker.boundingBox())!.height)
+
+test('categories come first, and one with subcategories opens them in the same window', async ({ lea }) => {
+  expect((await lea.request.post('/api/categories', { data: { name: 'Chess', parentId: null, kind: 'FLEXIBLE' }, headers })).status()).toBe(201)
   const picker = await openRow(lea)
-  await expect(picker.getByRole('option', { name: 'Leisure', exact: true })).toBeVisible()
-  await expect(picker.getByRole('option', { name: 'Leisure: Cinema' })).toHaveText('Cinema')
+  const search = picker.getByRole('combobox')
+  // Some thirty choices, not two hundred, and each says whether it opens or picks.
+  await expect(picker.getByRole('option', { name: /^[^,]+: / })).toHaveCount(0)
+  expect(await picker.getByRole('option').count()).toBeLessThan(36)
+  await expect(picker.getByRole('option', { name: 'Leisure, 13 subcategories', exact: true })).toBeVisible()
+  await expect(picker.getByRole('option', { name: 'Chess', exact: true })).toBeVisible()
   await expect(picker.getByRole('option', { selected: true })).toHaveCount(1)
   await look(lea, 'picker')
-  // On a phone too, the list opens where the choice is.
+  const height = await heightOf(picker)
+
+  await mainOption(picker, 'Leisure').click()
+  await expect(picker.getByRole('heading', { name: 'Leisure', exact: true })).toBeVisible()
+  await expect(picker.getByRole('option')).toHaveCount(14)
+  await expect(picker.getByRole('option').first()).toHaveText('Leisure, in general')
+  await expect(picker.getByRole('option', { name: 'Leisure: Cinema', exact: true })).toHaveText('Cinema')
+  await expect(picker.getByRole('listbox', { name: 'Leisure' })).toBeVisible()
+  expect(await heightOf(picker)).toBe(height)
+  await expect(search).toBeFocused()
+  await look(lea, 'picker with subcategories')
+
+  await picker.getByRole('button', { name: 'Back to all categories' }).click()
+  await expect(mainOption(picker, 'Leisure')).toBeInViewport()
+  await expect(search).toBeFocused()
+  // One without subcategories is picked at once.
+  await picker.getByRole('option', { name: 'Chess', exact: true }).click()
+  await expect(picker).toHaveCount(0)
+  await expect(lea.getByRole('dialog')).toContainText('goes to Chess.')
+})
+
+test('the picker opens where the choice is, and Escape goes back one step at a time', async ({ lea }) => {
+  const picker = await openRow(lea)
+  await mainOption(picker, 'Leisure').click()
+  await picker.getByRole('option', { name: 'Leisure: Lottery and betting', exact: true }).click()
+  const field = lea.getByRole('dialog').getByRole('button', { name: 'Category: Leisure: Lottery and betting' })
   await lea.setViewportSize(PHONE)
+  await field.click()
+  await expect(picker.getByRole('option', { selected: true })).toHaveText('Lottery and betting')
+  await expect(picker.getByRole('option', { selected: true })).toBeInViewport({ ratio: 1 })
   await lea.keyboard.press('Escape')
-  await lea.getByRole('dialog').getByRole('button', { name: /^Category:/ }).click()
-  await expect(picker.getByRole('option', { selected: true })).toBeInViewport()
-  await picker.getByRole('option', { name: 'Leisure: Cinema' }).click()
-  await expect(lea.getByRole('dialog')).toContainText('goes to Leisure: Cinema.')
-  // Escape closes only what is on top.
-  await lea.getByRole('dialog').getByRole('button', { name: 'Category: Leisure: Cinema' }).click()
-  await expect(picker.getByRole('combobox')).toBeFocused()
+  // The category says what is chosen inside it.
+  await expect(picker.getByRole('option', { selected: true })).toHaveAccessibleName('Leisure: Lottery and betting, 13 subcategories')
+  await expect(picker.getByRole('option', { selected: true })).toBeInViewport({ ratio: 1 })
   await lea.keyboard.press('Escape')
   await expect(picker).toHaveCount(0)
-  await expect(lea.getByRole('dialog')).toBeVisible()
-  // So does a click beside it.
-  await lea.getByRole('dialog').getByRole('button', { name: /^Category:/ }).click()
+  await expect(field).toBeFocused()
+  // A click beside it closes at once.
+  await lea.setViewportSize({ width: 1440, height: 900 })
+  await field.click()
   await expect(picker).toBeVisible()
   await lea.mouse.click(5, 5)
   await expect(picker).toHaveCount(0)
-  await expect(lea.getByRole('dialog').getByRole('button', { name: /^Category:/ })).toBeFocused()
+  await expect(field).toBeFocused()
   await lea.keyboard.press('Escape')
   await expect(lea.getByRole('dialog')).toHaveCount(0)
 })
 
 test('searching and picking without a mouse', async ({ lea }) => {
   const picker = await openRow(lea)
-  await expect(picker.getByRole('combobox')).toBeFocused()
+  const search = picker.getByRole('combobox')
+  const field = lea.getByRole('dialog').getByRole('button', { name: /^Category:/ })
   await lea.keyboard.type('health insur')
   await expect(picker.getByRole('option')).toHaveText([/^Health insurance$/, /Basic insurance/, /Supplementary insurance/])
   await look(lea, 'picker with results')
   await lea.keyboard.press('ArrowDown')
   await lea.keyboard.press('Enter')
   await expect(lea.getByRole('dialog')).toContainText('goes to Health insurance: Basic insurance.')
-  // Without a word, the arrows follow what the eye sees.
-  await lea.getByRole('dialog').getByRole('button', { name: /^Category:/ }).click()
-  await expect(picker.getByRole('combobox')).toBeFocused()
+  // The search always looks everywhere, and finds a category itself in one go.
+  await field.click()
+  await expect(picker.getByRole('heading', { name: 'Health insurance', exact: true })).toBeVisible()
+  await lea.keyboard.type('cine')
+  await expect(picker.getByRole('option')).toHaveText(['Leisure: Cinema'])
+  // Escape takes one thing back at a time: the search, the level, the window.
+  await lea.keyboard.press('Escape')
+  await expect(search).toHaveValue('')
+  await expect(picker.getByRole('heading', { name: 'Health insurance', exact: true })).toBeVisible()
   await lea.keyboard.type('gro')
   await lea.keyboard.press('Enter')
-  await lea.getByRole('dialog').getByRole('button', { name: 'Category: Groceries' }).click()
-  await expect(picker.getByRole('combobox')).toBeFocused()
+  await expect(field).toHaveAccessibleName('Category: Groceries')
+
+  // Enter opens a category, and Enter again takes it as a whole.
+  await field.click()
+  await expect(search).toBeFocused()
+  await lea.keyboard.press('Enter')
+  await expect(picker.getByRole('heading', { name: 'Groceries', exact: true })).toBeVisible()
   const active = picker.locator('[data-active=true]')
-  const before = (await picker.getByRole('option', { name: 'Groceries', exact: true }).boundingBox())!
+  await expect(active).toHaveText('Groceries, in general')
+  await expect(search).toHaveAttribute('aria-activedescendant', (await active.getAttribute('id'))!)
+  await lea.keyboard.press('Enter')
+  await expect(picker).toHaveCount(0)
+  await expect(field).toHaveAccessibleName('Category: Groceries')
+
+  // The arrows follow what the eye sees, and left of the first column is the way back.
+  await field.click()
+  await expect(search).toBeFocused()
+  const before = (await mainOption(picker, 'Groceries').boundingBox())!
   await lea.keyboard.press('ArrowDown')
   const below = (await active.boundingBox())!
   expect([below.y > before.y, Math.abs(below.x - before.x) < 2]).toEqual([true, true])
+  await lea.keyboard.press('ArrowUp')
+  await lea.keyboard.press('Enter')
+  await lea.keyboard.press('ArrowDown')
+  await expect(active).toHaveText('Supermarket')
+  await lea.keyboard.press('ArrowRight')
+  await expect(active).toHaveText('Online supermarket')
+  await lea.keyboard.press('ArrowLeft')
+  await expect(active).toHaveText('Supermarket')
+  await lea.keyboard.press('ArrowLeft')
+  await expect(active).toHaveAccessibleName('Groceries, 10 subcategories')
+  await expect(search).toBeFocused()
 })
 
 test('another word for a thing leads to its subcategory', async ({ lea }) => {
@@ -88,18 +158,33 @@ test('a category that is missing is added while sorting', async ({ lea }) => {
   await expect(lea.getByRole('dialog')).toContainText('goes to Beekeeping.')
 })
 
+test('inside a category, what is missing becomes a subcategory of it', async ({ lea }) => {
+  const picker = await openRow(lea)
+  await mainOption(picker, 'Leisure').click()
+  await lea.keyboard.type('Origami')
+  await expect(picker.getByRole('button', { name: /^Add as/ })).toHaveCount(0)
+  await look(lea, 'picker without results in a category')
+  await picker.getByRole('button', { name: 'Add to Leisure' }).click()
+  await expect(lea.getByRole('dialog')).toContainText('goes to Leisure: Origami.')
+})
+
 test('the filter of the rows uses the same picker and adds nothing', async ({ lea }) => {
   await lea.goto('/rows')
   await lea.getByRole('button', { name: 'Category: All categories' }).click()
   const picker = lea.getByRole('dialog')
   await expect(picker.getByRole('option', { name: 'Not sorted yet' })).toBeVisible()
   await lea.keyboard.type('Skydiving')
-  await expect(picker.getByRole('button', { name: /^Add as/ })).toHaveCount(0)
+  await expect(picker.getByRole('button', { name: /^Add/ })).toHaveCount(0)
   await picker.getByRole('combobox').fill('groc')
   await lea.keyboard.press('Enter')
   await expect(lea.getByRole('heading', { level: 1 })).toContainText('Groceries')
   await lea.getByRole('button', { name: 'Category: Groceries' }).click()
-  await lea.getByRole('dialog').getByRole('option', { name: 'All categories' }).click()
+  await mainOption(picker, 'Travel').click()
+  await expect(picker.getByRole('option').first()).toHaveText('Everything in Travel')
+  await picker.getByRole('option').first().click()
+  await expect(lea.getByRole('heading', { level: 1 })).toContainText('Travel')
+  await lea.getByRole('button', { name: 'Category: Travel' }).click()
+  await picker.getByRole('option', { name: 'All categories', exact: true }).click()
   await expect(lea.getByRole('heading', { level: 1 })).toHaveText('Rows')
 })
 
@@ -111,9 +196,36 @@ test('with a finger the list stays free of the keyboard', async ({ browser }) =>
   await page.getByRole('button', { name: /^Category:/ }).tap()
   const picker = page.getByRole('dialog')
   await expect(picker).toBeFocused()
-  await picker.getByRole('option', { name: 'Groceries', exact: true }).tap()
+  await mainOption(picker, 'Groceries').tap()
+  // Not in the search, and not lost either.
+  await expect(picker.getByRole('option', { name: 'Everything in Groceries' })).toBeFocused()
+  await picker.getByRole('button', { name: 'Back to all categories' }).tap()
+  await expect(mainOption(picker, 'Groceries')).toBeFocused()
+  await mainOption(picker, 'Groceries').tap()
+  await picker.getByRole('option', { name: 'Everything in Groceries' }).tap()
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Groceries')
   await context.close()
+})
+
+test('the longest lists fit a small phone in every language', async ({ guest }) => {
+  test.setTimeout(120_000)
+  await signIn(guest, 'lea')
+  const idOf = Object.fromEntries(((await (await guest.request.get('/api/categories')).json()) as { id: string; key: string }[]).map((c) => [c.key, c.id]))
+  const found: string[] = []
+  for (const [language, { t }] of Object.entries({ de, it, es, fr, en })) {
+    await guest.request.put('/api/auth/language', { data: { language }, headers })
+    for (const key of ['', 'leisure.lottery', 'income.family', 'other-insurance.pet', 'travel.package']) {
+      await guest.goto(`/rows${key && `?category=${idOf[key]}`}`)
+      await guest.getByRole('button', { name: new RegExp(`^${t.rows.category}: `) }).click()
+      const picker = guest.getByRole('dialog', { name: t.picker.title })
+      if (key) await expect(picker.getByRole('button', { name: t.picker.back })).toBeVisible()
+      for (const size of [{ width: 360, height: 740 }, { width: 512, height: 384 }, { width: 1440, height: 900 }]) {
+        await guest.setViewportSize(size)
+        found.push(...(await layout(guest)).map((problem) => `${language} ${key} at ${size.width}: ${problem}`))
+      }
+    }
+  }
+  expect(found).toEqual([])
 })
 
 test('a saving is measured for a whole category, so only those are offered', async ({ lea }) => {
@@ -121,8 +233,9 @@ test('a saving is measured for a whole category, so only those are offered', asy
   await lea.getByRole('button', { name: 'Try something of your own' }).click()
   await lea.getByRole('dialog').getByRole('button', { name: /^Which category should shrink/ }).click()
   const picker = lea.getByRole('dialog', { name: 'Pick a category' })
+  // Nothing opens here: a name is all there is to a choice.
   await expect(picker.getByRole('option', { name: 'Leisure', exact: true })).toBeVisible()
-  await expect(picker.getByRole('option', { name: /: / })).toHaveCount(0)
+  await expect(picker.getByRole('option', { name: /: |subcategor/ })).toHaveCount(0)
   await expect(picker.getByRole('option', { name: /Income|Invested/ })).toHaveCount(0)
   await picker.getByRole('option', { name: 'Leisure', exact: true }).click()
   await expect(lea.getByRole('dialog').getByRole('button', { name: 'Which category should shrink?: Leisure' })).toBeVisible()

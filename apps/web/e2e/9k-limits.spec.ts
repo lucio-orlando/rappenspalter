@@ -131,28 +131,29 @@ test('an amount that is no number cannot be saved', async ({ lea }) => {
 
 test('what was saved stays when a later one fails, and trying again finishes', async ({ lea, problems }) => {
   // Earlier tests rename categories, so the fields are found by what they are called now.
-  const [travel, transport] = [await category(lea, 'travel'), await category(lea, 'transport')]
+  // Nothing is usually spent on travel, so it is listed, and saved, after transport.
+  const [transport, travel] = [await category(lea, 'transport'), await category(lea, 'travel')]
   await lea.goto('/month/2026-11')
   const dialog = await open(lea)
-  await dialog.getByLabel(travel.name, { exact: true }).fill('300')
-  await dialog.getByLabel(transport.name, { exact: true }).fill('200')
-  await lea.route(`**/api/categories/${transport.id}/limit`, (route) => route.fulfill({ status: 500, json: { code: 'unexpected' } }))
+  await dialog.getByLabel(transport.name, { exact: true }).fill('300')
+  await dialog.getByLabel(travel.name, { exact: true }).fill('200')
+  await lea.route(`**/api/categories/${travel.id}/limit`, (route) => route.fulfill({ status: 500, json: { code: 'unexpected' } }))
   await dialog.getByRole('button', { name: 'Save' }).click()
   await expect(lea.getByText('Something broke on our side.')).toBeVisible()
   // The browser itself reports every refused request.
   expect(problems.splice(0).join()).toContain('500')
-  await expect(dialog.getByLabel(transport.name, { exact: true })).toHaveValue('200')
-  expect((await category(lea, 'travel')).limit).toBe(30_000)
-  expect((await category(lea, 'transport')).limit).toBeNull()
+  await expect(dialog.getByLabel(travel.name, { exact: true })).toHaveValue('200')
+  expect((await category(lea, 'transport')).limit).toBe(30_000)
+  expect((await category(lea, 'travel')).limit).toBeNull()
 
-  await lea.unroute(`**/api/categories/${transport.id}/limit`)
+  await lea.unroute(`**/api/categories/${travel.id}/limit`)
   // Thinking again about the one that was saved: an empty field must take it away.
-  await dialog.getByLabel(travel.name, { exact: true }).fill('')
+  await dialog.getByLabel(transport.name, { exact: true }).fill('')
   await dialog.getByRole('button', { name: 'Save' }).click()
   await expect(dialog).toBeHidden()
-  expect((await category(lea, 'transport')).limit).toBe(20_000)
-  expect((await category(lea, 'travel')).limit).toBeNull()
+  expect((await category(lea, 'travel')).limit).toBe(20_000)
+  expect((await category(lea, 'transport')).limit).toBeNull()
   // Undo goes back to what was there when the window opened, for both.
   await lea.getByRole('button', { name: 'Undo' }).click()
-  await expect.poll(async () => [(await category(lea, 'travel')).limit, (await category(lea, 'transport')).limit]).toEqual([null, null])
+  await expect.poll(async () => [(await category(lea, 'transport')).limit, (await category(lea, 'travel')).limit]).toEqual([null, null])
 })

@@ -1,9 +1,10 @@
 import { Dialog as Radix } from 'radix-ui'
 import { type ReactNode, useRef } from 'react'
 import { t } from '../strings.ts'
+import { cx } from './basics.tsx'
 
-/** A sheet from below on a phone, a panel in the middle on larger screens. */
-export function Dialog({ open, onClose, title, lead, children, onOpenAutoFocus, onCloseAutoFocus }: { open: boolean; onClose: () => void; title: string; lead?: ReactNode; children: ReactNode; onOpenAutoFocus?: (event: Event) => void; onCloseAutoFocus?: (event: Event) => void }) {
+/** A sheet from below on a phone, a panel in the middle on larger screens. `tall` keeps its height whatever is in it, so that it does not jump. */
+export function Dialog({ open, onClose, title, lead, tall, children, onOpenAutoFocus, onCloseAutoFocus }: { open: boolean; onClose: () => void; title: string; lead?: ReactNode; tall?: boolean; children: ReactNode; onOpenAutoFocus?: (event: Event) => void; onCloseAutoFocus?: (event: Event) => void }) {
   const before = useRef<Element | null>(null)
   return (
     <Radix.Root open={open} onOpenChange={(next) => !next && onClose()}>
@@ -32,7 +33,7 @@ export function Dialog({ open, onClose, title, lead, children, onOpenAutoFocus, 
             event.preventDefault()
             if (before.current instanceof HTMLElement) before.current.focus({ preventScroll: true })
           }}
-          className="fixed inset-x-0 bottom-0 z-50 max-h-[92dvh] animate-enter overflow-y-auto overscroll-contain bg-sheet px-5 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-lift md:inset-x-auto md:top-1/2 md:bottom-auto md:left-1/2 md:w-[34rem] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-sm md:px-8 md:pt-8"
+          className={cx('fixed inset-x-0 bottom-0 z-50 max-h-[92dvh] animate-enter overflow-y-auto overscroll-contain bg-sheet px-5 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-lift md:inset-x-auto md:top-1/2 md:bottom-auto md:left-1/2 md:w-[34rem] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-sm md:px-8 md:pt-8', tall && 'h-[54rem]')}
         >
           <div className="flex items-start justify-between gap-4">
             <Radix.Title className="text-title font-semibold tracking-tight">{title}</Radix.Title>

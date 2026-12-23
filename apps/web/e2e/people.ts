@@ -54,11 +54,20 @@ export async function settled(page: Page) {
   await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => null))))
 }
 
+/** A main category on the first level of the picker, whatever its number of subcategories. */
+export const mainOption = (picker: Locator, name: string) => picker.getByRole('option', { name: new RegExp(`^${name}((: [^,]+)?, \\d+ subcategor(y|ies))?$`) })
+
 /** Opens the picker behind a "Category" button and takes one, by its full name. */
 export async function pickCategory(button: Locator, name: string) {
-  const page = button.page()
+  const picker = button.page().getByRole('dialog', { name: 'Pick a category' })
+  const [main, part] = name.split(': ') as [string, string?]
   await button.click()
-  await page.getByRole('dialog', { name: 'Pick a category' }).getByRole('option', { name, exact: true }).click()
+  await expect(picker.getByRole('option').first()).toBeVisible()
+  const back = picker.getByRole('button', { name: 'Back to all categories' })
+  if (await back.isVisible()) await back.click()
+  await mainOption(picker, main).click()
+  if (part) await picker.getByRole('option', { name, exact: true }).click()
+  else if (await picker.isVisible()) await picker.getByRole('option').first().click()
 }
 
 /** Accessibility rules, no sideways scrolling, and targets a thumb can hit. */

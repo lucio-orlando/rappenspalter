@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { isPlainDate, isSpending, lastCompleteMonth, monthOf, type SharedCostsDto } from '@rappen/core'
+import { isPlainDate, lastCompleteMonth, monthOf, type SharedCostsDto } from '@rappen/core'
 import { type FormEvent, useState } from 'react'
 import { api } from '../lib/api.ts'
 import { meQuery, useCategories } from '../lib/queries.ts'
@@ -90,14 +90,15 @@ export function OwnForm({ data, onDone }: { data: SharedCostsDto; onDone: () => 
 function CategoryChecks({ ticked, onChange }: { ticked: string[]; onChange: (ids: string[]) => void }) {
   const { mains } = useCategories()
   // A hidden one is only listed while it is ticked, so that it can be taken off.
-  const listed = mains.filter((c) => isSpending(c) && (!c.hidden || ticked.includes(c.id)))
+  // What people buy for themselves comes before rent and insurance.
+  const listed = (['FLEXIBLE', 'FIXED'] as const).flatMap((kind) => mains.filter((c) => c.kind === kind && (!c.hidden || ticked.includes(c.id))))
   return (
     <>
       <p className="mt-2 text-small text-quiet">{s.ownLead}</p>
-      <ul className="mt-3 border-t border-rule">
+      <ul className="mt-3 grid grid-cols-2 gap-x-4 border-t border-rule">
         {listed.map((c) => (
           <li key={c.id} className="border-b border-rule">
-            <label className="flex min-h-12 cursor-pointer items-center gap-3 py-2">
+            <label className="flex h-full min-h-12 cursor-pointer items-center gap-3 py-2 leading-tight">
               <input type="checkbox" className="size-5 shrink-0 accent-green" checked={ticked.includes(c.id)} onChange={(e) => onChange(e.target.checked ? [...ticked, c.id] : ticked.filter((id) => id !== c.id))} />
               <span className="min-w-0 break-words">{c.name}</span>
             </label>

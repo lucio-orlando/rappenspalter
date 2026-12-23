@@ -337,7 +337,7 @@ export const t: Words = {
 
   review: {
     title: 'Prüfen', left: (n) => `noch ${n}`, group: (n, total) => `${rows(n)}, ${chfExact(total)}`,
-    question: 'Was war das?', accept: (category) => `${category} übernehmen`, pick: 'Kategorie wählen', otherLabel: 'Alle Kategorien', parts: 'Genauer, wenn du magst',
+    question: 'Was war das?', accept: (category) => `${category} übernehmen`, pick: 'Kategorie wählen', otherLabel: 'Alle Kategorien', more: 'Genauer', parts: 'Genauer, wenn du magst',
     always: (name) => `Für ${name} merken`, alwaysHint: (past) => (past ? `Ändert auch ${count(past, 'frühere Buchung', 'frühere Buchungen')}.` : 'Nächstes Mal ordnet es sich von selbst ein.'),
     split: 'Aufteilen', privacy: 'Privatsphäre', transfer: 'Es ist ein Übertrag', undo: 'Rückgängig', help: 'Tasten', skip: 'Später', actions: 'Mehr für diese Gruppe',
     progress: (done, total) => `${done} von ${total} Buchungen erledigt`,
@@ -465,6 +465,8 @@ export const t: Words = {
     noSpending: 'Keine Ausgabe', nothing: (typed) => `Es gibt keine Kategorie für «${typed}».`,
     addLead: 'Jetzt anlegen? Du kannst sie später unter Haushalt ändern.', addAlso: (typed) => `Nichts dabei? Lege «${typed}» als eigene Kategorie an.`,
     addFlexible: 'Als flexibel anlegen', addFixed: 'Als fest anlegen',
+    back: 'Zurück zu allen Kategorien', inGeneral: (name) => `${name}, allgemein`, everythingIn: (name) => `Alles in ${name}`,
+    addTo: (name) => `Zu ${name} hinzufügen`, addAlsoTo: (typed, name) => `Nichts dabei? Füge «${typed}» zu ${name} hinzu.`,
   },
 
   categories: {
@@ -478,6 +480,7 @@ export const t: Words = {
     partHint: (name) => `Sie zählt zu ${name}. Du siehst sie, wenn du ${name} öffnest.`,
     hide: 'Ausblenden', show: 'Wieder zeigen', hidden: 'Ausgeblendet', wasHidden: (name) => `${name} ist ausgeblendet.`, shown: (name) => `${name} ist wieder da.`,
     hideHint: 'Sie wird nicht mehr angeboten, und neue Buchungen kommen nicht mehr hinein. Was darin ist, bleibt und zählt weiter.',
+    partCount: (n) => count(n, 'Unterkategorie', 'Unterkategorien'), edit: 'Umbenennen oder ausblenden', rename: 'Umbenennen',
     parts: 'Unterkategorien', rest: 'Ohne Unterkategorie', change: 'Kategorien ändern', count: (n) => `${n} Kategorien, für euch beide die gleichen.`,
   },
 
