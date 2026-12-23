@@ -68,9 +68,20 @@ const titleCase = (text: string) =>
 
 const toKey = (name: string) => name.toUpperCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 
+/**
+ * In "Shop; street; card; transaction number" only the first part is a name. Taking all of it would make a new shop out of
+ * every row. Parts that only say how it was paid are skipped.
+ */
+function namePart(raw: string): string {
+  if (!raw.includes(';')) return raw
+  const parts = raw.slice(0, LONGEST).split(';')
+  return parts.find((part) => /\p{L}{2}/u.test(stripNoise(part))) ?? raw
+}
+
 export function cleanMerchant(raw: string): CleanedMerchant {
-  const stripped = stripNoise(raw)
-  const upper = raw.slice(0, LONGEST).toUpperCase().replace(/\s+/g, ' ')
+  const part = namePart(raw)
+  const stripped = stripNoise(part)
+  const upper = part.slice(0, LONGEST).toUpperCase().replace(/\s+/g, ' ')
   const shop = SHOPS.find((s) => s.match.test(stripped)) ?? SHOPS.find((s) => s.match.test(upper))
   if (shop?.name) return { key: toKey(shop.name), name: shop.name, category: shop.category ?? null }
 

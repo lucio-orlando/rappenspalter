@@ -96,3 +96,9 @@ Ranked by money or time saved in a year against the effort, and by how well they
 - **The api answers only to the names of this computer.** A server adds its own with `ALLOWED_HOSTS`.
 - **Wrong tries slow down, they lock nobody out.** Five are free, then there is a wait of 15, 30, and at most 60 seconds before each one. Kept in the database, under scrambled keys, because people mistype passwords into the email field. A minute at most, or one person could lock the other out on purpose.
 - **The app lives at `rappenspalter.localhost`.** Browsers send cookies to every port of a host, so on `localhost` every other local app got the login. The name needs no installation. The old addresses lead there and delete old logins.
+
+## Columns of a CSV file (23 December 2026)
+- **Show the bookings, ask nothing.** The first version had one dropdown per column, 15 for a UBS export. Now the app shows how it understood the first rows, and questions only come up after "Something is wrong". There is one question per topic, not per column.
+- **The first description names the shop or person, the others are details.** With all of them in the name, the transaction number made a new shop out of every row, so nothing could be learned and no regular bill was found. In "Shop; street; card" only the first part that is a name counts.
+- **The booking date wins** over the value date, and both win over "Abschlussdatum".
+- **The UBS layout is known from its column names only.** The rows in the tests are invented.

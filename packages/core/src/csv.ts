@@ -14,6 +14,7 @@ export interface CsvMapping {
   /** Row index of the column names. Everything above it is ignored. */
   headerRow: number
   dateColumn: number
+  /** The shop or person comes first. The others are details. */
   textColumns: number[]
   amount:
     | { mode: 'signed'; column: number; /** Card exports often show purchases as positive. */ inverted: boolean }
@@ -88,7 +89,11 @@ export function guessDelimiter(text: string): Delimiter {
 }
 
 const HEADERS = {
-  date: /^(datum|date|buchungsdatum|booking date|transaktionsdatum|valuta ?datum|kaufdatum|transaction date|abschlussdatum)/i,
+  date: /^(datum|date|buchungsdatum|booking date|transaktionsdatum|kaufdatum|einkaufsdatum|transaction date)/i,
+  /** Dates too, but not the one people know a booking by. */
+  otherDate: /^(valuta|value date|abschlussdatum)/i,
+  /** Says who got the money, where another column may only say how it was paid. */
+  name: /(merchant|h[äa]ndler|empf[äa]nger|payee)/i,
   text: /(text|beschreibung|description|details|merchant|h[äa]ndler|buchungstext|mitteilung|empf[äa]nger|zahlungsempf|notiz|payee)/i,
   amount: /^(betrag|amount|umsatz|summe|betrag chf|amount chf|einzelbetrag)/i,
   debit: /(belastung|lastschrift|debit|soll|ausgang)/i,
@@ -103,13 +108,14 @@ export function guessMapping(text: string, encoding: Encoding, options: { isCard
   const delimiter = guessDelimiter(text)
   const rows = readCsv(text, delimiter)
   const width = Math.max(0, ...rows.map((r) => r.length))
-  let headerRow = rows.findIndex((r) => r.some((c) => HEADERS.date.test(c)) && r.filter((c) => c !== '').length >= 3)
+  let headerRow = rows.findIndex((r) => r.some((c) => HEADERS.date.test(c) || HEADERS.otherDate.test(c)) && r.filter((c) => c !== '').length >= 3)
   if (headerRow < 0) headerRow = Math.max(0, rows.findIndex((r) => r.length === width))
   const header = rows[headerRow] ?? []
   const body = rows.slice(headerRow + 1, headerRow + 40)
   const find = (pattern: RegExp, not: number[] = []) => header.findIndex((c, i) => pattern.test(c) && !not.includes(i))
 
   let dateColumn = find(HEADERS.date)
+  if (dateColumn < 0) dateColumn = find(HEADERS.otherDate)
   let dateFormat: DateFormat = 'DD.MM.YYYY'
   const fits = (column: number, format: DateFormat) => body.filter((r) => parseDate(r[column] ?? '', format)).length
   let bestFit = 0
@@ -130,7 +136,8 @@ export function guessMapping(text: string, encoding: Encoding, options: { isCard
   const currencyColumn = find(HEADERS.currency)
   const referenceColumn = find(HEADERS.reference)
   const taken = [dateColumn, debitColumn, creditColumn, amountColumn, currencyColumn, referenceColumn]
-  const textColumns = header.flatMap((c, i) => (HEADERS.text.test(c) && !taken.includes(i) ? [i] : [])).slice(0, 2)
+  const textColumns = header.flatMap((c, i) => (HEADERS.text.test(c) && !taken.includes(i) ? [i] : [])).slice(0, 3)
+  textColumns.sort((a, b) => Number(HEADERS.name.test(header[b]!)) - Number(HEADERS.name.test(header[a]!)) || a - b)
   if (textColumns.length === 0) {
     const longest = header
       .map((_, i) => ({ i, length: body.reduce((n, r) => n + (r[i]?.length ?? 0), 0) }))
@@ -184,8 +191,11 @@ export function mapCsvRow(cells: string[], mapping: CsvMapping, defaultCurrency 
   const text = mapping.textColumns
     .map((c) => cells[c] ?? '')
     .filter((c) => c !== '')
-    .join(' ')
+    // Some banks put several parts into one cell, separated the same way. The name is looked for in the first ones.
+    .join('; ')
+    .replace(/\s*;[\s;]*/g, '; ')
     .replace(/\s+/g, ' ')
+    .replace(/^; |; $/g, '')
   if (text === '') return fail('text')
   const currency = mapping.currencyColumn === null ? '' : (cells[mapping.currencyColumn] ?? '').toUpperCase()
   const reference = mapping.referenceColumn === null ? '' : (cells[mapping.referenceColumn] ?? '')
