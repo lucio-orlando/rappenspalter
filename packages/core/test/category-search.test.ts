@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { type CategoryDto, type CategoryKey, categoryName, LANGUAGES, matchesWords, OTHER_WORDS, searchCategories, shownName, standardCategories } from '../src/index.js'
+import { type CategoryDto, type CategoryKey, categoryName, type Language, LANGUAGES, matchesWords, OTHER_WORDS, searchCategories, shownName, standardCategories } from '../src/index.js'
 
-const standard = (language: 'en' | 'de' = 'en'): CategoryDto[] => standardCategories.map((c) => ({
+const standard = (language: Language = 'en'): CategoryDto[] => standardCategories.map((c) => ({
   id: c.key, key: c.key, kind: c.kind, parentId: c.parentKey, hidden: false, name: shownName({ key: c.key, name: c.name, parentId: c.parentKey }, language),
 }))
 const part = (parentId: string, name: string, hidden = false): CategoryDto => ({ id: `${parentId}/${name}`, key: `own-${name}`, name, kind: 'FLEXIBLE', parentId, hidden })
@@ -66,6 +66,55 @@ describe('searching a category', () => {
   })
   it('finds nothing for nonsense or nothing', () => {
     expect([find('qqq'), find('  ')]).toEqual([[], []])
+  })
+})
+
+/** What people type every day, and what has to come first. A change that moves one of these is noticed here. */
+const EVERYDAY: Record<Language, Record<string, CategoryKey>> = {
+  en: {
+    tax: 'taxes', child: 'children', pet: 'pets', gift: 'gifts', loan: 'loans', fee: 'fees', car: 'car', fuel: 'car.fuel', petrol: 'car.fuel',
+    insurance: 'other-insurance', 'health insurance': 'health-insurance', bus: 'transport.bus-tram', hotel: 'travel.hotel', rent: 'housing.rent',
+    daycare: 'childcare.nursery', barber: 'personal-care.hairdresser', 'official papers': 'other.official', 'things sold': 'income.sales',
+    vet: 'pets.vet', hairdresser: 'personal-care.hairdresser',
+  },
+  de: {
+    bus: 'transport.bus-tram', eis: 'restaurants.sweets', auto: 'car', tank: 'car.fuel', Tankstelle: 'car.fuel', tanken: 'car.fuel', Benzin: 'car.fuel',
+    Reifen: 'car.tyres', Pneus: 'car.tyres', Kita: 'childcare.nursery', Halbtax: 'transport-pass.half-fare', Friseur: 'personal-care.hairdresser',
+    Versicherungsvergütung: 'income.insurance-refund', Kiosk: 'groceries.kiosk', Steuer: 'taxes', Kind: 'children', Geschenk: 'gifts', Haustier: 'pets',
+    Kredit: 'loans', Miete: 'housing.rent', Arzt: 'health.doctor',
+  },
+  it: {
+    benzina: 'car.fuel', tasse: 'taxes', imposte: 'taxes', clinica: 'health.hospital', 'clinica veterinaria': 'pets.vet', film: 'leisure.cinema',
+    programmi: 'subscriptions.software', auto: 'car', bus: 'transport.bus-tram', regalo: 'gifts', imposta: 'taxes', figlio: 'children', animale: 'pets', nido: 'childcare.nursery',
+    affitto: 'housing.rent', pane: 'groceries.bakery', barbiere: 'personal-care.hairdresser', bancomat: 'cash.withdrawal', medico: 'health.doctor',
+    supermercato: 'groceries.supermarket', stipendio: 'income.salary',
+  },
+  es: {
+    gasolina: 'car.fuel', bus: 'transport.bus-tram', regalo: 'gifts', declaración: 'taxes', impuesto: 'taxes', clínica: 'health.hospital',
+    'clínica veterinaria': 'pets.vet', películas: 'leisure.cinema', droguería: 'health.drugstore', programas: 'subscriptions.software',
+    coche: 'car', alquiler: 'housing.rent', pan: 'groceries.bakery', cajero: 'cash.withdrawal', hijo: 'children', mascota: 'pets',
+    dentista: 'health.dentist', sueldo: 'income.salary',
+  },
+  fr: {
+    essence: 'car.fuel', impôt: 'taxes', épicerie: 'groceries.supermarket', dépanneur: 'groceries.kiosk', clinique: 'health.hospital',
+    'clinique vétérinaire': 'pets.vet', film: 'leisure.cinema', crèche: 'childcare.nursery', voiture: 'car', bus: 'transport.bus-tram',
+    cadeau: 'gifts', animal: 'pets', enfant: 'children', loyer: 'housing.rent', pain: 'groceries.bakery', coiffeur: 'personal-care.hairdresser',
+    bancomat: 'cash.withdrawal', médecin: 'health.doctor', salaire: 'income.salary',
+  },
+}
+
+describe('everyday searches', () => {
+  it.each(Object.entries(EVERYDAY))('give the expected category first in %s', (language, searches) => {
+    const list = standard(language as Language)
+    const got = Object.keys(searches).map((typed) => [typed, find(typed, list)[0] ?? null])
+    expect(got).toEqual(Object.entries(searches))
+  })
+  it('keeps no other word that only repeats a name', () => {
+    const repeats = standardCategories.flatMap(({ key }) => {
+      const names = LANGUAGES.map(([language]) => categoryName(key, language).toLowerCase().split(/[^\p{L}\p{N}]+/u))
+      return Object.values(OTHER_WORDS[key] ?? {}).flatMap((words) => words.split(', ')).filter((word) => names.some((name) => word.toLowerCase().split(/[^\p{L}\p{N}]+/u).every((w) => name.includes(w)))).map((word) => `${key}: ${word}`)
+    })
+    expect(repeats).toEqual([])
   })
 })
 
