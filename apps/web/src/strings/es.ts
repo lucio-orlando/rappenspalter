@@ -90,7 +90,7 @@ export const t: Words = {
   year: {
     title: 'Resumen del año', link: (year) => `Todo ${year}`, go: (year) => `Ir a ${year}`, keys: 'Las flechas izquierda y derecha cambian de año.',
     kept: 'Os quedaron', keptTail: (year, soFar) => `${soFar ? 'hasta ahora ' : ''}en ${year}.`,
-    short: 'Gastasteis', shortTail: (year, soFar) => `más de lo que entró, ${soFar ? 'hasta ahora ' : ''}en ${year}.`,
+    short: (soFar) => (soFar ? 'Habéis gastado' : 'Gastasteis'), shortTail: (year, soFar) => `más de lo que entró, ${soFar ? 'hasta ahora ' : ''}en ${year}.`,
     counted: (months) => (months === 1 ? 'De un mes terminado.' : `De ${months} meses terminados.`),
     months: 'Mes a mes',
     compared: (months, before) => `Comparado con ${before}, en los ${months} meses que tienen los dos años`,
@@ -99,7 +99,7 @@ export const t: Words = {
     was: (actual, before, prior) => `${chf(actual)}, en ${before} fueron ${chf(prior)}`,
     worth: 'Lo que mereció la pena', worthAside: 'Tiendas que habéis valorado los dos', worthNone: 'En los balances de este año ninguna tienda tiene suficientes respuestas de los dos.',
     saved: 'Lo que habéis ahorrado', cameIn: 'Entró', wentOut: 'Gastado', stayed: 'Quedó', missing: 'Faltó',
-    proven: (amount, year) => `Los experimentos que terminaron en ${year} han demostrado un ahorro de ${chf(amount)}. Ya está dentro de estas cifras, no se suma.`,
+    proven: (amount, year) => `Los experimentos que terminaron en ${year} han demostrado un ahorro de ${chf(amount)}. Forma parte de lo que os quedó mientras duraban, no se suma.`,
     provenNone: (year) => `Ningún experimento que terminara en ${year} ha demostrado un ahorro.`,
     tagsAside: 'Gastos compartidos',
     empty: { title: 'Todavía no hay un año que repasar', body: 'Importad un archivo del banco. En cuanto termine un mes, aquí aparece el año.' },

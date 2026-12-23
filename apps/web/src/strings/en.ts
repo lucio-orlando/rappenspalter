@@ -89,7 +89,7 @@ export const t = {
   year: {
     title: 'Year in review', link: (year: string) => `The whole year ${year}`, go: (year: string) => `Go to ${year}`, keys: 'Left and right arrow keys move between years.',
     kept: 'You kept', keptTail: (year: string, soFar: boolean) => `in ${year}${soFar ? ' so far' : ''}.`,
-    short: 'You spent', shortTail: (year: string, soFar: boolean) => `more than came in, in ${year}${soFar ? ' so far' : ''}.`,
+    short: (_soFar: boolean) => 'You spent', shortTail: (year: string, soFar: boolean) => `more than came in, in ${year}${soFar ? ' so far' : ''}.`,
     counted: (months: number) => (months === 1 ? 'From one finished month.' : `From ${months} finished months.`),
     months: 'Month by month',
     compared: (months: number, before: string) => `Compared with ${before}, over the ${months} months both years have`,
@@ -98,7 +98,7 @@ export const t = {
     was: (actual: number, before: string, prior: number) => `${chf(actual)}, in ${before} ${chf(prior)}`,
     worth: 'What was worth it', worthAside: 'Shops you both rated', worthNone: 'No shop has enough answers from both of you in this year’s check-ins.',
     saved: 'What you saved', cameIn: 'Came in', wentOut: 'Spent', stayed: 'Kept', missing: 'Short',
-    proven: (amount: number, year: string) => `Experiments that ended in ${year} have proven ${chf(amount)} saved. That is already part of these numbers, not on top of them.`,
+    proven: (amount: number, year: string) => `Experiments that ended in ${year} have proven ${chf(amount)} saved. It is part of what you kept while they ran, not on top of it.`,
     provenNone: (year: string) => `No experiment that ended in ${year} has proven a saving.`,
     tagsAside: 'Shared spending',
     empty: { title: 'No year to look back on yet', body: 'Import a bank file. Once a month in it is over, the year shows here.' },

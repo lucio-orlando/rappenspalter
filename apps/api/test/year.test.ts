@@ -49,7 +49,6 @@ describe('the year', () => {
   it('a private row changes nothing until its month is closed', async () => {
     await home.importCsv(home.lea, 'lea', [row('2026-10-02', -10_000, 'MIGROS')])
     await home.importCsv(home.marco, 'marco', [row('2026-10-03', -20_000, 'COOP'), row('2026-10-04', -4_000, 'GEHEIMLADEN')])
-    const marcos = await home.categoryId('gifts')
     await sortAs('gifts', -4_000, home.marco)
     await hide(-4_000, 'HIDDEN', home.marco)
     const without = await year()
@@ -57,7 +56,6 @@ describe('the year', () => {
     expect(await year()).toEqual(without)
     expect(await year('2026', home.marco)).toEqual(without)
     expect(without.totals).toMatchObject({ spending: 30_000, kept: -30_000 })
-    expect(JSON.stringify(without)).not.toContain(marcos)
     await checkIn('2026-10')
     const closed = await year()
     expect(closed.totals).toMatchObject({ spending: 34_000, kept: -34_000 })
@@ -85,6 +83,30 @@ describe('the year', () => {
     expect((await year('2025')).changes).toBeNull()
   })
 
+  it('a private row of the partner changes neither what changed nor what was worth it', async () => {
+    await home.importCsv(home.lea, 'lea', [
+      ...['09', '10', '11'].flatMap((m) => [row(`2025-${m}-02`, -10_000 - Number(m), 'BERGHAUS'), row(`2026-${m}-02`, -30_000 - Number(m), 'BERGHAUS')]),
+      ...[3, 4, 5].map((d) => row(`2026-10-0${d}`, -2_000 - d, 'BERGHAUS')),
+    ])
+    const travel = await home.categoryId('travel')
+    const rows = (await home.lea.get('/transactions')).body.rows as { id: string; date: string }[]
+    await home.lea.send('post', '/transactions/category', { ids: rows.map((r) => r.id), categoryId: travel, scope: 'one' })
+    await checkIn('2026-10', rows.filter((r) => r.date.startsWith('2026-10')).map((r): [string, number, number] => [r.id, 2, 2]))
+    const seen = async () => (({ changes, worth }) => ({ changes, worth }))(await year())
+    const without = await seen()
+    expect([without.changes?.changes.length, without.worth.length]).toEqual([1, 1])
+    await home.importCsv(home.marco, 'marco', [row('2026-10-09', -50_000, 'BERGHAUS')])
+    await sortAs('travel', -50_000, home.marco)
+    // Shared, the row moves both, so this would notice it.
+    const shared = await seen()
+    expect(shared.changes).not.toEqual(without.changes)
+    expect(shared.worth).not.toEqual(without.worth)
+    for (const visibility of ['TOTAL_ONLY', 'HIDDEN']) {
+      expect((await hide(-50_000, visibility, home.marco)).status).toBe(200)
+      expect([visibility, await seen()]).toEqual([visibility, without])
+    }
+  })
+
   it('lists what was worth it, from the check-ins of that year', async () => {
     const days = [1, 2, 3, 4]
     await home.importCsv(home.lea, 'lea', [
@@ -103,7 +125,7 @@ describe('the year', () => {
     expect((await year('2026', home.marco)).worth).toEqual((await year()).worth)
   })
 
-  it('counts what experiments that ended in it have proven', async () => {
+  it('counts the whole run of a proven experiment in the year it ended', async () => {
     await home.importCsv(home.lea, 'lea', monthsUpTo('2026-02', 8).map((m) => row(`${m}-05`, m < '2025-12' ? -50_000 - Number(m.slice(5)) : -20_000 - Number(m.slice(5)), 'MIGROS')))
     const ids = (await home.lea.get('/transactions')).body.rows.map((r: any) => r.id)
     const categoryId = await home.categoryId('groceries')

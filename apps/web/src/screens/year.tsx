@@ -53,7 +53,7 @@ function Year({ data, fading }: { data: YearDto; fading: boolean }) {
   return (
     <div className={cx('transition-opacity duration-150', fading && 'opacity-60')} aria-busy={fading}>
       <ScreenTitle className="mt-6 md:mt-10">
-        <span className="block">{short ? y.short : y.kept}</span>{' '}
+        <span className="block">{short ? y.short(data.running) : y.kept}</span>{' '}
         <Hero amount={Math.abs(kept)} />{' '}
         <span className="block max-w-2xl">{(short ? y.shortTail : y.keptTail)(data.year, data.running)}</span>
       </ScreenTitle>
@@ -163,7 +163,7 @@ function Worth({ data: { worth } }: { data: YearDto }) {
   )
 }
 
-/** What was kept, and what of it is proven. The second is never added to the first. */
+/** What was kept, and what experiments have proven. The second is never added to the first. */
 function Saved({ data: { year, totals, proven } }: { data: YearDto }) {
   const y = t.year
   const line = 'flex flex-wrap justify-between gap-x-6 border-b border-rule py-2.5'
