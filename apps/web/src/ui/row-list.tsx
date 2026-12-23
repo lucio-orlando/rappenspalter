@@ -1,12 +1,15 @@
+import { useQuery } from '@tanstack/react-query'
 import type { RowDto } from '@rappen/core'
-import { useCategories } from '../lib/queries.ts'
+import { tagsQuery, useCategories } from '../lib/queries.ts'
 import { day, dayYear, t } from '../strings.ts'
 import type { ReactNode } from 'react'
 import { cx, Money } from './basics.tsx'
 
-/** Rows grouped by day, amounts on the right. In any other order every row says its own day. */
-export function RowList({ rows, onOpen, byDay = true }: { rows: RowDto[]; onOpen: (row: RowDto) => void; byDay?: boolean }) {
+/** Rows grouped by day, amounts on the right. In any other order every row says its own day. `without` is the tag of the page they are on. */
+export function RowList({ rows, onOpen, byDay = true, without }: { rows: RowDto[]; onOpen: (row: RowDto) => void; byDay?: boolean; without?: string }) {
   const { name } = useCategories()
+  const { data: tags } = useQuery(tagsQuery)
+  const tagNames = (row: RowDto) => row.tags.flatMap((id) => (id === without ? [] : (tags?.find((tag) => tag.id === id)?.name ?? []))).join(', ')
   const groups = byDay ? [...Map.groupBy(rows, (r) => r.date)].map(([date, own]) => ({ key: date, date, rows: own })) : rows.map((row) => ({ key: row.id, date: row.date, rows: [row] }))
   const describe = (row: RowDto) => (row.type !== 'normal' ? t.rows.type[row.type] : row.splits.length > 1 ? t.rows.split(row.splits.length) : name(row.splits[0]?.categoryId ?? null))
   return (
@@ -25,6 +28,8 @@ export function RowList({ rows, onOpen, byDay = true }: { rows: RowDto[]; onOpen
                     <span className={cx('order-last col-span-2 min-w-0 text-small md:order-none md:col-span-1', unsorted || row.type === 'missing-card' ? 'text-ochre' : 'text-quiet')}>
                       {describe(row)}
                       {row.visibility !== 'SHARED' && <span className="text-ink">{` (${t.privacy.mark[row.visibility]})`}</span>}
+                      {/* Last, so that who sees the row is not read as something about the tag. */}
+                      {tagNames(row) && <span className="break-words">{` · ${tagNames(row)}`}</span>}
                     </span>
                     <span data-amount={row.amount} className={cx('text-right', quiet && 'text-quiet', row.amount > 0 && !quiet && 'text-green')}>
                       <Money amount={row.amount} exact />

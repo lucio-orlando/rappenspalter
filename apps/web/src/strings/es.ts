@@ -1,6 +1,6 @@
 import type { ChangeReason, Interval, NextAction, Suggestion, Visibility } from '@rappen/core'
 import type { Words } from './en.ts'
-import { abs, bare, capital, chf, chfExact, count, dates, listWith } from './format.ts'
+import { abs, bare, capital, chf, chfExact, count, dates, firstOf, listWith } from './format.ts'
 
 /** One person is "tú", both together are "vosotros". */
 export const calendar = dates({
@@ -178,12 +178,33 @@ export const t: Words = {
     filters: 'Filtros', moreFilters: 'Más filtros', fewerFilters: 'Menos filtros', clear: 'Borrar todos los filtros', remove: (what) => `Quitar el filtro: ${what}`,
     from: 'Desde el día', to: 'Hasta el día', min: 'Al menos', max: 'Como máximo', account: 'Cuenta', allAccounts: 'Todas las cuentas', sharedBy: (partner) => `Compartidos por ${partner}`,
     order: 'Orden', newest: 'Primero los más recientes', largest: 'Primero los más grandes',
-    chips: { from: (d) => `desde el ${d}`, to: (d) => `hasta el ${d}`, min: (amount) => `al menos ${amount}`, max: (amount) => `como máximo ${amount}` },
+    anyTag: 'Todas las etiquetas',
+    chips: { tag: (name) => `etiqueta ${name}`, from: (d) => `desde el ${d}`, to: (d) => `hasta el ${d}`, min: (amount) => `al menos ${amount}`, max: (amount) => `como máximo ${amount}` },
     type: { transfer: 'Traspaso', 'card-bill': 'Factura de la tarjeta, las compras figuran una por una', 'missing-card': 'Tarjeta, faltan los detalles' },
     split: (n) => `Dividido en ${n}`,
     more: '100 movimientos siguientes', newer: '100 movimientos anteriores',
     empty: { title: 'Ningún movimiento coincide', body: 'Prueba otro mes o borra la búsqueda.', action: 'Borrar todo' },
   },
+  tags: {
+    title: 'Etiquetas', one: 'Etiqueta', all: 'Todos', lead: 'Nombres para lo que va junto, como unas vacaciones. Cada uno suma lo que costó.',
+    new: 'Nueva etiqueta', createIt: 'Crear etiqueta', name: 'Nombre', shared: (partner) => `El nombre lo veis los dos, tú y ${partner}.`, taken: 'Ya hay una etiqueta con este nombre.',
+    search: 'Buscar una etiqueta', none: (typed) => `Ninguna etiqueta se llama «${typed}».`, showAll: (n) => `Ver las ${n}`,
+    empty: { title: 'Todavía no hay etiquetas', body: 'Después de unas vacaciones, poned nombre a esos días, por ejemplo Italia, y mirad cuánto costó todo.' },
+    unused: 'Todavía sin nada', rows: (n) => rows(n),
+    days: (from, to) => (from === to ? dayYear(from) : `Del ${firstOf(from, to, calendar)} al ${dayYear(to)}`),
+    add: 'Añadir gastos', nothingYet: 'Todavía no hay nada. Añade los gastos de los días en cuestión.',
+    period: {
+      from: 'Primer día', to: 'Último día', pick: 'Elige el primer y el último día. Verás lo que se gastó y eliges lo que entra.', backwards: 'El último día es anterior al primero.',
+      nothing: 'En estos días no hay gastos que falten todavía.', more: 'Aquí solo están los 500 más recientes. Elige un periodo más corto para verlo todo.',
+      tickAll: 'Marcar todo', tickNone: 'No marcar nada', anyway: 'Habrían llegado igual', anywayHint: 'Gastos fijos, como el alquiler. Marca lo que corresponda.',
+      add: 'Añadir', added: (n) => `${count(n, 'movimiento añadido', 'movimientos añadidos')}.`,
+    },
+    allOf: (name) => `Todo de ${name}`, toAll: 'Todas las etiquetas',
+    rename: 'Cambiar nombre', renamed: 'Nombre cambiado.', deleteAsk: (name) => `¿Eliminar ${name}?`, deleteBody: 'Los movimientos se quedan como están. Solo desaparece la etiqueta.', deleted: (name) => `${name} se ha eliminado.`,
+    addOne: 'Añadir una etiqueta', findOrName: 'Busca o pon un nombre nuevo', create: (name) => `Añadir «${name}»`, remove: (name) => `Quitar la etiqueta ${name}`,
+    added: (name) => `Añadido a ${name}.`, removed: (name) => `Quitado de ${name}.`, onThis: 'Este movimiento ya la tiene.',
+  },
+
   row: {
     category: 'Categoría', split: 'Dividir este movimiento', splitEdit: 'Cambiar la división', privacy: 'Quién lo ve',
     bankText: 'Del banco', account: 'Cuenta', date: 'Fecha',

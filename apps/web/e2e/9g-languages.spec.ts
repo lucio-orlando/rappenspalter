@@ -7,7 +7,7 @@ import { expect, inspect, layout, settled, signIn, test } from './people.ts'
 
 const WORDS = { de, it, es, fr }
 const SIZES = [[360, 740], [768, 1024], [1024, 768], [1440, 900], [512, 384]] as const
-const SCREENS = ['/', '/rows', '/review', '/savings', '/bills', '/ahead', '/what-if', '/import', '/household', '/categories', '/learned', '/check-in/2026-11']
+const SCREENS = ['/', '/rows', '/tags', '/review', '/savings', '/bills', '/ahead', '/what-if', '/import', '/household', '/categories', '/learned', '/check-in/2026-11']
 const speak = async (page: Page, language: string) => expect((await page.request.put('/api/auth/language', { data: { language }, headers: { 'x-rappen': '1' } })).status()).toBe(204)
 async function everySize(page: Page, where: string) {
   const found: string[] = []
@@ -95,6 +95,15 @@ for (const [language, { t }] of Object.entries(WORDS)) {
         await guest.goto('/rows')
         await guest.getByRole('button', { name: /Donau/ }).first().click()
         found.push(...(await everySize(guest, 'row dialog')))
+        await guest.goto('/tags')
+        await guest.getByRole('link', { name: /^Familienferien/ }).click()
+        await guest.getByRole('button', { name: t.tags.add }).waitFor()
+        found.push(...(await everySize(guest, 'tag')))
+        await guest.getByRole('button', { name: t.tags.add }).click()
+        await guest.getByLabel(t.tags.period.from).fill('2026-01-01')
+        await guest.getByLabel(t.tags.period.to).fill('2026-11-30')
+        await guest.getByRole('checkbox').first().waitFor()
+        found.push(...(await everySize(guest, 'add spending')))
         await guest.goto('/bills')
         await guest.getByRole('button', { name: new RegExp(`^${t.bills.letter}`) }).click()
         found.push(...(await everySize(guest, 'letter')))

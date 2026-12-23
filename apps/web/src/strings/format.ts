@@ -41,3 +41,7 @@ export function dates({ months, short, day: join = (n, month) => `${n} ${month}`
   }
 }
 export type Dates = ReturnType<typeof dates>
+
+/** The first day of a span that ends on `to`, without what the last day says anyway: "2 to 19 July 2026". */
+export const firstOf = (from: string, to: string, { day, dayYear }: Dates) =>
+  from.slice(0, 7) === to.slice(0, 7) ? day(from).split('\u00a0')[0]! : from.slice(0, 4) === to.slice(0, 4) ? day(from) : dayYear(from)

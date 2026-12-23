@@ -1,6 +1,6 @@
 import type { ChangeReason, Interval, NextAction, Suggestion, Visibility } from '@rappen/core'
 import type { Words } from './en.ts'
-import { abs, bare, capital, chf, chfExact, count, dates, listWith } from './format.ts'
+import { abs, bare, capital, chf, chfExact, count, dates, firstOf, listWith } from './format.ts'
 
 /** One person is "tu", both together are "voi". */
 export const calendar = dates({
@@ -179,12 +179,33 @@ export const t: Words = {
     filters: 'Filtri', moreFilters: 'Più filtri', fewerFilters: 'Meno filtri', clear: 'Togli tutti i filtri', remove: (what) => `Togli il filtro: ${what}`,
     from: 'Dal giorno', to: 'Al giorno', min: 'Almeno', max: 'Al massimo', account: 'Conto', allAccounts: 'Tutti i conti', sharedBy: (partner) => `Condivisi da ${partner}`,
     order: 'Ordine', newest: 'Prima i più recenti', largest: 'Prima i più grandi',
-    chips: { from: (d) => `da: ${d}`, to: (d) => `fino a: ${d}`, min: (amount) => `almeno ${amount}`, max: (amount) => `al massimo ${amount}` },
+    anyTag: 'Tutte le etichette',
+    chips: { tag: (name) => `etichetta ${name}`, from: (d) => `da: ${d}`, to: (d) => `fino a: ${d}`, min: (amount) => `almeno ${amount}`, max: (amount) => `al massimo ${amount}` },
     type: { transfer: 'Trasferimento', 'card-bill': 'Fattura della carta, gli acquisti sono elencati uno per uno', 'missing-card': 'Carta, mancano i dettagli' },
     split: (n) => `Diviso in ${n}`,
     more: 'Altri 100 movimenti', newer: '100 movimenti precedenti',
     empty: { title: 'Nessun movimento corrisponde', body: 'Prova un altro mese o cancella la ricerca.', action: 'Cancella tutto' },
   },
+  tags: {
+    title: 'Etichette', one: 'Etichetta', all: 'Tutte', lead: 'Nomi per ciò che va insieme, per esempio una vacanza. Ognuno somma quanto è costato.',
+    new: 'Nuova etichetta', createIt: 'Crea l’etichetta', name: 'Nome', shared: (partner) => `Il nome lo vedete entrambi, tu e ${partner}.`, taken: 'C’è già un’etichetta con questo nome.',
+    search: 'Cerca un’etichetta', none: (typed) => `Nessuna etichetta si chiama «${typed}».`, showAll: (n) => `Mostra tutte le ${n}`,
+    empty: { title: 'Ancora nessuna etichetta', body: 'Dopo una vacanza, date un nome a quei giorni, per esempio Italia, e guardate quanto è costato tutto.' },
+    unused: 'Ancora niente', rows: (n) => rows(n),
+    days: (from, to) => (from === to ? dayYear(from) : `${firstOf(from, to, calendar)}${from.slice(0, 7) === to.slice(0, 7) ? '–' : ' – '}${dayYear(to)}`),
+    add: 'Aggiungi spese', nothingYet: 'Non c’è ancora niente. Aggiungi le spese dei giorni in questione.',
+    period: {
+      from: 'Primo giorno', to: 'Ultimo giorno', pick: 'Scegli il primo e l’ultimo giorno. Vedi cosa è stato speso e scegli cosa c’entra.', backwards: 'L’ultimo giorno viene prima del primo.',
+      nothing: 'In questi giorni non ci sono spese che mancano ancora.', more: 'Qui ci sono solo le 500 più recenti. Scegli un periodo più breve per vedere tutto.',
+      tickAll: 'Spunta tutto', tickNone: 'Togli tutto', anyway: 'Sarebbero arrivate comunque', anywayHint: 'Spese fisse, come l’affitto. Spunta quello che c’entra.',
+      add: 'Aggiungi', added: (n) => `${count(n, 'movimento aggiunto', 'movimenti aggiunti')}.`,
+    },
+    allOf: (name) => `Tutto di ${name}`, toAll: 'Tutte le etichette',
+    rename: 'Rinomina', renamed: 'Rinominata.', deleteAsk: (name) => `Eliminare ${name}?`, deleteBody: 'I movimenti restano come sono. Sparisce solo l’etichetta.', deleted: (name) => `${name} è stata eliminata.`,
+    addOne: 'Aggiungi un’etichetta', findOrName: 'Cerca o dai un nome nuovo', create: (name) => `Aggiungi «${name}»`, remove: (name) => `Rimuovi l’etichetta ${name}`,
+    added: (name) => `Aggiunto a ${name}.`, removed: (name) => `Tolto da ${name}.`, onThis: 'Questo movimento ce l’ha già.',
+  },
+
   row: {
     category: 'Categoria', split: 'Dividi questo movimento', splitEdit: 'Cambia la divisione', privacy: 'Chi lo vede',
     bankText: 'Dalla banca', account: 'Conto', date: 'Data',

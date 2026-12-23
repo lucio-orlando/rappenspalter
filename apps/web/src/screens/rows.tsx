@@ -1,14 +1,16 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Link, useNavigate, useSearch } from '@tanstack/react-router'
-import { isSpending, type RowDto, type RowsDto } from '@rappen/core'
+import { useNavigate, useSearch } from '@tanstack/react-router'
+import { isSpending, type RowDto } from '@rappen/core'
 import { useEffect, useRef, useState } from 'react'
-import { accountsQuery, exportUrl, meQuery, monthsQuery, type RowSearch, rowsQuery, useCategories } from '../lib/queries.ts'
+import { accountsQuery, exportUrl, meQuery, monthsQuery, type RowSearch, rowsQuery, tagsQuery, useCategories } from '../lib/queries.ts'
 import { chf, dayYear, monthYear, periodName, t } from '../strings.ts'
-import { Button, Choice, cx, Empty, ErrorNote, Field, Input, Loading, Money, Placeholder, ScreenTitle, Select } from '../ui/basics.tsx'
+import { Button, Choice, cx, Empty, ErrorNote, Field, Input, Loading, Placeholder, ScreenTitle, Select } from '../ui/basics.tsx'
 import { CategoryField } from '../ui/category-picker.tsx'
 import { MoneyInput } from '../ui/money-input.tsx'
+import { Parts } from '../ui/parts.tsx'
 import { RowDialog } from '../ui/row-dialog.tsx'
 import { RowList } from '../ui/row-list.tsx'
+import { SpendingTabs } from '../ui/spending-tabs.tsx'
 
 /** As many as the api sends at once. */
 const PAGE = 100
@@ -29,6 +31,7 @@ export function RowsScreen() {
   const page = search.page ?? 0
   return (
     <div className="max-w-4xl">
+      <SpendingTabs active="all" />
       <ScreenTitle>{what ? r.titleIn(what, search.month) : search.month ? periodName(search.month) : r.title}</ScreenTitle>
       <div className="mt-5">
         <Choice label={r.show} hideLabel value={search.type ?? 'all'} options={[['spending', r.types.spending], ['income', r.types.income], ['all', r.types.all]]} onChange={(type) => set({ type: type === 'all' ? undefined : type })} />
@@ -54,7 +57,7 @@ export function RowsScreen() {
               <p aria-live="polite" className="text-lead font-semibold">{r.summary(data.count, data.total, search.type !== undefined)}{data.count > data.rows.length && <span className="block text-small font-normal text-quiet">{r.page(page * PAGE + 1, page * PAGE + data.rows.length)}</span>}</p>
               <Button asChild kind="quiet"><a href={exportUrl(search)} download title={r.saveHint}>{r.save}</a></Button>
             </div>
-            {data.parts.length > 0 && <Parts parts={data.parts} search={search} />}
+            {data.parts.length > 0 && <Parts parts={data.parts} category={search.category} linkTo={(c) => ({ to: '/rows', search: { ...search, category: c ?? 'none', page: undefined } })} />}
             <RowList rows={data.rows} onOpen={setOpen} byDay={!search.sort} />
             <div className="mt-6 flex gap-3">
               {page > 0 && <Button onClick={() => set({ page: page - 1 || undefined })}>{r.newer}</Button>}
@@ -95,13 +98,15 @@ function Filters({ search, set, onClear, pickCategory }: { search: RowSearch; se
   const { data: months } = useQuery(monthsQuery)
   const { data: accounts } = useQuery(accountsQuery)
   const { data: me } = useQuery(meQuery)
+  const { data: tags } = useQuery(tagsQuery)
   const [more, setMore] = useState(false)
   const text = useTyped(search.q ?? '', (q) => set({ q: q || undefined }))
   const years = [...new Set((months?.months ?? []).map(({ month }) => month.slice(0, 4)))].reverse()
   const account = search.account === 'partner' ? r.sharedBy(me?.partnerName ?? '') : (accounts?.find((x) => x.id === search.account)?.name ?? r.account)
+  const tag = tags?.find((x) => x.id === search.tag)?.name
   const further: [keyof RowSearch, string | false | undefined][] = [
     ['from', search.from && r.chips.from(dayYear(search.from))], ['to', search.to && r.chips.to(dayYear(search.to))], ['account', search.account && account],
-    ['min', search.min !== undefined && r.chips.min(chf(search.min))], ['max', search.max !== undefined && r.chips.max(chf(search.max))], ['sort', search.sort && r.largest.toLowerCase()],
+    ['min', search.min !== undefined && r.chips.min(chf(search.min))], ['max', search.max !== undefined && r.chips.max(chf(search.max))], ['sort', search.sort && r.largest.toLowerCase()], ['tag', search.tag && r.chips.tag(tag ?? t.tags.one)],
   ]
   const active = further.filter(([, label]) => label)
   const isFiltered = active.length > 0 || Boolean(search.q || search.month || search.category || search.merchant)
@@ -149,6 +154,18 @@ function Filters({ search, set, onClear, pickCategory }: { search: RowSearch; se
               )}
             </Field>
           </div>
+          {(search.tag || (tags && tags.length > 0)) && (
+            <div className="col-span-2">
+              <Field label={t.tags.one}>
+                {(id) => (
+                  <Select id={id} value={search.tag ?? ''} onChange={(e) => set({ tag: e.target.value || undefined })}>
+                    <option value="">{r.anyTag}</option>
+                    {tags?.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                  </Select>
+                )}
+              </Field>
+            </div>
+          )}
         </div>
       )}
       <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2">
@@ -168,37 +185,4 @@ function Filters({ search, set, onClear, pickCategory }: { search: RowSearch; se
 function Size({ label, value, onValue }: { label: string; value: number | undefined; onValue: (value: number | undefined) => void }) {
   const typed = useTyped(value, onValue)
   return <Field label={label}>{(id) => <MoneyInput key={typed.resets} id={id} amount={value ?? null} onAmount={(next) => typed.type(next !== null && next >= 0 && next <= 2_000_000_000 ? next : undefined)} />}</Field>
-}
-
-const SHOWN = 6
-
-/** What the rows are made of: categories, or the subcategories of one. A click goes one step deeper. */
-function Parts({ parts, search }: { parts: RowsDto['parts']; search: RowSearch }) {
-  const { byId } = useCategories()
-  const [all, setAll] = useState(false)
-  const largest = Math.max(1, ...parts.map((p) => Math.abs(p.total)))
-  const line = 'grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-1.5 md:grid-cols-[13rem_1fr_8rem]'
-  const bar = (total: number) => (
-    <span aria-hidden className="order-last col-span-2 h-1.5 md:order-none md:col-span-1"><span className="block h-full bg-pencil" style={{ width: `${(Math.abs(total) / largest) * 100}%` }} /></span>
-  )
-  const money = (total: number) => <span className="text-right"><Money amount={total} exact /></span>
-  return (
-    <div className="mt-6 mb-12">
-      <ul aria-label={search.category ? t.categories.parts : r.where} className="border-t border-ink">
-        {(all ? parts : parts.slice(0, SHOWN)).map(({ categoryId, total }) => (
-          <li key={categoryId ?? 'none'} className="border-b border-rule">
-            {categoryId !== null && categoryId === search.category ? (
-              <p className={cx(line, 'text-quiet')}><span>{t.categories.rest}</span>{bar(total)}{money(total)}</p>
-            ) : (
-              <Link to="/rows" search={{ ...search, category: categoryId ?? 'none', page: undefined }} className={cx(line, 'group')}>
-                <span className="min-w-0 break-words underline decoration-edge underline-offset-4 group-hover:decoration-ink">{categoryId === null ? r.unsorted : byId.get(categoryId)?.name}</span>
-                {bar(total)}{money(total)}
-              </Link>
-            )}
-          </li>
-        ))}
-      </ul>
-      {parts.length > SHOWN && <Button kind="quiet" className="mt-1" aria-expanded={all} onClick={() => setAll(!all)}>{all ? t.overview.fewer : t.overview.more(parts.length - SHOWN)}</Button>}
-    </div>
-  )
 }

@@ -8,6 +8,7 @@ import { Button, Choice, cx, Field } from './basics.tsx'
 import { CategoryField } from './category-picker.tsx'
 import { Dialog } from './dialog.tsx'
 import { SplitEditor } from './split-editor.tsx'
+import { TagField } from './tag-field.tsx'
 import { useToast } from './toast.tsx'
 
 /** Every change to rows, each with its way back. */
@@ -121,6 +122,7 @@ function RowDetails({ row, onClose }: { row: RowDto; onClose: () => void }) {
       )}
       {!picked && (
         <>
+          <TagField row={row} onDone={onClose} />
           {row.canHide ? (
             <Privacy value={row.visibility} partner={partner} onChange={(visibility) => run(() => api.post<ChangedDto>('/transactions/visibility', { ids: [row.id], visibility }), () => t.privacy.done(visibility, partner))} />
           ) : (

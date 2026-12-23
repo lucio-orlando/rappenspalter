@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 import { expect, inspect, layout, settled, signIn, test } from './people.ts'
 
 const SIZES = [[360, 740], [390, 844], [768, 1024], [1024, 768], [1440, 900], [720, 450], [512, 384]] as const // the last two are 1440 and 1024 at 200 %
-const SCREENS = ['/', '/rows', '/review', '/savings', '/bills', '/ahead', '/what-if', '/import', '/household', '/categories', '/learned', '/check-in/2026-11']
+const SCREENS = ['/', '/rows', '/tags', '/review', '/savings', '/bills', '/ahead', '/what-if', '/import', '/household', '/categories', '/learned', '/check-in/2026-11']
 
 async function everySize(page: Page, where: string) {
   const found: string[] = []
@@ -38,6 +38,16 @@ test('dialogs and changes fit every size with long names', async ({ guest }) => 
   await guest.goto('/rows')
   await guest.getByRole('button', { name: /Donau/ }).first().click()
   found.push(...(await everySize(guest, 'row dialog')))
+  // A tag with a name of forty letters.
+  await guest.goto('/tags')
+  await guest.getByRole('link', { name: /^Familienferien/ }).click()
+  await guest.getByRole('button', { name: 'Add spending' }).waitFor()
+  found.push(...(await everySize(guest, 'tag')))
+  await guest.getByRole('button', { name: 'Add spending' }).click()
+  await guest.getByLabel('First day').fill('2026-01-01')
+  await guest.getByLabel('Last day').fill('2026-11-30')
+  await guest.getByRole('checkbox').first().waitFor()
+  found.push(...(await everySize(guest, 'add spending')))
   await guest.goto('/bills')
   await guest.getByRole('button', { name: /^Write the letter/ }).click()
   found.push(...(await everySize(guest, 'letter')))

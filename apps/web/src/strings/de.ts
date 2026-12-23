@@ -1,6 +1,6 @@
 import type { ChangeReason, Interval, NextAction, Suggestion, Visibility } from '@rappen/core'
 import type { Words } from './en.ts'
-import { abs, bare, chf, chfExact, count, dates, listWith } from './format.ts'
+import { abs, bare, chf, chfExact, count, dates, firstOf, listWith } from './format.ts'
 
 /** Swiss spelling, without ß. One person is "du", both together are "ihr". */
 export const calendar = dates({
@@ -175,12 +175,33 @@ export const t: Words = {
     filters: 'Filter', moreFilters: 'Mehr Filter', fewerFilters: 'Weniger Filter', clear: 'Alle Filter löschen', remove: (what) => `Filter entfernen: ${what}`,
     from: 'Ab Tag', to: 'Bis Tag', min: 'Mindestens', max: 'Höchstens', account: 'Konto', allAccounts: 'Alle Konten', sharedBy: (partner) => `Von ${partner} geteilt`,
     order: 'Reihenfolge', newest: 'Neuste zuerst', largest: 'Grösste zuerst',
-    chips: { from: (d) => `ab ${d}`, to: (d) => `bis ${d}`, min: (amount) => `mindestens ${amount}`, max: (amount) => `höchstens ${amount}` },
+    anyTag: 'Alle Etiketten',
+    chips: { tag: (name) => `Etikett ${name}`, from: (d) => `ab ${d}`, to: (d) => `bis ${d}`, min: (amount) => `mindestens ${amount}`, max: (amount) => `höchstens ${amount}` },
     type: { transfer: 'Übertrag', 'card-bill': 'Kartenrechnung, die Einkäufe sind einzeln aufgeführt', 'missing-card': 'Karte, Details fehlen' },
     split: (n) => `In ${n} geteilt`,
     more: 'Nächste 100 Buchungen', newer: 'Vorherige 100 Buchungen',
     empty: { title: 'Keine Buchung passt', body: 'Versuche einen anderen Monat oder lösche die Suche.', action: 'Alles löschen' },
   },
+  tags: {
+    title: 'Etiketten', one: 'Etikett', all: 'Alle', lead: 'Namen für das, was zusammengehört, zum Beispiel Ferien. Jedes zählt zusammen, was es gekostet hat.',
+    new: 'Neues Etikett', createIt: 'Etikett anlegen', name: 'Name', shared: (partner) => `Den Namen seht ihr beide, du und ${partner}.`, taken: 'Ein Etikett mit diesem Namen gibt es schon.',
+    search: 'Etikett suchen', none: (typed) => `Kein Etikett heisst «${typed}».`, showAll: (n) => `Alle ${n} zeigen`,
+    empty: { title: 'Noch keine Etiketten', body: 'Gebt nach den Ferien diesen Tagen einen Namen, etwa Italien, und seht, was alles zusammen gekostet hat.' },
+    unused: 'Noch nichts damit versehen', rows: (n) => rows(n),
+    days: (from, to) => (from === to ? dayYear(from) : `${firstOf(from, to, calendar)} bis ${dayYear(to)}`),
+    add: 'Ausgaben hinzufügen', nothingYet: 'Noch ist nichts dabei. Füge die Ausgaben der Tage hinzu, um die es ging.',
+    period: {
+      from: 'Erster Tag', to: 'Letzter Tag', pick: 'Wähle den ersten und den letzten Tag. Du siehst, was ausgegeben wurde, und wählst, was dazugehört.', backwards: 'Der letzte Tag liegt vor dem ersten.',
+      nothing: 'An diesen Tagen gibt es keine Ausgaben, die noch fehlen.', more: 'Hier stehen nur die neuesten 500. Wähle einen kürzeren Zeitraum, um alles zu sehen.',
+      tickAll: 'Alle ankreuzen', tickNone: 'Keine ankreuzen', anyway: 'Wäre sowieso angefallen', anywayHint: 'Fixkosten wie die Miete. Kreuze an, was dazugehört.',
+      add: 'Hinzufügen', added: (n) => `${rows(n)} hinzugefügt.`,
+    },
+    allOf: (name) => `Alles von ${name}`, toAll: 'Alle Etiketten',
+    rename: 'Umbenennen', renamed: 'Umbenannt.', deleteAsk: (name) => `${name} löschen?`, deleteBody: 'Die Buchungen bleiben, wie sie sind. Nur das Etikett verschwindet.', deleted: (name) => `${name} ist gelöscht.`,
+    addOne: 'Etikett hinzufügen', findOrName: 'Etikett suchen oder neu benennen', create: (name) => `«${name}» anlegen`, remove: (name) => `Etikett ${name} entfernen`,
+    added: (name) => `Zu ${name} hinzugefügt.`, removed: (name) => `Aus ${name} entfernt.`, onThis: 'Diese Buchung hat es schon.',
+  },
+
   row: {
     category: 'Kategorie', split: 'Diese Buchung aufteilen', splitEdit: 'Aufteilung ändern', privacy: 'Wer es sieht',
     bankText: 'Von der Bank', account: 'Konto', date: 'Datum',

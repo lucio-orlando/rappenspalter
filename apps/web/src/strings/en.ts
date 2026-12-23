@@ -1,5 +1,5 @@
 import type { ChangeReason, ErrorCode, ImportFileDto, Interval, NextAction, Suggestion, Visibility } from '@rappen/core'
-import { abs, bare, chf, chfExact, count as counted, dates, listWith } from './format.ts'
+import { abs, bare, chf, chfExact, count as counted, dates, firstOf, listWith } from './format.ts'
 
 /**
  * Every word people read, in English. The other languages have the same shape, so a text that is missing there does not compile.
@@ -177,12 +177,33 @@ export const t = {
     filters: 'Filters', moreFilters: 'More filters', fewerFilters: 'Fewer filters', clear: 'Clear all filters', remove: (what: string) => `Remove filter: ${what}`,
     from: 'From day', to: 'To day', min: 'At least', max: 'At most', account: 'Account', allAccounts: 'All accounts', sharedBy: (partner: string) => `Shared by ${partner}`,
     order: 'Order', newest: 'Newest first', largest: 'Largest first',
-    chips: { from: (d: string) => `from ${d}`, to: (d: string) => `to ${d}`, min: (amount: string) => `at least ${amount}`, max: (amount: string) => `at most ${amount}` },
+    anyTag: 'Any tag',
+    chips: { tag: (name: string) => `tag ${name}`, from: (d: string) => `from ${d}`, to: (d: string) => `to ${d}`, min: (amount: string) => `at least ${amount}`, max: (amount: string) => `at most ${amount}` },
     type: { transfer: 'Transfer', 'card-bill': 'Card bill, purchases are listed one by one', 'missing-card': 'Card, details missing' } as Record<string, string>,
     split: (n: number) => `Split in ${n}`,
     more: 'Next 100 rows', newer: 'Previous 100 rows',
     empty: { title: 'No rows match', body: 'Try another month, or clear the search.', action: 'Clear all' },
   },
+  tags: {
+    title: 'Tags', one: 'Tag', all: 'All', lead: 'Names for what belongs together, such as a holiday. Each one adds up what it cost.',
+    new: 'New tag', createIt: 'Create tag', name: 'Name', shared: (partner: string) => `You and ${partner} both see the name.`, taken: 'There is already a tag with this name.',
+    search: 'Find a tag', none: (typed: string) => `No tag called “${typed}”.`, showAll: (n: number) => `Show all ${n}`,
+    empty: { title: 'No tags yet', body: 'After a holiday, give those days a name, such as Italy, and see what it all cost.' },
+    unused: 'Nothing tagged yet', rows: (n: number) => count(n, 'row'),
+    days: (from: string, to: string) => (from === to ? dayYear(from) : `${firstOf(from, to, calendar)} to ${dayYear(to)}`),
+    add: 'Add spending', nothingYet: 'Nothing is tagged yet. Add the spending of the days it was about.',
+    period: {
+      from: 'First day', to: 'Last day', pick: 'Pick the first and the last day. You see what was spent and choose what belongs.', backwards: 'The last day is before the first.',
+      nothing: 'No spending on these days that this tag does not have yet.', more: 'Only the newest 500 are here. Choose a shorter period to see all of it.',
+      tickAll: 'Tick all', tickNone: 'Tick none', anyway: 'Would have come anyway', anywayHint: 'Fixed costs, such as rent. Tick one if it belongs.',
+      add: 'Add', added: (n: number) => `${count(n, 'row')} added.`,
+    },
+    allOf: (name: string) => `All of ${name}`, toAll: 'All tags',
+    rename: 'Rename', renamed: 'Renamed.', deleteAsk: (name: string) => `Delete ${name}?`, deleteBody: 'The rows stay as they are. Only the tag goes away.', deleted: (name: string) => `${name} is deleted.`,
+    addOne: 'Add a tag', findOrName: 'Find a tag, or name a new one', create: (name: string) => `Add “${name}”`, remove: (name: string) => `Remove tag ${name}`,
+    added: (name: string) => `Added to ${name}.`, removed: (name: string) => `Removed from ${name}.`, onThis: 'This row has it already.',
+  },
+
   row: {
     category: 'Category', split: 'Split this row', splitEdit: 'Change the split', privacy: 'Who can see it',
     bankText: 'From the bank', account: 'Account', date: 'Date',

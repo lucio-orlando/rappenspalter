@@ -1,6 +1,6 @@
 import type { ChangeReason, Interval, NextAction, Suggestion, Visibility } from '@rappen/core'
 import type { Words } from './en.ts'
-import { abs, bare, capital, chf, chfExact, count, dates, listWith } from './format.ts'
+import { abs, bare, capital, chf, chfExact, count, dates, firstOf, listWith } from './format.ts'
 
 /** French puts a space before : ; ? ! and inside « », and a line must never end there. */
 function spaced<T>(words: T): T {
@@ -188,12 +188,33 @@ export const written: Words = {
     filters: 'Filtres', moreFilters: 'Plus de filtres', fewerFilters: 'Moins de filtres', clear: 'Effacer tous les filtres', remove: (what) => `Retirer le filtre : ${what}`,
     from: 'Du', to: 'Au', min: 'Au moins', max: 'Au plus', account: 'Compte', allAccounts: 'Tous les comptes', sharedBy: (partner) => `Partagé par ${partner}`,
     order: 'Ordre', newest: 'Les plus récentes d’abord', largest: 'Les plus grandes d’abord',
-    chips: { from: (d) => `dès le ${d}`, to: (d) => `jusqu’au ${d}`, min: (amount) => `au moins ${amount}`, max: (amount) => `au plus ${amount}` },
+    anyTag: 'Toutes les étiquettes',
+    chips: { tag: (name) => `étiquette ${name}`, from: (d) => `dès le ${d}`, to: (d) => `jusqu’au ${d}`, min: (amount) => `au moins ${amount}`, max: (amount) => `au plus ${amount}` },
     type: { transfer: 'Transfert', 'card-bill': 'Facture de carte, les achats figurent un par un', 'missing-card': 'Carte, détails manquants' },
     split: (n) => `Divisé en ${n}`,
     more: '100 écritures suivantes', newer: '100 écritures précédentes',
     empty: { title: 'Aucune écriture ne correspond', body: 'Essaie un autre mois ou efface la recherche.', action: 'Tout effacer' },
   },
+  tags: {
+    title: 'Étiquettes', one: 'Étiquette', all: 'Tout', lead: 'Des noms pour ce qui va ensemble, par exemple des vacances. Chacun additionne ce que cela a coûté.',
+    new: 'Nouvelle étiquette', createIt: 'Créer l’étiquette', name: 'Nom', shared: (partner) => `Le nom est visible pour vous deux, toi et ${partner}.`, taken: 'Il y a déjà une étiquette de ce nom.',
+    search: 'Chercher une étiquette', none: (typed) => `Aucune étiquette ne s’appelle « ${typed} ».`, showAll: (n) => `Voir les ${n}`,
+    empty: { title: 'Pas encore d’étiquette', body: 'Après des vacances, donnez un nom à ces jours, par exemple Italie, et voyez ce que tout a coûté.' },
+    unused: 'Encore rien', rows: (n) => rows(n),
+    days: (from, to) => (from === to ? dayYear(from) : `Du ${firstOf(from, to, calendar)} au ${dayYear(to)}`),
+    add: 'Ajouter des dépenses', nothingYet: 'Il n’y a encore rien. Ajoute les dépenses des jours en question.',
+    period: {
+      from: 'Premier jour', to: 'Dernier jour', pick: 'Choisis le premier et le dernier jour. Tu vois ce qui a été dépensé et tu choisis ce qui en fait partie.', backwards: 'Le dernier jour est avant le premier.',
+      nothing: 'Ces jours-là, il n’y a pas de dépense qui manque encore.', more: 'Seules les 500 plus récentes sont ici. Choisis une période plus courte pour tout voir.',
+      tickAll: 'Tout cocher', tickNone: 'Tout décocher', anyway: 'Seraient venues de toute façon', anywayHint: 'Des frais fixes, comme le loyer. Coche ce qui en fait partie.',
+      add: 'Ajouter', added: (n) => `${rows(n)} ${n === 1 ? 'ajoutée' : 'ajoutées'}.`,
+    },
+    allOf: (name) => `Tout ${name}`, toAll: 'Toutes les étiquettes',
+    rename: 'Renommer', renamed: 'Renommée.', deleteAsk: (name) => `Supprimer ${name} ?`, deleteBody: 'Les écritures restent telles quelles. Seule l’étiquette disparaît.', deleted: (name) => `${name} est supprimée.`,
+    addOne: 'Ajouter une étiquette', findOrName: 'Chercher ou nommer', create: (name) => `Ajouter « ${name} »`, remove: (name) => `Retirer l’étiquette ${name}`,
+    added: (name) => `Ajouté à ${name}.`, removed: (name) => `Retiré de ${name}.`, onThis: 'Cette écriture l’a déjà.',
+  },
+
   row: {
     category: 'Catégorie', split: 'Diviser cette écriture', splitEdit: 'Modifier la division', privacy: 'Qui la voit',
     bankText: 'De la banque', account: 'Compte', date: 'Date',

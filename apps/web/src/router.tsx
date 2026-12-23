@@ -17,6 +17,8 @@ import { RowsScreen } from './screens/rows.tsx'
 import { SavingsScreen } from './screens/savings.tsx'
 import { JoinScreen } from './screens/setup/join.tsx'
 import { SetupScreen } from './screens/setup/setup.tsx'
+import { TagScreen } from './screens/tag.tsx'
+import { TagsScreen } from './screens/tags.tsx'
 import { WhatIfScreen } from './screens/what-if.tsx'
 import { t } from './strings.ts'
 import { Button, Empty } from './ui/basics.tsx'
@@ -129,10 +131,21 @@ const rows = createRoute({
     max: size(search['max']),
     account: text(search['account']),
     sort: search['sort'] === 'amount' ? 'amount' : undefined,
+    tag: text(search['tag']),
   }),
   component: RowsScreen,
 })
+const tag = createRoute({
+  getParentRoute: () => app,
+  path: '/tags/$id',
+  validateSearch: (search: Record<string, unknown>): { category?: string } => {
+    const category = text(search['category'])
+    return category ? { category } : {}
+  },
+  component: TagScreen,
+})
 const screens = [
+  createRoute({ getParentRoute: () => app, path: '/tags', component: TagsScreen }),
   createRoute({ getParentRoute: () => app, path: '/import', component: ImportScreen }),
   createRoute({ getParentRoute: () => app, path: '/review', component: ReviewScreen }),
   createRoute({ getParentRoute: () => app, path: '/savings', component: SavingsScreen }),
@@ -153,7 +166,7 @@ const checkIn = createRoute({
   component: CheckInScreen,
 })
 
-const tree = root.addChildren([login, join, setup, app.addChildren([home, month, rows, ...screens]), signedIn.addChildren([checkIn])])
+const tree = root.addChildren([login, join, setup, app.addChildren([home, month, rows, tag, ...screens]), signedIn.addChildren([checkIn])])
 
 export const createAppRouter = (client: QueryClient) =>
   createRouter({ routeTree: tree, context: { client }, scrollRestoration: true, defaultPreload: 'intent', defaultPreloadStaleTime: 0 })
