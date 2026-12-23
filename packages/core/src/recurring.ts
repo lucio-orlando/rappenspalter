@@ -63,13 +63,11 @@ function clusters(payments: readonly Payment[]): Payment[][] {
 }
 
 export function detectSeries(rows: readonly LedgerRow[], dataThrough: ReadonlyMap<string, PlainDate>): Series[] {
-  const byMerchant = new Map<string, LedgerRow[]>()
-  for (const row of rows) {
-    if (!counts(row) || row.amount >= 0 || !row.merchantId || row.isMissingCard) continue
-    byMerchant.set(row.merchantId, [...(byMerchant.get(row.merchantId) ?? []), row])
-  }
+  const purchases = rows.filter((row) => counts(row) && row.amount < 0 && !row.isMissingCard)
+  const byMerchant = Map.groupBy(purchases, (row) => row.merchantId)
   const found: Series[] = []
   for (const [merchantId, merchantRows] of byMerchant) {
+    if (!merchantId) continue
     const sorted = [...merchantRows].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
     const all = sorted.map((r) => ({ id: r.id, date: r.date, amount: -r.amount }))
     const attempts = [all, ...clusters(all)]

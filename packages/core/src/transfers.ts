@@ -21,14 +21,13 @@ export interface TransferMatches {
 
 export function matchTransfers(rows: readonly TransferRow[]): TransferMatches {
   const usable = rows.filter((r) => !r.isShop && r.amount !== 0)
-  const incoming = new Map<string, TransferRow[]>()
-  for (const row of usable) {
-    if (row.amount < 0) continue
-    const key = `${row.amount}|${row.currency}`
-    incoming.set(key, [...(incoming.get(key) ?? []), row])
-  }
+  const incoming = Map.groupBy(usable.filter((r) => r.amount > 0), (r) => `${r.amount}|${r.currency}`)
   const candidates = new Map<string, string[]>()
-  const add = (from: string, to: string) => candidates.set(from, [...(candidates.get(from) ?? []), to])
+  const add = (from: string, to: string) => {
+    const known = candidates.get(from)
+    if (known) known.push(to)
+    else candidates.set(from, [to])
+  }
   for (const out of usable) {
     if (out.amount > 0) continue
     for (const into of incoming.get(`${-out.amount}|${out.currency}`) ?? []) {

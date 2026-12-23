@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import type { ExperimentDto, SavingsDto, Suggestion } from '@rappen/core'
+import { type CategoryKey, type ExperimentDto, LIKELY_SHIFTS, type SavingsDto, type Suggestion } from '@rappen/core'
 import { type FormEvent, useState } from 'react'
 import { api } from '../lib/api.ts'
 import { savingsQuery, useCategories } from '../lib/queries.ts'
@@ -11,8 +11,6 @@ import { ExperimentChart } from '../ui/line-chart.tsx'
 import { useAction } from '../ui/use-action.ts'
 
 const s = t.savings
-/** Where money tends to go when a category shrinks. Only a first proposal. */
-const ESCAPES: Record<string, string[]> = { restaurants: ['groceries'], groceries: ['restaurants'], shopping: ['household'], leisure: ['restaurants', 'shopping'], household: ['shopping'], transport: ['travel'] }
 
 export function SavingsScreen() {
   const { data, error, refetch } = useQuery(savingsQuery)
@@ -153,10 +151,13 @@ function Ideas({ data, onTry }: { data: SavingsDto; onTry: (suggestion: Suggesti
 function Start({ suggestion, startMonth, onDone }: { suggestion: Suggestion | null; startMonth: string; onDone: () => void }) {
   const { list, byId } = useCategories()
   const act = useAction()
-  const escapes = (id: string) => list.filter((c) => ESCAPES[byId.get(id)?.key ?? '']?.includes(c.key)).map((c) => c.id)
+  const likelyShifts = (id: string) => {
+    const keys: string[] = LIKELY_SHIFTS[byId.get(id)?.key as CategoryKey] ?? []
+    return list.filter((c) => keys.includes(c.key)).map((c) => c.id)
+  }
   const [title, setTitle] = useState(suggestion ? s.suggestion(suggestion).title : '')
   const [categoryId, setCategoryId] = useState(suggestion?.categoryId ?? '')
-  const [watched, setWatched] = useState(() => (suggestion ? escapes(suggestion.categoryId) : []))
+  const [watched, setWatched] = useState(() => (suggestion ? likelyShifts(suggestion.categoryId) : []))
   const submit = (event: FormEvent) => {
     event.preventDefault()
     act.mutate({ run: () => api.post('/savings/experiments', { title, categoryId, watchedCategoryIds: watched, suggestionKey: suggestion?.key ?? null }), say: s.started }, { onSuccess: onDone })
@@ -165,7 +166,7 @@ function Start({ suggestion, startMonth, onDone }: { suggestion: Suggestion | nu
   return (
     <form onSubmit={submit} className="grid gap-5">
       <Field label={s.what}>{(id) => <Input id={id} required maxLength={100} value={title} onChange={(e) => setTitle(e.target.value)} />}</Field>
-      <Field label={s.where}>{(id) => <CategorySelect id={id} value={categoryId} onChange={(next) => { setCategoryId(next); setWatched(escapes(next)) }} />}</Field>
+      <Field label={s.where}>{(id) => <CategorySelect id={id} value={categoryId} onChange={(next) => { setCategoryId(next); setWatched(likelyShifts(next)) }} />}</Field>
       <fieldset>
         <legend className="text-small font-medium text-quiet">{s.watch}</legend>
         <div className="mt-1 grid grid-cols-2 gap-x-4">

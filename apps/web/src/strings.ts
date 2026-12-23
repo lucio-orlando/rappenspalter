@@ -1,5 +1,5 @@
 import {
-  addDays, type ChangeReason, daysBetween, type ErrorCode, formatMoney, type ImportFileDto, type Interval, type NextAction, type Suggestion,
+  type ChangeReason, type ErrorCode, formatMoney, type ImportFileDto, type Interval, type NextAction, type Suggestion,
   type Visibility,
 } from '@rappen/core'
 
@@ -27,7 +27,6 @@ export const dayShort = (date: string) => `${Number(date.slice(8))}\u00a0${month
 export const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 const list = (items: string[]) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`)
 
-const EVERY: Record<Interval, string> = { monthly: 'every month', quarterly: 'every three months', 'half-yearly': 'twice a year', yearly: 'once a year' }
 const PER: Record<Interval, string> = { monthly: 'a month', quarterly: 'a quarter', 'half-yearly': 'a half-year', yearly: 'a year' }
 const BILL: Record<Interval, string> = { monthly: 'monthly', quarterly: 'quarterly', 'half-yearly': 'half-yearly', yearly: 'yearly' }
 
@@ -37,7 +36,7 @@ export const t = {
   nav: { month: 'Month', review: 'Review', savings: 'Savings', bills: 'Bills', whatIf: 'What if', import: 'Import', household: 'Household', main: 'Main', skip: 'Skip to content' },
   common: {
     cancel: 'Cancel', close: 'Close', save: 'Save', undo: 'Undo', retry: 'Try again', back: 'Back', remove: 'Remove', delete: 'Delete', loading: 'One moment',
-    every: (i: Interval) => EVERY[i], around: (date: string) => `around ${date}`,
+    around: (date: string) => `around ${date}`,
   },
 
   errors: {
@@ -231,7 +230,7 @@ export const t = {
     title: 'Review', left: (n: number) => `${n} to go`, group: (n: number, total: number) => `${count(n, 'row')}, ${chfExact(total)}`,
     question: 'What was this?', accept: (category: string) => `Accept ${category}`, pick: 'Pick a category', otherLabel: 'Another category',
     always: (name: string) => `Remember for ${name}`, alwaysHint: (past: number) => (past ? `Also changes ${count(past, 'earlier row')}.` : 'Next time it sorts itself.'),
-    split: 'Split', privacy: 'Privacy', transfer: 'It’s a transfer', undo: 'Undo', help: 'Keys', skip: 'Later', previous: 'Previous', actions: 'More for this group',
+    split: 'Split', privacy: 'Privacy', transfer: 'It’s a transfer', undo: 'Undo', help: 'Keys', skip: 'Later', actions: 'More for this group',
     progress: (done: number, total: number) => `${done} of ${total} rows done`,
     transferQuestion: 'Which one is the other half?', transferLead: (amount: number) => `${chfExact(amount)} left one account and arrived in another. Two arrivals fit.`, noneOfThese: 'None of these',
     checking: 'Saving, and one last look.', endTitle: 'All sorted.', endBody: (rows: number, seconds: number) => `${count(rows, 'row')} in ${seconds < 90 ? count(Math.max(1, seconds), 'second') : count(Math.round(seconds / 60), 'minute')}.`,
@@ -254,7 +253,7 @@ export const t = {
     increase: (from: number, to: number, date: string) => `Went from ${chfExact(from)} to ${chfExact(to)} in ${monthName(date)}`,
     ended: (date: string) => `Possibly ended. Last seen ${day(date)}`, next: (date: string) => `Next\u00a0${day(date)}`,
     worth: 'Still worth it?', answers: ['No', 'Meh', 'Yes'] as const, worthMine: (a: string) => `You said ${a.toLowerCase()}`, worthBoth: (a: string, partner: string, b: string) => (a === b ? `You both said ${a.toLowerCase()}` : `You said ${a.toLowerCase()}, ${partner} said ${b.toLowerCase()}`), changeAnswer: 'Change',
-    notABill: 'Not a bill', tidy: 'Something here is not a bill', tidyDone: 'Done', more: (n: string) => `Actions for ${n}`,
+    notABill: 'Not a bill', tidy: 'Something here is not a bill', tidyDone: 'Done',
     contracts: 'Contracts', addContract: 'Add a contract', noContracts: 'Add a contract, and you hear about its deadline 60, 30, and 7 days before.',
     cancelBy: (by: string, end: string) => `Cancel by ${day(by)} to leave in ${monthName(end)}`, renews: 'Ends or renews on', daysLeft: (n: number) => (n === 0 ? 'Last day' : `${count(n, 'day')} left`),
     tooLate: (end: string) => `The deadline has passed. It runs on after ${dayYear(end)}`, waiting: (d: string | null) => (d ? `Cancelled. Closed once nothing is charged around ${day(d)}` : 'Cancelled. Link it to a bill to see when payments stop'), charged: (d: string) => `Cancelled, but charged again on ${day(d)}`, over: 'Cancelled, and the payments have stopped',
@@ -284,7 +283,7 @@ export const t = {
       }
     },
     startTitle: 'Try it for three months', what: 'What will you do differently?', where: 'Which category should shrink?', watch: 'Where could the money go instead?', watchHint: 'If these go up, it is taken off the saving.', start: (month: string) => `Start in ${monthName(month)}`, started: 'Started. You see the first result after one full month.', own: 'Try something of your own',
-    past: 'What you tried', empty: 'You have not tried anything yet.', measureNote: 'Measured against the median of the six months before.',
+    past: 'What you tried', measureNote: 'Measured against the median of the six months before.',
   },
 
   checkIn: {
@@ -297,7 +296,6 @@ export const t = {
     verdict: { cut: 'Neither of you values it. A good place to cut.', keep: 'You both love it. Leave it alone.', talk: 'You see it differently.' }, verdictsTitle: 'Across all your check-ins',
     toGoal: 'Pick one goal', seeResults: 'See the results again', goalTitle: 'One thing for next month', goalLead: 'Pick one. More than one rarely works.', goalOwn: 'Something of your own', goalOwnHint: 'For example: cook on Sundays', goalSave: 'Make this our goal', goalSaved: (partner: string, mine: boolean) => (mine ? 'Your goal' : `${partner} picked this goal`), goalKeep: 'Good, let’s do that', goalChange: 'Pick another', goalNone: 'Finish without a goal',
     doneTitle: (month: string) => `${monthName(month)} is done.`, doneBody: (goal: string | null) => (goal ? `Your goal: ${goal}.` : 'See you next month.'), doneAction: 'Back to your month',
-    pick: 'Pick an answer',
   },
 
   whatIf: {
@@ -308,7 +306,7 @@ export const t = {
     typical: 'A typical month', worst: 'The tightest month', yearly: 'The whole year', lowest: 'Lowest balance', today: 'Today', scenario: 'What if',
     sentence: (before: number, after: number) => (before === after ? 'Add a change to see what it does to a typical month.' : `A typical month would leave you ${chf(after)} instead of ${chf(before)}.`),
     sentenceHead: 'A typical month leaves you', diff: (d: number) => (d === 0 ? 'same as today' : `${abs(d)} ${d > 0 ? 'more' : 'less'} than today`), chartText: (months: { month: string; before: number; after: number }[]) => months.map((m) => `${monthYear(m.month)}: today ${chf(m.before)}, what if ${chf(m.after)}`).join('. ') + '.',
-    save: 'Save this scenario', saveAs: 'Name', saved: 'Scenario saved.', open: 'Saved scenarios', fresh: 'Start over', deleted: 'Scenario deleted.', untitled: 'New scenario', update: 'Save changes',
+    save: 'Save this scenario', saveAs: 'Name', saved: 'Scenario saved.', open: 'Saved scenarios', deleted: 'Scenario deleted.', untitled: 'New scenario', update: 'Save changes',
     empty: { title: 'Too early to simulate', body: 'Import at least three complete months. Then you can play with them here.' },
   },
 
@@ -319,6 +317,3 @@ export const t = {
     signedInAs: (name: string) => `Signed in as ${name}`, logout: 'Log out',
   },
 }
-
-export const daysAway = (today: string, date: string) => daysBetween(today, date)
-export const dayAfter = (date: string) => addDays(date, 1)

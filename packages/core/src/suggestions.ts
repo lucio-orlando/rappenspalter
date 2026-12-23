@@ -1,9 +1,8 @@
-import { monthsUpTo, shiftMonth, type Month, type PlainDate, addMonths } from './dates.js'
+import { addMonths, type Month, monthOf, monthsUpTo, type PlainDate, shiftMonth } from './dates.js'
 import { counts, spendByCategory, type CategoryInfo, type LedgerRow } from './ledger.js'
 import { median, sum } from './money.js'
 import type { Verdict } from './ratings.js'
 import type { Series } from './recurring.js'
-import { monthOf } from './dates.js'
 
 export const DECLINED_FOR_MONTHS = 6
 export const SMALL_PURCHASE = 3000
@@ -85,12 +84,9 @@ export function suggest(input: SuggestionInput): Suggestion[] {
   }
 
   const recent = monthsUpTo(month, 3)
-  const byMerchant = new Map<string, LedgerRow[]>()
-  for (const row of rows) {
-    if (!counts(row) || row.amount >= 0 || !row.merchantId || !recent.includes(monthOf(row.date))) continue
-    byMerchant.set(row.merchantId, [...(byMerchant.get(row.merchantId) ?? []), row])
-  }
-  for (const [merchantId, purchases] of byMerchant) {
+  const lately = rows.filter((row) => counts(row) && row.amount < 0 && recent.includes(monthOf(row.date)))
+  for (const [merchantId, purchases] of Map.groupBy(lately, (row) => row.merchantId)) {
+    if (!merchantId) continue
     const total = -sum(purchases.map((p) => p.amount))
     const average = Math.round(total / purchases.length)
     const category = byId.get(purchases.at(-1)!.splits[0]?.categoryId ?? '')

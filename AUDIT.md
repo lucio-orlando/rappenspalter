@@ -49,10 +49,10 @@ Checked and fine: argon2 with equal time for unknown emails; HttpOnly and SameSi
 | # | Severity | Where | What | Plan | Status |
 |---|---|---|---|---|---|
 | Q1 | Medium | `bills.service.ts` `contracts` | Quadratic search: 5.6 s for the bills page with 20’000 rows, everything else below 0.5 s. Seen | Look up once | fixed |
-| Q2 | Low | several | Lists per key are built by copying them for every row (`[...old, row]`), in six places | One helper | open |
-| Q3 | Low | `savings.tsx`, `core/categories.ts` | "Where the money may go" exists twice, with different contents | Use the one in core | open |
-| Q4 | Low | `review.service.ts` | One method builds suggestions, questions, and groups | Split into steps | open |
-| Q5 | Low | `strings.ts` | Words and helpers nobody uses | Remove | open |
+| Q2 | Low | several | Lists per key are built by copying them for every row (`[...old, row]`), in six places | One helper | fixed |
+| Q3 | Low | `savings.tsx`, `core/categories.ts` | "Where the money may go" exists twice, with different contents | Use the one in core | fixed |
+| Q4 | Low | `review.service.ts` | One method builds suggestions, questions, and groups | Split into steps | fixed |
+| Q5 | Low | `strings.ts` | Words and helpers nobody uses | Remove | fixed |
 
 ## Interface
 

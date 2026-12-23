@@ -29,13 +29,13 @@ export class BillsService {
     private readonly clock: Clock,
   ) {}
 
-  private async load(viewer: Viewer) {
-    const view = await this.household.view(viewer)
+  private async load(viewer: Viewer, loaded?: HouseholdView) {
+    const view = loaded ?? (await this.household.view(viewer))
     return { view, series: await this.household.series(viewer, view) }
   }
 
-  async bills(viewer: Viewer): Promise<BillsDto> {
-    const { view, series } = await this.load(viewer)
+  async bills(viewer: Viewer, loaded?: HouseholdView): Promise<BillsDto> {
+    const { view, series } = await this.load(viewer, loaded)
     const worth = await this.worth(viewer, view, series)
     const active = series.filter((s) => s.status !== 'DISMISSED')
     // The twelve months that start now.

@@ -112,7 +112,7 @@ export class HouseholdService {
         const key = keyOf(rating)
         if (!key || !rating.checkIn || !closed.has(rating.checkIn.month)) continue
         const entry = scores.get(key) ?? {}
-        entry[rating.userId] = [...(entry[rating.userId] ?? []), rating.score]
+        ;(entry[rating.userId] ??= []).push(rating.score)
         scores.set(key, entry)
       }
       return [...scores].flatMap(([key, s]) => {

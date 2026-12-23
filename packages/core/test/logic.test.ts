@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  cancelBy, CATEGORIES, contractState, detectSeries, measureExperiment, monthTotals, pickPurchases, reserveFor, simulate, suggest,
+  cancelBy, CATEGORIES, contractState, detectSeries, LIKELY_SHIFTS, measureExperiment, monthTotals, pickPurchases, reserveFor, simulate, suggest,
   upcoming, verdict, whatChanged, monthsUpTo, addMonths, addDays, type CategoryInfo, type LedgerRow, type SimulationBase, type SuggestionInput,
 } from '../src/index.js'
 
@@ -169,6 +169,11 @@ describe('suggestions', () => {
     expect(suggest(input({ categoryVerdicts: new Map([['shopping', 'keep']]) }))).toEqual([])
     expect(suggest(input({ busyCategoryIds: new Set(['shopping']) }))).toEqual([])
   })
+})
+
+it('proposes to watch only categories the start form can show', () => {
+  const flexible = CATEGORIES.filter((c) => c.kind === 'FLEXIBLE').map((c) => c.key as string)
+  for (const [from, to] of Object.entries(LIKELY_SHIFTS)) for (const key of to) expect([from, flexible.includes(key), key === from]).toEqual([from, true, false])
 })
 
 describe('overview', () => {

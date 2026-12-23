@@ -72,7 +72,7 @@ export class OverviewService {
 
     const count = await this.review.openCount(viewer)
     if (count > 0) return { type: 'review', count }
-    const { contracts } = await this.bills.bills(viewer)
+    const { contracts } = await this.bills.bills(viewer, view)
     const urgent = contracts.find((c) => c.state.state === 'open' && daysBetween(view.today, c.state.cancelBy) <= 30)
     if (urgent?.state.state === 'open') return { type: 'contract', name: urgent.name, cancelBy: urgent.state.cancelBy }
     if (mine?.ratedAt && !partnerDone) return { type: 'waiting', month }

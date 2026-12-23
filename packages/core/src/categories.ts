@@ -24,14 +24,14 @@ export const CATEGORIES = [
 
 export type CategoryKey = (typeof CATEGORIES)[number]['key']
 
-/** Where spending tends to move when a category shrinks. The person can change it. */
+/** Where spending tends to move when a category shrinks. Only a first proposal, the person can change it. */
 export const LIKELY_SHIFTS: Partial<Record<CategoryKey, CategoryKey[]>> = {
   restaurants: ['groceries'],
   groceries: ['restaurants'],
   shopping: ['household', 'gifts'],
-  leisure: ['restaurants'],
+  leisure: ['restaurants', 'shopping'],
   travel: ['leisure'],
-  transport: ['transport-pass'],
+  transport: ['travel'],
   subscriptions: ['leisure'],
   household: ['shopping'],
 }
