@@ -130,24 +130,28 @@ test('an amount that is no number cannot be saved', async ({ lea }) => {
 })
 
 test('what was saved stays when a later one fails, and trying again finishes', async ({ lea, problems }) => {
-  const transport = await category(lea, 'transport')
+  // Earlier tests rename categories, so the fields are found by what they are called now.
+  const [travel, transport] = [await category(lea, 'travel'), await category(lea, 'transport')]
   await lea.goto('/month/2026-11')
   const dialog = await open(lea)
-  await dialog.getByLabel('Travel').fill('300')
-  await dialog.getByLabel('Transport').fill('200')
+  await dialog.getByLabel(travel.name, { exact: true }).fill('300')
+  await dialog.getByLabel(transport.name, { exact: true }).fill('200')
   await lea.route(`**/api/categories/${transport.id}/limit`, (route) => route.fulfill({ status: 500, json: { code: 'unexpected' } }))
   await dialog.getByRole('button', { name: 'Save' }).click()
   await expect(lea.getByText('Something broke on our side.')).toBeVisible()
   // The browser itself reports every refused request.
   expect(problems.splice(0).join()).toContain('500')
-  await expect(dialog.getByLabel('Transport')).toHaveValue('200')
+  await expect(dialog.getByLabel(transport.name, { exact: true })).toHaveValue('200')
   expect((await category(lea, 'travel')).limit).toBe(30_000)
   expect((await category(lea, 'transport')).limit).toBeNull()
 
   await lea.unroute(`**/api/categories/${transport.id}/limit`)
+  // Thinking again about the one that was saved: an empty field must take it away.
+  await dialog.getByLabel(travel.name, { exact: true }).fill('')
   await dialog.getByRole('button', { name: 'Save' }).click()
   await expect(dialog).toBeHidden()
   expect((await category(lea, 'transport')).limit).toBe(20_000)
+  expect((await category(lea, 'travel')).limit).toBeNull()
   // Undo goes back to what was there when the window opened, for both.
   await lea.getByRole('button', { name: 'Undo' }).click()
   await expect.poll(async () => [(await category(lea, 'travel')).limit, (await category(lea, 'transport')).limit]).toEqual([null, null])

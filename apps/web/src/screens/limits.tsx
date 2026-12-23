@@ -32,7 +32,7 @@ function LimitsForm({ breakdown, done }: { breakdown: OverviewDto['breakdown']; 
   const client = useQueryClient()
   const act = useAction()
   const id = useId()
-  // As it was when the window opened: only what was changed here is sent, and Undo goes back to this.
+  // As it was when the window opened: Undo goes back to this.
   const [listed] = useState(() => mains.filter((c) => c.kind === 'FLEXIBLE' && !c.hidden).sort((a, b) => Number(a.limit === null) - Number(b.limit === null)))
   /** What was typed: null for an empty field, NaN for one that cannot be read. */
   const [typed, setTyped] = useState<Record<string, number | null>>({})
@@ -49,9 +49,12 @@ function LimitsForm({ breakdown, done }: { breakdown: OverviewDto['breakdown']; 
   const submit = (event: FormEvent) => {
     event.preventDefault()
     if (Object.values(typed).some(isBad)) return
-    const changed = listed.filter((c) => c.id in typed && typed[c.id] !== c.limit)
+    // Only fields touched here, so that nothing of the partner's is written over. Compared with what is stored now,
+    // because a save that failed half way has already changed some.
+    const touched = listed.filter((c) => c.id in typed)
+    const changed = touched.filter((c) => typed[c.id] !== mains.find((now) => now.id === c.id)?.limit)
     if (!changed.length) return done()
-    act.mutate({ run: () => save(changed.map((c) => [c.id, typed[c.id]!])), say: l.saved, undo: () => save(changed.map((c) => [c.id, c.limit])) }, { onSuccess: done })
+    act.mutate({ run: () => save(changed.map((c) => [c.id, typed[c.id]!])), say: l.saved, undo: () => save(touched.map((c) => [c.id, c.limit])) }, { onSuccess: done })
   }
   return (
     <form onSubmit={submit} noValidate>
