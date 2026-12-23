@@ -17,6 +17,8 @@ const LOOKUPS = {
     prisma.experiment.count({ where: { id, householdId: viewer.householdId, status: { not: 'DECLINED' } } }),
   scenario: (prisma: PrismaService, _: LedgerReader, viewer: Viewer, id: string) =>
     prisma.scenario.count({ where: { id, householdId: viewer.householdId } }),
+  category: (prisma: PrismaService, _: LedgerReader, viewer: Viewer, id: string) =>
+    prisma.category.count({ where: { id, householdId: viewer.householdId } }),
   rule: (prisma: PrismaService, _: LedgerReader, viewer: Viewer, id: string) =>
     prisma.rule.count({ where: { id, userId: viewer.userId } }),
 } as const

@@ -16,6 +16,7 @@ const STATUS: Record<ErrorCode, HttpStatus> = {
   'not-ready': HttpStatus.CONFLICT,
   'code-wrong': HttpStatus.BAD_REQUEST,
   'password-wrong': HttpStatus.BAD_REQUEST,
+  'name-taken': HttpStatus.CONFLICT,
   'email-taken': HttpStatus.CONFLICT,
   unexpected: HttpStatus.INTERNAL_SERVER_ERROR,
 }

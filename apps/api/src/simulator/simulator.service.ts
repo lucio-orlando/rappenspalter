@@ -49,7 +49,7 @@ export class SimulatorService {
           const source = regular ? row.merchantId! : OTHER_INCOME
           if (regular) sources.set(source, row.merchantName)
           add(month.income, source, split.amount)
-        } else add(month.categories, split.categoryId ?? UNSORTED, -split.amount)
+        } else if (kinds.get(split.categoryId ?? '') !== 'INVESTED') add(month.categories, split.categoryId ?? UNSORTED, -split.amount)
       }
     }
     for (const m of await this.household.history(viewer, view, view.lastCompleteMonth, 12)) {

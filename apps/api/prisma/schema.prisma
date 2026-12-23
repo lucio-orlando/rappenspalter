@@ -30,6 +30,7 @@ enum CategoryKind {
   FIXED
   FLEXIBLE
   INCOME
+  INVESTED
 }
 
 /// Where a category came from, strongest first.
@@ -222,11 +223,17 @@ model Category {
   name        String
   kind        CategoryKind
   position    Int
+  /// One level only. One name per place is an index in the migration, because it ignores upper case.
+  parentId    String?
+  parent      Category?         @relation("Parts", fields: [parentId], references: [id], onDelete: Cascade)
+  parts       Category[]        @relation("Parts")
+  hidden      Boolean           @default(false)
   splits      Split[]
   rules       Rule[]
   experiments Experiment[]
 
   @@unique([householdId, key])
+  @@index([parentId])
 }
 
 model Rule {

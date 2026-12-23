@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { api } from '../lib/api.ts'
 import { accountsQuery, meQuery, rulesQuery, useCategories } from '../lib/queries.ts'
 import { useSetupStep } from '../lib/session.ts'
@@ -33,6 +34,7 @@ export function HouseholdScreen() {
       <ScreenTitle className="mb-10">{h.titleFor(me.name, partner)}</ScreenTitle>
       {!me.partnerJoined && <div className="mb-14"><Invite partner={partner} /></div>}
       <Accounts partner={partner} />
+      <Categories />
       <Rules partner={partner} />
       <Section title={h.privacy}>
         <PrivacyLevels partner={partner} />
@@ -67,6 +69,16 @@ function Accounts({ partner }: { partner: string }) {
         </ul>
       )}
       <p className="mt-3 text-small text-quiet">{h.partnerNote(partner)}</p>
+    </Section>
+  )
+}
+
+function Categories() {
+  const { mains } = useCategories()
+  return (
+    <Section title={t.categories.title}>
+      <p className="mb-3 text-quiet">{t.categories.count(mains.filter((m) => !m.hidden).length)}</p>
+      <Button asChild><Link to="/categories">{t.categories.change}</Link></Button>
     </Section>
   )
 }

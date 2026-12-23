@@ -87,11 +87,13 @@ function Logout() {
 export function Shell() {
   const path = useRouterState({ select: (s) => s.location.pathname })
   const { data: months } = useQuery(monthsQuery)
-  const place = [['/import', t.nav.import], ['/household', t.nav.household], ['/review', t.nav.review], ['/savings', t.nav.savings], ['/bills', t.nav.bills], ['/what-if', t.nav.whatIf]].find(([start]) => path.startsWith(start!))?.[1] ?? t.nav.month
+  const place = [['/import', t.nav.import], ['/household', t.nav.household], ['/categories', t.categories.title], ['/review', t.nav.review], ['/savings', t.nav.savings], ['/bills', t.nav.bills], ['/what-if', t.nav.whatIf]].find(([start]) => path.startsWith(start!))?.[1] ?? t.nav.month
   useEffect(() => {
     document.title = `${place} – ${t.app}`
   }, [place])
   const at = (prefix: string) => path === prefix || path.startsWith(`${prefix}/`)
+  // The categories are a page of the household.
+  const isHere = (to: string) => at(to) || (to === '/household' && at('/categories'))
   const main = [
     { to: months?.latest ? '/month/$month' : '/', params: months?.latest ? { month: months.latest } : undefined, label: t.nav.month, active: path === '/' || at('/month') || at('/rows') },
     { to: '/review', label: t.nav.review, active: at('/review') },
@@ -122,8 +124,8 @@ export function Shell() {
             { to: '/import', label: t.nav.import },
             { to: '/household', label: t.nav.household },
           ].map(({ to, label }) => (
-            <Link key={to} to={to} aria-current={at(to) ? 'page' : undefined} className={cx(SIDE_ITEM, at(to) ? 'font-bold text-ink' : 'font-medium text-quiet hover:text-ink')}>
-              {at(to) && <span className="hidden lg:block"><Marker /></span>}
+            <Link key={to} to={to} aria-current={at(to) ? 'page' : undefined} className={cx(SIDE_ITEM, isHere(to) ? 'font-bold text-ink' : 'font-medium text-quiet hover:text-ink')}>
+              {isHere(to) && <span className="hidden lg:block"><Marker /></span>}
               {label}
             </Link>
           ))}

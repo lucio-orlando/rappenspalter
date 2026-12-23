@@ -1,16 +1,15 @@
 import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query'
 import type {
-  AccountDto, BatchDto, BillsDto, CategoryInfo, CheckInDto, LoginOptionsDto, MeDto, MonthsDto, OverviewDto, ReviewDto, RowsDto, RuleDto,
+  AccountDto, BatchDto, BillsDto, CategoryDto, CheckInDto, LoginOptionsDto, MeDto, MonthsDto, OverviewDto, ReviewDto, RowsDto, RuleDto,
   SavingsDto, SimulatorDto,
 } from '@rappen/core'
 import { useMemo } from 'react'
+import { t } from '../strings.ts'
 import { api } from './api.ts'
-
-const FOREVER = Number.POSITIVE_INFINITY
 
 export const meQuery = queryOptions({ queryKey: ['me'], queryFn: () => api.get<MeDto>('/auth/me'), staleTime: 60_000 })
 export const loginOptionsQuery = queryOptions({ queryKey: ['login-options'], queryFn: () => api.get<LoginOptionsDto>('/auth/options') })
-export const categoriesQuery = queryOptions({ queryKey: ['categories'], queryFn: () => api.get<CategoryInfo[]>('/categories'), staleTime: FOREVER })
+export const categoriesQuery = queryOptions({ queryKey: ['categories'], queryFn: () => api.get<CategoryDto[]>('/categories'), staleTime: 60_000 })
 export const monthsQuery = queryOptions({ queryKey: ['ledger', 'months'], queryFn: () => api.get<MonthsDto>('/months') })
 export const accountsQuery = queryOptions({ queryKey: ['ledger', 'accounts'], queryFn: () => api.get<AccountDto[]>('/accounts') })
 export const importsQuery = queryOptions({ queryKey: ['ledger', 'imports'], queryFn: () => api.get<BatchDto[]>('/imports') })
@@ -54,8 +53,23 @@ export function useRefreshLedger() {
 export function useCategories() {
   const { data } = useQuery(categoriesQuery)
   return useMemo(() => {
-    const list = data ?? []
-    const byId = new Map(list.map((c) => [c.id, c]))
-    return { list, byId, name: (id: string | null) => (id && byId.get(id)?.name) || 'Not sorted yet' }
+    const all = data ?? []
+    const byId = new Map(all.map((c) => [c.id, c]))
+    const mains = all.filter((c) => !c.parentId)
+    const partsOf = (id: string) => all.filter((c) => c.parentId === id)
+    return {
+      /** Every category, each followed by its subcategories. */
+      list: mains.flatMap((c) => [c, ...partsOf(c.id)]),
+      mains,
+      partsOf,
+      byId,
+      isOffered: (c: CategoryDto) => !c.hidden && !byId.get(c.parentId ?? '')?.hidden,
+      name: (id: string | null) => {
+        const category = byId.get(id ?? '')
+        if (!category) return t.rows.unsorted
+        const parent = byId.get(category.parentId ?? '')
+        return parent ? `${parent.name}: ${category.name}` : category.name
+      },
+    }
   }, [data])
 }

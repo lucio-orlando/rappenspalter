@@ -47,6 +47,9 @@ export interface RowFilter {
   offset?: number
 }
 
+/** A category with everything that is below it. */
+const inCategory = (id: string) => ({ category: { is: { OR: [{ id }, { parentId: id }] } } }) satisfies Prisma.SplitWhereInput
+
 /** Rows a person still has to sort. A card bill without details explains itself. */
 const NEEDS_LOOK = { kind: 'NORMAL', isCardBill: false, splits: { some: { categoryId: null } } } as const satisfies Prisma.TransactionWhereInput
 
@@ -82,7 +85,7 @@ export class LedgerReader {
     if (filter.merchantId) where.push({ merchantId: filter.merchantId })
     if (filter.needsLook) where.push(NEEDS_LOOK)
     if (filter.categoryId === 'none') where.push({ kind: 'NORMAL', splits: { some: { categoryId: null } } })
-    else if (filter.categoryId) where.push({ kind: 'NORMAL', splits: { some: { categoryId: filter.categoryId } } })
+    else if (filter.categoryId) where.push({ kind: 'NORMAL', splits: { some: inCategory(filter.categoryId) } })
     if (filter.text) {
       const contains = { contains: filter.text, mode: 'insensitive' } as const
       where.push({ OR: [{ rawText: contains }, { merchant: { name: contains } }] })
@@ -109,12 +112,25 @@ export class LedgerReader {
       this.prisma.split.aggregate({
         where: {
           transaction: { AND: [where, { kind: 'NORMAL' }] },
-          ...(filter.categoryId ? { categoryId: filter.categoryId === 'none' ? null : filter.categoryId } : {}),
+          ...(filter.categoryId ? (filter.categoryId === 'none' ? { categoryId: null } : inCategory(filter.categoryId)) : {}),
         },
         _sum: { amount: true },
       }),
     ])
     return { count, total: _sum.amount ?? 0 }
+  }
+
+  /** What the parts of a category add up to, of all rows that match. Nothing for a category without parts. */
+  async parts(viewer: Viewer, filter: RowFilter): Promise<{ categoryId: string; total: number }[]> {
+    const { categoryId } = filter
+    if (!categoryId || categoryId === 'none') return []
+    if (!(await this.prisma.category.count({ where: { parentId: categoryId, householdId: viewer.householdId } }))) return []
+    const sums = await this.prisma.split.groupBy({
+      by: ['categoryId'],
+      where: { transaction: { AND: [this.matching(viewer, filter), { kind: 'NORMAL' }] }, ...inCategory(categoryId) },
+      _sum: { amount: true },
+    })
+    return sums.map((s) => ({ categoryId: s.categoryId!, total: s._sum.amount ?? 0 })).sort((a, b) => Math.abs(b.total) - Math.abs(a.total))
   }
 
   async canSee(viewer: Viewer, ids: readonly string[]): Promise<boolean> {

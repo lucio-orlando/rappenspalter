@@ -15,6 +15,7 @@ import { OneAtATime } from './common/one-at-a-time.js'
 import { PrismaService } from './common/prisma.service.js'
 import { AccountsService } from './household/accounts.service.js'
 import { HouseholdController } from './household/household.controller.js'
+import { CategoriesService } from './household/categories.service.js'
 import { HouseholdService } from './household/household.service.js'
 import { ImportController } from './imports/import.controller.js'
 import { ImportService } from './imports/import.service.js'
@@ -46,8 +47,8 @@ export class AuthModule {}
 @Module({
   imports: [CommonModule],
   controllers: [LedgerController, HouseholdController],
-  providers: [LedgerWriter, Relinker, HouseholdService, AccountsService],
-  exports: [LedgerWriter, Relinker, HouseholdService, AccountsService],
+  providers: [LedgerWriter, Relinker, HouseholdService, AccountsService, CategoriesService],
+  exports: [LedgerWriter, Relinker, HouseholdService, AccountsService, CategoriesService],
 })
 export class LedgerModule {}
 

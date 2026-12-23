@@ -187,7 +187,7 @@ describe('overview', () => {
     row('2026-11-15', -1000, 'What', null),
   ]
   it('ignores transfers and covered card bills, and lets refunds lower spending', () => {
-    expect(monthTotals(rows, categories, '2026-11', 5000)).toEqual({ month: '2026-11', income: 500000, fixed: 200000, flexible: 85000, unsorted: 1000, private: 5000, kept: 209000 })
+    expect(monthTotals(rows, categories, '2026-11', 5000)).toEqual({ month: '2026-11', income: 500000, fixed: 200000, flexible: 85000, unsorted: 1000, invested: 0, private: 5000, kept: 209000 })
   })
   it('says what changed and why', () => {
     expect(whatChanged(rows, categories, '2026-11', '2026-05')).toEqual([

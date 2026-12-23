@@ -25,6 +25,9 @@ export interface CategoryInfo {
   kind: CategoryKind
 }
 
+/** Fixed and flexible costs. Income comes in, and what is invested is not gone. */
+export const isSpending = ({ kind }: { kind: CategoryKind }): boolean => kind === 'FIXED' || kind === 'FLEXIBLE'
+
 /** Transfers and covered card bills are neither income nor spending. */
 export const counts = (row: LedgerRow): boolean => row.kind === 'NORMAL'
 

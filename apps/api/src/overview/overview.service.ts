@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common'
 import {
-  comparedToUsual, daysBetween, findDoubleCharges, lastCompleteMonth, median, type Month, monthOf, monthsUpTo, type NextAction, type OverviewDto, shiftMonth,
+  comparedToUsual, daysBetween, findDoubleCharges, isSpending, lastCompleteMonth, median, type Month, monthOf, monthsUpTo, type NextAction, type OverviewDto, shiftMonth,
   spendByCategory, whatChanged,
 } from '@rappen/core'
 import { BillsService } from '../bills/bills.service.js'
@@ -36,6 +36,8 @@ export class OverviewService {
     const spend = spendByCategory(view.rows)
     const before = monthsUpTo(shiftMonth(month, -1), 6).filter((m) => m >= view.firstMonth)
     const closed = privates.closed.has(month)
+    // Buying the same share twice is a decision, not a mistake of the shop.
+    const invested = new Set(view.categories.filter((c) => c.kind === 'INVESTED').map((c) => c.id))
     return {
       month,
       closed,
@@ -45,7 +47,7 @@ export class OverviewService {
       history,
       changes: whatChanged(view.rows, view.categories, month, view.firstMonth, series),
       breakdown: view.categories
-        .filter((c) => c.kind !== 'INCOME')
+        .filter(isSpending)
         .map((c) => ({
           categoryId: c.id,
           amount: spend.get(c.id)?.get(month) ?? 0,
@@ -54,7 +56,7 @@ export class OverviewService {
         .filter((b) => b.amount !== 0)
         .sort((a, b) => b.amount - a.amount),
       action,
-      doubles: findDoubleCharges(view.rows)
+      doubles: findDoubleCharges(view.rows.filter((r) => !r.splits.some((s) => invested.has(s.categoryId ?? ''))))
         // A refund that was asked for is followed until it arrives, also in the months after.
         .filter(({ second }) => monthOf(second.date) === month || (second.doubleAnswer === 'CLAIMED' && monthOf(second.date) < month))
         .map(({ first, second }) => ({

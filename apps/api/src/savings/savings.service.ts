@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common'
 import {
-  type ExperimentDto, measureExperiment, monthOf, monthsBetween, type SavingsDto, spendByCategory, suggest, type Suggestion, sum,
+  type ExperimentDto, isSpending, measureExperiment, monthOf, monthsBetween, type SavingsDto, spendByCategory, suggest, type Suggestion, sum,
 } from '@rappen/core'
 import { AppError, notFound } from '../common/errors.js'
 import { PrismaService } from '../common/prisma.service.js'
@@ -85,7 +85,7 @@ export class SavingsService {
 
   async start(viewer: Viewer, input: ExperimentInput): Promise<void> {
     const view = await this.household.view(viewer)
-    const ids = new Set(view.categories.filter((c) => c.kind !== 'INCOME').map((c) => c.id))
+    const ids = new Set(view.categories.filter(isSpending).map((c) => c.id))
     if (![input.categoryId, ...input.watchedCategoryIds].every((id) => ids.has(id))) throw notFound()
     const involved = [input.categoryId, ...input.watchedCategoryIds]
     if (new Set(involved).size !== involved.length) throw new AppError('invalid')

@@ -102,3 +102,13 @@ Ranked by money or time saved in a year against the effort, and by how well they
 - **The first description names the shop or person, the others are details.** With all of them in the name, the transaction number made a new shop out of every row, so nothing could be learned and no regular bill was found. In "Shop; street; card" only the first part that is a name counts.
 - **The booking date wins** over the value date, and both win over "Abschlussdatum".
 - **The UBS layout is known from its column names only.** The rows in the tests are invented.
+
+## Categories (23 December 2026)
+- **Invested is a kind of its own, next to spending and income.** Money for an ETF, shares or pillar 3a is still there, so it stays part of what was kept: "CHF 500 of that is invested". A sale is no income. Only buying and selling belong there; fees are spending and dividends are income.
+- **Invested money is in no bill, idea, experiment or "What if",** and is not asked about as a double charge. Known brokers and pillar 3a apps are sorted by themselves, others after "Always for ...". If the other account is imported too, it stays a transfer.
+- **A private investment still counts as private spending.** The partner is promised the total of private rows. Leaving some out would make that number wrong, and saying why would give the row away.
+- **Own categories belong to both people,** and either can change them, like the totals they are made of. A name is therefore never private, and the screen says so.
+- **Categories are hidden, not deleted.** Old months keep their numbers. New rows are not sorted into a hidden one, also not by a rule; they come to Review.
+- **The kind of a category cannot be changed later,** because that would rewrite every past month. Hide it and add a new one.
+- **One level of subcategories, and nobody is asked for them.** Every calculation uses main categories only (`HouseholdService.view` adds them up in one place). The parts show up in Rows, when the category is open, and in the CSV as "Travel: Hotel".
+- **Names are written exactly as somebody chose them,** also inside a sentence. "bello" is not Bello.

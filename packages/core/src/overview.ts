@@ -1,5 +1,5 @@
 import { monthOf, monthsUpTo, shiftMonth, type Month } from './dates.js'
-import { counts, type CategoryInfo, type LedgerRow } from './ledger.js'
+import { counts, isSpending, type CategoryInfo, type LedgerRow } from './ledger.js'
 import { median } from './money.js'
 import type { Interval, Series } from './recurring.js'
 
@@ -13,6 +13,8 @@ export interface MonthTotals {
   unsorted: number
   /** Published private totals of both people. */
   private: number
+  /** Part of what is kept. Sales lower it, so it can be negative. */
+  invested: number
   kept: number
 }
 
@@ -43,7 +45,7 @@ export function monthTotals(
   privateTotal: number,
 ): MonthTotals {
   const kinds = new Map(categories.map((c) => [c.id, c.kind]))
-  const totals = { income: 0, fixed: 0, flexible: 0, unsorted: 0 }
+  const totals = { income: 0, fixed: 0, flexible: 0, unsorted: 0, invested: 0 }
   for (const row of rows) {
     if (!counts(row) || monthOf(row.date) !== month) continue
     for (const split of row.splits) {
@@ -51,6 +53,7 @@ export function monthTotals(
       if (kind === 'INCOME' || (!kind && split.amount > 0)) totals.income += split.amount
       else if (kind === 'FIXED') totals.fixed -= split.amount
       else if (kind === 'FLEXIBLE') totals.flexible -= split.amount
+      else if (kind === 'INVESTED') totals.invested -= split.amount
       else totals.unsorted -= split.amount
     }
   }
@@ -103,7 +106,7 @@ export function whatChanged(
   }
   const changes: CategoryChange[] = []
   for (const category of categories) {
-    if (category.kind === 'INCOME') continue
+    if (!isSpending(category)) continue
     const now = cell(category.id, month)
     const past = before.map((m) => cell(category.id, m))
     const usual = median(past.map((p) => p.total))

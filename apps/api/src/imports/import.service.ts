@@ -9,6 +9,7 @@ import { AppError, notFound } from '../common/errors.js'
 import { PrismaService, type Tx } from '../common/prisma.service.js'
 import { rulesFor, type Viewer } from '../common/viewer.js'
 import type { Prisma } from '../generated/prisma/client.js'
+import { OFFERED } from '../household/categories.service.js'
 import { Relinker } from '../ledger/relink.js'
 
 export const MAX_FILE_BYTES = 10 * 1024 * 1024
@@ -214,12 +215,12 @@ export class ImportService {
     await tx.merchant.createMany({ data: [...names].map(([key, name]) => ({ householdId, key, name })), skipDuplicates: true })
     const merchants = await tx.merchant.findMany({ where: { householdId, key: { in: [...names.keys()] } }, select: { id: true, key: true } })
     const merchantIds = new Map(merchants.map((m) => [m.key, m.id]))
-    const categories = await tx.category.findMany({ where: { householdId }, select: { id: true, key: true } })
+    const categories = await tx.category.findMany({ where: { householdId, ...OFFERED }, select: { id: true, key: true } })
     const categoryIds = new Map(categories.map((c) => [c.key, c.id]))
     const rules = (
       await tx.rule.findMany({
         // On the joint account a private rule would show the partner what it does.
-        where: { ...rulesFor(viewer), ...(account.ownerId ? {} : { isPrivate: false }), merchantId: { in: merchants.map((m) => m.id) } },
+        where: { ...rulesFor(viewer), ...(account.ownerId ? {} : { isPrivate: false }), merchantId: { in: merchants.map((m) => m.id) }, category: OFFERED },
         select: { id: true, merchantId: true, categoryId: true, minAmount: true, maxAmount: true, createdAt: true },
       })
     ).map((r): CategoryRule => ({ ...r, createdAt: r.createdAt.toISOString() }))

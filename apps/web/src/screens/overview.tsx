@@ -65,6 +65,8 @@ function Month({ data, fading }: { data: OverviewDto; fading: boolean }) {
   const { data: me } = useQuery(meQuery)
   const { totals, difference, history, month } = data
   const partner = me?.partnerName ?? ''
+  const { mains } = useCategories()
+  const invested = mains.find((c) => c.kind === 'INVESTED')
   const s = t.overview
   const before = history.slice(0, -1).slice(-6)
   const usual = before.length >= 3 ? median(before.map((m) => m.kept)) : null
@@ -82,6 +84,9 @@ function Month({ data, fading }: { data: OverviewDto; fading: boolean }) {
         <Hero amount={Math.abs(totals.kept)} />{' '}
         <span className="block max-w-2xl text-title font-semibold tracking-tight">{data.inProgress ? s.soFar(month) : s.inMonth(month, difference)}</span>
       </ScreenTitle>
+      {totals.invested !== 0 && invested && (
+        <p className="mt-3"><Link to="/rows" search={{ month, category: invested.id }} className="inline-flex min-h-11 items-center text-lead underline decoration-edge underline-offset-4 hover:decoration-ink">{s.invested(totals.invested, totals.kept)}</Link></p>
+      )}
       <Action action={data.action} partner={partner} />
       {data.goal && <p className="mt-6 max-w-xl border-l-4 border-green pl-4"><span className="block text-small text-quiet">{s.goal}</span><span className="font-semibold break-words">{data.goal}</span></p>}
       {data.doubles.length > 0 && <Doubles doubles={data.doubles} />}

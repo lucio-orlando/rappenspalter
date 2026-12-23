@@ -1,4 +1,4 @@
-import type { CategoryInfo, RowDto } from '@rappen/core'
+import type { CategoryDto, RowDto } from '@rappen/core'
 
 const KIND: Record<RowDto['type'], string> = { normal: 'Row', transfer: 'Transfer', 'card-bill': 'Card bill', 'missing-card': 'Card bill without details' }
 const VISIBLE: Record<RowDto['visibility'], string> = { SHARED: 'Both', TOTAL_ONLY: 'Only you, total shared', HIDDEN: 'Only you' }
@@ -13,8 +13,9 @@ const words = (value: string) => {
 }
 
 /** One line per part, so that a split purchase adds up per category. Semicolons, because Swiss Excel expects them. */
-export function toCsv(rows: readonly RowDto[], categories: readonly CategoryInfo[]): string {
-  const names = new Map(categories.map((c) => [c.id, c.name]))
+export function toCsv(rows: readonly RowDto[], categories: readonly CategoryDto[]): string {
+  const plain = new Map(categories.map((c) => [c.id, c.name]))
+  const names = new Map(categories.map((c) => [c.id, c.parentId ? `${plain.get(c.parentId)}: ${c.name}` : c.name]))
   const lines = rows.flatMap((row) =>
     row.splits.map((part) =>
       [

@@ -68,6 +68,15 @@ export const SHOPS: readonly Shop[] = [
   { match: /\bBOOKING\.COM\b/, name: 'Booking.com', category: 'travel' },
   { match: /\bSWISS INTL\b|\bSWISS AIR\b/, name: 'Swiss', category: 'travel' },
   { match: /\bAIRBNB\b/, name: 'Airbnb', category: 'travel' },
+  { match: /\bSWISSQUOTE\b/, name: 'Swissquote', category: 'invested' },
+  { match: /\bINTERACTIVE BROKERS\b|\bIBKR\b/, name: 'Interactive Brokers', category: 'invested' },
+  { match: /\bDEGIRO\b/, name: 'Degiro', category: 'invested' },
+  { match: /\bTRUE ?WEALTH\b/, name: 'True Wealth', category: 'invested' },
+  { match: /\bSELMA FINANCE\b/, name: 'Selma', category: 'invested' },
+  { match: /\bVIAC\b/, name: 'VIAC', category: 'invested' },
+  { match: /\bFINPENSION\b/, name: 'finpension', category: 'invested' },
+  { match: /\bFRANKLY\b/, name: 'frankly', category: 'invested' },
+  { match: /\bETF\b|\bFONDSSPARPLAN\b|\bWERTSCHRIFTENKAUF\b/, name: '', category: 'invested' },
 ]
 
 export const CARD_ISSUERS = /\bVISECA\b|\bSWISSCARD\b|\bCEMBRA\b|\bCORN[EÈ]R ?CARD\b|\bKREDITKARTENRECHNUNG\b|\bCREDIT CARD BILL\b|\bUBS CARD CENTER\b/

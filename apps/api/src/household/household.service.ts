@@ -1,11 +1,12 @@
 import { Injectable } from '@nestjs/common'
 import {
-  type CategoryInfo, detectSeries, lastCompleteMonth, type LedgerRow, type Month, monthOf, monthTotals, type MonthTotals,
+  type CategoryDto, type CategoryInfo, detectSeries, isSpending, lastCompleteMonth, type LedgerRow, type Month, monthOf, monthTotals, type MonthTotals,
   type PlainDate, type Series, shiftMonth, verdict, type Verdict,
 } from '@rappen/core'
 import { Clock } from '../common/clock.js'
 import { PrismaService } from '../common/prisma.service.js'
 import type { Viewer } from '../common/viewer.js'
+import { CategoriesService } from './categories.service.js'
 import { LedgerReader } from '../ledger/ledger.reader.js'
 
 export interface KnownSeries extends Series {
@@ -17,7 +18,9 @@ export interface KnownSeries extends Series {
 /** Everything the two of you share, loaded once per request and handed to the core. */
 export interface HouseholdView {
   today: PlainDate
+  /** Subcategories are already added up: every row is in a main category. */
   rows: LedgerRow[]
+  /** Main categories only. */
   categories: CategoryInfo[]
   firstMonth: Month
   /** Last month that is over and has data. */
@@ -25,24 +28,29 @@ export interface HouseholdView {
   hasData: boolean
 }
 
+/** Which main category each category counts into. A main one counts into itself. */
+const mainCategories = (all: CategoryDto[]) => new Map(all.map((c) => [c.id, c.parentId ?? c.id]))
+
 @Injectable()
 export class HouseholdService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly reader: LedgerReader,
     private readonly clock: Clock,
+    private readonly ownCategories: CategoriesService,
   ) {}
 
-  categories(viewer: Viewer): Promise<CategoryInfo[]> {
-    return this.prisma.category.findMany({
-      where: { householdId: viewer.householdId },
-      select: { id: true, key: true, name: true, kind: true },
-      orderBy: { position: 'asc' },
-    })
+  /** All of them, with subcategories. */
+  categories(viewer: Viewer): Promise<CategoryDto[]> {
+    return this.ownCategories.list(viewer)
   }
 
   async view(viewer: Viewer): Promise<HouseholdView> {
-    const [rows, categories] = await Promise.all([this.reader.sharedRows(viewer), this.categories(viewer)])
+    const [detailed, all] = await Promise.all([this.reader.sharedRows(viewer), this.categories(viewer)])
+    // The only place where subcategories disappear. Everything that is calculated from here on knows main categories only.
+    const mainOf = mainCategories(all)
+    const rows = detailed.map((r) => ({ ...r, splits: r.splits.map((s) => ({ ...s, categoryId: s.categoryId && (mainOf.get(s.categoryId) ?? s.categoryId) })) }))
+    const categories = all.filter((c) => !c.parentId)
     const today = this.clock.today()
     const calendar = lastCompleteMonth(today)
     const first = rows[0] ? monthOf(rows[0].date) : calendar
@@ -66,11 +74,11 @@ export class HouseholdService {
       where: { householdId: viewer.householdId },
       select: { id: true, merchantId: true, interval: true, typicalAmount: true, status: true },
     })
-    const income = new Set(view.categories.filter((c) => c.kind === 'INCOME').map((c) => c.id))
+    const noBill = new Set(view.categories.filter((c) => !isSpending(c)).map((c) => c.id))
     const flexible = new Set(view.categories.filter((c) => c.kind === 'FLEXIBLE').map((c) => c.id))
     const seen = new Map<string, number>()
     return detectSeries(view.rows, dataThrough)
-      .filter((s) => !s.categoryId || !income.has(s.categoryId))
+      .filter((s) => !s.categoryId || !noBill.has(s.categoryId))
       // Two trips to Ikea three months apart are not a quarterly bill.
       .filter((s) => !(s.amountKind === 'variable' && s.payments.length === 2 && flexible.has(s.categoryId ?? '')))
       .map((s) => {
@@ -98,11 +106,13 @@ export class HouseholdService {
 
   /** What both answers together say about a shop or category. Uses months both have finished. */
   async verdicts(viewer: Viewer): Promise<{ merchants: Map<string, Verdict>; categories: Map<string, Verdict>; unloved: Set<string> }> {
-    const [ratings, closed, users] = await Promise.all([
+    const [ratings, closed, users, categories] = await Promise.all([
       this.reader.sharedRatings(viewer),
       this.reader.closedMonths(viewer),
       this.prisma.user.findMany({ where: { householdId: viewer.householdId }, select: { id: true }, orderBy: { id: 'asc' } }),
+      this.categories(viewer),
     ])
+    const mainOf = mainCategories(categories)
     const [a, b] = users
     const result = { merchants: new Map<string, Verdict>(), categories: new Map<string, Verdict>(), unloved: new Set<string>() }
     if (!a || !b) return result
@@ -121,7 +131,7 @@ export class HouseholdService {
       })
     }
     result.merchants = new Map(collect((r) => r.transaction.merchantId))
-    result.categories = new Map(collect((r) => r.transaction.splits[0]?.categoryId))
+    result.categories = new Map(collect((r) => mainOf.get(r.transaction.splits[0]?.categoryId ?? '')))
     const latest = new Map<string, Map<string, number>>()
     for (const r of ratings) {
       if (r.checkIn || !r.transaction.merchantId) continue

@@ -65,11 +65,12 @@ export class LedgerController {
   @Get()
   async list(@CurrentViewer() viewer: Viewer, @Query(new ZodPipe(Filter)) f: z.infer<typeof Filter>): Promise<RowsDto> {
     const filter = toFilter(f)
-    const [rows, totals] = await Promise.all([
+    const [rows, totals, parts] = await Promise.all([
       this.reader.rows(viewer, { ...filter, limit: PAGE + 1, offset: f.page * PAGE }),
       this.reader.totals(viewer, filter),
+      this.reader.parts(viewer, filter),
     ])
-    return { rows: rows.slice(0, PAGE).map((r) => toRowDto(r, viewer)), more: rows.length > PAGE, ...totals }
+    return { rows: rows.slice(0, PAGE).map((r) => toRowDto(r, viewer)), more: rows.length > PAGE, ...totals, parts }
   }
 
   /** The same rows as the list, all of them, as a file. */
@@ -78,8 +79,8 @@ export class LedgerController {
     const [rows, categories] = await Promise.all([this.reader.rows(viewer, toFilter(f)), this.household.categories(viewer)])
     response.attachment(`rows-${f.month ?? 'all'}.csv`).type('text/csv; charset=utf-8')
     // Of a split purchase, only the part in the chosen category, so that the file adds up to the total on the screen.
-    const wanted = f.category && (f.category === 'none' ? null : f.category)
-    const parts = rows.reverse().map((r) => toRowDto(r, viewer)).map((r) => (wanted === undefined ? r : { ...r, splits: r.splits.filter((s) => s.categoryId === wanted) }))
+    const wanted = f.category && new Set<string | null>(f.category === 'none' ? [null] : [f.category, ...categories.filter((c) => c.parentId === f.category).map((c) => c.id)])
+    const parts = rows.reverse().map((r) => toRowDto(r, viewer)).map((r) => (wanted ? { ...r, splits: r.splits.filter((s) => wanted.has(s.categoryId)) } : r))
     response.send(toCsv(parts, categories))
   }
 

@@ -104,7 +104,7 @@ function RowDetails({ row, onClose }: { row: RowDto; onClose: () => void }) {
           )}
           {picked && (
             <div className="mt-4 animate-enter border-l-4 border-green pl-4">
-              <p className="font-medium">{t.row.ask(row.merchantName, name(picked).toLowerCase())}</p>
+              <p className="font-medium">{t.row.ask(row.merchantName, name(picked))}</p>
               <p aria-live="polite" className="mt-1 min-h-6 text-small text-quiet">{affected.data ? t.row.affected(affected.data.count) : ''}</p>
               <div className="mt-3 flex flex-wrap gap-3">
                 <Button disabled={act.isPending} onClick={() => setCategory('one')}>{t.row.onlyThis}</Button>

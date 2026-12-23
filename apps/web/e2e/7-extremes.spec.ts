@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 import { expect, inspect, layout, settled, signIn, test } from './people.ts'
 
 const SIZES = [[360, 740], [390, 844], [768, 1024], [1024, 768], [1440, 900], [720, 450], [512, 384]] as const // the last two are 1440 and 1024 at 200 %
-const SCREENS = ['/', '/rows', '/review', '/savings', '/bills', '/what-if', '/import', '/household', '/check-in/2026-11']
+const SCREENS = ['/', '/rows', '/review', '/savings', '/bills', '/what-if', '/import', '/household', '/categories', '/check-in/2026-11']
 
 async function everySize(page: Page, where: string) {
   const found: string[] = []

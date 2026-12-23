@@ -1,4 +1,4 @@
-export type CategoryKind = 'FIXED' | 'FLEXIBLE' | 'INCOME'
+export type CategoryKind = 'FIXED' | 'FLEXIBLE' | 'INCOME' | 'INVESTED'
 
 export const CATEGORIES = [
   { key: 'housing', name: 'Housing', kind: 'FIXED' },
@@ -20,6 +20,8 @@ export const CATEGORIES = [
   { key: 'household', name: 'Household', kind: 'FLEXIBLE' },
   { key: 'other', name: 'Other', kind: 'FLEXIBLE' },
   { key: 'income', name: 'Income', kind: 'INCOME' },
+  /** Still yours, only in another form. Neither spending nor income. */
+  { key: 'invested', name: 'Invested', kind: 'INVESTED' },
 ] as const satisfies readonly { key: string; name: string; kind: CategoryKind }[]
 
 export type CategoryKey = (typeof CATEGORIES)[number]['key']

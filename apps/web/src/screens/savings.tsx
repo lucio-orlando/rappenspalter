@@ -151,11 +151,11 @@ function Ideas({ data, onTry }: { data: SavingsDto; onTry: (suggestion: Suggesti
 }
 
 function Start({ suggestion, startMonth, onDone }: { suggestion: Suggestion | null; startMonth: string; onDone: () => void }) {
-  const { list, byId } = useCategories()
+  const { mains, byId, isOffered } = useCategories()
   const act = useAction()
   const likelyShifts = (id: string) => {
     const keys: string[] = LIKELY_SHIFTS[byId.get(id)?.key as CategoryKey] ?? []
-    return list.filter((c) => keys.includes(c.key)).map((c) => c.id)
+    return mains.filter((c) => isOffered(c) && keys.includes(c.key)).map((c) => c.id)
   }
   const [title, setTitle] = useState(suggestion ? s.suggestion(suggestion).title : '')
   const [categoryId, setCategoryId] = useState(suggestion?.categoryId ?? '')
@@ -164,11 +164,11 @@ function Start({ suggestion, startMonth, onDone }: { suggestion: Suggestion | nu
     event.preventDefault()
     act.mutate({ run: () => api.post('/savings/experiments', { title, categoryId, watchedCategoryIds: watched, suggestionKey: suggestion?.key ?? null }), say: s.started }, { onSuccess: onDone })
   }
-  const flexible = list.filter((c) => c.kind === 'FLEXIBLE' && c.id !== categoryId)
+  const flexible = mains.filter((c) => c.kind === 'FLEXIBLE' && isOffered(c) && c.id !== categoryId)
   return (
     <form onSubmit={submit} className="grid grid-cols-1 gap-5">
       <Field label={s.what}>{(id) => <Input id={id} required maxLength={100} value={title} onChange={(e) => setTitle(e.target.value)} />}</Field>
-      <Field label={s.where}>{(id) => <CategorySelect id={id} value={categoryId} onChange={(next) => { setCategoryId(next); setWatched(likelyShifts(next)) }} />}</Field>
+      <Field label={s.where}>{(id) => <CategorySelect id={id} spendingOnly value={categoryId} onChange={(next) => { setCategoryId(next); setWatched(likelyShifts(next)) }} />}</Field>
       <fieldset>
         <legend className="text-small font-medium text-quiet">{s.watch}</legend>
         <div className="mt-1 grid grid-cols-2 gap-x-4">

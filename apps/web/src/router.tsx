@@ -5,6 +5,7 @@ import { api, ApiError } from './lib/api.ts'
 import { loginOptionsQuery, meQuery, monthsQuery, type RowSearch } from './lib/queries.ts'
 import { CheckInScreen } from './screens/checkin/check-in.tsx'
 import { BillsScreen } from './screens/bills.tsx'
+import { CategoriesScreen } from './screens/categories.tsx'
 import { HouseholdScreen } from './screens/household.tsx'
 import { ImportScreen } from './screens/import/import.tsx'
 import { LoginScreen } from './screens/login.tsx'
@@ -127,6 +128,7 @@ const screens = [
   createRoute({ getParentRoute: () => app, path: '/bills', component: BillsScreen }),
   createRoute({ getParentRoute: () => app, path: '/what-if', component: WhatIfScreen }),
   createRoute({ getParentRoute: () => app, path: '/household', component: HouseholdScreen }),
+  createRoute({ getParentRoute: () => app, path: '/categories', component: CategoriesScreen }),
 ] as const
 /** The check-in has no navigation on purpose. */
 const checkIn = createRoute({

@@ -57,6 +57,7 @@ export const t = {
     'not-ready': 'This step is not open yet. Reload to see where you both are.',
     'code-wrong': 'This code is not valid any more, or has a typing mistake. Check it, or ask for a new one.',
     'password-wrong': 'That is not your current password.',
+    'name-taken': 'There is already a category with this name here.',
     'email-taken': 'This email is already used here. Take another one.',
     unexpected: 'Something broke on our side. Nothing was changed. Try again.',
     offline: 'The app cannot reach its server. Check that it is running, then try again.',
@@ -118,6 +119,7 @@ export const t = {
     spent: 'Where it went', spentTotal: (amount: number) => `${chf(amount)} spent`,
     fixed: 'Fixed', flexible: 'Flexible', unsorted: 'Not sorted yet', private: 'Private',
     goal: 'Your goal this month',
+    invested: (invested: number, kept: number) => (invested < 0 ? `${abs(invested)} came out of your investments. That is no income.` : invested <= kept ? `${chf(invested)} of that is invested.` : `${chf(invested)} went into investments. That is no spending.`),
     double: {
       title: 'Was this charged twice?', lead: 'Same shop, same amount, within three days. Two tickets for two people look like this too.',
       row: (amount: number, first: string, second: string) => `${chfExact(amount)} ${first === second ? `twice on ${day(first)}` : `on ${first.slice(0, 7) === second.slice(0, 7) ? Number(first.slice(8)) : day(first)} and ${day(second)}`}`,
@@ -316,13 +318,13 @@ export const t = {
   savings: {
     title: 'Savings', measured: 'Measured savings so far', nothing: 'Nothing measured yet', nothingBody: 'Try one change for three months. Afterwards you see here what really stayed.', body: (n: number) => `from ${count(n, 'experiment')} that worked, after counting what moved elsewhere.`,
     running: (done: number) => (done === 0 ? 'Just started' : `${count(done, 'month')} of 3 done`), since: (from: string) => `since ${monthYear(from)}`, period: (from: string, to: string) => (from === to ? monthYear(from) : `${monthName(from)} to ${monthYear(to)}`),
-    baseline: (amount: number) => `usual ${formatMoney(amount, { bare: true })}`, gross: (c: string) => `Less spent on ${c.toLowerCase()}`, moreSpent: (c: string) => `More spent on ${c.toLowerCase()}`, shifted: (c: string) => `Moved to ${c.toLowerCase()}`, net: 'Really saved', netSoFar: 'Saved so far', netFailed: 'Left in the end',
+    baseline: (amount: number) => `usual ${formatMoney(amount, { bare: true })}`, gross: (c: string) => `Less spent on ${c}`, moreSpent: (c: string) => `More spent on ${c}`, shifted: (c: string) => `Moved to ${c}`, net: 'Really saved', netSoFar: 'Saved so far', netFailed: 'Left in the end',
     verdict: (outcome: string, gross: number, shifted: number, top: string | null, below: number) => {
       if (outcome === 'proven') return `It worked. ${below === 3 ? 'All three months' : 'Two of three months'} stayed below your usual.`
       if (outcome === 'not-proven') return shifted > 0 && top && shifted * 2 > gross ? `This one didn’t stick. ${top} absorbed ${shifted >= gross ? 'all' : 'most'} of it.` : 'This one didn’t stick. Good to know.'
       return ''
     },
-    watched: (names: string[]) => (names.length ? `Watching ${list(names.map((n) => n.toLowerCase()))} too, in case the money just moves there.` : 'No other category is being watched.'),
+    watched: (names: string[]) => (names.length ? `Watching ${list(names)} too, in case the money just moves there.` : 'No other category is being watched.'),
     chartText: (points: { month: string; actual: number }[], baseline: number | null) => `${baseline === null ? '' : `Usual: ${chf(baseline)}. `}${points.map((p) => `${monthYear(p.month)}: ${chf(p.actual)}`).join('. ')}.`,
     unusual: (month: string) => `${monthName(month)} was unusual, leave it out`, stop: 'Stop this', stopped: 'Stopped early', tooEarly: 'Not enough months before the start to compare with.', monthsMenu: 'Leave out a month',
     ideas: 'Ideas', noIdeas: 'No ideas right now. That is a good sign.', ideasLater: 'Ideas come from your own rows, once there are three complete months.', tryIt: 'Try it', notForUs: 'Not for us', declined: 'Gone for six months.', yearly: (amount: number) => `${chf(amount)} a year`,
@@ -330,7 +332,7 @@ export const t = {
       switch (s.type) {
         case 'unloved-subscription': return { title: `Let ${s.merchantName} go`, reason: `You both said it is not worth ${chfExact(s.perPayment)} ${PER[s.interval]}.` }
         case 'price-increase': return { title: `Ask if ${s.merchantName} is still worth it`, reason: `It went from ${chfExact(s.from)} to ${chfExact(s.to)} in ${monthName(s.date)}.` }
-        case 'category-up': return { title: `Bring ${s.categoryName.toLowerCase()} back to normal`, reason: `${chf(s.actual)} in ${monthName(s.month)}, usually ${chf(s.usual)}. That is the difference if every month went like this.` }
+        case 'category-up': return { title: `Bring ${s.categoryName} back to normal`, reason: `${chf(s.actual)} in ${monthName(s.month)}, usually ${chf(s.usual)}. That is the difference if every month went like this.` }
         case 'small-purchases': return { title: `Skip ${s.merchantName} more often`, reason: `About ${s.perMonth} visits a month at ${chfExact(s.average)}, and neither of you rated them worth it.` }
       }
     },
@@ -352,7 +354,7 @@ export const t = {
 
   whatIf: {
     title: 'What if', lead: 'Based on your last 12 months. Nothing here changes your data.', changes: 'What would change?', result: 'What it would mean',
-    salary: 'A different salary', salaryNote: 'Enter the new net amount. Working 80\u00a0% does not mean 80\u00a0% of the net pay: deductions and taxes move in steps, so ask payroll or use a net salary calculator.', now: (amount: number) => `now ${chf(amount)}`, asToday: (amount: number) => `Empty counts as today: ${chf(amount)}`, unreadable: 'Enter an amount such as 1250.50. Until then it counts as today.', newNet: 'New net pay a month', whichSalary: 'Whose pay?', whichBill: 'Which bill?', slider: (c: string) => `How much ${c.toLowerCase()}`,
+    salary: 'A different salary', salaryNote: 'Enter the new net amount. Working 80\u00a0% does not mean 80\u00a0% of the net pay: deductions and taxes move in steps, so ask payroll or use a net salary calculator.', now: (amount: number) => `now ${chf(amount)}`, asToday: (amount: number) => `Empty counts as today: ${chf(amount)}`, unreadable: 'Enter an amount such as 1250.50. Until then it counts as today.', newNet: 'New net pay a month', whichSalary: 'Whose pay?', whichBill: 'Which bill?', slider: (c: string) => `How much ${c}`,
     bill: 'A different bill', billPer: (i: Interval) => `New amount ${PER[i]}`, category: 'More or less of something', percent: (n: number) => (n === 0 ? 'as today' : `${Math.abs(n)} % ${n < 0 ? 'less' : 'more'}`), about: (amount: number) => `about ${chf(amount)} a month`,
     monthly: 'Something every month', once: 'Something once', label: 'What is it?', cost: 'Costs', income: 'Brings in', direction: 'Direction', amount: 'Amount', sofar: 'A typical month', inMonth: 'In which month?', add: 'Add a change', addWhat: 'What kind of change?', remove: (n: string) => `Remove ${n}`, balance: 'In your accounts today', balanceHint: 'Needed only for the lowest balance.',
     typical: 'A typical month', worst: 'The tightest month', yearly: 'The whole year', lowest: 'Lowest balance', today: 'Today', scenario: 'What if',
@@ -362,8 +364,22 @@ export const t = {
     empty: { title: 'Too early to simulate', body: 'Import at least three complete months. Then you can play with them here.' },
   },
 
+  categories: {
+    title: 'Categories', lead: (partner: string) => `You and ${partner} use the same ones, and you both see their names.`,
+    invested: 'Invested', income: 'Income', add: 'Add a category', addIt: 'Add', addPart: 'Add a subcategory', newIn: (name: string) => `New in ${name}`,
+    about: {
+      FLEXIBLE: 'Different every month, and up to you.', FIXED: 'Comes back by itself, like rent or insurance.',
+      INVESTED: 'Still yours, only in another form: ETFs, shares, pillar 3a. It is no spending.', INCOME: 'Money that comes in.',
+    },
+    name: 'Name', kind: 'What kind of cost is it?', save: 'Save', saved: 'Saved.', added: (name: string) => `${name} is added.`,
+    partHint: (name: string) => `It counts into ${name}. You see it when you open ${name}.`,
+    hide: 'Hide it', show: 'Show it again', hidden: 'Hidden', wasHidden: (name: string) => `${name} is hidden.`, shown: (name: string) => `${name} is back.`,
+    hideHint: 'It is not offered any more, and new rows are not sorted into it. Rows that are in it stay and still count.',
+    parts: 'Subcategories', rest: 'Without a subcategory', change: 'Change categories', count: (n: number) => `${n} categories, the same for both of you.`,
+  },
+
   household: {
-    title: 'Household', titleFor: (a: string, b: string) => `${a} and ${b}`, ruleTo: (category: string) => `goes to ${category.toLowerCase()}`, accounts: 'Accounts', yours: 'yours', ours: 'both of you', through: (d: string | null) => (d ? `up to ${dayYear(d)}` : 'nothing imported yet'), partnerNote: (partner: string) => `${partner}’s own accounts are not listed here. You only see the rows ${partner} shares.`,
+    title: 'Household', titleFor: (a: string, b: string) => `${a} and ${b}`, ruleTo: (category: string) => `goes to ${category}`, accounts: 'Accounts', yours: 'yours', ours: 'both of you', through: (d: string | null) => (d ? `up to ${dayYear(d)}` : 'nothing imported yet'), partnerNote: (partner: string) => `${partner}’s own accounts are not listed here. You only see the rows ${partner} shares.`,
     rules: 'What the app has learned', rulesLead: 'New rows from these shops sort themselves.', noAccounts: 'No account yet. The first file you import opens one.', noRules: 'Nothing yet. Choose “Always” when you sort a row.', ruleRange: (min: number | null, max: number | null) => (min !== null && max !== null ? `${chf(min)} to ${chf(max)}` : max !== null ? `up to ${chf(max)}` : `from ${chf(min ?? 0)}`), forget: 'Forget', ruleBy: (partner: string) => `by ${partner}`, forgetOne: (n: string) => `Forget the rule for ${n}`, forgotten: 'Forgotten. Rows that are already sorted stay as they are.',
     look: 'Look', themes: { system: 'Like the device', light: 'Light', dark: 'Dark' }, privacy: 'Who sees what',
     changePassword: 'Change password', changePasswordBody: 'You will be logged out everywhere else.', currentPassword: 'Current password', newPassword: 'New password', savePassword: 'Save the new password', passwordChanged: 'Your password is changed. Everywhere else you are logged out.',

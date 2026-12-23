@@ -190,6 +190,8 @@ describe('somebody from another household', () => {
       ['put', `/simulator/scenarios/${await id('scenario')}`, scenario],
       ['delete', `/simulator/scenarios/${await id('scenario')}`],
       ['delete', `/rules/${await id('rule')}`],
+      ['put', `/categories/${categories['gifts']}`, { name: 'x', hidden: false }],
+      ['post', '/categories', { name: 'x', parentId: categories['gifts'] }],
       ['post', '/check-ins/2026-11/ratings', { transactionId: rowId, score: 1 }],
       ['get', '/overview/2026-11'],
     ]

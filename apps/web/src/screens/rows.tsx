@@ -1,10 +1,10 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { useNavigate, useSearch } from '@tanstack/react-router'
-import type { RowDto } from '@rappen/core'
+import { Link, useNavigate, useSearch } from '@tanstack/react-router'
+import type { RowDto, RowsDto } from '@rappen/core'
 import { useEffect, useState } from 'react'
 import { exportUrl, monthsQuery, type RowSearch, rowsQuery, useCategories } from '../lib/queries.ts'
 import { monthYear, periodName, t } from '../strings.ts'
-import { Button, cx, Empty, ErrorNote, Field, Input, Loading, Placeholder, ScreenTitle, Select } from '../ui/basics.tsx'
+import { Button, cx, Empty, ErrorNote, Field, Input, Loading, Money, Placeholder, ScreenTitle, Select } from '../ui/basics.tsx'
 import { RowDialog } from '../ui/row-dialog.tsx'
 import { RowList } from '../ui/row-list.tsx'
 
@@ -52,7 +52,7 @@ export function RowsScreen() {
             <Select id={id} value={search.category ?? ''} onChange={(e) => set({ category: e.target.value || undefined })}>
               <option value="">{t.rows.allCategories}</option>
               <option value="none">{t.rows.unsorted}</option>
-              {list.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              {list.map((c) => <option key={c.id} value={c.id}>{name(c.id)}</option>)}
             </Select>
           )}
         </Field>
@@ -72,6 +72,7 @@ export function RowsScreen() {
               <p aria-live="polite" className="text-quiet">{t.rows.summary(data.count, data.total)}{data.count > data.rows.length && <span className="block text-small">{t.rows.page(page * PAGE + 1, page * PAGE + data.rows.length)}</span>}</p>
               <Button asChild kind="quiet"><a href={exportUrl(search)} download title={t.rows.saveHint}>{t.rows.save}</a></Button>
             </div>
+            {data.parts.length > 0 && <Parts parts={data.parts} search={search} />}
             <RowList rows={data.rows} onOpen={setOpen} />
             <div className="mt-6 flex gap-3">
               {page > 0 && <Button onClick={() => set({ page: page - 1 || undefined })}>{t.rows.newer}</Button>}
@@ -82,5 +83,27 @@ export function RowsScreen() {
       </div>
       <RowDialog row={open} onClose={() => setOpen(null)} />
     </div>
+  )
+}
+
+/** What an open category is made of. */
+function Parts({ parts, search }: { parts: RowsDto['parts']; search: RowSearch }) {
+  const { byId } = useCategories()
+  const line = 'flex min-h-11 items-center justify-between gap-4'
+  return (
+    <ul aria-label={t.categories.parts} className="mb-10 max-w-md border-t border-ink">
+      {parts.map(({ categoryId, total }) => (
+        <li key={categoryId} className="border-b border-rule">
+          {categoryId === search.category ? (
+            <p className={cx(line, 'text-quiet')}><span>{t.categories.rest}</span><Money amount={total} exact /></p>
+          ) : (
+            <Link to="/rows" search={{ ...search, category: categoryId, page: undefined }} className={cx(line, 'group')}>
+              <span className="min-w-0 break-words underline decoration-edge underline-offset-4 group-hover:decoration-ink">{byId.get(categoryId)?.name}</span>
+              <Money amount={total} exact />
+            </Link>
+          )}
+        </li>
+      ))}
+    </ul>
   )
 }

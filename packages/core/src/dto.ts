@@ -131,6 +131,8 @@ export interface RowsDto {
   /** Of all rows that match, not only the ones on this page. Transfers do not count into the total. */
   count: number
   total: number
+  /** When a category with subcategories is open: what each part adds up to, the largest first. Its own id stands for the rest. */
+  parts: { categoryId: string; total: number }[]
 }
 
 export interface ReviewGroupDto {
@@ -307,9 +309,15 @@ export interface SimulatorDto {
   scenarios: ScenarioDto[]
 }
 
-export type CategoriesDto = CategoryInfo[]
+export interface CategoryDto extends CategoryInfo {
+  /** Set on a subcategory. There is only one level. */
+  parentId: string | null
+  /** Not offered any more. Rows that are in it stay and count. */
+  hidden: boolean
+}
+export type CategoriesDto = CategoryDto[]
 
 /** Everything that can go wrong in a way a person can act on. */
 export type ErrorCode =
   | 'login-failed' | 'too-many-attempts' | 'signed-out' | 'not-found' | 'invalid' | 'file-too-large' | 'splits-do-not-balance'
-  | 'transfer-is-shared' | 'import-not-ready' | 'already-running' | 'baseline-too-short' | 'not-ready' | 'code-wrong' | 'password-wrong' | 'email-taken' | 'unexpected'
+  | 'transfer-is-shared' | 'import-not-ready' | 'already-running' | 'baseline-too-short' | 'not-ready' | 'code-wrong' | 'password-wrong' | 'email-taken' | 'name-taken' | 'unexpected'

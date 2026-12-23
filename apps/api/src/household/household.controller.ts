@@ -1,10 +1,11 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Post, UseGuards } from '@nestjs/common'
-import { type CategoriesDto, monthOf, type MonthsDto } from '@rappen/core'
+import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, UseGuards } from '@nestjs/common'
+import { type CategoriesDto, type CategoryDto, monthOf, type MonthsDto } from '@rappen/core'
 import { z } from 'zod'
 import { Exists } from '../common/exists.guard.js'
 import { CurrentViewer, type Viewer } from '../common/viewer.js'
 import { ZodPipe } from '../common/zod.pipe.js'
 import { LedgerReader } from '../ledger/ledger.reader.js'
+import { CategoriesService } from './categories.service.js'
 import { AccountsService } from './accounts.service.js'
 import { HouseholdService } from './household.service.js'
 
@@ -15,17 +16,37 @@ const NewAccount = z.object({
   iban: z.string().max(34).nullable(),
 })
 
+const CategoryName = z.string().trim().min(1).max(40)
+const NewCategory = z.union([
+  z.object({ name: CategoryName, parentId: z.uuid() }),
+  z.object({ name: CategoryName, parentId: z.null(), kind: z.enum(['FIXED', 'FLEXIBLE']) }),
+])
+const ChangedCategory = z.object({ name: CategoryName, hidden: z.boolean() })
+
 @Controller()
 export class HouseholdController {
   constructor(
     private readonly household: HouseholdService,
     private readonly accounts: AccountsService,
+    private readonly ownCategories: CategoriesService,
     private readonly reader: LedgerReader,
   ) {}
 
   @Get('categories')
   categories(@CurrentViewer() viewer: Viewer): Promise<CategoriesDto> {
-    return this.household.categories(viewer)
+    return this.ownCategories.list(viewer)
+  }
+
+  @Post('categories')
+  createCategory(@CurrentViewer() viewer: Viewer, @Body(new ZodPipe(NewCategory)) body: z.infer<typeof NewCategory>): Promise<CategoryDto> {
+    return this.ownCategories.create(viewer, body)
+  }
+
+  @UseGuards(Exists('category'))
+  @HttpCode(204)
+  @Put('categories/:id')
+  changeCategory(@Param('id') id: string, @Body(new ZodPipe(ChangedCategory)) body: z.infer<typeof ChangedCategory>) {
+    return this.ownCategories.change(id, body)
   }
 
   @Get('months')

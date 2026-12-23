@@ -136,6 +136,8 @@ try {
   await shot(lea, 'what-if')
   await open(lea, '/household')
   await shot(lea, 'household')
+  await open(lea, '/categories')
+  await shot(lea, 'categories')
   await open(lea, '/import')
   await shot(lea, 'import')
   await lea.getByTestId('files').setInputFiles(['household-account-overlap.camt053.xml', 'lea-account.csv', 'lea-visa.csv'].map((f) => path.join(stack.samples, f)))
