@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { test as base, expect, type Browser, type Page } from '@playwright/test'
+import { test as base, expect, type Browser, type Locator, type Page } from '@playwright/test'
 import path from 'node:path'
 
 export const PHONE = { width: 390, height: 844 }
@@ -52,6 +52,13 @@ export async function settled(page: Page) {
   await page.waitForFunction(() => !document.querySelector('.animate-breathe'))
   // Entering elements are see-through for a moment, which would look like weak contrast.
   await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => null))))
+}
+
+/** Opens the picker behind a "Category" button and takes one, by its full name. */
+export async function pickCategory(button: Locator, name: string) {
+  const page = button.page()
+  await button.click()
+  await page.getByRole('dialog', { name: 'Pick a category' }).getByRole('option', { name, exact: true }).click()
 }
 
 /** Accessibility rules, no sideways scrolling, and targets a thumb can hit. */

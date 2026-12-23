@@ -5,7 +5,7 @@ import { api } from '../lib/api.ts'
 import { meQuery, useCategories, useRefreshLedger } from '../lib/queries.ts'
 import { chfExact, dayYear, t } from '../strings.ts'
 import { Button, Choice, cx, Field } from './basics.tsx'
-import { CategorySelect } from './category-select.tsx'
+import { CategoryField } from './category-picker.tsx'
 import { Dialog } from './dialog.tsx'
 import { SplitEditor } from './split-editor.tsx'
 import { useToast } from './toast.tsx'
@@ -99,7 +99,7 @@ function RowDetails({ row, onClose }: { row: RowDto; onClose: () => void }) {
             </ul>
           ) : (
             <Field label={t.row.category}>
-              {(id) => <CategorySelect id={id} value={picked ?? current} onChange={(next) => setPicked(next === current ? null : next)} />}
+              {(id) => <CategoryField id={id} label={t.row.category} value={picked ?? current} onPick={(next) => setPicked(next === current ? null : next)} />}
             </Field>
           )}
           {picked && (

@@ -113,3 +113,11 @@ Ranked by money or time saved in a year against the effort, and by how well they
 - **One level of subcategories, and nobody is asked for them.** Every calculation uses main categories only (`HouseholdService.view` adds them up in one place). The parts show up in Rows, when the category is open, and in the CSV as "Travel: Hotel".
 - **Names are written exactly as somebody chose them,** also inside a sentence. "bello" is not Bello.
 - **Common subcategories are suggested, never there by themselves.** Three per category, in the window of that category, added with one click each. The list for sorting stays short for everybody who does not want them.
+
+## Picking a category (23 December 2026)
+- **One picker everywhere, no dropdown.** With subcategories the dropdown became a long list of "Travel: ..." lines. The picker shows main categories side by side, and subcategories on the line of theirs. Rows, split, filter, savings and Review use the same one.
+- **The search knows common words.** "Fuel" leads to Transport, even without such a subcategory. The existing category comes first, so Enter never creates anything by surprise.
+- **What is missing can be added while sorting,** as a subcategory from the suggestions or as a category of its own. Not in the filter, where nobody wants a new one.
+- **In Review, subcategories come after the category, and only if there are some.** Accept works without them, so the routine stays as short as it was.
+- **On a phone the search does not take the focus,** because the keyboard would cover the list.
+- **Closing a window puts the focus back where it was.** Radix does this only for its own trigger buttons, so it was lost in every window of the app.

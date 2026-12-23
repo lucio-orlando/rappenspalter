@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { expect, inspect, PHONE, settled, test } from './people.ts'
+import { expect, inspect, PHONE, pickCategory, settled, test } from './people.ts'
 
 test('a double charge is asked about, waits for the refund, and can be taken back', async ({ lea, marco }) => {
   await lea.goto('/month/2026-11')
@@ -45,7 +45,7 @@ test('a contract writes its own cancellation letter', async ({ lea }) => {
 test('a whole year goes into one file', async ({ lea }) => {
   await lea.goto('/rows')
   await lea.getByLabel('Month or year').selectOption('All of 2026')
-  await lea.getByLabel('Category', { exact: true }).selectOption('Health')
+  await pickCategory(lea.getByRole('button', { name: /^Category:/ }), 'Health')
   await expect(lea.getByRole('heading', { level: 1 })).toHaveText('Health in 2026')
   await settled(lea)
   const [, count] = /(\d+) rows/.exec((await lea.getByText(/without transfers/).textContent())!)!

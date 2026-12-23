@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { exportUrl, monthsQuery, type RowSearch, rowsQuery, useCategories } from '../lib/queries.ts'
 import { monthYear, periodName, t } from '../strings.ts'
 import { Button, cx, Empty, ErrorNote, Field, Input, Loading, Money, Placeholder, ScreenTitle, Select } from '../ui/basics.tsx'
+import { CategoryField } from '../ui/category-picker.tsx'
 import { RowDialog } from '../ui/row-dialog.tsx'
 import { RowList } from '../ui/row-list.tsx'
 
@@ -15,7 +16,7 @@ export function RowsScreen() {
   const search = useSearch({ from: '/app/rows' })
   const navigate = useNavigate({ from: '/rows' })
   const { data: months } = useQuery(monthsQuery)
-  const { list, name } = useCategories()
+  const { name } = useCategories()
   const { data, error, refetch, isPlaceholderData } = useQuery({ ...rowsQuery(search), placeholderData: keepPreviousData })
   const [open, setOpen] = useState<RowDto | null>(null)
   const [text, setText] = useState(search.q ?? '')
@@ -49,11 +50,7 @@ export function RowsScreen() {
         </Field>
         <Field label={t.rows.category}>
           {(id) => (
-            <Select id={id} value={search.category ?? ''} onChange={(e) => set({ category: e.target.value || undefined })}>
-              <option value="">{t.rows.allCategories}</option>
-              <option value="none">{t.rows.unsorted}</option>
-              {list.map((c) => <option key={c.id} value={c.id}>{name(c.id)}</option>)}
-            </Select>
+            <CategoryField id={id} label={t.rows.category} purpose="filter" value={search.category ?? ''} onPick={(category) => set({ category: category || undefined })} />
           )}
         </Field>
       </div>

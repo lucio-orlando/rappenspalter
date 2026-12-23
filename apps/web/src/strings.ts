@@ -277,7 +277,7 @@ export const t = {
 
   review: {
     title: 'Review', left: (n: number) => `${n} to go`, group: (n: number, total: number) => `${count(n, 'row')}, ${chfExact(total)}`,
-    question: 'What was this?', accept: (category: string) => `Accept ${category}`, pick: 'Pick a category', otherLabel: 'Another category',
+    question: 'What was this?', accept: (category: string) => `Accept ${category}`, pick: 'Pick a category', otherLabel: 'All categories', parts: 'More exactly, if you like',
     always: (name: string) => `Remember for ${name}`, alwaysHint: (past: number) => (past ? `Also changes ${count(past, 'earlier row')}.` : 'Next time it sorts itself.'),
     split: 'Split', privacy: 'Privacy', transfer: 'It’s a transfer', undo: 'Undo', help: 'Keys', skip: 'Later', actions: 'More for this group',
     progress: (done: number, total: number) => `${done} of ${total} rows done`,
@@ -286,7 +286,7 @@ export const t = {
     endRules: (n: number) => (n ? `${count(n, 'shop')} will sort ${n === 1 ? 'itself' : 'themselves'} from now on.` : ''), endMonth: (month: string) => `See ${monthName(month)}`,
     skippedTitle: (n: number) => `${count(n, 'row')} left for later.`, again: 'Look at them now',
     empty: { title: 'Nothing to review.', body: 'Every row has its place. New ones show up here after an import.', first: 'Import your first file, and what the app cannot sort shows up here.' },
-    keysTitle: 'Keys', keys: [['1 – 6', 'Pick a category'], ['Enter', 'Accept'], ['↑ ↓', 'Move between categories'], ['← →', 'Previous or later'], ['A', 'Remember for this shop, or not'], ['S', 'Split'], ['P', 'Privacy'], ['U', 'Undo'], ['?', 'This list']] as [string, string][],
+    keysTitle: 'Keys', keys: [['1 – 6', 'Pick a category'], ['Enter', 'Accept'], ['C', 'All categories, with search'], ['↑ ↓', 'Move between categories'], ['← →', 'Previous or later'], ['A', 'Remember for this shop, or not'], ['S', 'Split'], ['P', 'Privacy'], ['U', 'Undo'], ['?', 'This list']] as [string, string][],
   },
 
   bills: {
@@ -362,6 +362,13 @@ export const t = {
     sentenceHead: 'A typical month leaves you', diff: (d: number) => (d === 0 ? 'same as today' : `${abs(d)} ${d > 0 ? 'more' : 'less'} than today`), chartText: (months: { month: string; before: number; after: number }[]) => months.map((m) => `${monthYear(m.month)}: today ${chf(m.before)}, what if ${chf(m.after)}`).join('. ') + '.',
     save: 'Save this scenario', saveAs: 'Name', saved: 'Scenario saved.', open: 'Saved scenarios', deleted: 'Scenario deleted.', untitled: 'New scenario', update: 'Save changes',
     empty: { title: 'Too early to simulate', body: 'Import at least three complete months. Then you can play with them here.' },
+  },
+
+  picker: {
+    title: 'Pick a category', search: 'Search a category', hint: 'Search, for example fuel', results: 'Categories that fit', found: (n: number) => `${n} found`,
+    noSpending: 'Not spending', isNew: 'Add new', nothing: (typed: string) => `There is no category for “${typed}”.`,
+    addLead: 'Add it now? You can change it later under Household.', addAlso: (typed: string) => `None of these? Add “${typed}” as a category of its own.`,
+    addFlexible: 'Add as flexible', addFixed: 'Add as fixed',
   },
 
   categories: {

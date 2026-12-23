@@ -1,12 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import type { RowDto } from '@rappen/core'
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useRef, useState } from 'react'
 import { useKeys } from '../../lib/use-keys.ts'
 import { meQuery, monthsQuery, useCategories } from '../../lib/queries.ts'
 import { chfExact, dayShort, t } from '../../strings.ts'
 import { Button, cx, Empty, ErrorNote, ImportFile, Loading, Money, Placeholder, shopSize, ScreenTitle } from '../../ui/basics.tsx'
-import { CategorySelect } from '../../ui/category-select.tsx'
+import { CategoryPicker } from '../../ui/category-picker.tsx'
 import { Dialog } from '../../ui/dialog.tsx'
 import { Privacy } from '../../ui/row-dialog.tsx'
 import { SplitEditor } from '../../ui/split-editor.tsx'
@@ -83,20 +83,25 @@ const Key = ({ children }: { children: ReactNode }) => <kbd aria-hidden classNam
 
 function Group({ item, review }: { item: GroupItem; review: ReturnType<typeof useReview> }) {
   const { group } = item
-  const { name, byId } = useCategories()
+  const { name, byId, partsOf, isOffered } = useCategories()
   const { data: me } = useQuery(meQuery)
   const partner = me?.partnerName ?? ''
   const [picked, setPicked] = useState<string | null>(group.confident ? group.likely[0]! : null)
   const [always, setAlways] = useState(true)
-  const [dialog, setDialog] = useState<'split' | 'privacy' | null>(null)
+  const [dialog, setDialog] = useState<'split' | 'privacy' | 'categories' | null>(null)
   const [splitRow, setSplitRow] = useState<RowDto>(group.rows[0]!)
   const canHide = group.rows.every((row) => row.canHide)
   const visibility = group.rows[0]!.visibility
   // A category from the full list takes the last place, so it is visible and has a number too.
-  const choices = picked && !group.likely.includes(picked) ? [...group.likely.slice(0, -1), picked] : group.likely
+  // Of a subcategory, its main one is on the list, and the subcategory below it.
+  const main = picked && (byId.get(picked)?.parentId ?? picked)
+  const choices = picked && main && !group.likely.includes(picked) && !group.likely.includes(main) ? [...group.likely.slice(0, -1), main] : group.likely
+  const marked = picked && choices.includes(picked) ? picked : main
+  const parts = main ? partsOf(main).filter(isOffered) : []
+  const acceptButton = useRef<HTMLButtonElement>(null)
   const accept = () => picked && review.accept(item, picked, always)
   const step = (by: number) => {
-    const at = picked ? choices.indexOf(picked) : by > 0 ? -1 : choices.length
+    const at = marked ? choices.indexOf(marked) : by > 0 ? -1 : choices.length
     setPicked(choices[(at + by + choices.length) % choices.length]!)
   }
   useKeys({
@@ -107,6 +112,7 @@ function Group({ item, review }: { item: GroupItem; review: ReturnType<typeof us
     ArrowLeft: () => review.move(-1),
     ArrowRight: () => review.move(1),
     a: () => setAlways(!always),
+    c: () => setDialog('categories'),
     s: () => setDialog('split'),
     p: () => setDialog('privacy'),
   })
@@ -134,7 +140,7 @@ function Group({ item, review }: { item: GroupItem; review: ReturnType<typeof us
         <h3 className="font-semibold">{r.question}</h3>
         <div role="radiogroup" aria-label={r.question} className="mt-2 grid grid-cols-2 gap-2 md:grid-cols-1 md:gap-0 md:border-t md:border-rule">
           {choices.map((id, i) => {
-            const active = id === picked
+            const active = id === marked
             return (
               <button
                 key={id}
@@ -148,14 +154,27 @@ function Group({ item, review }: { item: GroupItem; review: ReturnType<typeof us
                 )}
               >
                 <Key>{i + 1}</Key>
-                {byId.get(id)?.name}
+                <span className="min-w-0 break-words">{name(id)}</span>
               </button>
             )
           })}
         </div>
-        <div className="mt-3">
-          <CategorySelect label={r.otherLabel} empty={r.otherLabel} value="" onChange={setPicked} />
-        </div>
+        {parts.length > 0 && (
+          <div role="group" aria-labelledby="parts" className="mt-4 border-l-4 border-green pl-4">
+            <p id="parts" className="text-small text-quiet">{r.parts}</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {parts.map((part) => (
+                <Button key={part.id} aria-pressed={part.id === picked} className={cx('!px-3', part.id === picked && 'border-green bg-green text-on-green')} onClick={() => setPicked(part.id === picked ? main : part.id)}>{part.name}</Button>
+              ))}
+            </div>
+          </div>
+        )}
+        <Button className="mt-3 w-full !justify-start gap-3 !px-3" aria-haspopup="dialog" onClick={() => setDialog('categories')}><Key>C</Key>{r.otherLabel}</Button>
+        <CategoryPicker open={dialog === 'categories'} value={picked ?? ''} onClose={() => setDialog(null)} onPick={setPicked} onCloseAutoFocus={(event) => {
+          // So that the next Enter accepts, and does not open the list again.
+          event.preventDefault()
+          acceptButton.current?.focus()
+        }} />
         <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-3 leading-tight">
           <input type="checkbox" className="size-5 shrink-0 accent-green" checked={always} onChange={(e) => setAlways(e.target.checked)} />
           <span>{r.always(group.merchantName)} <span className="block text-small text-quiet">{r.alwaysHint(group.pastRows)}</span></span>
@@ -163,7 +182,7 @@ function Group({ item, review }: { item: GroupItem; review: ReturnType<typeof us
         {/* On a phone the way forward stays under the thumb. */}
         <div className="sticky short:static bottom-[calc(3.550rem+env(safe-area-inset-bottom))] z-10 -mx-5 mt-2 border-t border-rule bg-paper px-5 pt-3 pb-3 md:static md:mx-0 md:mt-3 md:border-0 md:p-0">
           <div className="flex gap-3">
-            <Button kind="primary" className="min-h-14 flex-1 text-lead md:min-h-12 md:text-body" disabled={!picked} onClick={accept}>
+            <Button ref={acceptButton} kind="primary" className="min-h-14 flex-1 text-lead md:min-h-12 md:text-body" disabled={!picked} onClick={accept}>
               {picked ? r.accept(name(picked)) : r.pick}
             </Button>
             <Button className="min-h-14 md:min-h-12" onClick={() => review.skip(item)}>{r.skip}</Button>

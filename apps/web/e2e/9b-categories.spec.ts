@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, inspect, PHONE, test } from './people.ts'
+import { expect, inspect, PHONE, pickCategory, test } from './people.ts'
 
 const look = async (page: Page, where: string) => {
   for (const colorScheme of ['light', 'dark'] as const) {
@@ -48,9 +48,9 @@ test('own categories and subcategories: add, rename, hide', async ({ lea, marco,
   // The partner has the same ones, and hidden ones are not offered.
   await marco.goto('/rows')
   await marco.getByRole('region').first().getByRole('button').first().click()
-  const options = await marco.getByRole('dialog').getByLabel('Category').locator('option').allTextContents()
-  expect(options).toContain('Travel: Hotel')
-  expect(options).not.toContain('Bello')
+  await marco.getByRole('dialog').getByRole('button', { name: /^Category:/ }).click()
+  await expect(marco.getByRole('option', { name: 'Travel: Hotel' })).toBeVisible()
+  await expect(marco.getByRole('option', { name: 'Bello' })).toHaveCount(0)
 })
 
 test('suggested subcategories are added with one click, and only then', async ({ lea }) => {
@@ -98,7 +98,7 @@ test('a subcategory shows up when its category is opened', async ({ lea }) => {
   expect((await lea.request.post('/api/categories', { data: { name: 'Flights', parentId: travel }, headers: { 'x-rappen': '1' } })).status()).toBe(201)
   await lea.goto(`/rows?category=${travel}`)
   await lea.getByRole('region').first().getByRole('button').first().click()
-  await lea.getByRole('dialog').getByLabel('Category').selectOption({ label: 'Travel: Flights' })
+  await pickCategory(lea.getByRole('dialog').getByRole('button', { name: /^Category:/ }), 'Travel: Flights')
   // A name somebody chose is written the way they wrote it, also inside a sentence.
   await expect(lea.getByRole('dialog')).toContainText('goes to Travel: Flights.')
   await lea.getByRole('dialog').getByRole('button', { name: 'Only this one' }).click()

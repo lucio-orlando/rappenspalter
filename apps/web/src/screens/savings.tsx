@@ -5,7 +5,7 @@ import { api } from '../lib/api.ts'
 import { monthsQuery, savingsQuery, useCategories } from '../lib/queries.ts'
 import { t } from '../strings.ts'
 import { Button, cx, ErrorNote, Field, Hero, ImportFile, Input, Loading, messageFor, Money, Placeholder, ScreenTitle, Section } from '../ui/basics.tsx'
-import { CategorySelect } from '../ui/category-select.tsx'
+import { CategoryField } from '../ui/category-picker.tsx'
 import { Dialog } from '../ui/dialog.tsx'
 import { ExperimentChart } from '../ui/line-chart.tsx'
 import { useAction } from '../ui/use-action.ts'
@@ -168,7 +168,7 @@ function Start({ suggestion, startMonth, onDone }: { suggestion: Suggestion | nu
   return (
     <form onSubmit={submit} className="grid grid-cols-1 gap-5">
       <Field label={s.what}>{(id) => <Input id={id} required maxLength={100} value={title} onChange={(e) => setTitle(e.target.value)} />}</Field>
-      <Field label={s.where}>{(id) => <CategorySelect id={id} spendingOnly value={categoryId} onChange={(next) => { setCategoryId(next); setWatched(likelyShifts(next)) }} />}</Field>
+      <Field label={s.where}>{(id) => <CategoryField id={id} label={s.where} purpose="savings" value={categoryId} onPick={(next) => { setCategoryId(next); setWatched(likelyShifts(next)) }} />}</Field>
       <fieldset>
         <legend className="text-small font-medium text-quiet">{s.watch}</legend>
         <div className="mt-1 grid grid-cols-2 gap-x-4">

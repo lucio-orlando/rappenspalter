@@ -1,4 +1,4 @@
-import { expect, inspect, PHONE, settled, test } from './people.ts'
+import { expect, inspect, PHONE, pickCategory, settled, test } from './people.ts'
 
 test('a hidden row is gone for the partner and comes back when shared', async ({ lea, marco }) => {
   await lea.goto('/rows?q=Kino')
@@ -21,7 +21,7 @@ async function countRows(page: import('@playwright/test').Page, q: string) {
 test('correcting a row asks how far it should go', async ({ lea }) => {
   await lea.goto('/rows?q=Starbucks')
   await lea.getByRole('button', { name: /^Starbucks/ }).first().click()
-  await lea.getByLabel('Category', { exact: true }).last().selectOption('Leisure')
+  await pickCategory(lea.getByRole('dialog').getByRole('button', { name: /^Category:/ }), 'Leisure')
   await expect(lea.getByText(/\d+ earlier rows will change too/)).toBeVisible()
   await lea.getByRole('button', { name: 'Only this one' }).click()
   await expect(lea.getByText('Moved to Leisure.')).toBeVisible()
@@ -44,12 +44,41 @@ test('a split always adds up', async ({ lea }) => {
   await dialog.getByLabel('Part 2').fill('99999')
   await expect(dialog.getByRole('alert')).toContainText('too much')
   await dialog.getByLabel('Part 2').fill('1.25')
-  await dialog.getByLabel('Category').first().selectOption('Groceries')
-  await dialog.getByLabel('Category').last().selectOption('Gifts')
+  await pickCategory(dialog.getByRole('button', { name: /^Category:/ }).first(), 'Groceries')
+  await pickCategory(dialog.getByRole('button', { name: /^Category:/ }).last(), 'Gifts')
   await dialog.getByRole('button', { name: 'Save split' }).click()
   await expect(dialog).toBeHidden()
   await lea.keyboard.press('u')
   await expect(lea.getByRole('heading', { level: 2 })).toHaveText(name)
+})
+
+test('review offers every category, and then its subcategories, but asks for neither', async ({ lea }) => {
+  const travel = ((await (await lea.request.get('/api/categories')).json()) as { id: string; key: string }[]).find((c) => c.key === 'travel')!.id
+  await lea.request.post('/api/categories', { data: { name: 'Camping', parentId: travel }, headers: { 'x-rappen': '1' } })
+  await lea.goto('/review')
+  await settled(lea)
+  const heading = lea.getByRole('heading', { level: 2 })
+  const name = (await heading.textContent())!
+  await lea.keyboard.press('c')
+  await expect(lea.getByRole('combobox')).toBeFocused()
+  await lea.keyboard.type('trav')
+  await lea.keyboard.press('Enter')
+  await expect(lea.getByRole('radio', { name: 'Travel' })).toBeChecked()
+  const parts = lea.getByRole('group', { name: 'More exactly, if you like' })
+  await inspect(lea, 'review with subcategories')
+  await parts.getByRole('button', { name: 'Camping' }).click()
+  await expect(lea.getByRole('radio', { name: 'Travel' })).toBeChecked()
+  await expect(lea.getByRole('button', { name: 'Accept Travel: Camping' })).toBeVisible()
+  await parts.getByRole('button', { name: 'Camping' }).click()
+  await expect(lea.getByRole('button', { name: 'Accept Travel', exact: true })).toBeVisible()
+  // Picked with the mouse, Enter accepts and does not open the list again.
+  await lea.getByRole('button', { name: 'All categories' }).click()
+  await lea.getByRole('dialog').getByRole('option', { name: 'Travel: Camping' }).click()
+  await expect(lea.getByRole('button', { name: 'Accept Travel: Camping' })).toBeFocused()
+  await lea.keyboard.press('Enter')
+  await expect(heading).not.toHaveText(name)
+  await lea.getByRole('button', { name: 'Undo' }).first().click()
+  await expect(heading).toHaveText(name)
 })
 
 test('the whole review by keyboard, with undo, to a calm end', async ({ lea }) => {

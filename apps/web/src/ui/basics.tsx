@@ -100,7 +100,7 @@ export function Field({ label, hint, error, children }: { label: string; hint?: 
   )
 }
 
-const CONTROL = 'min-h-11 w-full rounded-sm border border-edge bg-sheet px-3 text-body text-ink transition-colors hover:border-ink disabled:opacity-60'
+export const CONTROL = 'min-h-11 w-full rounded-sm border border-edge bg-sheet px-3 text-body text-ink transition-colors hover:border-ink disabled:opacity-60'
 export const Input = ({ className, ...props }: ComponentProps<'input'>) => <input {...props} className={cx(CONTROL, 'placeholder:text-quiet', className)} />
 
 export function Select({ className, children, ...props }: ComponentProps<'select'>) {

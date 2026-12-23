@@ -5,7 +5,7 @@ import { api } from '../lib/api.ts'
 import { categoriesQuery, meQuery, useCategories, useRefreshLedger } from '../lib/queries.ts'
 import { t } from '../strings.ts'
 import { Button, Choice, cx, ErrorNote, Field, Input, Loading, messageFor, Placeholder, ScreenTitle } from '../ui/basics.tsx'
-import { CATEGORY_GROUPS } from '../ui/category-select.tsx'
+import { CATEGORY_GROUPS } from '../ui/category-picker.tsx'
 import { Dialog } from '../ui/dialog.tsx'
 import { useToast } from '../ui/toast.tsx'
 

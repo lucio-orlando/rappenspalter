@@ -2,7 +2,7 @@ import { parseAmount, type SplitDto } from '@rappen/core'
 import { type FormEvent, useState } from 'react'
 import { plainAmount, t } from '../strings.ts'
 import { Button, cx, Field, Input, Money } from './basics.tsx'
-import { CategorySelect } from './category-select.tsx'
+import { CategoryField } from './category-picker.tsx'
 
 interface Part {
   key: number
@@ -56,7 +56,7 @@ export function SplitEditor({ amount, splits, busy, onSave, onCancel }: {
           </output>
         </div>
         <Field label={t.split.category} error={touched && !restCategory ? t.split.pick : null}>
-          {(id, note) => <CategorySelect id={id} describedBy={note} value={restCategory} onChange={setRestCategory} />}
+          {(id, note) => <CategoryField id={id} label={t.split.category} describedBy={note} value={restCategory} onPick={setRestCategory} />}
         </Field>
         {parts.length > 1 && <span />}
         {parts.map((part, i) => (
@@ -67,7 +67,7 @@ export function SplitEditor({ amount, splits, busy, onSave, onCancel }: {
               )}
             </Field>
             <Field label={t.split.category} error={touched && !part.categoryId ? t.split.pick : null}>
-              {(id, note) => <CategorySelect id={id} describedBy={note} value={part.categoryId} onChange={(categoryId) => change(part.key, { categoryId })} />}
+              {(id, note) => <CategoryField id={id} label={t.split.category} describedBy={note} value={part.categoryId} onPick={(categoryId) => change(part.key, { categoryId })} />}
             </Field>
             {parts.length > 1 && (
               <button type="button" aria-label={t.split.removePart(i + 2)} className="mt-6 grid size-11 place-items-center text-quiet hover:text-ink" onClick={() => setParts(parts.filter((p) => p.key !== part.key))}>
