@@ -465,7 +465,7 @@ export const t: Words = {
 
   picker: {
     title: 'Elegir una categoría', search: 'Buscar una categoría', hint: 'Buscar, por ejemplo gasolina', results: 'Categorías que encajan', found: (n) => `${n} encontradas`,
-    noSpending: 'No es un gasto', isNew: 'Crear', nothing: (typed) => `No hay ninguna categoría para «${typed}».`,
+    noSpending: 'No es un gasto', nothing: (typed) => `No hay ninguna categoría para «${typed}».`,
     addLead: '¿Crearla ahora? Puedes cambiarla después en Hogar.', addAlso: (typed) => `¿Ninguna encaja? Crea «${typed}» como categoría propia.`,
     addFlexible: 'Crear como flexible', addFixed: 'Crear como fija',
   },
@@ -479,7 +479,6 @@ export const t: Words = {
     },
     name: 'Nombre', kind: '¿Qué tipo de gasto es?', save: 'Guardar', saved: 'Guardado.', added: (name) => `${name}: categoría añadida.`,
     partHint: (name) => `Cuenta en ${name}. La ves cuando abres ${name}.`,
-    ideas: 'Sugerencias', ideasLead: 'O toma una de estas con un clic:', addIdea: (name) => `Añadir ${name}`,
     hide: 'Ocultar', show: 'Mostrar de nuevo', hidden: 'Oculta', wasHidden: (name) => `${name}: categoría oculta.`, shown: (name) => `${name} ha vuelto.`,
     hideHint: 'Ya no se ofrece, y los movimientos nuevos no van a ella. Los que contiene se quedan y siguen contando.',
     parts: 'Subcategorías', rest: 'Sin subcategoría', change: 'Cambiar las categorías', count: (n) => `${n} categorías, las mismas para los dos.`,

@@ -51,8 +51,8 @@ describe('own categories', () => {
 describe('subcategories', () => {
   const trip = async () => {
     const travel = await home.categoryId('travel')
-    const hotel = (await add({ name: 'Hotel', parentId: travel })).body
-    const flights = (await add({ name: 'Flights', parentId: travel })).body
+    const hotel = (await add({ name: 'Hut', parentId: travel })).body
+    const flights = (await add({ name: 'Ferry', parentId: travel })).body
     await home.importCsv(home.lea, 'lea', [row('2026-11-03', -30000, 'ALPENBLICK'), row('2026-11-04', -20000, 'AEROPLANO'), row('2026-11-05', -5000, 'SOUVENIRLADEN')])
     await sort((await find('Alpenblick')).id, hotel.id)
     await sort((await find('Aeroplano')).id, flights.id)
@@ -65,7 +65,7 @@ describe('subcategories', () => {
     expect(hotel).toMatchObject({ kind: 'FLEXIBLE', parentId: travel })
     expect((await add({ name: 'Breakfast', parentId: hotel.id })).status).toBe(400)
     // The same name in another place is fine.
-    expect((await add({ name: 'Hotel', parentId: await home.categoryId('gifts') })).status).toBe(201)
+    expect((await add({ name: 'Hut', parentId: await home.categoryId('gifts') })).status).toBe(201)
   })
 
   it('are added up in the month', async () => {
@@ -89,7 +89,7 @@ describe('subcategories', () => {
     const { travel } = await trip()
     const { text } = await home.lea.raw(`/transactions/export?category=${travel}`)
     expect(text.trim().split('\r\n')).toHaveLength(4)
-    expect(text).toContain(';Travel: Hotel;-300.00;')
+    expect(text).toContain(';Travel: Hut;-300.00;')
   })
 
   it('never tell the partner about a hidden row', async () => {
@@ -126,7 +126,7 @@ describe('a hidden category', () => {
 
   it('takes its rules and its subcategories along', async () => {
     const travel = await home.categoryId('travel')
-    const hotel = (await add({ name: 'Hotel', parentId: travel })).body.id
+    const hotel = (await add({ name: 'Hut', parentId: travel })).body.id
     await home.importCsv(home.lea, 'lea', [row('2026-11-03', -30000, 'ALPENBLICK')])
     await sort((await find('Alpenblick')).id, hotel, 'always')
     await hide(travel, 'Travel')

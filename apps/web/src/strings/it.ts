@@ -466,7 +466,7 @@ export const t: Words = {
 
   picker: {
     title: 'Scegli una categoria', search: 'Cerca una categoria', hint: 'Cerca, per esempio benzina', results: 'Categorie che corrispondono', found: (n) => `${n} trovate`,
-    noSpending: 'Non è una spesa', isNew: 'Crea', nothing: (typed) => `Non c’è una categoria per «${typed}».`,
+    noSpending: 'Non è una spesa', nothing: (typed) => `Non c’è una categoria per «${typed}».`,
     addLead: 'Crearla ora? Puoi cambiarla più tardi sotto Famiglia.', addAlso: (typed) => `Nessuna va bene? Crea «${typed}» come categoria a sé.`,
     addFlexible: 'Crea come flessibile', addFixed: 'Crea come fissa',
   },
@@ -480,7 +480,6 @@ export const t: Words = {
     },
     name: 'Nome', kind: 'Che tipo di costo è?', save: 'Salva', saved: 'Salvato.', added: (name) => `${name}: categoria aggiunta.`,
     partHint: (name) => `Conta in ${name}. La vedi quando apri ${name}.`,
-    ideas: 'Suggerimenti', ideasLead: 'O prendi una di queste con un clic:', addIdea: (name) => `Aggiungi ${name}`,
     hide: 'Nascondi', show: 'Mostra di nuovo', hidden: 'Nascosta', wasHidden: (name) => `${name}: categoria nascosta.`, shown: (name) => `${name} è tornata.`,
     hideHint: 'Non viene più proposta, e i movimenti nuovi non ci vanno più. Quelli che contiene restano e contano ancora.',
     parts: 'Sottocategorie', rest: 'Senza sottocategoria', change: 'Cambia le categorie', count: (n) => `${n} categorie, le stesse per entrambi.`,

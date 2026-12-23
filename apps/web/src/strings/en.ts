@@ -464,7 +464,7 @@ export const t = {
 
   picker: {
     title: 'Pick a category', search: 'Search a category', hint: 'Search, for example fuel', results: 'Categories that fit', found: (n: number) => `${n} found`,
-    noSpending: 'Not spending', isNew: 'Add new', nothing: (typed: string) => `There is no category for “${typed}”.`,
+    noSpending: 'Not spending', nothing: (typed: string) => `There is no category for “${typed}”.`,
     addLead: 'Add it now? You can change it later under Household.', addAlso: (typed: string) => `None of these? Add “${typed}” as a category of its own.`,
     addFlexible: 'Add as flexible', addFixed: 'Add as fixed',
   },
@@ -478,7 +478,6 @@ export const t = {
     },
     name: 'Name', kind: 'What kind of cost is it?', save: 'Save', saved: 'Saved.', added: (name: string) => `${name} is added.`,
     partHint: (name: string) => `It counts into ${name}. You see it when you open ${name}.`,
-    ideas: 'Suggestions', ideasLead: 'Or take one of these with a click:', addIdea: (name: string) => `Add ${name}`,
     hide: 'Hide it', show: 'Show it again', hidden: 'Hidden', wasHidden: (name: string) => `${name} is hidden.`, shown: (name: string) => `${name} is back.`,
     hideHint: 'It is not offered any more, and new rows are not sorted into it. Rows that are in it stay and still count.',
     parts: 'Subcategories', rest: 'Without a subcategory', change: 'Change categories', count: (n: number) => `${n} categories, the same for both of you.`,

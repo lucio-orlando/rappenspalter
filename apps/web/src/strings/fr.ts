@@ -475,7 +475,7 @@ export const written: Words = {
 
   picker: {
     title: 'Choisir une catégorie', search: 'Chercher une catégorie', hint: 'Chercher, par exemple essence', results: 'Catégories qui correspondent', found: (n) => `${n} trouvées`,
-    noSpending: 'Pas une dépense', isNew: 'Créer', nothing: (typed) => `Il n’y a pas de catégorie pour « ${typed} ».`,
+    noSpending: 'Pas une dépense', nothing: (typed) => `Il n’y a pas de catégorie pour « ${typed} ».`,
     addLead: 'La créer maintenant ? Tu pourras la modifier plus tard sous Ménage.', addAlso: (typed) => `Aucune ne convient ? Crée « ${typed} » comme catégorie à part.`,
     addFlexible: 'Créer comme flexible', addFixed: 'Créer comme fixe',
   },
@@ -489,7 +489,6 @@ export const written: Words = {
     },
     name: 'Nom', kind: 'Quel genre de frais ?', save: 'Enregistrer', saved: 'Enregistré.', added: (name) => `${name} : catégorie ajoutée.`,
     partHint: (name) => `Elle compte dans ${name}. Tu la vois en ouvrant ${name}.`,
-    ideas: 'Suggestions', ideasLead: 'Ou prends l’une de celles-ci en un clic :', addIdea: (name) => `Ajouter ${name}`,
     hide: 'Masquer', show: 'Afficher de nouveau', hidden: 'Masquée', wasHidden: (name) => `${name} : catégorie masquée.`, shown: (name) => `${name} est de retour.`,
     hideHint: 'Elle n’est plus proposée, et les nouvelles écritures n’y vont plus. Celles qui s’y trouvent restent et comptent toujours.',
     parts: 'Sous-catégories', rest: 'Sans sous-catégorie', change: 'Modifier les catégories', count: (n) => `${n} catégories, les mêmes pour vous deux.`,

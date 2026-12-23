@@ -108,7 +108,7 @@ describe('between you', () => {
   it('leaves out the categories each pays for themselves, as one set for all time', async () => {
     await spent()
     const [clothes, groceries] = [await home.categoryId('shopping'), await home.categoryId('groceries')]
-    const own = (await home.lea.send('post', '/categories', { name: 'Shoes', parentId: clothes })).body.id as string
+    const own = (await home.lea.send('post', '/categories', { name: 'Socks', parentId: clothes })).body.id as string
     await sortAs(own, -10_000)
     await sortAs(groceries, -4_000, home.marco)
     expect((await rule({ eachOwn: [clothes] })).status).toBe(204)
@@ -150,7 +150,7 @@ describe('between you', () => {
     expect((await costs()).eachOwn).toEqual([clothes])
     expect(await world.prisma.shareRule.findMany({ where: { householdId: home.householdId }, orderBy: { from: 'asc' } })).toEqual(rules)
 
-    const part = (await home.lea.send('post', '/categories', { name: 'Shoes', parentId: clothes })).body.id as string
+    const part = (await home.lea.send('post', '/categories', { name: 'Socks', parentId: clothes })).body.id as string
     for (const id of [part, await home.categoryId('invested'), await home.categoryId('income')]) {
       expect([await own([id]), await rule({ eachOwn: [id] })]).toMatchObject([invalid, invalid])
     }

@@ -1,7 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, inspect, PHONE, signIn, test } from './people.ts'
 
-const HEADERS = { 'x-rappen': '1' }
 const look = async (page: Page, where: string) => {
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme })
@@ -11,8 +10,6 @@ const look = async (page: Page, where: string) => {
     }
   }
 }
-const idOf = async (page: Page, key: string) => ((await (await page.request.get('/api/categories')).json()) as { id: string; key: string }[]).find((c) => c.key === key)!.id
-const addPart = async (page: Page, key: string, name: string) => expect((await page.request.post('/api/categories', { data: { name, parentId: await idOf(page, key) }, headers: HEADERS })).status()).toBe(201)
 const openRow = async (page: Page) => {
   await page.goto('/rows?month=2026-11')
   await page.getByRole('region').first().getByRole('button').first().click()
@@ -23,16 +20,16 @@ const openRow = async (page: Page) => {
 }
 
 test('the picker shows everything at once, subcategories next to their category', async ({ lea }) => {
-  await addPart(lea, 'leisure', 'Cinema')
-  await addPart(lea, 'leisure', 'Concerts')
   const picker = await openRow(lea)
   await expect(picker.getByRole('option', { name: 'Leisure', exact: true })).toBeVisible()
   await expect(picker.getByRole('option', { name: 'Leisure: Cinema' })).toHaveText('Cinema')
   await expect(picker.getByRole('option', { selected: true })).toHaveCount(1)
   await look(lea, 'picker')
-  // On a phone everything but the last lines fits without scrolling.
+  // On a phone too, the list opens where the choice is.
   await lea.setViewportSize(PHONE)
-  await expect(picker.getByRole('option', { name: 'Housing', exact: true })).toBeInViewport()
+  await lea.keyboard.press('Escape')
+  await lea.getByRole('dialog').getByRole('button', { name: /^Category:/ }).click()
+  await expect(picker.getByRole('option', { selected: true })).toBeInViewport()
   await picker.getByRole('option', { name: 'Leisure: Cinema' }).click()
   await expect(lea.getByRole('dialog')).toContainText('goes to Leisure: Cinema.')
   // Escape closes only what is on top.
@@ -54,12 +51,12 @@ test('the picker shows everything at once, subcategories next to their category'
 test('searching and picking without a mouse', async ({ lea }) => {
   const picker = await openRow(lea)
   await expect(picker.getByRole('combobox')).toBeFocused()
-  await lea.keyboard.type('insur')
-  await expect(picker.getByRole('option')).toHaveText([/Other insurance/, /Health insurance/])
+  await lea.keyboard.type('health insur')
+  await expect(picker.getByRole('option')).toHaveText([/^Health insurance$/, /Basic insurance/, /Supplementary insurance/])
   await look(lea, 'picker with results')
   await lea.keyboard.press('ArrowDown')
   await lea.keyboard.press('Enter')
-  await expect(lea.getByRole('dialog')).toContainText('goes to Health insurance.')
+  await expect(lea.getByRole('dialog')).toContainText('goes to Health insurance: Basic insurance.')
   // Without a word, the arrows follow what the eye sees.
   await lea.getByRole('dialog').getByRole('button', { name: /^Category:/ }).click()
   await expect(picker.getByRole('combobox')).toBeFocused()
@@ -68,19 +65,18 @@ test('searching and picking without a mouse', async ({ lea }) => {
   await lea.getByRole('dialog').getByRole('button', { name: 'Category: Groceries' }).click()
   await expect(picker.getByRole('combobox')).toBeFocused()
   const active = picker.locator('[data-active=true]')
-  const before = (await picker.getByRole('option', { name: 'Groceries' }).boundingBox())!
+  const before = (await picker.getByRole('option', { name: 'Groceries', exact: true }).boundingBox())!
   await lea.keyboard.press('ArrowDown')
   const below = (await active.boundingBox())!
   expect([below.y > before.y, Math.abs(below.x - before.x) < 2]).toEqual([true, true])
 })
 
-test('a common thing leads to its category, and can become a subcategory on the spot', async ({ lea }) => {
+test('another word for a thing leads to its subcategory', async ({ lea }) => {
   const picker = await openRow(lea)
-  await lea.keyboard.type('pharm')
-  await expect(picker.getByRole('option')).toHaveCount(2)
-  await expect(picker.getByRole('option').first()).toContainText('Health')
-  await picker.getByRole('option', { name: 'Add Health: Pharmacy' }).click()
-  await expect(lea.getByRole('dialog')).toContainText('goes to Health: Pharmacy.')
+  await lea.keyboard.type('tanken')
+  await expect(picker.getByRole('option')).toHaveText(['Car and motorbike: Fuel'])
+  await lea.keyboard.press('Enter')
+  await expect(lea.getByRole('dialog')).toContainText('goes to Car and motorbike: Fuel.')
 })
 
 test('a category that is missing is added while sorting', async ({ lea }) => {
@@ -115,7 +111,7 @@ test('with a finger the list stays free of the keyboard', async ({ browser }) =>
   await page.getByRole('button', { name: /^Category:/ }).tap()
   const picker = page.getByRole('dialog')
   await expect(picker).toBeFocused()
-  await picker.getByRole('option', { name: 'Groceries' }).tap()
+  await picker.getByRole('option', { name: 'Groceries', exact: true }).tap()
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Groceries')
   await context.close()
 })

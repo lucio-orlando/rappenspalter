@@ -2,7 +2,6 @@ import { type CategoryDto, type CategoryKind, searchCategories } from '@rappen/c
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react'
 import { api } from '../lib/api.ts'
-import { language } from '../lib/language.ts'
 import { categoriesQuery, useCategories } from '../lib/queries.ts'
 import { t } from '../strings.ts'
 import { Button, CONTROL, cx, Input } from './basics.tsx'
@@ -68,7 +67,6 @@ interface Option {
   text: string
   chosen: boolean
   take: () => void
-  isNew?: boolean
 }
 
 function Picker({ value, onPick, purpose = 'sort' }: PickerProps) {
@@ -94,12 +92,7 @@ function Picker({ value, onPick, purpose = 'sort' }: PickerProps) {
     purpose === 'savings' ? isOffered(c) && !c.parentId && (c.kind === 'FLEXIBLE' || c.kind === 'FIXED') : purpose === 'filter' || isOffered(c) || c.id === value || c.id === byId.get(value)?.parentId
   const option = (c: CategoryDto): Option => ({ key: c.id, label: name(c.id), text: c.name, chosen: c.id === value, take: () => onPick(c.id) })
   const typed = query.trim()
-  const results = searchCategories(list, typed, shown, language).flatMap(({ id, idea }): Option[] => {
-    if (!idea) return [{ ...option(byId.get(id)!), text: name(id) }]
-    if (purpose !== 'sort') return []
-    const text = `${name(id)}: ${idea}`
-    return [{ key: `${id}+${idea}`, label: t.categories.addIdea(text), text, chosen: false, isNew: true, take: () => !add.isPending && add.mutate({ name: idea, parentId: id }) }]
-  })
+  const results = searchCategories(list, typed, shown).map((id): Option => ({ ...option(byId.get(id)!), text: name(id) }))
   // The first result is ready for Enter. In the whole list nothing is, until an arrow is pressed.
   const active = moved ?? (typed ? (results[0]?.key ?? null) : value || null)
 
@@ -190,7 +183,6 @@ const OptionButton = ({ option, id, active, marked, className }: { option: Optio
     )}
   >
     <span className="min-w-0 break-words">{option.text}</span>
-    {option.isNew && <span className="shrink-0 text-small text-quiet">{t.picker.isNew}</span>}
   </button>
 )
 

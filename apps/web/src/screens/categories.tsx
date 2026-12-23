@@ -1,8 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { type CategoryDto, ideasFor } from '@rappen/core'
+import type { CategoryDto } from '@rappen/core'
 import { type FormEvent, useState } from 'react'
 import { api } from '../lib/api.ts'
-import { language } from '../lib/language.ts'
 import { categoriesQuery, meQuery, useCategories, useRefreshLedger } from '../lib/queries.ts'
 import { t } from '../strings.ts'
 import { Button, Choice, cx, ErrorNote, Field, Input, Loading, messageFor, Placeholder, ScreenTitle } from '../ui/basics.tsx'
@@ -124,7 +123,6 @@ function EditForm({ category, done, onAddPart }: { category: CategoryDto; done: 
         <div className="border-t border-rule pt-5">
           <Button onClick={onAddPart}>{c.addPart}</Button>
           <p className="mt-2 text-small text-quiet">{c.partHint(category.name)}</p>
-          <Ideas category={category} />
         </div>
       )}
       {mayHide && (
@@ -133,31 +131,6 @@ function EditForm({ category, done, onAddPart }: { category: CategoryDto; done: 
           {!category.hidden && <p className="text-small text-quiet">{c.hideHint}</p>}
         </div>
       )}
-    </div>
-  )
-}
-
-/** The window stays open, so that several can be added in a row. What is there already, also hidden, is left out. */
-function Ideas({ category }: { category: CategoryDto }) {
-  const { partsOf } = useCategories()
-  const change = useChange(() => {})
-  const taken = new Set(partsOf(category.id).map((part) => part.name.toLowerCase()))
-  const ideas = ideasFor(category.key, language).filter((name) => !taken.has(name.toLowerCase()))
-  if (ideas.length === 0) return null
-  return (
-    <div className="mt-5">
-      <p className="text-small text-quiet">{c.ideasLead}</p>
-      <ul aria-label={c.ideas} className="mt-2 flex flex-wrap gap-2">
-        {ideas.map((name) => (
-          <li key={name}>
-            <Button aria-label={c.addIdea(name)} disabled={change.isPending} onClick={() => change.mutate({ run: () => api.post('/categories', { name, parentId: category.id }), say: c.added(name) })}>
-              <svg aria-hidden viewBox="0 0 16 16" className="mr-2 size-3.5 fill-none stroke-current stroke-2"><path d="M8 2v12M2 8h12" /></svg>
-              {name}
-            </Button>
-          </li>
-        ))}
-      </ul>
-      <Problem error={change.error} />
     </div>
   )
 }

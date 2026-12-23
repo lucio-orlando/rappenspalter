@@ -1,12 +1,13 @@
 import { createHash, randomInt } from 'node:crypto'
 import { Injectable } from '@nestjs/common'
 import { hash } from '@node-rs/argon2'
-import { CATEGORIES, type InviteDto, type SetupStep } from '@rappen/core'
+import type { InviteDto, SetupStep } from '@rappen/core'
 import { AuthService, type Login } from '../auth/auth.service.js'
 import { LoginRateLimit } from '../auth/rate-limit.js'
 import { AppError, notFound } from '../common/errors.js'
 import { PrismaService } from '../common/prisma.service.js'
 import type { Viewer } from '../common/viewer.js'
+import { createStandardCategories } from '../household/categories.service.js'
 
 const INVITE_DAYS = 7
 /** Without letters and digits that look alike on a screen. */
@@ -39,7 +40,7 @@ export class SetupService {
       await tx.$executeRaw`select pg_advisory_xact_lock(${FIRST_HOUSEHOLD})`
       if (await tx.user.count()) throw notFound()
       const { id: householdId } = await tx.household.create({ data: { name: `${name} and ${partnerName}` }, select: { id: true } })
-      await tx.category.createMany({ data: CATEGORIES.map((c, position) => ({ householdId, position, ...c })) })
+      await createStandardCategories(tx, householdId)
       await tx.user.create({ data: { householdId, name: partnerName, setupStep: 'accounts' } })
       return tx.user.create({ data: { householdId, name, email, passwordHash, setupStep: 'accounts' }, select: { id: true, sessionVersion: true } })
     })

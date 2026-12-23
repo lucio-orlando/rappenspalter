@@ -113,13 +113,13 @@ Ranked by money or time saved in a year against the effort, and by how well they
 - **The kind of a category cannot be changed later,** because that would rewrite every past month. Hide it and add a new one.
 - **One level of subcategories, and nobody is asked for them.** Every calculation uses main categories only (`HouseholdService.view` adds them up in one place). The parts show up in Rows, when the category is open, and in the CSV as "Travel: Hotel".
 - **Own names are written exactly as somebody chose them,** also inside a sentence. "bello" is not Bello.
-- **Common subcategories are suggested, never there by themselves.** Three per category, in the window of that category, added with one click each. The list for sorting stays short for everybody who does not want them.
+- **The whole tree is there from the start:** 29 categories with 182 subcategories. The suggestions are gone, since what they offered exists now. Households that were there get the tree with the next start: what they made with the same name in the same place becomes the standard one, with its rows and rules, and nothing else of theirs changes.
 
 ## Picking a category (23 December 2026)
 - **One picker everywhere, no dropdown.** With subcategories the dropdown became a long list of "Travel: ..." lines. The picker shows main categories side by side, and subcategories on the line of theirs. Rows, split, filter, savings and Review use the same one.
-- **The search knows common words.** "Fuel" leads to Transport, even without such a subcategory. The existing category comes first, so Enter never creates anything by surprise.
-- **What is missing can be added while sorting,** as a subcategory from the suggestions or as a category of its own. Not in the filter, where nobody wants a new one.
-- **In Review, subcategories come after the category, and only if there are some.** Accept works without them, so the routine stays as short as it was.
+- **The search knows common words,** in every language: "tanken" or "essence" lead to Car and motorbike: Fuel. A name comes before another word for something.
+- **What is missing can be added while sorting,** as a category of its own. Not in the filter, where nobody wants a new one.
+- **In Review, subcategories come after the category.** Accept works without them. They unfold once somebody points at a category, or when the proposal is one of them: under every proposal they were up to thirteen buttons nobody asked for.
 - **On a phone the search does not take the focus,** because the keyboard would cover the list.
 - **Closing a window puts the focus back where it was.** Radix does this only for its own trigger buttons, so it was lost in every window of the app.
 
@@ -144,7 +144,7 @@ Ranked by money or time saved in a year against the effort, and by how well they
 - **The language belongs to the person, not to the household or the browser.** Two people can read the same month in two languages. It is stored with the account, so it is there on every device.
 - **English is the default** until somebody chooses. The app does not guess from the browser.
 - **A language picked before the login moves to the account,** because it was a choice. Otherwise the account decides, not whoever used the browser before.
-- **Standard names are stored in English and translated when read:** main categories, suggested subcategories and general shop names like "Pharmacy". So "Fuel" and "Benzin" are one subcategory, and nobody's choice changes the partner's screen.
+- **Standard names are stored in English and translated when read,** by their key. What people made themselves is translated by its name only for the names that were suggested before the tree, so "Fuel" under Transport still reads "Benzin". A renamed one stays as written.
 - **What people write stays as written:** own categories, accounts, goals, experiments, scenarios. Guessing a translation would be wrong too often. A goal taken from an idea stays in the language it was chosen in.
 - **Amounts and number format stay Swiss in every language.** Dates follow the language.
 - **Tone:** one person is "du", "tu", "tú", both are "ihr", "voi", "vosotros", "vous". German has no ß, as in Switzerland. Texts avoid forms that assume a gender where the language allows it.

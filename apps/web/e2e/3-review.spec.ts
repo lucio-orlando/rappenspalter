@@ -53,8 +53,6 @@ test('a split always adds up', async ({ lea }) => {
 })
 
 test('review offers every category, and then its subcategories, but asks for neither', async ({ lea }) => {
-  const travel = ((await (await lea.request.get('/api/categories')).json()) as { id: string; key: string }[]).find((c) => c.key === 'travel')!.id
-  await lea.request.post('/api/categories', { data: { name: 'Camping', parentId: travel }, headers: { 'x-rappen': '1' } })
   await lea.goto('/review')
   await settled(lea)
   const heading = lea.getByRole('heading', { level: 2 })

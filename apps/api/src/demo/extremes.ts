@@ -1,10 +1,11 @@
 import type { INestApplicationContext } from '@nestjs/common'
 import { hash } from '@node-rs/argon2'
-import { CATEGORIES, guessMapping, lastCompleteMonth, lastDay, monthsUpTo, type ParsedRow, shiftMonth } from '@rappen/core'
+import { guessMapping, lastCompleteMonth, lastDay, monthsUpTo, type ParsedRow, shiftMonth } from '@rappen/core'
 import { BillsService } from '../bills/bills.service.js'
 import { CheckInService } from '../checkins/checkin.service.js'
 import { Clock } from '../common/clock.js'
 import { PrismaService } from '../common/prisma.service.js'
+import { createStandardCategories } from '../household/categories.service.js'
 import { ImportService } from '../imports/import.service.js'
 import { LedgerReader } from '../ledger/ledger.reader.js'
 import { TagsService } from '../tags/tags.service.js'
@@ -21,7 +22,7 @@ export async function seedExtremes(app: INestApplicationContext): Promise<void> 
   const last = lastCompleteMonth(app.get(Clock).today())
   const household = async (name: string, people: [email: string, name: string][]) => {
     const { id: householdId } = await prisma.household.create({ data: { name } })
-    await prisma.category.createMany({ data: CATEGORIES.map((c, position) => ({ householdId, position, ...c })) })
+    await createStandardCategories(prisma, householdId)
     const viewers = []
     for (const [email, person] of people) viewers.push({ householdId, userId: (await prisma.user.create({ data: { householdId, email: `${email}@example.com`, name: person, passwordHash } })).id, language: 'en' as const })
     return viewers

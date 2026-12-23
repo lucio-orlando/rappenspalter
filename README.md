@@ -35,7 +35,7 @@ Stop with Ctrl+C, start again with `pnpm start`. If the address is taken, the ne
 ## Good to know
 
 - **English, German, Italian, Spanish or French:** each person picks a language under Household, and it follows the account. What you write yourselves (your own categories, goals, account names) stays as you wrote it.
-- **Categories are yours to change,** under Household. Add your own, and subcategories such as Travel: Hotel if you want them. Money for an ETF or pillar 3a goes to "Invested": it is not spent, so it stays part of what you kept.
+- **Categories are yours to change,** under Household. There are 29 with 182 subcategories from the start, such as Travel: Hotel, in five languages. Add your own, rename them, or hide what you never need. Money for an ETF or pillar 3a goes to "Invested": it is not spent, so it stays part of what you kept.
 - **Without activity you are logged out after 15 minutes.** "Stay logged in" on the login page keeps you in for 14 days. Only use it if nobody else uses the computer.
 - **Use your own account on the computer.** The database has its own random password, but whoever can open your files can read `.data/`, and with it everything in the app, hidden rows too.
 - **The address is `rappenspalter.localhost`,** so that other apps on this computer never get your login. `localhost` leads there. Should an older Safari not find it, use Chrome, Edge or Firefox.

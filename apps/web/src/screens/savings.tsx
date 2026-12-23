@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { type CategoryKey, type ExperimentDto, LIKELY_SHIFTS, type SavingsDto, type Suggestion } from '@rappen/core'
+import { type MainKey, type ExperimentDto, LIKELY_SHIFTS, type SavingsDto, type Suggestion } from '@rappen/core'
 import { type FormEvent, useState } from 'react'
 import { api } from '../lib/api.ts'
 import { monthsQuery, savingsQuery, useCategories } from '../lib/queries.ts'
@@ -154,7 +154,7 @@ function Start({ suggestion, startMonth, onDone }: { suggestion: Suggestion | nu
   const { mains, byId, isOffered } = useCategories()
   const act = useAction()
   const likelyShifts = (id: string) => {
-    const keys: string[] = LIKELY_SHIFTS[byId.get(id)?.key as CategoryKey] ?? []
+    const keys: string[] = LIKELY_SHIFTS[byId.get(id)?.key as MainKey] ?? []
     return mains.filter((c) => isOffered(c) && keys.includes(c.key)).map((c) => c.id)
   }
   const [title, setTitle] = useState(suggestion ? s.suggestion(suggestion).title : '')

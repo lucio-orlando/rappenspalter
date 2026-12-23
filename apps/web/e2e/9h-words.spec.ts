@@ -13,7 +13,7 @@ function leaves(value: unknown, at = ''): [string, string][] {
 }
 const english = new Map(leaves(en.t))
 /** Really the same word in both languages, a name, or a key on the keyboard. */
-const SAME = /^(app|review\.keys\.\d+\.0|import\.title|nav\.import|checkIn\.steps\.import|setup\.routine\.0\.0|setup\.code|login\.password|import\.accountName|categories\.name|tags\.name|whatIf\.saveAs|setup\.steps\.partner|privacy|review\.privacy|bills\.no|bills\.answers\.0|checkIn\.answer\.0|checkIn\.answers\.2\.0|row\.date|import\.accountKind|ahead\.bare|overview\.(flexible|private)|savings\.ideas|savings\.verdict|review\.group|household\.titleFor|rows\.titleIn|review\.keys\.7\.1|mapping\.encodings\.utf-8|bills\.(timelineText|each)|ahead\.chartText|categories\.ideas|import\.formats)$/
+const SAME = /^(app|review\.keys\.\d+\.0|import\.title|nav\.import|checkIn\.steps\.import|setup\.routine\.0\.0|setup\.code|login\.password|import\.accountName|categories\.name|tags\.name|whatIf\.saveAs|setup\.steps\.partner|privacy|review\.privacy|bills\.no|bills\.answers\.0|checkIn\.answer\.0|checkIn\.answers\.2\.0|row\.date|import\.accountKind|ahead\.bare|overview\.(flexible|private)|savings\.ideas|savings\.verdict|review\.group|household\.titleFor|rows\.titleIn|review\.keys\.7\.1|mapping\.encodings\.utf-8|bills\.(timelineText|each)|ahead\.chartText|import\.formats)$/
 
 for (const [name, { t }] of Object.entries({ de, it, es, fr: { t: fr.written } })) {
   test(`nothing is left in English: ${name}`, () => {

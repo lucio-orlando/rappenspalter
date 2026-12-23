@@ -1,34 +1,50 @@
 import { describe, expect, it } from 'vitest'
-import { CATEGORIES, type CategoryDto, matchesWords, searchCategories } from '../src/index.js'
+import { type CategoryDto, categoryName, LANGUAGES, matchesWords, searchCategories, shownName, standardCategories } from '../src/index.js'
 
-const main = (key: string, name: string, kind: CategoryDto['kind'] = 'FLEXIBLE'): CategoryDto => ({ id: key, key, name, kind, parentId: null, hidden: false })
+const standard = (language: 'en' | 'de' = 'en'): CategoryDto[] => standardCategories.map((c) => ({
+  id: c.key, key: c.key, kind: c.kind, parentId: c.parentKey, hidden: false, name: shownName({ key: c.key, name: c.name, parentId: c.parentKey }, language),
+}))
 const part = (parentId: string, name: string, hidden = false): CategoryDto => ({ id: `${parentId}/${name}`, key: `own-${name}`, name, kind: 'FLEXIBLE', parentId, hidden })
-const all = [...CATEGORIES.map((c) => main(c.key, c.name, c.kind)), part('travel', 'Hotel'), part('travel', 'Flights'), part('health', 'Zahnärztin')]
-const find = (query: string, list = all, allowed: (c: CategoryDto) => boolean = (c) => !c.hidden) => searchCategories(list, query, allowed).map((m) => (m.idea ? `${m.id}+${m.idea}` : m.id))
+const all = [...standard(), part('health', 'Zahnärztin')]
+const find = (query: string, list = all, allowed: (c: CategoryDto) => boolean = (c) => !c.hidden) => searchCategories(list, query, allowed)
 
 describe('searching a category', () => {
   it('finds the best match first', () => {
-    expect(find('hea')).toEqual(['health', 'health-insurance', 'health/Zahnärztin'])
-    expect(find('insurance')).toEqual(['other-insurance', 'health-insurance'])
+    // A name that begins with the word comes before one that only contains it.
+    expect(find('insurance')[0]).toBe('income.insurance-refund')
+    expect(find('insurance')).toEqual(expect.arrayContaining(['other-insurance', 'health-insurance']))
+    expect(find('health insurance')[0]).toBe('health-insurance')
+    expect(find('car')[0]).toBe('other-insurance.car')
+    expect(find('fuel')[0]).toBe('car.fuel')
   })
   it('finds a subcategory by its own name, and all of them by the name above', () => {
-    expect(find('hotel')).toEqual(['travel/Hotel'])
-    expect(find('travel')).toEqual(['travel', 'travel/Hotel', 'travel/Flights'])
-    expect(find('travel: ho')).toEqual(['travel/Hotel'])
+    expect(find('hotel')).toContain('travel.hotel')
+    expect(find('pets')).toEqual(expect.arrayContaining(['pets', 'pets.food', 'pets.vet', 'pets.care']))
+    expect(find('travel: ho').slice(0, 2)).toContain('travel.hotel')
   })
   it('does not mind capitals, accents and spaces', () => {
-    expect(find('  ZAHNARZ ')).toEqual(['health/Zahnärztin'])
+    expect(find('  ZAHNARZTI ')).toEqual(['health/Zahnärztin'])
+    expect(find('electricite')).toContain('energy.electricity')
   })
-  it('knows where a common thing belongs, the existing category before the new one', () => {
-    expect(find('fuel')).toEqual(['transport', 'transport+Fuel'])
-    expect(find('repairs')).toEqual(['housing', 'housing+Repairs', 'household', 'household+Repairs'])
+  it('finds a part by the other words people have for it, in any language', () => {
+    for (const word of ['Benzin', 'tanken', 'fuel', 'petrol', 'essence', 'benzina', 'gasolina']) expect([word, find(word).includes('car.fuel')]).toEqual([word, true])
+    for (const [word, key] of [['Kita', 'childcare.nursery'], ['crèche', 'childcare.nursery'], ['Halbtax', 'transport-pass.half-fare'], ['Friseur', 'personal-care.hairdresser']] as const) {
+      expect([word, find(word).includes(key)]).toEqual([word, true])
+    }
   })
-  it('does not offer again what is there or was hidden', () => {
-    expect(find('fuel', [...all, part('transport', 'fuel', true)])).toEqual([])
+  it('finds every standard category by its name in the language of the person', () => {
+    for (const [language] of LANGUAGES) {
+      const list = standardCategories.map((c): CategoryDto => ({ id: c.key, key: c.key, kind: c.kind, parentId: c.parentKey, hidden: false, name: categoryName(c.key, language) }))
+      for (const c of list) expect([c.name, searchCategories(list, c.name, () => true).includes(c.id)]).toEqual([c.name, true])
+    }
+  })
+  it('puts a name before another word for something', () => {
+    // "Benzin" is the name for a German reader.
+    expect(find('benzin', standard('de'))[0]).toBe('car.fuel')
   })
   it('leaves out what may not be picked', () => {
     expect(find('hotel', all, (c) => c.parentId === null)).toEqual([])
-    expect(find('fuel', all, (c) => c.key !== 'transport')).toEqual([])
+    expect(find('fuel', all, (c) => c.key !== 'car.fuel')).not.toContain('car.fuel')
   })
   it('finds nothing for nonsense or nothing', () => {
     expect([find('qqq'), find('  ')]).toEqual([[], []])

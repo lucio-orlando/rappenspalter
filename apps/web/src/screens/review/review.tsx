@@ -87,6 +87,12 @@ function Group({ item, review }: { item: GroupItem; review: ReturnType<typeof us
   const { data: me } = useQuery(meQuery)
   const partner = me?.partnerName ?? ''
   const [picked, setPicked] = useState<string | null>(group.confident ? group.likely[0]! : null)
+  // Up to thirteen subcategories only come for a category somebody pointed at: a proposal is accepted as it is.
+  const [pointed, setPointed] = useState(false)
+  const pick = (id: string) => {
+    setPointed(true)
+    setPicked(id)
+  }
   const [always, setAlways] = useState(true)
   const [dialog, setDialog] = useState<'split' | 'privacy' | 'categories' | null>(null)
   const [splitRow, setSplitRow] = useState<RowDto>(group.rows[0]!)
@@ -102,10 +108,10 @@ function Group({ item, review }: { item: GroupItem; review: ReturnType<typeof us
   const accept = () => picked && review.accept(item, picked, always)
   const step = (by: number) => {
     const at = marked ? choices.indexOf(marked) : by > 0 ? -1 : choices.length
-    setPicked(choices[(at + by + choices.length) % choices.length]!)
+    pick(choices[(at + by + choices.length) % choices.length]!)
   }
   useKeys({
-    ...Object.fromEntries(choices.map((id, i) => [String(i + 1), () => setPicked(id)])),
+    ...Object.fromEntries(choices.map((id, i) => [String(i + 1), () => pick(id)])),
     Enter: accept,
     ArrowDown: () => step(1),
     ArrowUp: () => step(-1),
@@ -147,7 +153,7 @@ function Group({ item, review }: { item: GroupItem; review: ReturnType<typeof us
                 type="button"
                 role="radio"
                 aria-checked={active}
-                onClick={() => setPicked(id)}
+                onClick={() => pick(id)}
                 className={cx(
                   'flex min-h-14 items-center gap-3 rounded-sm border px-3 py-2 text-left leading-tight transition-colors duration-150 md:min-h-12 md:rounded-none md:border-0 md:border-b md:border-rule',
                   active ? 'border-green bg-green font-semibold text-on-green md:border-green' : 'border-edge hover:bg-rule/50',
@@ -159,18 +165,18 @@ function Group({ item, review }: { item: GroupItem; review: ReturnType<typeof us
             )
           })}
         </div>
-        {parts.length > 0 && (
+        {parts.length > 0 && (pointed || picked !== main) && (
           <div role="group" aria-labelledby="parts" className="mt-4 border-l-4 border-green pl-4">
             <p id="parts" className="text-small text-quiet">{r.parts}</p>
             <div className="mt-2 flex flex-wrap gap-2">
               {parts.map((part) => (
-                <Button key={part.id} aria-pressed={part.id === picked} className={cx('!px-3', part.id === picked && 'border-green bg-green text-on-green')} onClick={() => setPicked(part.id === picked ? main : part.id)}>{part.name}</Button>
+                <Button key={part.id} aria-pressed={part.id === picked} className={cx('!px-3', part.id === picked && 'border-green bg-green text-on-green')} onClick={() => pick(part.id === picked ? main! : part.id)}>{part.name}</Button>
               ))}
             </div>
           </div>
         )}
         <Button className="mt-3 w-full !justify-start gap-3 !px-3" aria-haspopup="dialog" onClick={() => setDialog('categories')}><Key>C</Key>{r.otherLabel}</Button>
-        <CategoryPicker open={dialog === 'categories'} value={picked ?? ''} onClose={() => setDialog(null)} onPick={setPicked} onCloseAutoFocus={(event) => {
+        <CategoryPicker open={dialog === 'categories'} value={picked ?? ''} onClose={() => setDialog(null)} onPick={pick} onCloseAutoFocus={(event) => {
           // So that the next Enter accepts, and does not open the list again.
           event.preventDefault()
           acceptButton.current?.focus()

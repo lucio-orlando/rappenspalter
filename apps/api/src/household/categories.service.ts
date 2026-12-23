@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { Injectable } from '@nestjs/common'
-import { type CategoryDto, type CategoryKind, shownName, storedName } from '@rappen/core'
+import { type CategoryDto, type CategoryKey, type CategoryKind, shownName, standardCategories, storedName } from '@rappen/core'
 import { AppError, notFound } from '../common/errors.js'
 import { PrismaService } from '../common/prisma.service.js'
 import type { Viewer } from '../common/viewer.js'
@@ -12,6 +12,19 @@ export type NewCategory = { name: string; parentId: string } | { name: string; p
 
 /** New rows are not sorted into a hidden category, nor into the parts of one. */
 export const OFFERED = { hidden: false, OR: [{ parentId: null }, { parent: { is: { hidden: false } } }] } satisfies Prisma.CategoryWhereInput
+
+/** Every household starts with the whole tree: the mains, then what belongs under them. Their ids by key. */
+export async function createStandardCategories(tx: Prisma.TransactionClient, householdId: string): Promise<Map<CategoryKey, string>> {
+  const ids = new Map<string, string>()
+  for (const main of [true, false]) {
+    const made = await tx.category.createManyAndReturn({
+      data: standardCategories.filter((c) => !c.parentKey === main).map(({ parentKey, ...c }) => ({ ...c, householdId, parentId: parentKey && ids.get(parentKey)! })),
+      select: { id: true, key: true },
+    })
+    for (const { id, key } of made) ids.set(key, id)
+  }
+  return ids as Map<CategoryKey, string>
+}
 
 /** Shared by both people, like the totals that are made of them. */
 @Injectable()
@@ -33,27 +46,38 @@ export class CategoriesService {
       if (parent.parentId) throw new AppError('invalid')
       kind = parent.kind
     }
+    const name = storedName({ ...input, key: 'own-' }, language)
+    await this.checkName({ householdId, language }, input.parentId, input.name)
     const { _max } = await this.prisma.category.aggregate({ where: { householdId }, _max: { position: true } })
     const made = await this.unlessTaken(
       this.prisma.category.create({
-        data: { householdId, key: `own-${randomUUID()}`, name: storedName(input, language), kind, parentId: input.parentId, position: (_max.position ?? 0) + 1 },
+        data: { householdId, key: `own-${randomUUID()}`, name, kind, parentId: input.parentId, position: (_max.position ?? 0) + 1 },
         select,
       }),
     )
     return { ...made, name: shownName(made, language) }
   }
 
-  async change({ language }: Viewer, id: string, { name, hidden }: { name: string; hidden: boolean }): Promise<void> {
-    const { kind, parentId } = await this.prisma.category.findUniqueOrThrow({ where: { id }, select: { kind: true, parentId: true } })
+  async change({ householdId, language }: Viewer, id: string, { name, hidden }: { name: string; hidden: boolean }): Promise<void> {
+    const now = await this.prisma.category.findUniqueOrThrow({ where: { id }, select: { key: true, name: true, kind: true, parentId: true } })
     // There is only one of each, and the totals need them.
-    if (hidden && !parentId && (kind === 'INCOME' || kind === 'INVESTED')) throw new AppError('invalid')
-    await this.unlessTaken(this.prisma.category.update({ where: { id }, data: { name: storedName({ name, parentId }, language), hidden }, select: { id: true } }))
+    if (hidden && !now.parentId && (now.kind === 'INCOME' || now.kind === 'INVESTED')) throw new AppError('invalid')
+    // Saved as it reads, it keeps what is stored: hiding is no new name.
+    const renamed = name !== shownName(now, language)
+    if (renamed) await this.checkName({ householdId, language }, now.parentId, name, id)
+    await this.unlessTaken(this.prisma.category.update({ where: { id }, data: { name: renamed ? storedName({ ...now, name }, language) : now.name, hidden }, select: { id: true } }))
   }
 
   /** Only where one can hold back: nobody does that on rent halfway through the month. */
   async setLimit({ householdId }: Viewer, id: string, limit: number | null): Promise<void> {
     const { count } = await this.prisma.category.updateMany({ where: { id, householdId, kind: 'FLEXIBLE', parentId: null }, data: { limit } })
     if (!count) throw new AppError('invalid')
+  }
+
+  /** The database only knows what is stored. Somebody who reads German must not get a second "Strom" next to "Electricity". */
+  private async checkName({ householdId, language }: Pick<Viewer, 'householdId' | 'language'>, parentId: string | null, name: string, self?: string) {
+    const there = await this.prisma.category.findMany({ where: { householdId, parentId }, select: { id: true, key: true, name: true, parentId: true } })
+    if (there.some((c) => c.id !== self && shownName(c, language).toLowerCase() === name.toLowerCase())) throw new AppError('name-taken')
   }
 
   /** The database decides, so that two people adding the same name at once cannot both win. */

@@ -4,7 +4,7 @@ import path from 'node:path'
 import type { INestApplicationContext } from '@nestjs/common'
 import { hash } from '@node-rs/argon2'
 import {
-  addDays, CATEGORIES, type CategoryKey, cleanMerchant, guessMapping, type ImportPlanItem, lastCompleteMonth, lastDay, type Month,
+  addDays, type CategoryKey, cleanMerchant, guessMapping, type ImportPlanItem, lastCompleteMonth, lastDay, type Month,
   monthOf, monthsUpTo, seededRandom, shiftMonth, type WorthAnswer,
 } from '@rappen/core'
 import { BillsService } from '../bills/bills.service.js'
@@ -12,6 +12,7 @@ import { CheckInService } from '../checkins/checkin.service.js'
 import { Clock } from '../common/clock.js'
 import { PrismaService } from '../common/prisma.service.js'
 import type { Viewer } from '../common/viewer.js'
+import { createStandardCategories } from '../household/categories.service.js'
 import { ImportService } from '../imports/import.service.js'
 import { LedgerReader } from '../ledger/ledger.reader.js'
 import { LedgerWriter } from '../ledger/ledger.writer.js'
@@ -82,8 +83,7 @@ export async function seedDemo(app: INestApplicationContext, options: SeedOption
   const marco: Viewer = { householdId, userId: (await person(DEMO_EMAILS.marco, 'Marco')).id, language: 'en' }
   const viewers = { lea, marco }
 
-  await prisma.category.createMany({ data: CATEGORIES.map((c, position) => ({ householdId, position, ...c })) })
-  const categories = new Map((await prisma.category.findMany({ where: { householdId }, select: { id: true, key: true } })).map((c) => [c.key, c.id]))
+  const categories = await createStandardCategories(prisma, householdId)
   const category = (key: CategoryKey) => categories.get(key)!
 
   const account = async (name: string, kind: 'BANK' | 'CARD', ownerId: string | null, iban: string | null) =>

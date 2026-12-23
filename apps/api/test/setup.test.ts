@@ -1,6 +1,6 @@
 import request from 'supertest'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { CATEGORIES } from '@rappen/core'
+import { standardCategories } from '@rappen/core'
 import { HEADER, IBAN, row, startWorld, type World } from './world.js'
 
 let world: World
@@ -31,7 +31,7 @@ describe('a new installation', () => {
     expect(created.headers['set-cookie']![0]).toMatch(/HttpOnly.*SameSite=Strict/)
     const anna = as(cookieOf(created))
     expect((await anna.get('/auth/me')).body).toMatchObject({ name: 'Anna', partnerName: 'Ben', partnerJoined: false, setup: 'accounts' })
-    expect((await anna.get('/categories')).body).toHaveLength(CATEGORIES.length)
+    expect((await anna.get('/categories')).body).toHaveLength(standardCategories.length)
     expect(await options()).toEqual({ demo: [], fresh: false, invited: true })
     expect((await post('/auth/login', { email: 'anna@example.com', password: ANNA.password })).status).toBe(204)
   })

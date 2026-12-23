@@ -1,11 +1,7 @@
+import { standardCategories } from './categories.js'
+import { OTHER_WORDS } from './category-names.js'
 import type { CategoryDto } from './dto.js'
-import { ideasFor, type Language } from './language.js'
-
-export interface CategoryMatch {
-  id: string
-  /** A common subcategory that does not exist yet, but would belong here. */
-  idea: string | null
-}
+import { categoryName, LANGUAGES } from './language.js'
 
 /** Lower case, without accents, single spaces: "Zahnärztin" and "zahnarztin" are the same word. */
 const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
@@ -15,11 +11,14 @@ const begins = (name: string, query: string) => query.split(' ').every((typed) =
 /** For lists that are searched while typing: every word begins a word in the text, in any order. */
 export const matchesWords = (text: string, typed: string) => begins(plain(text), plain(typed))
 
-/**
- * The best match first. A word such as "fuel" leads to Transport, even if nobody made such a subcategory.
- * The category that exists always comes before the one that would be new.
- */
-export function searchCategories(all: readonly CategoryDto[], typed: string, allowed: (category: CategoryDto) => boolean, language: Language = 'en'): CategoryMatch[] {
+/** Every name a standard category has in any language, and the other words for it: people mix them. */
+const WORDS: ReadonlyMap<string, readonly string[]> = new Map(standardCategories.map(({ key }) => [key, [
+  ...LANGUAGES.map(([language]) => categoryName(key, language)),
+  ...Object.values(OTHER_WORDS[key] ?? {}).flatMap((words) => words.split(', ')),
+].map(plain)]))
+
+/** The ids, the best match first: by its own name, then by the name above, then by another word for it. */
+export function searchCategories(all: readonly CategoryDto[], typed: string, allowed: (category: CategoryDto) => boolean): string[] {
   const query = plain(typed)
   if (!query) return []
   const names = new Map(all.map((c) => [c.id, plain(c.name)]))
@@ -29,22 +28,15 @@ export function searchCategories(all: readonly CategoryDto[], typed: string, all
     if (name.startsWith(query)) return 1
     if (begins(name, query)) return 2
     if (name.includes(query)) return 3
-    return begins(`${names.get(c.parentId ?? '') ?? ''} ${name}`, query) ? 4 : null
+    if (begins(`${names.get(c.parentId ?? '') ?? ''} ${name}`, query)) return 4
+    return WORDS.get(c.key)?.some((word) => begins(word, query)) ? 5 : null
   }
-  const found = all
+  return all
     .filter(allowed)
     .flatMap((c) => {
       const at = rank(c)
       return at === null ? [] : [{ id: c.id, at, length: c.name.length }]
     })
     .sort((a, b) => a.at - b.at || a.length - b.length)
-    .map(({ id }): CategoryMatch => ({ id, idea: null }))
-  const ideas = all.filter((c) => !c.parentId && allowed(c)).flatMap((c) => {
-    const taken = new Set(all.filter((part) => part.parentId === c.id).map((part) => names.get(part.id)))
-    const fitting = ideasFor(c.key, language).filter((idea) => begins(plain(idea), query) && !taken.has(plain(idea)))
-    if (fitting.length === 0) return []
-    const itself: CategoryMatch[] = found.some((m) => m.id === c.id) ? [] : [{ id: c.id, idea: null }]
-    return [...itself, ...fitting.map((idea) => ({ id: c.id, idea }))]
-  })
-  return [...found, ...ideas]
+    .map(({ id }) => id)
 }

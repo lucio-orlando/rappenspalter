@@ -34,9 +34,9 @@ test('own categories and subcategories: add, rename, hide', async ({ lea, marco,
   await lea.getByRole('button', { name: 'Travel', exact: true }).click()
   await look(lea, 'one category')
   await save(lea, 'Add a subcategory')
-  await lea.getByLabel('Name').fill('Hotel')
+  await lea.getByLabel('Name').fill('Glamping')
   await save(lea, 'Add')
-  await expect(lea.getByRole('button', { name: 'Hotel', exact: true })).toBeVisible()
+  await expect(lea.getByRole('button', { name: 'Glamping', exact: true })).toBeVisible()
 
   await lea.getByRole('button', { name: /^Dog/ }).click()
   await lea.getByLabel('Name').fill('Bello')
@@ -49,38 +49,29 @@ test('own categories and subcategories: add, rename, hide', async ({ lea, marco,
   await marco.goto('/rows')
   await marco.getByRole('region').first().getByRole('button').first().click()
   await marco.getByRole('dialog').getByRole('button', { name: /^Category:/ }).click()
-  await expect(marco.getByRole('option', { name: 'Travel: Hotel' })).toBeVisible()
+  await expect(marco.getByRole('option', { name: 'Travel: Glamping' })).toBeVisible()
   await expect(marco.getByRole('option', { name: 'Bello' })).toHaveCount(0)
 })
 
-test('suggested subcategories are added with one click, and only then', async ({ lea }) => {
+test('every subcategory is there from the start, and stays when its category is renamed', async ({ lea, problems }) => {
   await lea.goto('/categories')
-  // Nothing is there before somebody wants it.
-  await expect(lea.getByRole('button', { name: 'Parking', exact: true })).toHaveCount(0)
-  // A new name changes nothing about what fits.
+  const flexible = lea.getByRole('region', { name: 'Flexible' })
+  await expect(flexible.getByRole('button', { name: 'Charging', exact: true })).toBeVisible()
   await lea.getByRole('button', { name: 'Transport', exact: true }).click()
   await lea.getByLabel('Name').fill('Getting around')
   await save(lea, 'Save')
   await lea.getByRole('button', { name: 'Getting around', exact: true }).click()
-  const ideas = lea.getByRole('dialog').getByRole('list', { name: 'Suggestions' })
-  await expect(ideas.getByRole('button')).toHaveText(['Fuel', 'Parking', 'Train'])
-  await look(lea, 'suggestions')
-  // Several in a row, without opening it again.
-  await ideas.getByRole('button', { name: 'Add Parking' }).click()
-  await expect(ideas.getByRole('button')).toHaveText(['Fuel', 'Train'])
-  await ideas.getByRole('button', { name: 'Add Train' }).click()
-  await expect(ideas.getByRole('button')).toHaveText(['Fuel'])
+  // Nothing is suggested any more: it is all there.
+  await expect(lea.getByRole('dialog').getByRole('list')).toHaveCount(0)
+  await save(lea, 'Add a subcategory')
+  await lea.getByLabel('Name').fill('Bus and tram')
+  await save(lea, 'Add')
+  await expect(lea.getByRole('dialog').getByRole('alert')).toHaveText('There is already a category with this name here.')
+  expect(problems.splice(0).join()).toContain('409')
   await lea.keyboard.press('Escape')
-  await expect(lea.getByRole('button', { name: 'Parking', exact: true })).toBeVisible()
-  await expect(lea.getByRole('button', { name: 'Train', exact: true })).toBeVisible()
-  await expect(lea.getByRole('button', { name: 'Fuel', exact: true })).toHaveCount(0)
-  // One that is hidden is not suggested again, and an own category has no suggestions.
-  await lea.getByRole('button', { name: 'Train', exact: true }).click()
+  await lea.getByRole('button', { name: 'Charging', exact: true }).click()
   await save(lea, 'Hide it')
-  await lea.getByRole('button', { name: 'Getting around', exact: true }).click()
-  await expect(ideas.getByRole('button')).toHaveText(['Fuel'])
-  await ideas.getByRole('button', { name: 'Add Fuel' }).click()
-  await expect(ideas).toHaveCount(0)
+  await expect(lea.getByRole('button', { name: 'Charging Hidden' })).toBeVisible()
 })
 
 test('a name as long as it can be, in one word', async ({ lea }) => {
@@ -95,7 +86,6 @@ test('a name as long as it can be, in one word', async ({ lea }) => {
 
 test('a subcategory shows up when its category is opened', async ({ lea }) => {
   const travel = await idOf(lea, 'travel')
-  expect((await lea.request.post('/api/categories', { data: { name: 'Flights', parentId: travel }, headers: { 'x-rappen': '1' } })).status()).toBe(201)
   await lea.goto(`/rows?category=${travel}`)
   await lea.getByRole('region').first().getByRole('button').first().click()
   await pickCategory(lea.getByRole('dialog').getByRole('button', { name: /^Category:/ }), 'Travel: Flights')

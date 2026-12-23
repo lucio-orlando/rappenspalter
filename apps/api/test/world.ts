@@ -1,7 +1,7 @@
 import type { NestExpressApplication } from '@nestjs/platform-express'
 import request from 'supertest'
 import { inject } from 'vitest'
-import { CATEGORIES, guessMapping, type ImportPlanItem, type ImportResultDto, type ParsedRow } from '@rappen/core'
+import { guessMapping, type ImportPlanItem, type ImportResultDto, type ParsedRow } from '@rappen/core'
 
 process.env['DATABASE_URL'] = inject('databaseUrl')
 
@@ -62,7 +62,8 @@ export async function emptyHousehold(world: World) {
   const { id: householdId } = await prisma.household.create({ data: { name: 'Test' } })
   const user = (name: string) => prisma.user.create({ data: { householdId, name, email: `${name}@example.com`, passwordHash: 'x' } })
   const [l, m] = [await user('lea'), await user('marco')]
-  await prisma.category.createMany({ data: CATEGORIES.map((c, position) => ({ householdId, position, ...c })) })
+  const { createStandardCategories } = await import('../src/household/categories.service.js')
+  await createStandardCategories(prisma, householdId)
   const account = async (name: string, kind: 'BANK' | 'CARD', ownerId: string | null, iban: string | null = null) =>
     (await prisma.account.create({ data: { householdId, name, kind, ownerId, iban, currency: 'CHF' } })).id
   const accounts: Record<string, string> = {

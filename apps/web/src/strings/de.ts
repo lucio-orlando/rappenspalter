@@ -462,7 +462,7 @@ export const t: Words = {
 
   picker: {
     title: 'Kategorie wählen', search: 'Kategorie suchen', hint: 'Suchen, zum Beispiel Benzin', results: 'Kategorien, die passen', found: (n) => `${n} gefunden`,
-    noSpending: 'Keine Ausgabe', isNew: 'Neu anlegen', nothing: (typed) => `Es gibt keine Kategorie für «${typed}».`,
+    noSpending: 'Keine Ausgabe', nothing: (typed) => `Es gibt keine Kategorie für «${typed}».`,
     addLead: 'Jetzt anlegen? Du kannst sie später unter Haushalt ändern.', addAlso: (typed) => `Nichts dabei? Lege «${typed}» als eigene Kategorie an.`,
     addFlexible: 'Als flexibel anlegen', addFixed: 'Als fest anlegen',
   },
@@ -476,7 +476,6 @@ export const t: Words = {
     },
     name: 'Name', kind: 'Was für Kosten sind es?', save: 'Speichern', saved: 'Gespeichert.', added: (name) => `${name} ist hinzugefügt.`,
     partHint: (name) => `Sie zählt zu ${name}. Du siehst sie, wenn du ${name} öffnest.`,
-    ideas: 'Vorschläge', ideasLead: 'Oder nimm mit einem Klick eine davon:', addIdea: (name) => `${name} hinzufügen`,
     hide: 'Ausblenden', show: 'Wieder zeigen', hidden: 'Ausgeblendet', wasHidden: (name) => `${name} ist ausgeblendet.`, shown: (name) => `${name} ist wieder da.`,
     hideHint: 'Sie wird nicht mehr angeboten, und neue Buchungen kommen nicht mehr hinein. Was darin ist, bleibt und zählt weiter.',
     parts: 'Unterkategorien', rest: 'Ohne Unterkategorie', change: 'Kategorien ändern', count: (n) => `${n} Kategorien, für euch beide die gleichen.`,
