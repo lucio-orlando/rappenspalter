@@ -4,6 +4,7 @@ import { AppError, notFound } from '../common/errors.js'
 import { PrismaService, type Tx } from '../common/prisma.service.js'
 import type { Viewer } from '../common/viewer.js'
 import { LedgerReader, type RowRecord } from './ledger.reader.js'
+import { Relinker } from './relink.js'
 
 export interface CategoryCommand {
   ids: string[]
@@ -20,6 +21,7 @@ export class LedgerWriter {
   constructor(
     private readonly prisma: PrismaService,
     private readonly reader: LedgerReader,
+    private readonly relinker: Relinker,
   ) {}
 
   private async visibleRows(viewer: Viewer, ids: string[]): Promise<RowRecord[]> {
@@ -112,7 +114,9 @@ export class LedgerWriter {
   async setSplits(viewer: Viewer, id: string, splits: { amount: number; categoryId: string }[]): Promise<ChangedDto> {
     const [row] = await this.visibleRows(viewer, [id])
     if (row!.kind !== 'NORMAL') throw new AppError('invalid')
-    if (!splitsBalance(row!.amount, splits)) throw new AppError('splits-do-not-balance')
+    // Parts of a purchase are purchases. A part of zero, or one the other way, is a slip of the finger.
+    const sameWay = splits.every((s) => Math.sign(s.amount) === Math.sign(row!.amount))
+    if (!sameWay || !splitsBalance(row!.amount, splits)) throw new AppError('splits-do-not-balance')
     await this.checkCategories(viewer, splits.map((s) => s.categoryId))
     await this.prisma.$transaction(async (tx) => {
       await this.lock(tx, [row!])
@@ -122,15 +126,15 @@ export class LedgerWriter {
   }
 
   async setVisibility(viewer: Viewer, ids: string[], visibility: Visibility): Promise<ChangedDto> {
-    return this.prisma.exclusively(viewer.householdId, async (tx) => {
-      const rows = await this.visibleRows(viewer, ids)
-      // Somebody else's row, or one on the joint account: nothing here for you to change.
-      if (rows.some((r) => r.account.ownerId !== viewer.userId)) throw notFound()
-      if (rows.some((r) => r.kind !== 'NORMAL')) throw new AppError('transfer-is-shared')
+    const rows = await this.visibleRows(viewer, ids)
+    // Somebody else's row, or one on the joint account: nothing here for you to change.
+    if (rows.some((r) => r.account.ownerId !== viewer.userId)) throw notFound()
+    if (rows.some((r) => r.kind !== 'NORMAL')) throw new AppError('transfer-is-shared')
+    await this.prisma.$transaction(async (tx) => {
       await tx.transaction.updateMany({ where: { id: { in: ids } }, data: { visibility } })
       if (visibility !== 'SHARED') await this.keepRulesPrivate(tx, viewer, rows)
-      return { changed: rows.length, undo: this.snapshot(rows) }
     })
+    return { changed: rows.length, undo: this.snapshot(rows) }
   }
 
   /** A rule must not tell what the row no longer does: its amounts, or a shop nobody shares any more. */
@@ -196,9 +200,12 @@ export class LedgerWriter {
     const rows = await this.visibleRows(viewer, ids)
     if (rows.some((r) => r.kind === 'CARD_BILL')) throw new AppError('invalid')
     const peers = await this.prisma.transaction.findMany({ where: { transferPeerId: { in: ids } }, select: { id: true } })
-    await this.prisma.transaction.updateMany({
-      where: { id: { in: [...ids, ...peers.map((p) => p.id)] } },
-      data: { kind: 'NORMAL', kindIsManual: !askAgain, transferPeerId: null },
+    await this.prisma.$transaction(async (tx) => {
+      const where = { id: { in: [...ids, ...peers.map((p) => p.id)] } }
+      await tx.transaction.updateMany({ where, data: { kind: 'NORMAL', kindIsManual: !askAgain, transferPeerId: null } })
+      // A card bill is never settled for good: once the card is imported, the bill must stop counting.
+      await tx.transaction.updateMany({ where: { ...where, isCardBill: true }, data: { kindIsManual: false } })
+      await this.relinker.linkCardBills(tx, viewer.householdId)
     })
   }
 }

@@ -194,7 +194,7 @@ function Group({ item, review }: { item: GroupItem; review: ReturnType<typeof us
             <Privacy value={visibility} partner={partner} onChange={(level) => void review.setVisibility(item, level)} />
             <div className="mt-6 flex justify-end"><Button kind="primary" onClick={() => setDialog(null)}>{t.common.close}</Button></div>
           </>
-        ) : <p className="text-quiet">{group.rows.some((row) => row.accountName.startsWith(partner)) ? t.row.theirs(partner) : t.row.shared}</p>}
+        ) : <p className="text-quiet">{group.rows.some((row) => row.owner === 'partner') ? t.row.theirs(partner) : t.row.shared}</p>}
       </Dialog>
     </div>
   )

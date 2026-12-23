@@ -87,7 +87,8 @@ export class SavingsService {
     const view = await this.household.view(viewer)
     const ids = new Set(view.categories.filter((c) => c.kind !== 'INCOME').map((c) => c.id))
     if (![input.categoryId, ...input.watchedCategoryIds].every((id) => ids.has(id))) throw notFound()
-    if (input.watchedCategoryIds.includes(input.categoryId)) throw new AppError('invalid')
+    const involved = [input.categoryId, ...input.watchedCategoryIds]
+    if (new Set(involved).size !== involved.length) throw new AppError('invalid')
     const experiments = await this.experiments(viewer, view)
     if (experiments.some((e) => e.categoryId === input.categoryId && isRunning(e))) throw new AppError('already-running')
     const startMonth = monthOf(view.today)

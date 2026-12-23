@@ -7,6 +7,7 @@ import multer from 'multer'
 import { z } from 'zod'
 import { AppError } from '../common/errors.js'
 import { Exists } from '../common/exists.guard.js'
+import { LocksItself } from '../common/one-at-a-time.js'
 import { CurrentViewer, type Viewer } from '../common/viewer.js'
 import { zId } from '../common/zod.pipe.js'
 import { ImportService, MAX_FILE_BYTES } from './import.service.js'
@@ -59,12 +60,14 @@ export class ImportController {
   constructor(private readonly imports: ImportService) {}
 
   @HttpCode(200)
+  @LocksItself()
   @Upload()
   @Post('preview')
   preview(@CurrentViewer() viewer: Viewer, @UploadedFiles() files: Express.Multer.File[], @Body('plan') plan: unknown) {
     return this.imports.run(viewer, toFiles(files), readPlan(plan), false)
   }
 
+  @LocksItself()
   @Upload()
   @Post()
   commit(@CurrentViewer() viewer: Viewer, @UploadedFiles() files: Express.Multer.File[], @Body('plan') plan: unknown) {

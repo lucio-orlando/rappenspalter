@@ -19,7 +19,7 @@ export function HouseholdScreen() {
     <div className="max-w-3xl">
       <ScreenTitle className="mb-10">{me ? h.titleFor(me.name, partner) : h.title}</ScreenTitle>
       <Accounts partner={partner} />
-      <Rules />
+      <Rules partner={partner} />
       <Section title={h.privacy}>
         <dl className="border-t border-rule">
           {LEVELS.map(([level, name]) => (
@@ -58,7 +58,7 @@ function Accounts({ partner }: { partner: string }) {
   )
 }
 
-function Rules() {
+function Rules({ partner }: { partner: string }) {
   const { data, error, refetch } = useQuery(rulesQuery)
   const { name } = useCategories()
   const act = useAction()
@@ -72,7 +72,7 @@ function Rules() {
                 <span className="font-medium">{r.merchantName}</span>{' '}
                 <span className="text-quiet">{h.ruleTo(name(r.categoryId))}{(r.minAmount !== null || r.maxAmount !== null) && `, ${h.ruleRange(r.minAmount, r.maxAmount)}`}</span>
               </p>
-              <Button kind="quiet" className="shrink-0" aria-label={h.forgetOne(r.merchantName)} disabled={act.isPending} onClick={() => act.mutate({ run: () => api.delete(`/rules/${r.id}`), say: h.forgotten })}>{h.forget}</Button>
+              {r.mine ? <Button kind="quiet" className="shrink-0" aria-label={h.forgetOne(r.merchantName)} disabled={act.isPending} onClick={() => act.mutate({ run: () => api.delete(`/rules/${r.id}`), say: h.forgotten })}>{h.forget}</Button> : <span className="flex min-h-11 shrink-0 items-center text-small text-quiet">{h.ruleBy(partner)}</span>}
             </li>
           ))}
         </ul>

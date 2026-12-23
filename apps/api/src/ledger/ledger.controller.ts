@@ -18,7 +18,7 @@ const Filter = z.object({
 })
 const zIds = z.array(zId).min(1).max(500)
 const zVisibility = z.enum(['SHARED', 'TOTAL_ONLY', 'HIDDEN'])
-const zRange = z.object({ min: zRappen.nullable(), max: zRappen.nullable() })
+const zRange = z.object({ min: zRappen.nullable(), max: zRappen.nullable() }).refine(({ min, max }) => min === null || max === null || min <= max)
 const SetCategory = z.object({ ids: zIds, categoryId: zId, scope: z.enum(['one', 'always']), range: zRange.optional() })
 const SetSplits = z.array(z.object({ amount: zRappen, categoryId: zId })).min(1).max(20)
 const SetVisibility = z.object({ ids: zIds, visibility: zVisibility })

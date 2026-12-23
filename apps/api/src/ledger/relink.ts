@@ -28,26 +28,25 @@ export class Relinker {
     )
   }
 
-  private async linkCardBills(tx: Tx, householdId: string) {
+  async linkCardBills(tx: Tx, householdId: string) {
     const bills = await tx.transaction.findMany({
       where: { householdId, isCardBill: true, kindIsManual: false },
       select: { id: true, date: true, kind: true, cardAccountId: true, account: { select: { ownerId: true } } },
     })
     if (bills.length === 0) return
     const purchases = await tx.transaction.groupBy({
-      by: ['accountId'],
+      by: ['accountId', 'date'],
       where: { householdId, amount: { lt: 0 }, account: { kind: 'CARD' } },
-      _min: { date: true },
-      _max: { date: true },
     })
     const cards = await tx.account.findMany({ where: { householdId, kind: 'CARD' }, select: { id: true, ownerId: true } })
+    const coverage = cards.map((card): CardCoverage & { ownerId: string | null } => ({
+      accountId: card.id,
+      ownerId: card.ownerId,
+      purchases: purchases.filter((p) => p.accountId === card.id).map((p) => p.date),
+    }))
     for (const bill of bills) {
-      const coverage = purchases.flatMap((p): CardCoverage[] => {
-        const card = cards.find((c) => c.id === p.accountId)
-        const possible = bill.account.ownerId === null || !card?.ownerId || card.ownerId === bill.account.ownerId
-        return possible ? [{ accountId: p.accountId, firstPurchase: p._min.date!, lastPurchase: p._max.date! }] : []
-      })
-      const cardAccountId = cardForBill(bill, coverage)
+      const possible = coverage.filter((c) => bill.account.ownerId === null || !c.ownerId || c.ownerId === bill.account.ownerId)
+      const cardAccountId = cardForBill(bill, possible)
       const kind = cardAccountId ? 'CARD_BILL' : 'NORMAL'
       if (kind !== bill.kind || cardAccountId !== bill.cardAccountId) {
         await tx.transaction.update({ where: { id: bill.id }, data: { kind, cardAccountId } })

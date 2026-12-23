@@ -39,6 +39,8 @@ export function formatMoney(amount: Rappen, options: FormatOptions = {}): string
 export function parseAmount(input: string): Rappen | null {
   let text = input.replace(/[\s\u00a0\u202f'’`´]/g, '').replace(/^(CHF|EUR|USD|GBP)|(CHF|EUR|USD|GBP)$/gi, '')
   if (text === '') return null
+  // Five francs flat: 5.- or 5.--
+  text = text.replace(/[.,][-−–—]{1,2}$/, '')
   let negative = false
   if (/^[-−–]/.test(text)) {
     negative = true
@@ -68,9 +70,22 @@ export function parseAmount(input: string): Rappen | null {
     }
   }
   if (!/^\d*$/.test(whole) || !/^\d*$/.test(fraction) || whole + fraction === '') return null
-  if (fraction.length > 2 && /[1-9]/.test(fraction.slice(2))) return null
+  return toRappen(whole, fraction, negative)
+}
+
+/** An amount in XML: digits, at most one point, never a thousands separator. 12.500 is twelve francs fifty. */
+export function parseDecimal(input: string): Rappen | null {
+  const match = /^([+-]?)(\d{0,12})(?:\.(\d{0,20}))?$/.exec(input.trim())
+  if (!match || !(match[2] || match[3])) return null
+  return toRappen(match[2]!, match[3] ?? '', match[1] === '-')
+}
+
+const LARGEST = 2_000_000_000
+
+function toRappen(whole: string, fraction: string, negative: boolean): Rappen | null {
+  if (/[1-9]/.test(fraction.slice(2))) return null
   const value = Number(whole || '0') * 100 + Number(fraction.slice(0, 2).padEnd(2, '0'))
-  if (!Number.isSafeInteger(value) || value > 2_000_000_000) return null
+  if (!Number.isSafeInteger(value) || value > LARGEST) return null
   return negative && value !== 0 ? -value : value
 }
 

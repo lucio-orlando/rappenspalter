@@ -148,6 +148,7 @@ function FileEntry({ item, file, onRemove, onPlan }: { item: Item; file: ImportF
                 <p><span className="text-ink">{account?.name}</span>{file.firstDate && `, ${t.import.period(file.firstDate, file.lastDate!)}`}</p>
                 <p>{t.import.fileReady(file.counts.rows, file.counts.fresh)}{file.seenBefore && ` ${t.import.seen}`}</p>
                 {file.counts.skipped > 0 && <p className="text-small">{t.import.skipped(file.counts.skipped)}</p>}
+                {file.foreign > 0 && <p className="text-small text-ochre">{t.import.foreign(file.foreign)}</p>}
               </>
             )}
             {file?.status === 'problem' && <p role="alert" className="max-w-xl text-red">{t.import.problems[file.problem]}</p>}

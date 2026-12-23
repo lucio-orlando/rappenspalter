@@ -15,13 +15,16 @@ const parts = (date: PlainDate): [number, number, number] => [
   Number(date.slice(8, 10)),
 ]
 
+/** A year outside of this is a typing error or a broken file, and one such row would stretch every overview. */
+const isPlausibleYear = (value: string) => value >= '1970' && value < '2100'
+
 export function isPlainDate(value: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || !isPlausibleYear(value)) return false
   const [y, m, d] = parts(value)
   return m >= 1 && m <= 12 && d >= 1 && d <= daysInMonth(y, m)
 }
 
-export const isMonth = (value: string) => /^\d{4}-(0[1-9]|1[0-2])$/.test(value)
+export const isMonth = (value: string) => /^\d{4}-(0[1-9]|1[0-2])$/.test(value) && isPlausibleYear(value)
 
 /** Days since 1970-01-01, from the calendar alone. */
 export function dayNumber(date: PlainDate): number {

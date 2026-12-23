@@ -17,6 +17,7 @@ export const toRowDto = (row: RowRecord, viewer: Viewer): RowDto => ({
   merchantName: row.merchant?.name ?? 'Unknown',
   text: row.rawText,
   accountName: row.account.name,
+  owner: row.account.ownerId === null ? 'both' : row.account.ownerId === viewer.userId ? 'me' : 'partner',
   type: typeOf(row),
   visibility: row.visibility,
   canHide: row.account.ownerId === viewer.userId && row.kind === 'NORMAL',

@@ -18,6 +18,8 @@ export interface ContractInput {
   seriesKey: string | null
 }
 
+const subscriptionsOf = (view: HouseholdView) => view.categories.find((c) => c.key === 'subscriptions')?.id
+
 @Injectable()
 export class BillsService {
   constructor(
@@ -61,7 +63,7 @@ export class BillsService {
   /** "Still worth it?" for subscriptions. Hidden from each other until both have answered. */
   private async worth(viewer: Viewer, view: HouseholdView, series: KnownSeries[]) {
     const ratings = (await this.reader.sharedRatings(viewer)).filter((r) => r.checkIn === null)
-    const subscriptions = view.categories.find((c) => c.key === 'subscriptions')?.id
+    const subscriptions = subscriptionsOf(view)
     const result = new Map<string, NonNullable<SeriesDto['worth']>>()
     for (const s of series) {
       if (s.categoryId !== subscriptions) continue
@@ -74,8 +76,8 @@ export class BillsService {
   }
 
   async answerWorth(viewer: Viewer, key: string, score: WorthAnswer): Promise<void> {
-    const { series } = await this.load(viewer)
-    const found = series.find((s) => s.key === key)
+    const { view, series } = await this.load(viewer)
+    const found = series.find((s) => s.key === key && s.categoryId === subscriptionsOf(view))
     if (!found) throw notFound()
     const ids = found.payments.map((p) => p.id)
     const transactionId = ids.at(-1)!
@@ -110,6 +112,9 @@ export class BillsService {
   }
 
   private async contracts(viewer: Viewer, view: HouseholdView, series: KnownSeries[]): Promise<ContractDto[]> {
+    const accountOf = new Map(view.rows.map((r) => [r.id, r.accountId]))
+    // Rows come sorted by date, so the last one of an account wins.
+    const dataThrough = new Map(view.rows.map((r) => [r.accountId, r.date]))
     const contracts = await this.prisma.contract.findMany({
       where: { householdId: viewer.householdId },
       select: { id: true, name: true, endDate: true, noticeValue: true, noticeUnit: true, cancelledOn: true, seriesId: true },
@@ -120,7 +125,7 @@ export class BillsService {
         const noticeUnit = c.noticeUnit === 'days' ? 'days' : 'months'
         const payments = s && {
           dates: s.payments.map((p) => p.date),
-          dataThrough: view.rows.filter((r) => r.accountId === view.rows.find((x) => x.id === s.payments.at(-1)!.id)?.accountId).at(-1)?.date ?? s.lastDate,
+          dataThrough: dataThrough.get(accountOf.get(s.payments.at(-1)!.id) ?? '') ?? s.lastDate,
           nextDate: (after: string) => {
             const step = INTERVALS[s.interval].months
             let next = s.nextDate

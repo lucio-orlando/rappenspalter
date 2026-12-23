@@ -35,7 +35,10 @@ export interface SimulationResult {
 }
 
 export const typicalIncome = (base: SimulationBase, sourceId: string): number =>
-  median(base.months.map((m) => m.income[sourceId] ?? 0).filter((n) => n !== 0))
+  median(base.months.map((m) => own(m.income, sourceId) ?? 0).filter((n) => n !== 0))
+
+/** Ids come from saved scenarios. An id such as "constructor" must not find what every object has. */
+const own = <T>(record: Record<string, T>, key: string): T | undefined => (Object.hasOwn(record, key) ? record[key] : undefined)
 
 /** Multiply and divide integers, rounding half away from zero. */
 const scale = (amount: number, by: number, of: number) =>
@@ -49,18 +52,18 @@ export function simulate(base: SimulationBase, changes: readonly ScenarioChange[
     for (const change of changes) {
       if (change.type === 'net-income') {
         const typical = typicalIncome(base, change.sourceId)
-        if (typical > 0) incomes[change.sourceId] = scale(income[change.sourceId] ?? 0, change.amount, typical)
+        if (typical > 0) incomes[change.sourceId] = scale(own(income, change.sourceId) ?? 0, change.amount, typical)
       } else if (change.type === 'replace-bill') {
-        const bill = base.bills[change.billId]
+        const bill = own(base.bills, change.billId)
         if (!bill) continue
-        const difference = change.amount * (bill.payments[month] ?? 0) - (bills[change.billId] ?? 0)
+        const difference = change.amount * (bill.payments[month] ?? 0) - (own(bills, change.billId) ?? 0)
         spending[bill.categoryId] = (spending[bill.categoryId] ?? 0) + difference
       }
     }
     // Scaling comes after replacing, so "20% less" also applies to a bill that got cheaper.
     for (const change of changes) {
       if (change.type !== 'scale-category') continue
-      spending[change.categoryId] = scale(spending[change.categoryId] ?? 0, change.percent, 100)
+      spending[change.categoryId] = scale(own(spending, change.categoryId) ?? 0, change.percent, 100)
     }
     let net = sum(Object.values(incomes)) - sum(Object.values(spending))
     for (const change of changes) {

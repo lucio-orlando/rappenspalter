@@ -1,4 +1,4 @@
-import { daysBetween, type PlainDate } from './dates.js'
+import { addDays, daysBetween, type PlainDate } from './dates.js'
 
 export const TRANSFER_WINDOW_DAYS = 5
 
@@ -52,8 +52,8 @@ export function matchTransfers(rows: readonly TransferRow[]): TransferMatches {
 
 export interface CardCoverage {
   accountId: string
-  firstPurchase: PlainDate
-  lastPurchase: PlainDate
+  /** Days with a purchase, in any order. */
+  purchases: readonly PlainDate[]
 }
 
 /**
@@ -62,10 +62,15 @@ export interface CardCoverage {
  * counting a purchase twice is the worse mistake.
  */
 export function cardForBill(bill: { date: PlainDate }, cards: readonly CardCoverage[]): string | null {
-  const covering = cards.filter(
-    (card) => daysBetween(card.firstPurchase, bill.date) >= 3 && daysBetween(card.lastPurchase, bill.date) <= 62,
-  )
-  // With several cards, take the one used most recently: any link beats counting twice.
-  covering.sort((a, b) => b.lastPurchase.localeCompare(a.lastPurchase) || a.accountId.localeCompare(b.accountId))
-  return covering[0]?.accountId ?? null
+  const from = addDays(bill.date, -62)
+  const to = addDays(bill.date, -3)
+  let best: { accountId: string; last: PlainDate } | null = null
+  for (const { accountId, purchases } of cards) {
+    for (const last of purchases) {
+      if (last < from || last > to) continue
+      // With several cards, take the one used most recently: any link beats counting twice.
+      if (!best || last > best.last || (last === best.last && accountId < best.accountId)) best = { accountId, last }
+    }
+  }
+  return best?.accountId ?? null
 }

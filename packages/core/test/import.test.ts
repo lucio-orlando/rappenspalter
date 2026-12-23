@@ -8,7 +8,7 @@ const row = (date: string, amount: number, text: string, bankRef: string | null 
   date, amount, text, bankRef, currency: 'CHF',
 })
 const stored = (rows: ParsedRow[]) =>
-  rows.map((r) => ({ bankRef: r.bankRef, amount: r.amount, dedupeKey: dedupeKey('a', r) }))
+  rows.map((r) => ({ bankRef: r.bankRef, date: r.date, amount: r.amount, dedupeKey: dedupeKey('a', r) }))
 
 describe('duplicates', () => {
   const coffee = row('2026-11-03', -480, 'KAFI FREIRAUM AARAU')
@@ -56,7 +56,7 @@ describe('transfers', () => {
     expect(result.unclear).toEqual([{ id: '1', candidateIds: ['2', '3'] }])
   })
   it('links a card bill only when the card covers it', () => {
-    const card = { accountId: 'c', firstPurchase: '2026-10-01', lastPurchase: '2026-10-30' }
+    const card = { accountId: 'c', purchases: ['2026-10-01', '2026-10-30'] }
     expect(cardForBill({ date: '2026-11-05' }, [card])).toBe('c')
     expect(cardForBill({ date: '2026-09-28' }, [card])).toBeNull()
     expect(cardForBill({ date: '2027-03-05' }, [card])).toBeNull()

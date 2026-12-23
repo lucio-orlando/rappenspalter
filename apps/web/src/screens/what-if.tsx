@@ -198,7 +198,7 @@ function ChangeEditor({ change, data, onChange, onRemove }: { change: ScenarioCh
             <Select aria-label={w.whichSalary} value={change.sourceId} onChange={(e) => onChange({ ...change, sourceId: e.target.value, amount: data.incomeSources.find((s) => s.id === e.target.value)!.typical })}>
               {data.incomeSources.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </Select>
-            <Field label={w.newNet} hint={source && w.now(source.typical)}>{(id, note) => <MoneyInput key={change.sourceId} id={id} aria-describedby={note} amount={change.amount} onAmount={(amount) => amount !== null && amount >= 0 && onChange({ ...change, amount })} />}</Field>
+            <NewAmount key={change.sourceId} label={w.newNet} today={source?.typical ?? 0} amount={change.amount} onAmount={(amount) => onChange({ ...change, amount })} />
             <p className="text-small text-quiet">{w.salaryNote}</p>
           </>
         )
@@ -210,7 +210,7 @@ function ChangeEditor({ change, data, onChange, onRemove }: { change: ScenarioCh
             <Select aria-label={w.whichBill} value={change.billId} onChange={(e) => onChange({ ...change, billId: e.target.value, amount: data.bills.find((x) => x.id === e.target.value)!.perPayment })}>
               {data.bills.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
             </Select>
-            {bill && <Field label={w.billPer(bill.interval)} hint={w.now(bill.perPayment)}>{(id, note) => <MoneyInput key={change.billId} id={id} aria-describedby={note} amount={change.amount} onAmount={(amount) => amount !== null && amount >= 0 && onChange({ ...change, amount })} />}</Field>}
+            {bill && <NewAmount key={change.billId} label={w.billPer(bill.interval)} today={bill.perPayment} amount={change.amount} onAmount={(amount) => onChange({ ...change, amount })} />}
           </>
         )
       }
@@ -241,6 +241,28 @@ function ChangeEditor({ change, data, onChange, onRemove }: { change: ScenarioCh
       </div>
       {body()}
     </div>
+  )
+}
+
+/** What something would cost or bring instead. Without a readable amount, nothing changes, and the field says so. */
+function NewAmount({ label, today, amount, onAmount }: { label: string; today: number; amount: number; onAmount: (amount: number) => void }) {
+  const [state, setState] = useState<'ok' | 'empty' | 'unreadable'>('ok')
+  return (
+    <Field label={label} hint={state === 'empty' ? w.asToday(today) : w.now(today)} error={state === 'unreadable' ? w.unreadable : null}>
+      {(id, note) => (
+        <MoneyInput
+          id={id}
+          aria-describedby={note}
+          aria-invalid={state === 'unreadable'}
+          amount={amount}
+          onAmount={(next, isEmpty) => {
+            const usable = next !== null && next >= 0
+            setState(usable ? 'ok' : isEmpty ? 'empty' : 'unreadable')
+            onAmount(usable ? next : today)
+          }}
+        />
+      )}
+    </Field>
   )
 }
 

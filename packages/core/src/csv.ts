@@ -22,29 +22,41 @@ export interface CsvMapping {
   referenceColumn: number | null
 }
 
-/** A small, strict-enough CSV reader: quotes, doubled quotes, line breaks inside quotes. */
+/**
+ * A small, strict-enough CSV reader: quotes, doubled quotes, line breaks inside quotes.
+ * A quote opens a cell only when another one closes it right before the next cell. Otherwise it is
+ * an ordinary character, so that one stray quote cannot swallow the rest of the file.
+ */
 export function readCsv(text: string, delimiter: string): string[][] {
   const rows: string[][] = []
   let row: string[] = []
   let cell = ''
-  let quoted = false
+  let openedAt = -1
   const source = text.replace(/^\uFEFF/, '')
+  const endsCell = (at: number) => {
+    while (source[at] === ' ') at++
+    return at >= source.length || source[at] === delimiter || source[at] === '\n' || source[at] === '\r'
+  }
   const endRow = () => {
     row.push(cell)
     cell = ''
     if (row.length > 1 || row[0]!.trim() !== '') rows.push(row)
     row = []
   }
-  for (let i = 0; i < source.length; i++) {
-    const char = source[i]!
-    if (quoted) {
+  for (let i = 0; i < source.length || openedAt >= 0; i++) {
+    const char = source[i]
+    if (openedAt >= 0) {
       if (char === '"' && source[i + 1] === '"') {
         cell += '"'
         i++
-      } else if (char === '"') quoted = false
-      else cell += char
+      } else if (char === '"' && endsCell(i + 1)) openedAt = -1
+      else if (char === '"' || char === undefined) {
+        i = openedAt
+        openedAt = -1
+        cell = '"'
+      } else cell += char
     } else if (char === '"' && cell.trim() === '') {
-      quoted = true
+      openedAt = i
       cell = ''
     } else if (char === delimiter) {
       row.push(cell)
@@ -81,7 +93,8 @@ const HEADERS = {
   amount: /^(betrag|amount|umsatz|summe|betrag chf|amount chf|einzelbetrag)/i,
   debit: /(belastung|lastschrift|debit|soll|ausgang)/i,
   credit: /(gutschrift|credit|haben|eingang)/i,
-  currency: /(w[äa]hrung|currency|whg|ccy)/i,
+  /** Not the original currency of a card purchase abroad: the amount next to it is in francs. */
+  currency: /^(?!.*orig).*(w[äa]hrung|currency|whg|ccy)/i,
   reference: /(referenz|reference|transaktions-?nr|transaktions-?id|transaction id|auftragsnummer|^ref)/i,
 }
 

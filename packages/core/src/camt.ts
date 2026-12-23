@@ -1,6 +1,6 @@
 import { XMLParser, XMLValidator } from 'fast-xml-parser'
 import { isPlainDate } from './dates.js'
-import { parseAmount, sum } from './money.js'
+import { parseDecimal, sum } from './money.js'
 import { ParseError, type ParsedRow, type ParsedStatement } from './parsed.js'
 
 type Node = Record<string, unknown>
@@ -14,6 +14,8 @@ const parser = new XMLParser({
   parseTagValue: false,
   parseAttributeValue: false,
   trimValues: true,
+  // Also decodes letters written as numbers, such as &#228;
+  htmlEntities: true,
   isArray: (name) => REPEATED.has(name),
 })
 
@@ -33,7 +35,7 @@ const text = (node: unknown): string => {
 }
 
 const signed = (node: unknown, direction: string): number | null => {
-  const value = parseAmount(text(node))
+  const value = parseDecimal(text(node))
   if (value === null) return null
   return direction === 'DBIT' ? -value : value
 }

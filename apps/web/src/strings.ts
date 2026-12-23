@@ -188,6 +188,7 @@ export const t = {
     fileReady: (rows: number, fresh: number) => (fresh === 0 ? `All ${count(rows, 'row')} are already here.` : fresh === rows ? `${count(rows, 'row')}, all new.` : `${count(rows, 'row')}, ${fresh} of them new.`),
     period: (from: string, to: string) => `${from.slice(0, 4) === to.slice(0, 4) ? day(from) : dayYear(from)} to ${dayYear(to)}`,
     skipped: (n: number) => `${count(n, 'line')} left out: pending, or no date and amount.`,
+    foreign: (n: number) => `${count(n, 'row')} in another currency left out. There is no exchange rate here to add ${n === 1 ? 'it' : 'them'} up.`,
     seen: 'You imported this exact file before.',
     whichAccount: 'Which account is this from?', newAccount: 'A new account', accountName: 'Name', accountKind: 'Kind', accountOwner: 'Whose is it?',
     kinds: { BANK: 'Bank account', CARD: 'Credit card', SAVINGS: 'Savings account' }, owners: { me: 'Mine', both: 'Ours' }, createAccount: 'Add account',
@@ -213,7 +214,7 @@ export const t = {
     toReview: (n: number) => `Review ${count(n, 'row')}`, allSorted: 'Everything is sorted.', toMonth: (month: string) => `See ${monthName(month)}`, undo: 'Undo this import', undone: 'Import undone. Everything is as it was.',
     history: 'Earlier imports', historyRow: (fresh: number, account: string) => (fresh ? `${count(fresh, 'row')} into ${account}` : `Nothing new for ${account}`), wasUndone: 'Undone',
     undoOne: (name: string) => `Undo the import of ${name}`,
-    confirmTitle: 'Undo this import?', confirmBody: (n: number) => `${count(n, 'row')} will go, along with any sorting and splitting you did on them.`, confirm: 'Undo import',
+    confirmTitle: 'Undo this import?', confirmBody: (n: number) => `${count(n, 'row')} will go, along with any sorting and splitting you did on them. If a later file contained the same rows, import it again to get them back.`, confirm: 'Undo import',
   },
   mapping: {
     title: 'Tell us what the columns mean', lead: 'You only do this once per account.',
@@ -301,7 +302,7 @@ export const t = {
 
   whatIf: {
     title: 'What if', lead: 'Based on your last 12 months. Nothing here changes your data.', changes: 'What would change?', result: 'What it would mean',
-    salary: 'A different salary', salaryNote: 'Enter the new net amount. Working 80\u00a0% does not mean 80\u00a0% of the net pay: deductions and taxes move in steps, so ask payroll or use a net salary calculator.', now: (amount: number) => `now ${chf(amount)}`, newNet: 'New net pay a month', whichSalary: 'Whose pay?', whichBill: 'Which bill?', slider: (c: string) => `How much ${c.toLowerCase()}`,
+    salary: 'A different salary', salaryNote: 'Enter the new net amount. Working 80\u00a0% does not mean 80\u00a0% of the net pay: deductions and taxes move in steps, so ask payroll or use a net salary calculator.', now: (amount: number) => `now ${chf(amount)}`, asToday: (amount: number) => `Empty counts as today: ${chf(amount)}`, unreadable: 'Enter an amount such as 1250.50. Until then it counts as today.', newNet: 'New net pay a month', whichSalary: 'Whose pay?', whichBill: 'Which bill?', slider: (c: string) => `How much ${c.toLowerCase()}`,
     bill: 'A different bill', billPer: (i: Interval) => `New amount ${PER[i]}`, category: 'More or less of something', percent: (n: number) => (n === 0 ? 'as today' : `${Math.abs(n)} % ${n < 0 ? 'less' : 'more'}`), about: (amount: number) => `about ${chf(amount)} a month`,
     monthly: 'Something every month', once: 'Something once', label: 'What is it?', cost: 'Costs', income: 'Brings in', direction: 'Direction', amount: 'Amount', sofar: 'A typical month', inMonth: 'In which month?', add: 'Add a change', addWhat: 'What kind of change?', remove: (n: string) => `Remove ${n}`, balance: 'In your accounts today', balanceHint: 'Needed only for the lowest balance.',
     typical: 'A typical month', worst: 'The tightest month', yearly: 'The whole year', lowest: 'Lowest balance', today: 'Today', scenario: 'What if',
@@ -313,7 +314,7 @@ export const t = {
 
   household: {
     title: 'Household', titleFor: (a: string, b: string) => `${a} and ${b}`, ruleTo: (category: string) => `goes to ${category.toLowerCase()}`, accounts: 'Accounts', yours: 'yours', ours: 'both of you', through: (d: string | null) => (d ? `up to ${dayYear(d)}` : 'nothing imported yet'), partnerNote: (partner: string) => `${partner}’s own accounts are not listed here. You only see the rows ${partner} shares.`,
-    rules: 'What the app has learned', rulesLead: 'New rows from these shops sort themselves.', noRules: 'Nothing yet. Choose “Always” when you sort a row.', ruleRange: (min: number | null, max: number | null) => (min !== null && max !== null ? `${chf(min)} to ${chf(max)}` : max !== null ? `up to ${chf(max)}` : `from ${chf(min ?? 0)}`), forget: 'Forget', forgetOne: (n: string) => `Forget the rule for ${n}`, forgotten: 'Forgotten. Rows that are already sorted stay as they are.',
+    rules: 'What the app has learned', rulesLead: 'New rows from these shops sort themselves.', noRules: 'Nothing yet. Choose “Always” when you sort a row.', ruleRange: (min: number | null, max: number | null) => (min !== null && max !== null ? `${chf(min)} to ${chf(max)}` : max !== null ? `up to ${chf(max)}` : `from ${chf(min ?? 0)}`), forget: 'Forget', ruleBy: (partner: string) => `by ${partner}`, forgetOne: (n: string) => `Forget the rule for ${n}`, forgotten: 'Forgotten. Rows that are already sorted stay as they are.',
     look: 'Look', themes: { system: 'Like the device', light: 'Light', dark: 'Dark' }, privacy: 'Who sees what',
     signedInAs: (name: string) => `Signed in as ${name}`, logout: 'Log out',
   },

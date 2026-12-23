@@ -17,7 +17,13 @@ test('a whole check-in as both, with answers hidden until both have finished', a
   await toRating(lea)
   await inspect(lea, 'check-in: rate')
   const purchase = lea.locator('main p').filter({ hasText: /^[A-Z]/ }).first()
-  for (let i = 1; i <= 4; i++) {
+  // A key that is held down answers once.
+  for (let i = 0; i < 6; i++) {
+    await lea.keyboard.down('1')
+    await lea.waitForTimeout(50)
+  }
+  await lea.keyboard.up('1')
+  for (let i = 2; i <= 4; i++) {
     await expect(lea.getByText(`${i} of 10`)).toBeVisible()
     await lea.keyboard.press(i % 2 ? '1' : '3')
   }

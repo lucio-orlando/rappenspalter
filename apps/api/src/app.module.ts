@@ -1,5 +1,5 @@
 import { Global, Module } from '@nestjs/common'
-import { APP_FILTER, APP_GUARD } from '@nestjs/core'
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core'
 import { AuthController } from './auth/auth.controller.js'
 import { AuthGuard } from './auth/auth.guard.js'
 import { AuthService } from './auth/auth.service.js'
@@ -11,6 +11,7 @@ import { CheckInService } from './checkins/checkin.service.js'
 import { Clock } from './common/clock.js'
 import { ErrorFilter } from './common/error.filter.js'
 import { HealthController } from './common/health.controller.js'
+import { OneAtATime } from './common/one-at-a-time.js'
 import { PrismaService } from './common/prisma.service.js'
 import { AccountsService } from './household/accounts.service.js'
 import { HouseholdController } from './household/household.controller.js'
@@ -76,6 +77,7 @@ export class MonthModule {}
   controllers: [HealthController],
   providers: [
     { provide: APP_GUARD, useClass: AuthGuard },
+    { provide: APP_INTERCEPTOR, useClass: OneAtATime },
     { provide: APP_FILTER, useClass: ErrorFilter },
   ],
 })

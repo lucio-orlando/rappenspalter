@@ -124,7 +124,7 @@ function RowDetails({ row, onClose }: { row: RowDto; onClose: () => void }) {
           {row.canHide ? (
             <Privacy value={row.visibility} partner={partner} onChange={(visibility) => run(() => api.post<ChangedDto>('/transactions/visibility', { ids: [row.id], visibility }), () => t.privacy.done(visibility, partner))} />
           ) : (
-            counted && <p className="text-small text-quiet">{row.accountName.startsWith(partner) && partner ? t.row.theirs(partner) : t.row.shared}</p>
+            counted && <p className="text-small text-quiet">{row.owner === 'partner' ? t.row.theirs(partner) : t.row.shared}</p>
           )}
           <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 border-t border-rule pt-4 text-small">
             <dt className="text-quiet">{t.row.account}</dt>

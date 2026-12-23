@@ -16,6 +16,8 @@ export function useKeys(keys: Record<string, (event: KeyboardEvent) => void>, en
       if (document.querySelector('[role="dialog"]')) return
       const handler = current.current[event.key.length === 1 ? event.key.toLowerCase() : event.key]
       if (!handler) return
+      // A key held down may walk through a list. It must not decide one thing after the other.
+      if (event.repeat && !event.key.startsWith('Arrow')) return event.preventDefault()
       // Enter on a focused button or link belongs to that button.
       if (event.key === 'Enter' && event.target instanceof HTMLElement && event.target.closest('button, a, summary')) return
       event.preventDefault()

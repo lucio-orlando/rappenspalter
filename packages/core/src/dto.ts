@@ -52,6 +52,8 @@ export interface RowDto {
   merchantName: string
   text: string
   accountName: string
+  /** Whose account it is on. */
+  owner: 'me' | 'partner' | 'both'
   type: 'normal' | 'transfer' | 'card-bill' | 'missing-card'
   visibility: Visibility
   /** Only the account's owner can make a row private. Joint accounts are always shared. */
@@ -149,7 +151,7 @@ export type ImportFileDto = {
   iban: string | null
   accountId: string | null
 } & (
-  | { status: 'ready'; counts: ImportCounts; firstDate: string | null; lastDate: string | null; seenBefore: boolean; batchId: string | null }
+  | { status: 'ready'; counts: ImportCounts; firstDate: string | null; lastDate: string | null; seenBefore: boolean; batchId: string | null; /** Rows in another currency, left out. */ foreign: number }
   | { status: 'needs-account' }
   | { status: 'needs-mapping' }
   | { status: 'problem'; problem: ParseProblem | 'too-large' | 'unknown-format' | 'iban-mismatch' }

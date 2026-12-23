@@ -1,7 +1,7 @@
 import type { NestExpressApplication } from '@nestjs/platform-express'
 import request from 'supertest'
 import { inject } from 'vitest'
-import type { ImportPlanItem, ImportResultDto } from '@rappen/core'
+import { CATEGORIES, guessMapping, type ImportPlanItem, type ImportResultDto, type ParsedRow } from '@rappen/core'
 
 process.env['DATABASE_URL'] = inject('databaseUrl')
 
@@ -45,3 +45,41 @@ export async function startWorld(demo: false | { marcoIsDone: boolean } = { marc
   return { app, prisma, routes, seeded: seeded!, as, server: app.getHttpServer(), stop: () => app.close() }
 }
 export type World = Awaited<ReturnType<typeof startWorld>>
+
+export const IBAN = 'CH2609000000000000001'
+
+/** Two people with four accounts and no rows yet. */
+export async function emptyHousehold(world: World) {
+  const { clearAll } = await import('../src/demo/seed.js')
+  const files = await import('../src/demo/files.js')
+  const { prisma } = world
+  await clearAll(prisma)
+  const { id: householdId } = await prisma.household.create({ data: { name: 'Test' } })
+  const user = (name: string) => prisma.user.create({ data: { householdId, name, email: `${name}@example.com`, passwordHash: 'x' } })
+  const [l, m] = [await user('lea'), await user('marco')]
+  await prisma.category.createMany({ data: CATEGORIES.map((c, position) => ({ householdId, position, ...c })) })
+  const account = async (name: string, kind: 'BANK' | 'CARD', ownerId: string | null, iban: string | null = null) =>
+    (await prisma.account.create({ data: { householdId, name, kind, ownerId, iban, currency: 'CHF' } })).id
+  const accounts: Record<string, string> = {
+    joint: await account('Joint', 'BANK', null, IBAN), lea: await account('Lea', 'BANK', l.id),
+    visa: await account('Visa', 'CARD', l.id), marco: await account('Marco', 'BANK', m.id),
+  }
+  const [lea, marco] = [await world.as('lea@example.com'), await world.as('marco@example.com')]
+
+  const importCsv = (who: Person, name: string, rows: ParsedRow[], path = '/imports') => {
+    const isCard = name === 'visa'
+    const content = isCard ? files.toCardCsv(rows) : files.toBankCsv('x', rows)
+    const plan = [{ accountId: accounts[name]!, mapping: guessMapping(content.toString('latin1'), 'windows-1252', { isCard }) }]
+    return who.upload(path, [[`${name}.csv`, content]], plan)
+  }
+  const importCamt = (rows: ParsedRow[], path = '/imports', who = lea) => who.upload(path, [['joint.xml', files.toCamt053(IBAN, rows)]])
+  const spending = async (month: string) => {
+    const { totals } = (await lea.get(`/overview/${month}`)).body
+    return totals.fixed + totals.flexible + totals.unsorted
+  }
+  const categoryId = async (key: string) => (await lea.get('/categories')).body.find((c: { key: string }) => c.key === key).id as string
+  return { householdId, accounts, files, lea, marco, importCsv, importCamt, spending, categoryId }
+}
+export type EmptyHousehold = Awaited<ReturnType<typeof emptyHousehold>>
+
+export const row = (date: string, amount: number, text: string, bankRef: string | null = null): ParsedRow => ({ date, amount, text, bankRef, currency: 'CHF' })

@@ -5,7 +5,7 @@ import {
   type ImportCounts, type ImportFileDto, type ImportPlanItem, type ImportResultDto, ParseError, parseCamt053, parseCsv, type ParsedRow,
   readCsv, splitKnown, type BatchDto,
 } from '@rappen/core'
-import { AppError } from '../common/errors.js'
+import { AppError, notFound } from '../common/errors.js'
 import { PrismaService, type Tx } from '../common/prisma.service.js'
 import { rulesFor, type Viewer } from '../common/viewer.js'
 import type { Prisma } from '../generated/prisma/client.js'
@@ -48,6 +48,10 @@ class PreviewOnly extends Error {
 /** Without NUL characters, which some exports contain and no database takes. */
 const decode = (content: Buffer, encoding: string) => new TextDecoder(encoding).decode(content).replaceAll('\0', '')
 const isXml = (content: Buffer) => /^\s*(\uFEFF)?\s*<(\?xml|[A-Za-z!])/.test(decode(content.subarray(0, 300), 'utf-8'))
+const xmlEncoding = (content: Buffer) => {
+  const declared = /^[^>]{0,100}\bencoding=["']([\w-]{1,40})["']/.exec(content.toString('latin1', 0, 200))?.[1]?.toLowerCase()
+  return declared && /^(iso-8859-1|iso-8859-15|windows-1252|us-ascii)$/.test(declared) ? declared : guessEncoding(content)
+}
 const guessEncoding = (content: Buffer) => (decode(content, 'utf-8').includes('\uFFFD') ? 'windows-1252' : 'utf-8')
 
 /** Full card numbers have no business in a database. Keep the last four digits. */
@@ -66,7 +70,7 @@ export class ImportService {
    */
   async run(viewer: Viewer, files: UploadedFile[], plan: ImportPlanItem[], commit: boolean): Promise<ImportResultDto> {
     try {
-      return await this.prisma.$transaction(async (tx) => {
+      return await this.prisma.exclusively(viewer.householdId, async (tx) => {
         const accounts = await tx.account.findMany({
           where: { householdId: viewer.householdId, OR: [{ ownerId: viewer.userId }, { ownerId: null }] },
           select: accountSelect,
@@ -112,7 +116,7 @@ export class ImportService {
       const known = { ...base, format: 'camt.053' as const }
       try {
         const outcomes = []
-        for (const statement of parseCamt053(decode(file.content, 'utf-8'))) {
+        for (const statement of parseCamt053(decode(file.content, xmlEncoding(file.content)))) {
           const byIban = accounts.find((a) => a.iban !== null && a.iban === statement.iban)
           if (!byIban && !chosen) {
             outcomes.push({ file: { ...known, iban: statement.iban, status: 'needs-account' as const } })
@@ -123,6 +127,11 @@ export class ImportService {
             continue
           }
           const account = byIban ?? chosen!
+          if (statement.iban && !account.iban) {
+            // The partner may have the same account as a private one. Then the question simply comes back next month.
+            const taken = await tx.account.count({ where: { householdId: viewer.householdId, iban: statement.iban } })
+            if (!taken) await tx.account.update({ where: { id: account.id }, data: { iban: (account.iban = statement.iban) } })
+          }
           outcomes.push(await this.store(tx, viewer, account, file, 'camt.053', statement.rows, statement.skipped, statement.iban))
         }
         return outcomes
@@ -163,10 +172,12 @@ export class ImportService {
     account: AccountRecord,
     file: UploadedFile,
     format: 'camt.053' | 'csv',
-    parsed: ParsedRow[],
+    allRows: ParsedRow[],
     skipped: number,
     iban: string | null,
   ): Promise<{ file: ImportFileDto; ids: string[] }> {
+    // There is no exchange rate here, and adding euros to francs would make every sum wrong.
+    const parsed = allRows.filter((r) => r.currency === account.currency)
     const dates = parsed.map((r) => r.date).sort()
     const [firstDate, lastDate] = [dates[0] ?? null, dates.at(-1) ?? null]
     const fileHash = createHash('sha256').update(file.content).digest('hex')
@@ -174,7 +185,7 @@ export class ImportService {
     const known = firstDate
       ? await tx.transaction.findMany({
           where: { accountId: account.id, date: { gte: firstDate, lte: lastDate! } },
-          select: { bankRef: true, dedupeKey: true, amount: true },
+          select: { bankRef: true, dedupeKey: true, date: true, amount: true },
         })
       : []
     const { fresh, already } = splitKnown(account.id, parsed, known)
@@ -190,7 +201,7 @@ export class ImportService {
     return {
       ids,
       file: {
-        fileName: file.name, format, iban, accountId: account.id, status: 'ready', firstDate, lastDate, seenBefore, batchId,
+        fileName: file.name, format, iban, accountId: account.id, status: 'ready', firstDate, lastDate, seenBefore, batchId, foreign: allRows.length - parsed.length,
         counts: { ...NOTHING, rows: parsed.length, fresh: fresh.length, known: already.length, skipped },
       },
     }
@@ -274,6 +285,7 @@ export class ImportService {
   /** Takes back everything one import added, and lets the rest of the ledger settle again. */
   async undo(viewer: Viewer, batchId: string): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
+      if (!(await tx.importBatch.count({ where: { id: batchId, undoneAt: null } }))) throw notFound()
       const gone = await tx.transaction.findMany({ where: { importBatchId: batchId }, select: { id: true } })
       await tx.transaction.updateMany({
         where: { transferPeerId: { in: gone.map((g) => g.id) } },

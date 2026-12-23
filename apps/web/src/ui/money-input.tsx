@@ -4,7 +4,7 @@ import { plainAmount } from '../strings.ts'
 import { cx, Input } from './basics.tsx'
 
 /** An amount as text while typing, as Rappen for everybody else. Null means it is not a number yet. */
-export function MoneyInput({ amount, onAmount, className, ...props }: Omit<ComponentProps<'input'>, 'value' | 'onChange'> & { amount: number | null; onAmount: (amount: number | null) => void }) {
+export function MoneyInput({ amount, onAmount, className, ...props }: Omit<ComponentProps<'input'>, 'value' | 'onChange'> & { amount: number | null; onAmount: (amount: number | null, isEmpty: boolean) => void }) {
   const [text, setText] = useState(amount === null ? '' : plainAmount(amount))
   return (
     <span className="relative block">
@@ -17,7 +17,8 @@ export function MoneyInput({ amount, onAmount, className, ...props }: Omit<Compo
         value={text}
         onChange={(e) => {
           setText(e.target.value)
-          onAmount(e.target.value.trim() ? parseAmount(e.target.value) : null)
+          const isEmpty = !e.target.value.trim()
+          onAmount(isEmpty ? null : parseAmount(e.target.value), isEmpty)
         }}
       />
     </span>

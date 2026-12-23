@@ -20,11 +20,12 @@ export class PrismaService extends PrismaClient implements OnModuleDestroy {
    * Changes to one household happen one after the other. Most of them read first and then decide,
    * and two people, or one double click, must not both decide on the old state.
    * The line in memory keeps those who wait from using up connections, the row lock covers a second process.
+   * Calls cannot be nested: the inner one would wait for the outer one forever.
    */
   exclusively<T>(householdId: string, work: (tx: Tx) => Promise<T>): Promise<T> {
     const turn = async () =>
       this.$transaction(async (tx) => {
-        await tx.$queryRaw`select id from "Household" where id = ${householdId} for update`
+        await tx.$queryRaw`select id from "Household" where id = ${householdId} for no key update`
         return work(tx)
       })
     const result = (this.lines.get(householdId) ?? Promise.resolve()).then(turn)

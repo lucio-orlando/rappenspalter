@@ -1,53 +1,22 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { CATEGORIES, type AccountDto, type ParsedRow, guessMapping } from '@rappen/core'
-import { type Person, startWorld, type World } from './world.js'
+import type { AccountDto, ParsedRow } from '@rappen/core'
+import { type EmptyHousehold, emptyHousehold, IBAN, type Person, row, startWorld, type World } from './world.js'
 
 let world: World
 let lea: Person, marco: Person
-let accounts: Record<string, string>
-let files: typeof import('../src/demo/files.js')
-const IBAN = 'CH2609000000000000001'
+let home: EmptyHousehold
+let { accounts, files, importCsv, importCamt, spending } = {} as EmptyHousehold
 
-beforeAll(async () => {
-  world = await startWorld(false)
-  files = await import('../src/demo/files.js')
-})
+beforeAll(async () => { world = await startWorld(false) })
 afterAll(() => world.stop())
-
 beforeEach(async () => {
-  const { clearAll } = await import('../src/demo/seed.js')
-  const { prisma } = world
-  await clearAll(prisma)
-  const { id: householdId } = await prisma.household.create({ data: { name: 'Test' } })
-  const user = (name: string) => prisma.user.create({ data: { householdId, name, email: `${name}@example.com`, passwordHash: 'x' } })
-  const [l, m] = [await user('lea'), await user('marco')]
-  await prisma.category.createMany({ data: CATEGORIES.map((c, position) => ({ householdId, position, ...c })) })
-  const account = async (name: string, kind: 'BANK' | 'CARD', ownerId: string | null, iban: string | null = null) =>
-    (await prisma.account.create({ data: { householdId, name, kind, ownerId, iban, currency: 'CHF' } })).id
-  accounts = {
-    joint: await account('Joint', 'BANK', null, IBAN), lea: await account('Lea', 'BANK', l.id),
-    visa: await account('Visa', 'CARD', l.id), marco: await account('Marco', 'BANK', m.id),
-  }
-  lea = await world.as('lea@example.com')
-  marco = await world.as('marco@example.com')
+  home = await emptyHousehold(world)
+  ;({ accounts, files, importCsv, importCamt, spending, lea, marco } = home)
 })
 
-const row = (date: string, amount: number, text: string, bankRef: string | null = null): ParsedRow => ({ date, amount, text, bankRef, currency: 'CHF' })
-const csvPlan = (account: string, content: Buffer, isCard = false) => [
-  { accountId: accounts[account]!, mapping: guessMapping(content.toString('latin1'), 'windows-1252', { isCard }) },
-]
-const importCsv = (who: Person, account: string, rows: ParsedRow[], path = '/imports') => {
-  const content = account === 'visa' ? files.toCardCsv(rows) : files.toBankCsv('x', rows)
-  return who.upload(path, [[`${account}.csv`, content]], csvPlan(account, content, account === 'visa'))
-}
-const importCamt = (rows: ParsedRow[], path = '/imports') => lea.upload(path, [['joint.xml', files.toCamt053(IBAN, rows)]])
 const ledger = async () =>
   (await world.prisma.transaction.findMany({ select: { date: true, amount: true, rawText: true }, orderBy: [{ date: 'asc' }, { amount: 'asc' }, { rawText: 'asc' }] }))
     .map((r) => `${r.date} ${r.amount} ${r.rawText}`)
-const spending = async (month: string) => {
-  const { totals } = (await lea.get(`/overview/${month}`)).body
-  return totals.fixed + totals.flexible + totals.unsorted
-}
 
 const coffee = row('2026-11-03', -480, 'KAFI FREIRAUM AARAU')
 const november = [

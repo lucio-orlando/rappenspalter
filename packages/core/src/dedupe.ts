@@ -8,6 +8,7 @@ export const dedupeKey = (accountId: string, row: { date: PlainDate; amount: num
 export interface KnownRow {
   bankRef: string | null
   dedupeKey: string
+  date: PlainDate
   amount: number
 }
 
@@ -33,9 +34,10 @@ export function splitKnown<T extends ParsedRow>(accountId: string, incoming: rea
   const byRef = new Pool()
   const keyOnly = new Pool()
   const anyKey = new Pool()
-  const refKey = (ref: string, amount: number) => `${ref}|${amount}`
+  // Banks use the reference of a standing order or QR bill again every month, so it needs the day.
+  const refKey = (row: { bankRef: string | null; date: PlainDate; amount: number }) => `${row.bankRef}|${row.date}|${row.amount}`
   for (const row of known) {
-    if (row.bankRef) byRef.add(refKey(row.bankRef, row.amount))
+    if (row.bankRef) byRef.add(refKey(row))
     else keyOnly.add(row.dedupeKey)
     anyKey.add(row.dedupeKey)
   }
@@ -46,7 +48,7 @@ export function splitKnown<T extends ParsedRow>(accountId: string, incoming: rea
     let isKnown: boolean
     if (row.bankRef) {
       // The reference decides. Without a match, the row may still have come from a file without references.
-      isKnown = byRef.take(refKey(row.bankRef, row.amount))
+      isKnown = byRef.take(refKey(row))
       if (isKnown) anyKey.take(key)
       else if (keyOnly.take(key)) isKnown = anyKey.take(key)
     } else {
