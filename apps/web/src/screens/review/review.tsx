@@ -280,8 +280,9 @@ function Group({ item, review }: { item: GroupItem; review: ReturnType<typeof us
         above={
           <>
             <TagField key={openRow.id} rows={review.tagged([openRow])} onChange={onChange} quiet />
-            <p className="mt-6 mb-1 text-small font-medium text-quiet">{t.row.category}</p>
-            {review.apart.has(openRow.id) && <Button className="mb-4 w-full" onClick={() => { review.setApart(openRow.id, null); setDialog(null) }}>{r.withOthers}</Button>}
+            {/* The search below moves up by a part of this margin. */}
+            <p className="mt-6 mb-4 text-small font-medium text-quiet">{t.row.category}</p>
+            {review.apart.has(openRow.id) && <Button className="-mt-3 mb-4 w-full" onClick={() => { review.setApart(openRow.id, null); setDialog(null) }}>{r.withOthers}</Button>}
           </>
         } />
       <Dialog open={dialog === 'split'} onClose={() => setDialog(null)} title={t.split.title(group.merchantName)} lead={t.split.of(splitRow.amount)}>

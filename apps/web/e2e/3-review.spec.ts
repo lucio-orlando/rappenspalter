@@ -173,6 +173,13 @@ test('tags are set in Review, for all rows of a shop or for a single one', async
   // Off again for one, in its own window, which stays open for the category.
   await list.first().click()
   const window_ = lea.getByRole('dialog', { name: group.merchantName })
+  // The search stays at the top while the list scrolls, and must not lie over the label above it.
+  for (const width of [360, 1440]) {
+    await lea.setViewportSize({ width, height: 800 })
+    await settled(lea)
+    const [label, search] = [await window_.getByText('Category', { exact: true }).boundingBox(), await window_.getByRole('combobox').boundingBox()]
+    expect(label!.y + label!.height, `the label at ${width}`).toBeLessThanOrEqual(search!.y - 4)
+  }
   await window_.getByRole('button', { name: 'Remove tag Flat party' }).click()
   await expect(window_.getByRole('button', { name: 'Remove tag Flat party' })).toHaveCount(0)
   await window_.getByRole('button', { name: 'Add a tag' }).click()
