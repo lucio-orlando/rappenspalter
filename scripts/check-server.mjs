@@ -109,7 +109,7 @@ try {
     assert.match(psql('create table x (id int)', 'rappen_app').stderr, /permission denied/)
     assert.equal(psql('select count(*) from "User"', 'rappen_app').stdout.trim(), '0')
     // Neither data nor secrets end up in an image.
-    assert.equal(docker('run', '--rm', '--entrypoint', 'sh', `${PROJECT}-migrate`, '-c', 'find /app -not -path "*/node_modules/*" \\( -name ".data" -o -name ".env*" -o -name "*.age" -o -name "backup-key*" \\)'), '')
+    assert.equal(docker('run', '--rm', '--entrypoint', 'sh', `${PROJECT}-migrate`, '-c', 'find /app -type f -not -path "*/node_modules/*" \\( -path "*/.data/*" -o -name ".env*" -o -name "*.age" -o -name "backup-key*" \\)'), '')
   })
 
   await step('a stranger cannot move in, Anna can', async () => {
