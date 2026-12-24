@@ -334,6 +334,13 @@ describe('bills of a credit card', () => {
     'Zahlung an Kreditkarte Viseca Card Services', 'Pagamento fattura carta di credito Viseca', 'Paiement par LSV Viseca', 'Ordre permanent à Swisscard AECS GmbH', 'Belastung eBill 12.11.2026 UBS Kreditkarte', 'Dauerauftrag UBS Switzerland AG Kreditkarte 1234',
     'Lastschrift Zürcher Kantonalbank Kreditkarte', 'Rechnung Raiffeisenbank Kreditkarte', 'Rechnung November UBS Kreditkarte', 'UBS Kreditkarte Rechnung November 2026', 'UBS Kreditkarte, 8098 Zürich', 'PostFinance Kreditkarte 9000 St. Gallen',
     'Topcard Service AG', 'LSV TopCard Service AG 8152 Glattbrugg', 'BonusCard.ch AG 8021 Zürich', 'eBill Bonus Card', 'Migros Bank Cumulus Kreditkarte', 'LSV Migros Cumulus Kreditkarte',
+    // Cards whose names sound like a shop.
+    'Swisscard AECS American Express', 'LSV Swisscard AECS GmbH American Express', 'eBill Swisscard American Express Rechnung', 'Swisscard AECS GmbH Cashback Cards', 'Zahlung an Swisscard Cashback', 'Swisscard AECS Cashback American Express',
+    'Cembra Ikea Kreditkarte', 'Cembra Fnac Mastercard', 'Cembra Conforama Card', 'Cembra TCS Mastercard', 'Swisscard Coop Supercard', 'Swisscard Miles & More Kreditkarte', 'Cembra Cumulus Mastercard',
+    // Other ways to write the payment and the address.
+    'Einzahlung Swisscard AECS GmbH', 'Einzahlung UBS Kreditkarte', 'Monatliche Zahlung Viseca', 'Addebito diretto Viseca', 'Zahlung Empfänger Viseca Payment Services SA', 'Begünstigter: Swisscard AECS GmbH',
+    'CH93 0076 2011 6238 5295 7 Viseca Payment Services SA', 'CH9300762011623852957 UBS Kreditkarte', 'UBS Switzerland AG, Kreditkarten, Postfach, 8098 Zürich', 'Swisscard AECS GmbH Kreditkarte Postfach 227 8810 Horgen',
+    'Viseca Payment Services SA Gebühren 0.00', 'Auftrag an Viseca Payment Services SA, Kosten 0.00', 'UBS Kreditkarte Gebühren CHF 0.00',
   ])('%s', (text) => expect(kindOf(text)).toBe('bill'))
 
   it.each([
@@ -341,12 +348,14 @@ describe('bills of a credit card', () => {
     'Sonnenhof Seon, Zahlung UBS Kreditkarte', 'SONNENHOF UBS KREDITKARTE 1234', 'Schreinerei Huber PostFinance Kreditkarte', 'Praxis Dr. Meier Zahlung mit PostFinance Kreditkarte', 'WERKHOF THALHEIM RAIFFEISEN KREDITKARTE 4521',
     'Sonnenhof Seon Viseca Kreditkarte', 'Werkhof Thalheim, Zahlung Swisscard Mastercard', 'PIZZA24 UBS Kreditkarte', 'Einkauf UBS Kreditkarte 1234', 'Zahlung mit UBS Kreditkarte', 'UBS Kreditkarte 1234 Sonnenhof Seon', 'Zahlung Viseca Kreditkarte Sonnenhof Seon',
     'Achat carte Viseca 12.08.2026 CONFORAMA VILLENEUVE', 'Sonnenhof Seon; UBS Kreditkarte; Zahlung',
+    'Zahlung Viseca Kreditkarte Ikea', 'Zahlung Swisscard Mastercard Coop', 'Ikea Spreitenbach Zahlung Cembra Mastercard', 'Cembra Ikea Kreditkarte Sonnenhof Seon', 'Kauf Swisscard American Express Ikea', 'Zahlung Viseca Ikea',
     // A pass for skiing, and a card of a shop.
     'TopCard 7270 Davos', 'TopCard AG 7050 Arosa', 'TOPCARD', 'Einkauf TopCard 7270 Davos Platz', 'Bonus Card 5000 Aarau', 'Fitness Bonus Card', 'Kiosk Bonuscard',
     // The same banks give loans.
     'Cembra Money Bank Kredit', 'E-Banking Auftrag an Cembra Kredit', 'Cembra Money Bank Kreditvertrag 1234', 'CEMBRA MONEY BANK AG RATE', 'Cembra Money Bank Ratenzahlung', 'Cembra Money Bank crédit', 'Cembra Money Bank prêt personnel',
     'Cembra Money Bank mensualité', 'Cembra Money Bank prestito', 'Cembra Money Bank rata 12', 'Cembra Money Bank Autoleasing', 'LSV Cembra Money Bank AG Leasingrate', 'Cembra Money Bank; 8048 Zürich; Kreditrate',
     // And they take fees.
-    'VISECA KREDITKARTE JAHRESBEITRAG', 'Viseca Jahresbeitrag', 'Swisscard Jahresgebühr', 'Viseca One Gebühr', 'Mahngebühr Swisscard', 'Cornèrcard cotisation annuelle',
+    'VISECA KREDITKARTE JAHRESBEITRAG', 'Viseca Jahresbeitrag', 'Swisscard Jahresgebühr', 'Viseca One Gebühr', 'Mahngebühr Swisscard', 'Cornèrcard cotisation annuelle', 'Swisscard Mahnspesen', 'Viseca Gebühren 20.00',
+    'Cembra Money Bank Finanzierung', 'Cembra Abzahlung', 'Cembra Money Bank Vertrag 12345', 'Cembra Ikea Kreditkarte Rate 3',
   ])('%s is none', (text) => expect(kindOf(text)).toBeNull())
 })

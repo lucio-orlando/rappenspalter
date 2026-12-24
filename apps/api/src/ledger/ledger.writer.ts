@@ -207,11 +207,12 @@ export class LedgerWriter {
     await this.checkCategories(viewer, moves.flatMap((m) => [m.from, m.to]))
     const now = new Map((await this.reader.sortedByTheApp(viewer)).map((r) => [r.id, r]))
     const ids = moves.flatMap((m) => m.ids)
+    const movable = moves.map((m) => ({ ...m, ids: m.ids.filter((id) => now.has(id)) }))
     if (!ids.some((id) => now.has(id)) && !(await this.reader.rows(viewer, { ids, limit: 1 })).length) throw notFound()
     await this.prisma.$transaction(async (tx) => {
-      await lockRows(tx, ids)
-      for (const { from, source, to, ids: moved } of moves) {
-        await moveRows(tx, moved.filter((id) => now.has(id)), { categoryId: to, source: 'SHOP' }, { categoryId: from, source })
+      await lockRows(tx, movable.flatMap((m) => m.ids))
+      for (const { from, source, to, ids: own } of movable) {
+        await moveRows(tx, own, { categoryId: to, source: 'SHOP' }, { categoryId: from, source })
       }
     })
   }

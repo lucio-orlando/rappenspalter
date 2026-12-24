@@ -3,7 +3,7 @@ import { canonical, setOf } from './recognise/fold.js'
 import { namePart } from './recognise/noise.js'
 import { SWISS_PLACES } from './recognise/places.js'
 import { isNoise, wordsOf } from './recognise/reading.js'
-import { BANK_ITSELF, CARD_BANKS, CARD_BILL, CREDIT_CARD, KINDS_OF_CARD, PAYS_A_BILL } from './recognise/words.js'
+import { BANK_ITSELF, CARD_BANKS, CARD_BILL, CARD_COMPANY, CARDS_OF_SHOPS, CREDIT_CARD, KINDS_OF_CARD, PAYS_A_BILL } from './recognise/words.js'
 
 /** Which rows are card bills and payments of one. The shops themselves are in recognise/catalogue. */
 const CREDIT = CREDIT_CARD.map(canonical).join('|')
@@ -16,23 +16,33 @@ const CARD_OF_A_BANK = new RegExp(`\\b(?:(?:(?:MIGROS (?:BANK )?)?CUMULUS|${MIGR
 const BESIDE_THE_NAME = new RegExp(`\\b(?:${MIGROS_BANK}|${CREDIT}|VISA|MASTERCARD)\\b`, 'g')
 const NAMED_CARD = new RegExp(`\\b(?:${CREDIT}|VISA|MASTERCARD)\\b`)
 /** A loan or a fee is spending, whoever takes it. */
-const LOAN_OR_FEE = /\b(?:[A-Z]*KREDIT(?!KARTE)[A-Z]*|CREDITO?|LOAN|DARLEHEN[A-Z]*|HYPOTHEK[A-Z]*|(?:AUTO)?LEASING[A-Z]*|RATEN?|RATENZAHLUNG(?:EN)?|TEILZAHLUNG(?:EN)?|PRETS?|MENSUALITES?|PRESTIT[OI]|RATA|JAHRESBEITRAG|[A-Z]*GEBUHR(?:EN)?|COTISATION|FRAIS|TASSA|SPESE|FEE|[A-Z]*ZINS(?:EN)?)\b/
+const LOAN_OR_FEE = /\b(?:[A-Z]*KREDIT(?!KARTE)[A-Z]*|CREDITO?|LOAN|DARLEHEN[A-Z]*|HYPOTHEK[A-Z]*|(?:AUTO)?LEASING[A-Z]*|RATEN?|RATENZAHLUNG(?:EN)?|TEILZAHLUNG(?:EN)?|PRETS?|MENSUALITES?|PRESTIT[OI]|RATA|JAHRESBEITRAG|[A-Z]*GEBUHR(?:EN)?|[A-Z]*SPESEN|FINANZIERUNG|ABZAHLUNG|VERTRAG|COTISATION|FRAIS|TASSA|SPESE|FEE|[A-Z]*ZINS(?:EN)?)\b/
 const NOT_A_LOAN = new RegExp(`\\b(?:${CREDIT}|CREDIT SUISSE)\\b`, 'g')
 const IN_FRONT = setOf([...PAYS_A_BILL, ...BANK_ITSELF, ...CARD_BANKS])
-const BEHIND = setOf([...PAYS_A_BILL, ...BANK_ITSELF, ...CARD_BILL, ...KINDS_OF_CARD])
+const BEHIND = setOf([...PAYS_A_BILL, ...BANK_ITSELF, ...CARD_BILL, ...KINDS_OF_CARD, 'POSTFACH'])
+const COMPANY = setOf(CARD_COMPANY)
+const CARD_OF_A_SHOP = new RegExp(`\\b(?:${CARDS_OF_SHOPS.map(canonical).join('|')}) (?=(?:${CREDIT}|${KINDS_OF_CARD.join('|')})\\b)`, 'g')
 const PLACES = setOf(SWISS_PLACES.toUpperCase().normalize('NFD').replace(/\p{M}+/gu, '').split(/[^A-Z]+/))
 const CARD_PAYMENT_RECEIVED = /\bIHRE ZAHLUNG\b|\bZAHLUNGSEINGANG\b|\bPAYMENT RECEIVED\b|\bIHR ZAHLUNGSEINGANG\b|\bBESTEN DANK\b/
 
+/** Without what says nothing about the kind of payment: an IBAN with spaces, and costs of zero. */
+const plainWords = (raw: string) => wordsOf(raw).join(' ')
+  .replace(/\b(?:CH|LI)\d{2}(?: [A-Z\d]{4}){4} [A-Z\d]\b/g, ' ')
+  .replace(/\b(?:[A-Z]*GEBUHR(?:EN)?|[A-Z]*SPESEN|KOSTEN|FRAIS|SPESE|FEES?) (?:CHF )?0 00\b/g, ' ')
+  .replace(/\bAMERICAN EXPRESS\b/g, 'AMEX')
+
 /** In doubt it is none: then Review asks, while a purchase taken for a bill would silently be missing. */
 function isCardBill(raw: string, category: CategoryKey | null): boolean {
-  if (category !== null || LOAN_OR_FEE.test(wordsOf(raw).join(' ').replace(NOT_A_LOAN, ' '))) return false
-  const text = wordsOf(namePart(raw)).join(' ')
+  if (LOAN_OR_FEE.test(plainWords(raw).replace(NOT_A_LOAN, ' '))) return false
+  const text = plainWords(namePart(raw))
   const issuer = ISSUER.exec(text)
   const card = issuer ?? CARD_OF_A_BANK.exec(text)
   if (!card) return false
   const front = text.slice(0, card.index).replace(BESIDE_THE_NAME, ' ')
   if (!split(front).every((word) => IN_FRONT.has(word) || isNoise(word))) return false
   const rest = text.slice(card.index + card[0].length)
+  // The name of a card can sound like a shop. It is a bill all the same when nothing but the card is named.
+  if (category !== null) return issuer !== null && split(rest.replace(CARD_OF_A_SHOP, ' ').replace(BESIDE_THE_NAME, ' ')).every((word) => BEHIND.has(word) || COMPANY.has(word) || isNoise(word))
   // An issuer is followed by its address. Behind the word for the card itself there can be a shop.
   const named = issuer && NAMED_CARD.exec(rest)
   if (issuer && !named) return true

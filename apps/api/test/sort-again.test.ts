@@ -261,6 +261,18 @@ describe('Undo', () => {
     })
   })
 
+  it('does not wait for rows it will not move', async () => {
+    await before([['SHELL SEON', null], ['STARBUCKS BERN', null]], 'marco', marco)
+    const { undo: back } = await sort()
+    const secret = await rowId('STARBUCKS BERN')
+    await marco.send('post', '/transactions/visibility', { ids: [secret], visibility: 'HIDDEN' })
+    await world.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`select id from "Transaction" where id = ${secret} for update`
+      expect((await undo(back)).status).toBe(204)
+    })
+    expect(await state()).toMatchObject({ 'SHELL SEON': 'null NONE', 'STARBUCKS BERN': 'restaurants.coffee SHOP' })
+  })
+
   it('takes nothing but such moves', async () => {
     await before([['SHELL SEON', null]])
     const { undo: back } = await sort()
