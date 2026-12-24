@@ -1,4 +1,5 @@
 /** The contract between api and web. Data and reasons only; the web app owns every word. */
+import type { TrendChange } from './trends.js'
 import type { CategoryInfo } from './ledger.js'
 import type { CategoryChange, MonthTotals } from './overview.js'
 import type { ContractState } from './contracts.js'
@@ -162,6 +163,38 @@ export interface YearDto {
   sortFirst: boolean
   tags: { id: string; name: string; total: number }[]
   years: string[]
+}
+
+export interface CategoryTrendDto {
+  categoryId: string
+  /** One for each month, positive. Refunds lower it. */
+  amounts: number[]
+  /** The last three months against those before. Null when it is too early to say. */
+  change: TrendChange | null
+}
+
+/** Finished months in a row, oldest first. The same for both people. */
+export interface TrendsDto {
+  months: MonthTotals[]
+  /** Months in between without any row: a file is missing. */
+  missing: string[]
+  categories: CategoryTrendDto[]
+  /** How many finished months there are in all, for the choice of the period. */
+  available: number
+}
+
+export interface TrendDto extends CategoryTrendDto {
+  months: string[]
+  missing: string[]
+  /** The same months a year earlier. Null where there is no data. */
+  before: (number | null)[]
+  /** The middle of all shown months. */
+  usual: number
+  /** Subcategories, the largest first. The own id stands for the rest. Empty when there are none. */
+  parts: { categoryId: string; amounts: number[] }[]
+  /** `count` is the number of purchases, without refunds. */
+  shops: { merchantId: string | null; name: string; amounts: number[]; count: number }[]
+  moreShops: number
 }
 
 export interface DoubleChargeDto {

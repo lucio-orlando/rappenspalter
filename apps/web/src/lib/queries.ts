@@ -1,7 +1,7 @@
 import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query'
 import type {
   AccountDto, BatchDto, BillsDto, CategoryDto, CheckInDto, ForecastDto, GoalDto, LoginOptionsDto, MeDto, MonthsDto, OverviewDto, ReviewDto, RowsDto, RuleDto,
-  SavingsDto, SharedCostsDto, SimulatorDto, SortAgainDto, TagDto, YearDto,
+  SavingsDto, SharedCostsDto, SimulatorDto, SortAgainDto, TagDto, TrendDto, TrendsDto, YearDto,
 } from '@rappen/core'
 import { useMemo } from 'react'
 import { t } from '../strings.ts'
@@ -34,6 +34,8 @@ export const sharedCostsQuery = queryOptions({ queryKey: ['ledger', 'shared-cost
 export const overviewQuery = (month: string) =>
   queryOptions({ queryKey: ['ledger', 'overview', month], queryFn: () => api.get<OverviewDto>(`/overview/${month}`) })
 export const yearQuery = (year: string) => queryOptions({ queryKey: ['ledger', 'year', year], queryFn: () => api.get<YearDto>(`/years/${year}`) })
+export const trendsQuery = (months: number) => queryOptions({ queryKey: ['ledger', 'trends', months], queryFn: () => api.get<TrendsDto>(`/trends?months=${months}`) })
+export const trendQuery = (id: string, months: number) => queryOptions({ queryKey: ['ledger', 'trend', id, months], queryFn: () => api.get<TrendDto>(`/trends/${id}?months=${months}`) })
 export const checkInQuery = (month: string) =>
   queryOptions({ queryKey: ['ledger', 'check-in', month], queryFn: () => api.get<CheckInDto>(`/check-ins/${month}`) })
 

@@ -42,6 +42,7 @@ The app knows many more shops now. For bookings from before, open Review or Cate
 - **Month:** what you kept, where it went, and what changed.
 - **Import and Review:** files from the bank, most shops sorted by themselves, the rest asked once per shop. A single row can get another category, and rows can get tags.
 - **Check-in:** what was worth it, and one goal for next month.
+- **Trends** (under Spending): what came in and went out over 6, 12 or 24 months, each category with what changed, down to subcategories and shops. Point at any graph, or tap it, for the numbers of a month.
 - **Tags** (under Spending): what a holiday cost in all, across categories, also tagged afterwards.
 - **Limits** (on Month): a monthly amount for flexible costs, mentioned only when it gets tight.
 - **Goals** (under Ahead): what to put aside each month for something, and whether the forecast has room for it.

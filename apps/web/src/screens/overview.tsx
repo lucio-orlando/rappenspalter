@@ -1,18 +1,15 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link, type LinkProps, useNavigate, useParams } from '@tanstack/react-router'
-import { type DoubleChargeDto, median, type NextAction, type OverviewDto } from '@rappen/core'
+import { type DoubleChargeDto, median, type MonthTotals, type NextAction, type OverviewDto, spentIn } from '@rappen/core'
 import { useState } from 'react'
 import { api } from '../lib/api.ts'
 import { useKeys } from '../lib/use-keys.ts'
 import { meQuery, monthsQuery, overviewQuery, useCategories } from '../lib/queries.ts'
 import { chf, chfExact, monthYear, t } from '../strings.ts'
 import { Button, cx, Empty, ErrorNote, Hero, ImportFile, Loading, Money, Placeholder, ScreenTitle, Section } from '../ui/basics.tsx'
-import { SquareChart, squareValue, type SquareColumn } from '../ui/square-chart.tsx'
+import { SquareChart, type SquareColumn } from '../ui/square-chart.tsx'
 import { useAction } from '../ui/use-action.ts'
-import { useRows } from '../ui/use-width.ts'
 import { Limits } from './limits.tsx'
-
-const ROWS = 14
 
 export function OverviewScreen() {
   const { month } = useParams({ from: '/app/month/$month' })
@@ -75,6 +72,9 @@ const Arrow = ({ path }: { path: string }) => (
   </svg>
 )
 
+/** What stands behind the money left in a month. */
+const monthFacts = (m: MonthTotals) => [{ label: t.trends.in, amount: m.income }, { label: t.trends.out, amount: spentIn(m) }, { label: t.trends.kept, amount: m.kept }]
+
 function Month({ data, fading }: { data: OverviewDto; fading: boolean }) {
   const { data: me } = useQuery(meQuery)
   const { totals, difference, history, month } = data
@@ -85,11 +85,11 @@ function Month({ data, fading }: { data: OverviewDto; fading: boolean }) {
   const before = history.slice(0, -1).slice(-6)
   const usual = before.length >= 3 ? median(before.map((m) => m.kept)) : null
   const short = totals.kept < 0
-  const rows = useRows(ROWS)
   const columns: SquareColumn[] = history.map((m) => ({
     month: m.month,
     strong: m.month === month,
     bars: [{ value: m.kept, tone: m.month === month ? 'now' : 'before', label: m.month === month }],
+    facts: monthFacts(m),
   }))
   return (
     <div className={cx('transition-opacity duration-150', fading && 'opacity-60')} aria-busy={fading}>
@@ -108,10 +108,11 @@ function Month({ data, fading }: { data: OverviewDto; fading: boolean }) {
       <div className="mt-12 xl:grid xl:grid-cols-[minmax(0,1fr)_17rem] xl:gap-x-16">
         <div className="min-w-0">
           <section aria-label={s.chartTitle}>
-            <SquareChart columns={columns} text={s.chartText(history)} usual={usual} rows={rows} links />
-            <p className="mt-1 text-small text-quiet">
-              {s.chartTitle}. {s.square(squareValue(columns, 2, rows))} {usual !== null && usual > 0 && s.usual(usual)}
-            </p>
+            <SquareChart columns={columns} label={s.chartTitle} text={s.chartText(history)} usual={usual} links />
+            <div className="mt-1 flex flex-wrap items-center justify-between gap-x-6 text-small text-quiet">
+              <p>{s.chartTitle}. {usual !== null && usual > 0 && s.usual(usual)}</p>
+              <Link to="/trends" className="inline-flex min-h-11 items-center underline decoration-edge underline-offset-4 hover:decoration-ink">{t.trends.link}</Link>
+            </div>
           </section>
           <Changes data={data} />
           <Spending data={data} />
@@ -310,7 +311,7 @@ const OverviewLoading = () => (
     <Placeholder className="mt-3 h-[calc(var(--text-hero)*0.95)] w-full max-w-lg" />
     <Placeholder className="mt-3 h-8 w-full max-w-md" />
     <Placeholder className="mt-8 h-11 w-64" />
-    <div className="squares mt-12 aspect-[36/14] w-full xl:max-w-[calc(100%-21rem)]" />
+    <div className="squares mt-12 h-[21.500rem] w-full xl:max-w-[calc(100%-21rem)]" />
   </Loading>
 )
 

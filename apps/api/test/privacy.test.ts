@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { lastDay } from '@rappen/core'
+import { type CategoryDto, isSpending, lastDay } from '@rappen/core'
 import { type Person, startWorld, type World } from './world.js'
 
 /**
@@ -42,7 +42,8 @@ const privateRows = (owner: 'lea' | 'marco') =>
 async function urls(viewer: Person): Promise<string[]> {
   const months = (await viewer.get('/months')).body.months.map((m: { month: string }) => m.month) as string[]
   const row = (await viewer.get('/transactions')).body.rows[0].id
-  const categories = (await viewer.get('/categories')).body.map((c: { id: string }) => c.id) as string[]
+  const all = (await viewer.get('/categories')).body as CategoryDto[]
+  const categories = all.map((c) => c.id)
   const tags = (await viewer.get('/tags')).body.map((t: { id: string }) => t.id) as string[]
   expect(tags).toHaveLength(2)
   const concrete: Record<string, string[]> = {
@@ -67,6 +68,8 @@ async function urls(viewer: Person): Promise<string[]> {
     '/overview/:month': months.map((m) => `/overview/${m}`),
     '/check-ins/:month': months.map((m) => `/check-ins/${m}`),
     '/years/:year': ['/years/2025', '/years/2026'],
+    '/trends': ['/trends', '/trends?months=36'],
+    '/trends/:id': all.filter(isSpending).map((c) => `/trends/${c.id}?months=36`),
     '/transactions': [
       ...Array.from({ length: 16 }, (_, page) => `/transactions?page=${page}`),
       ...months.map((m) => `/transactions?month=${m}`),

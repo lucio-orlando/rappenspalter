@@ -8,12 +8,10 @@ import { chf, monthYear, t } from '../strings.ts'
 import { AheadTabs } from '../ui/ahead-tabs.tsx'
 import { Button, cx, ErrorNote, Hero, ImportFile, Loading, Money, Placeholder, ScreenTitle, Section } from '../ui/basics.tsx'
 import { Amount, Balance, Salary, usePlan, UsualMonth } from '../ui/plan-fields.tsx'
-import { SquareChart, squareValue, type SquareColumn } from '../ui/square-chart.tsx'
+import { SquareChart, type SquareColumn } from '../ui/square-chart.tsx'
 import { useAction } from '../ui/use-action.ts'
-import { useRows } from '../ui/use-width.ts'
 
 const a = t.ahead
-const ROWS = 10
 
 export function AheadScreen() {
   const { data, error, refetch } = useQuery(forecastQuery)
@@ -70,9 +68,8 @@ function Ahead({ data, goals }: { data: ForecastDto; goals: GoalDto[] }) {
 }
 
 function Result({ result, hasBalance, notes }: { result: Forecast; hasBalance: boolean; notes: string[] }) {
-  const rows = useRows(ROWS)
   const last = result.months.length - 1
-  const columns: SquareColumn[] = result.months.map((m, i) => ({ month: m.month, strong: i === last, bars: [{ value: m.balance, tone: i === last ? 'now' : 'before', label: i === last }] }))
+  const columns: SquareColumn[] = result.months.map((m, i) => ({ month: m.month, strong: i === last, bars: [{ value: m.balance, tone: i === last ? 'now' : 'before', label: i === last }], facts: [{ label: hasBalance ? t.trends.balance : t.trends.kept, amount: m.balance }, { label: t.trends.in, amount: m.income }, { label: t.trends.out, amount: m.spending }] }))
   return (
     <>
       <div aria-live="polite" aria-atomic>
@@ -82,8 +79,8 @@ function Result({ result, hasBalance, notes }: { result: Forecast; hasBalance: b
         {notes.map((note) => <p key={note} className="mt-2 text-quiet">{note}</p>)}
       </div>
       <div className="mt-8">
-        <SquareChart columns={columns} rows={rows} text={a.chartText(result.months)} />
-        <p className="mt-1 text-small text-quiet">{hasBalance ? a.chart : a.chartKept}. {t.overview.square(squareValue(columns, 2, rows))}</p>
+        <SquareChart columns={columns} label={hasBalance ? a.chart : a.chartKept} text={a.chartText(result.months)} />
+        <p className="mt-1 text-small text-quiet">{hasBalance ? a.chart : a.chartKept}.</p>
       </div>
     </>
   )

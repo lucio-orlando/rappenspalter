@@ -21,6 +21,7 @@ import { JoinScreen } from './screens/setup/join.tsx'
 import { SetupScreen } from './screens/setup/setup.tsx'
 import { TagScreen } from './screens/tag.tsx'
 import { TagsScreen } from './screens/tags.tsx'
+import { TrendsScreen } from './screens/trends.tsx'
 import { WhatIfScreen } from './screens/what-if.tsx'
 import { YearScreen } from './screens/year.tsx'
 import { t } from './strings.ts'
@@ -149,6 +150,15 @@ const rows = createRoute({
   }),
   component: RowsScreen,
 })
+const trends = createRoute({
+  getParentRoute: () => app,
+  path: '/trends',
+  validateSearch: (search: Record<string, unknown>): { category?: string; months?: number } => {
+    const category = text(search['category'])
+    return { ...(category ? { category } : {}), ...(search['months'] === 6 || search['months'] === 24 ? { months: search['months'] } : {}) }
+  },
+  component: TrendsScreen,
+})
 const tag = createRoute({
   getParentRoute: () => app,
   path: '/tags/$id',
@@ -182,7 +192,7 @@ const checkIn = createRoute({
   component: CheckInScreen,
 })
 
-const tree = root.addChildren([login, join, setup, app.addChildren([home, month, year, rows, tag, ...screens]), signedIn.addChildren([checkIn])])
+const tree = root.addChildren([login, join, setup, app.addChildren([home, month, year, rows, trends, tag, ...screens]), signedIn.addChildren([checkIn])])
 
 export const createAppRouter = (client: QueryClient) =>
   createRouter({ routeTree: tree, context: { client }, scrollRestoration: true, defaultPreload: 'intent', defaultPreloadStaleTime: 0 })

@@ -44,7 +44,7 @@ test('what if: numbers move while typing, and a scenario can be kept', async ({ 
   await expect(result).toContainText('CHF 100 less than today')
   await lea.getByRole('button', { name: 'Add a change' }).click()
   await lea.getByRole('button', { name: 'More or less of something' }).click()
-  await lea.getByRole('slider').press('ArrowLeft')
+  await lea.getByRole('slider', { name: 'How much Groceries' }).press('ArrowLeft')
   await expect(lea.getByText('5 % less')).toBeVisible()
   await inspect(lea, 'what if with changes')
   await lea.setViewportSize(PHONE)

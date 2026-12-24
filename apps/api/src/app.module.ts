@@ -31,6 +31,8 @@ import { SortAgain } from './ledger/sort-again.js'
 import { TransferMarks } from './ledger/transfer-marks.js'
 import { OverviewController } from './overview/overview.controller.js'
 import { OverviewService } from './overview/overview.service.js'
+import { TrendsController } from './overview/trends.controller.js'
+import { TrendsService } from './overview/trends.service.js'
 import { YearController } from './overview/year.controller.js'
 import { YearService } from './overview/year.service.js'
 import { ReviewController } from './review/review.controller.js'
@@ -82,8 +84,8 @@ export class PlanningModule {}
 
 @Module({
   imports: [LedgerModule, ImportModule, PlanningModule],
-  controllers: [OverviewController, YearController, CheckInController],
-  providers: [OverviewService, YearService, CheckInService],
+  controllers: [OverviewController, YearController, TrendsController, CheckInController],
+  providers: [OverviewService, YearService, TrendsService, CheckInService],
 })
 export class MonthModule {}
 

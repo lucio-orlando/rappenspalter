@@ -6,8 +6,8 @@ import { monthsQuery, useCategories, yearQuery } from '../lib/queries.ts'
 import { useKeys } from '../lib/use-keys.ts'
 import { monthName, t } from '../strings.ts'
 import { cx, Empty, ErrorNote, Hero, ImportFile, Loading, Money, Placeholder, ScreenTitle, Section } from '../ui/basics.tsx'
+import { FlowChart } from '../ui/flow-chart.tsx'
 import { SortFirst } from '../ui/sort-again.tsx'
-import { squares, squareValue } from '../ui/square-chart.tsx'
 import { PeriodSwitch } from './overview.tsx'
 
 export function YearScreen() {
@@ -72,17 +72,31 @@ function Year({ data, fading }: { data: YearDto; fading: boolean }) {
 const ACROSS = 10
 const DOWN = 3
 
+const STEPS = [2500, 5000, 10_000, 20_000, 25_000, 50_000, 100_000, 200_000, 250_000, 500_000, 1_000_000, 2_000_000, 5_000_000, 10_000_000, 25_000_000, 100_000_000]
+/** How much one square stands for, so that the best month still fits. */
+const squareValue = (amounts: number[]) => STEPS.find((step) => Math.max(0, ...amounts) / step <= ACROSS * DOWN) ?? STEPS.at(-1)!
+
+/** Squares filled one by one from the bottom, like counting in a school notebook. The last one only as far as it is used. */
+function squares(total: number): string {
+  let path = ''
+  for (let i = 0; i < Math.min(ACROSS * DOWN, Math.ceil(total - 0.08)); i++) {
+    const height = 9 * Math.min(1, total - i)
+    path += `M${(i % ACROSS) * 10 + 1} ${((DOWN - Math.floor(i / ACROSS)) * 10 - height).toFixed(1)}h9v${height.toFixed(1)}h-9z`
+  }
+  return path
+}
+
 /** All twelve, so that a month has its place. One square means the same in each of them. */
 function Months({ data: { year, months } }: { data: YearDto }) {
   const id = useId()
-  const square = squareValue(months.map((m) => ({ month: m.month, bars: [{ value: Math.abs(m.kept), tone: 'now' }] })), ACROSS, DOWN + 1)
+  const square = squareValue(months.map((m) => Math.abs(m.kept)))
   const paper = (kept: number | undefined) => (
     <svg aria-hidden viewBox={`0 0 ${ACROSS * 10 + 1} ${DOWN * 10 + 1}`} className="my-2 block w-full">
       <path
         d={`${Array.from({ length: ACROSS + 1 }, (_, i) => `M${i * 10 + 0.5} 0v${DOWN * 10 + 1}`).join('')}${Array.from({ length: DOWN + 1 }, (_, i) => `M0 ${i * 10 + 0.5}h${ACROSS * 10 + 1}`).join('')}`}
         className="fill-none stroke-square"
       />
-      {kept !== undefined && <path d={squares(Math.abs(kept), square, 0.5, DOWN * 10 + 0.5, 10, ACROSS)} className={kept < 0 ? 'fill-ochre-mark' : 'fill-green'} />}
+      {kept !== undefined && <path d={squares(Math.abs(kept) / square)} className={kept < 0 ? 'fill-ochre-mark' : 'fill-green'} />}
     </svg>
   )
   return (
@@ -166,11 +180,13 @@ function Worth({ data: { worth } }: { data: YearDto }) {
 }
 
 /** What was kept, and what experiments have proven. The second is never added to the first. */
-function Saved({ data: { year, totals, proven, sortFirst } }: { data: YearDto }) {
+function Saved({ data }: { data: YearDto }) {
+  const { year, totals, proven, sortFirst } = data
   const y = t.year
   const line = 'flex flex-wrap justify-between gap-x-6 border-b border-rule py-2.5'
   return (
     <Section title={y.saved} className="!mt-16">
+      <div className="mt-6 mb-8"><FlowChart months={data.months} /></div>
       <dl className="max-w-md border-t border-rule">
         <div className={line}><dt>{y.cameIn}</dt><dd><Money amount={totals.income} /></dd></div>
         <div className={line}><dt>{y.wentOut}</dt><dd><Money amount={totals.spending} /></dd></div>

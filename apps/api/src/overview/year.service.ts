@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common'
-import { lastDay, RUN_MONTHS, sum, worthIt, type YearDto, yearChanges } from '@rappen/core'
+import { lastDay, RUN_MONTHS, spentIn, sum, worthIt, type YearDto, yearChanges } from '@rappen/core'
 import { notFound } from '../common/errors.js'
 import type { Viewer } from '../common/viewer.js'
 import { HouseholdService, monthsWithData, yearsWithData } from '../household/household.service.js'
@@ -37,7 +37,7 @@ export class YearService {
       months,
       totals: {
         income: total((m) => m.income),
-        spending: total((m) => m.fixed + m.flexible + m.unsorted + m.private),
+        spending: total(spentIn),
         kept: total((m) => m.kept),
         invested: total((m) => m.invested),
       },

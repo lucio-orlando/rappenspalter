@@ -7,16 +7,14 @@ import { monthYear, t } from '../strings.ts'
 import { Button, Choice, cx, Empty, ErrorNote, Field, Hero, ImportFile, Input, Loading, Money, Placeholder, ScreenTitle, Select } from '../ui/basics.tsx'
 import { AheadTabs } from '../ui/ahead-tabs.tsx'
 import { MoneyInput } from '../ui/money-input.tsx'
-import { SquareChart, squareValue, type SquareColumn } from '../ui/square-chart.tsx'
+import { SquareChart, type SquareColumn } from '../ui/square-chart.tsx'
 import { useAction } from '../ui/use-action.ts'
-import { useRows } from '../ui/use-width.ts'
 
 const w = t.whatIf
 interface Draft {
   key: number
   change: ScenarioChange
 }
-const ROWS = 12
 
 export const WhatIfScreen = () => (
   <>
@@ -124,8 +122,7 @@ const Tab = ({ active, onClick, children }: { active: boolean; onClick: () => vo
 )
 
 function Result({ before, after, changed, hasBalance }: { before: SimulationResult; after: SimulationResult; changed: boolean; hasBalance: boolean }) {
-  const rows = useRows(ROWS)
-  const columns: SquareColumn[] = before.months.map((m, i) => ({ month: m.month, bars: changed ? [{ value: m.net, tone: 'before' }, { value: after.months[i]!.net, tone: 'now' }] : [{ value: m.net, tone: 'before' }] }))
+  const columns: SquareColumn[] = before.months.map((m, i) => ({ month: m.month, facts: [{ label: w.today, amount: m.net, tone: 'before' }, ...(changed ? [{ label: w.scenario, amount: after.months[i]!.net, tone: 'now' as const }] : [])], bars: changed ? [{ value: m.net, tone: 'before' }, { value: after.months[i]!.net, tone: 'now' }] : [{ value: m.net, tone: 'before' }] }))
   const metrics: [string, number, number, string?][] = [
     [w.typical, before.typicalMonth, after.typicalMonth],
     [w.worst, before.worstMonth.net, after.worstMonth.net, monthYear(after.worstMonth.month)],
@@ -140,12 +137,7 @@ function Result({ before, after, changed, hasBalance }: { before: SimulationResu
         {changed ? <p className="text-title font-semibold tracking-tight">{w.diff(after.typicalMonth - before.typicalMonth)}</p> : <p className="mt-2 text-lead text-quiet">{w.sentence(0, 0)}</p>}
       </div>
       <div className="mt-8">
-        <SquareChart columns={columns} rows={rows} text={w.chartText(before.months.map((m, i) => ({ month: m.month, before: m.net, after: after.months[i]!.net })))} />
-        <p className="mt-1 flex flex-wrap items-center gap-x-5 text-small text-quiet">
-          <span className="flex items-center gap-2"><span aria-hidden className="size-3 bg-pencil" />{w.today}</span>
-          {changed && <span className="flex items-center gap-2"><span aria-hidden className="size-3 bg-green" />{w.scenario}</span>}
-          <span>{t.overview.square(squareValue(columns, changed ? 1 : 2, rows))}</span>
-        </p>
+        <SquareChart columns={columns} label={w.result} text={w.chartText(before.months.map((m, i) => ({ month: m.month, before: m.net, after: after.months[i]!.net })))} />
       </div>
       <table className="mt-8 w-full">
         <thead>

@@ -236,3 +236,12 @@ Ranked by money or time saved in a year against the effort, and by how well they
 - **No verdict while rows wait to be sorted again that would change it.** After the update fuel goes to Car, while old rows are still in Transport: an experiment on Transport would have "proven" a saving that never happened. Savings and the year then lead to Review.
 - **Rows that only move inside a category hold nothing back,** they cannot change the result.
 - **Known price: Savings and the year take about 0.2 s instead of 0.1 s with 10'000 rows,** when an experiment has a result. A second way to read rows, beside the one that guards privacy, would be worse.
+
+## Graphs (24 December 2026)
+- **The squares stay, but as paper and not as counting stones.** Two squares next to each other with a cut one on top gave every column a step, and nobody could read an amount. Now a column is exactly as tall as its amount, and a scale says how much that is.
+- **The numbers of a month stand above the graph, not in a bubble over it.** A bubble hides what it is about, and under a finger nobody can read it. The same line is the legend.
+- **Trends has only finished months.** A month that is half over would always look like saving.
+- **"More than before" compares the middle of three months with the middle of up to six before them.** The latest month has to agree, and it takes CHF 40 and a tenth. Otherwise yearly bills would look like a trend.
+- **A month without a file is empty and says so.** It counts neither as zero nor into an average.
+- **Each small picture has its own scale,** and says so. On a common one everything but the rent would be flat.
+- **Trends counts what the two share,** the same for both. Private money is only in the monthly total of closed months, as on Month.

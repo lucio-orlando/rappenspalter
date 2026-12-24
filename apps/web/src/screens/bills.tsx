@@ -9,7 +9,6 @@ import { LetterDialog } from './letter.tsx'
 import { Dialog } from '../ui/dialog.tsx'
 import { SquareChart } from '../ui/square-chart.tsx'
 import { useAction } from '../ui/use-action.ts'
-import { useRows } from '../ui/use-width.ts'
 
 const b = t.bills
 const per = (s: SeriesDto) => (s.amountKind === 'fixed' ? b.each(s.typicalAmount, s.interval) : b.about(s.typicalAmount, s.interval))
@@ -77,11 +76,10 @@ function Found({ series }: { series: SeriesDto[] }) {
 }
 
 function Timeline({ timeline }: { timeline: BillsDto['timeline'] }) {
-  const rows = useRows(8)
   const landing = timeline.filter((m) => m.bills.length > 0)
   return (
     <Section title={b.timeline}>
-      <SquareChart columns={timeline.map((m) => ({ month: m.month, strong: m.total > 0, bars: [{ value: m.total, tone: 'mark', label: m.total > 0 }] }))} text={b.timelineText(landing.flatMap((m) => m.bills))} rows={rows} />
+      <SquareChart columns={timeline.map((m) => ({ month: m.month, strong: m.total > 0, bars: [{ value: m.total, tone: 'mark', label: m.total > 0 }], facts: [{ label: t.nav.bills, amount: m.total }] }))} label={b.timeline} text={b.timelineText(landing.flatMap((m) => m.bills))} start={Math.max(0, timeline.findIndex((m) => m.total > 0))} />
       <ul className="mt-5 grid gap-x-12 md:grid-cols-2">
         {landing.map((m) => (
           <li key={m.month} className="border-t border-rule py-3">

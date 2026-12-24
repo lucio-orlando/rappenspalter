@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { useNavigate, useSearch } from '@tanstack/react-router'
+import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { isSpending, type RowDto } from '@rappen/core'
 import { useEffect, useRef, useState } from 'react'
 import { accountsQuery, exportUrl, meQuery, monthsQuery, type RowSearch, rowsQuery, tagsQuery, useCategories } from '../lib/queries.ts'
@@ -55,7 +55,10 @@ export function RowsScreen() {
           <div className={cx('transition-opacity', isPlaceholderData && 'opacity-60')}>
             <div className="mb-3 flex flex-wrap items-center justify-between gap-x-6">
               <p aria-live="polite" className="text-lead font-semibold">{r.summary(data.count, data.total, search.type !== undefined)}{data.count > data.rows.length && <span className="block text-small font-normal text-quiet">{r.page(page * PAGE + 1, page * PAGE + data.rows.length)}</span>}</p>
+              <span className="flex flex-wrap gap-x-6">
+              {search.category && search.category !== 'none' && isSpending(byId.get(search.category) ?? { kind: 'INCOME' }) && <Button asChild kind="quiet"><Link to="/trends" search={{ category: search.category }}>{t.trends.over}</Link></Button>}
               <Button asChild kind="quiet"><a href={exportUrl(search)} download title={r.saveHint}>{r.save}</a></Button>
+              </span>
             </div>
             {data.parts.length > 0 && <Parts parts={data.parts} category={search.category} linkTo={(c) => ({ to: '/rows', search: { ...search, category: c ?? 'none', page: undefined } })} />}
             <RowList rows={data.rows} onOpen={setOpen} byDay={!search.sort} />

@@ -18,6 +18,9 @@ export interface MonthTotals {
   kept: number
 }
 
+/** Everything that went out in a month. */
+export const spentIn = (m: Pick<MonthTotals, 'fixed' | 'flexible' | 'unsorted' | 'private'>): number => m.fixed + m.flexible + m.unsorted + m.private
+
 export type ChangeReason =
   | { type: 'new-merchant'; merchantName: string; amount: number }
   | { type: 'merchant-more'; merchantName: string; amount: number }
