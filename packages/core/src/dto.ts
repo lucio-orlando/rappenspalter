@@ -407,6 +407,11 @@ export interface GoalDto extends GoalInput {
   id: string
 }
 
+/** What an undo needs besides the goal itself, so that it comes back to its place in the list. */
+export interface GoalGoneDto {
+  createdAt: string
+}
+
 export interface SharedCostsDto {
   /** The way chosen last. Null while they do not share. */
   rule: { way: 'half' | 'salary'; from: string; myPercent: number } | null

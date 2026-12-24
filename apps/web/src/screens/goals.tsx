@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { type ForecastDto, type GoalDto, type GoalInput, goalOutlooks, type GoalOutlook, monthOf, predict, shiftMonth } from '@rappen/core'
+import { type ForecastDto, type GoalDto, type GoalGoneDto, type GoalInput, goalOutlooks, type GoalOutlook, monthOf, predict, shiftMonth } from '@rappen/core'
 import { type FormEvent, useState } from 'react'
 import { api } from '../lib/api.ts'
 import { forecastQuery, goalsQuery, meQuery } from '../lib/queries.ts'
@@ -89,6 +89,10 @@ function Goal({ goal, outlook, onOpen }: { goal: GoalDto; outlook: GoalOutlook; 
   )
 }
 
+/** What is wrong with an amount, or null. An empty field is not wrong. */
+const problemOf = (amount: number | null, least: 0 | 1) =>
+  amount === null ? null : Number.isNaN(amount) ? g.unreadable : amount < least ? (least ? g.tooSmall : g.negative) : amount > MOST ? g.tooLarge(MOST) : null
+
 function GoalForm({ goal, onDone }: { goal: GoalDto | null; onDone: () => void }) {
   const act = useAction()
   const now = monthOf(useQuery(meQuery).data!.today)
@@ -97,10 +101,10 @@ function GoalForm({ goal, onDone }: { goal: GoalDto | null; onDone: () => void }
   const [amount, setAmount] = useState<number | null>(goal?.amount ?? null)
   const [saved, setSaved] = useState<number | null>(goal?.saved ?? null)
   const [month, setMonth] = useState(goal?.month ?? shiftMonth(now, 12))
-  const badAmount = amount !== null && !(amount >= 1 && amount <= MOST)
-  const badSaved = saved !== null && !(saved >= 0 && saved <= MOST)
+  const badAmount = problemOf(amount, 1)
+  const badSaved = problemOf(saved, 0)
   const complete = name.trim() !== '' && amount !== null && !badAmount && !badSaved
-  const read = (set: (amount: number | null) => void) => (next: number | null, isEmpty: boolean) => set(isEmpty ? null : (next ?? Number.NaN))
+  const read = (set: (amount: number | null) => void) => (next: number | null, isEmpty: boolean, isTooLarge: boolean) => set(isEmpty ? null : (next ?? (isTooLarge ? Infinity : Number.NaN)))
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
@@ -110,13 +114,15 @@ function GoalForm({ goal, onDone }: { goal: GoalDto | null; onDone: () => void }
     const { id, ...before } = goal
     act.mutate({ run: () => api.put(`/goals/${id}`, body), say: g.saved, undo: () => api.put(`/goals/${id}`, { ...before, restore: true }) }, { onSuccess: onDone })
   }
-  const remove = ({ id, ...before }: GoalDto) =>
-    act.mutate({ run: () => api.delete(`/goals/${id}`), say: g.deleted, undo: () => api.post('/goals', { ...before, restore: true }) }, { onSuccess: onDone })
+  const remove = ({ id, ...before }: GoalDto) => {
+    let gone: GoalGoneDto
+    act.mutate({ run: async () => (gone = await api.delete<GoalGoneDto>(`/goals/${id}`)), say: g.deleted, undo: () => api.post('/goals', { ...before, ...gone, restore: true }) }, { onSuccess: onDone })
+  }
   return (
     <form onSubmit={submit} noValidate className="grid grid-cols-1 gap-5">
       <Field label={g.name}>{(id) => <Input id={id} required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />}</Field>
-      <Field label={g.amount} error={badAmount ? g.unreadable : null}>{(id, note) => <MoneyInput id={id} aria-describedby={note} aria-invalid={badAmount} amount={goal?.amount ?? null} onAmount={read(setAmount)} />}</Field>
-      <Field label={g.putAside} hint={g.putAsideHint} error={badSaved ? g.unreadable : null}>{(id, note) => <MoneyInput id={id} aria-describedby={note} aria-invalid={badSaved} amount={goal?.saved ?? null} onAmount={read(setSaved)} />}</Field>
+      <Field label={g.amount} error={badAmount}>{(id, note) => <MoneyInput id={id} aria-describedby={note} aria-invalid={badAmount !== null} amount={goal?.amount ?? null} onAmount={read(setAmount)} />}</Field>
+      <Field label={g.putAside} hint={g.putAsideHint} error={badSaved}>{(id, note) => <MoneyInput id={id} aria-describedby={note} aria-invalid={badSaved !== null} amount={goal?.saved ?? null} onAmount={read(setSaved)} />}</Field>
       <MonthField month={month} now={now} kept={goal?.month} onChange={setMonth} />
       {act.isError && <p role="alert" className="text-red">{messageFor(act.error)}</p>}
       <div className="flex flex-wrap justify-end gap-3">
@@ -136,7 +142,8 @@ function MonthField({ month, now, kept, onChange }: { month: string; now: string
   const years = [...new Set([...Array.from({ length: YEARS_AHEAD + 1 }, (_, i) => String(first + i)), ...(kept ? [kept.slice(0, 4)] : [])])].sort()
   /** Over, except for the month the goal already has. */
   const isOver = (value: string) => value < now && value !== kept
-  const pick = (value: string) => onChange(isOver(value) ? now : value)
+  // Back in the year of a goal that has passed, its own month is the only one that is left to pick.
+  const pick = (value: string) => onChange(!isOver(value) ? value : kept?.slice(0, 4) === value.slice(0, 4) ? kept : now)
   return (
     <fieldset>
       <legend className="mb-1 block text-small font-medium text-quiet">{g.by}</legend>

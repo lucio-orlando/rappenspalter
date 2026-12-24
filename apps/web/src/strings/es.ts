@@ -437,13 +437,13 @@ export const t: Words = {
 
   goals: {
     tab: 'Objetivos', title: 'Objetivos de ahorro', lead: 'Para qué queréis apartar dinero, y si os llega.',
-    add: 'Añadir un objetivo de ahorro', change: 'Cambiar el objetivo de ahorro', both: 'Lo veis y lo cambiáis los dos.',
-    name: '¿Para qué es?', amount: 'Cuánto cuesta', putAside: 'Ya apartado', putAsideHint: 'Vacío cuenta como nada.', unreadable: 'Escribe un importe, por ejemplo 3000.',
+    add: 'Añadir un objetivo de ahorro', change: 'Cambiar el objetivo de ahorro', both: 'Lo podéis ver y cambiar en común.',
+    name: '¿Para qué es?', amount: 'Cuánto cuesta', putAside: 'Ya apartado', putAsideHint: 'Vacío cuenta como nada.', unreadable: 'Escribe un importe, por ejemplo 3000.', tooSmall: 'Escribe más de 0.', negative: 'Escribe 0 o más.', tooLarge: (most) => `Escribe como máximo ${chf(most)}.`,
     by: 'Para finales de', month: 'Mes', year: 'Año',
-    of: (putAside, amount) => `${chf(putAside)} de ${chf(amount)}`, until: (month) => `hasta finales de ${monthYear(month)}`,
+    of: (putAside, amount) => `${chf(putAside)} de ${chf(amount)}`, until: (month) => `para finales de ${monthYear(month)}`,
     reached: 'Ya está todo apartado.', past: (missing) => `Todavía faltan ${chf(missing)}, y no queda ningún mes entero.`,
     perMonth: (amount) => `Apartad ${chf(amount)} al mes.`, enough: (amount) => `Os llega: apartad ${chf(amount)} al mes.`,
-    later: (amount, month) => `No a tiempo: hacen falta ${chf(amount)} al mes, y con lo que sobra no llegáis hasta finales de ${monthYear(month)}.`,
+    later: (amount, month) => `No a tiempo: hacen falta ${chf(amount)} al mes, y con lo que sobra solo llegáis a finales de ${monthYear(month)}.`,
     never: (amount) => `No a la vista: hacen falta ${chf(amount)} al mes, y lo que sobra no alcanza ni en diez años.`,
     measured: (from) => `Cuenta lo que sobra según la previsión, a partir de ${monthYear(from)}. Lo que hay hoy en vuestras cuentas no cuenta.`,
     order: 'Primero van los objetivos con el mes más cercano.', noForecast: 'Para ver si os llega, decid cuánto ganáis y gastáis.', toForecast: 'Ir a la previsión',

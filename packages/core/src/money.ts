@@ -36,7 +36,11 @@ export function formatMoney(amount: Rappen, options: FormatOptions = {}): string
  * Reads an amount as people and banks write it, without ever going through a float:
  * 1'234.50, 1’234,50, 1.234,50, -12.5, 12.50-, CHF 5
  */
-export function parseAmount(input: string): Rappen | null {
+export const parseAmount = (input: string): Rappen | null => inRange(readAmount(input))
+/** It can be read, but no field and no bank file takes that much. */
+export const isTooLarge = (input: string) => readAmount(input) === 'too-large'
+
+function readAmount(input: string): Rappen | 'too-large' | null {
   let text = input.replace(/[\s\u00a0\u202f'’`´]/g, '').replace(/^(CHF|EUR|USD|GBP)|(CHF|EUR|USD|GBP)$/gi, '')
   if (text === '') return null
   // Five francs flat: 5.- or 5.--
@@ -77,15 +81,16 @@ export function parseAmount(input: string): Rappen | null {
 export function parseDecimal(input: string): Rappen | null {
   const match = /^([+-]?)(\d{0,12})(?:\.(\d{0,20}))?$/.exec(input.trim())
   if (!match || !(match[2] || match[3])) return null
-  return toRappen(match[2]!, match[3] ?? '', match[1] === '-')
+  return inRange(toRappen(match[2]!, match[3] ?? '', match[1] === '-'))
 }
 
 const LARGEST = 2_000_000_000
+const inRange = (amount: Rappen | 'too-large' | null) => (amount === 'too-large' ? null : amount)
 
-function toRappen(whole: string, fraction: string, negative: boolean): Rappen | null {
+function toRappen(whole: string, fraction: string, negative: boolean): Rappen | 'too-large' | null {
   if (/[1-9]/.test(fraction.slice(2))) return null
   const value = Number(whole || '0') * 100 + Number(fraction.slice(0, 2).padEnd(2, '0'))
-  if (!Number.isSafeInteger(value) || value > LARGEST) return null
+  if (value > LARGEST) return 'too-large'
   return negative && value !== 0 ? -value : value
 }
 

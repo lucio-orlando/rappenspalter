@@ -33,5 +33,5 @@ export const api = {
   get: <T>(path: string) => call<T>('GET', path),
   post: <T = void>(path: string, body?: unknown) => call<T>('POST', path, body),
   put: <T = void>(path: string, body: unknown) => call<T>('PUT', path, body),
-  delete: (path: string) => call<void>('DELETE', path),
+  delete: <T = void>(path: string) => call<T>('DELETE', path),
 }

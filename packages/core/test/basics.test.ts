@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  addDays, addMonths, cleanMerchant, dayNumber, daysBetween, formatMoney, fromDayNumber, isPlainDate, lastDay, median,
+  addDays, addMonths, cleanMerchant, dayNumber, daysBetween, formatMoney, fromDayNumber, isPlainDate, isTooLarge, lastDay, median,
   monthsUpTo, parseAmount, parseDate, seededRandom, shiftMonth, weekday,
 } from '../src/index.js'
 
@@ -77,4 +77,9 @@ describe('merchant names', () => {
     expect(cleanMerchant('BUCHLADEN 5123 45XX XXXX 9988').name).not.toMatch(/\d{4}/)
     expect(cleanMerchant('BUCHLADEN 512345******9988').name).toBe('Buchladen')
   })
+})
+
+it('knows an amount that is too large from one that cannot be read', () => {
+  expect(['20000000', '20’000’000.01', '30 000 000', '-30000000', '9'.repeat(400), 'a lot', '1.234.5', ''].map(isTooLarge)).toEqual([false, true, true, true, true, false, false, false])
+  expect(parseAmount('30000000')).toBeNull()
 })

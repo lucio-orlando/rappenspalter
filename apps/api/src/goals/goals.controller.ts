@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, UseGuards } from '@nestjs/common'
-import type { GoalDto } from '@rappen/core'
+import type { GoalDto, GoalGoneDto } from '@rappen/core'
 import { z } from 'zod'
 import { Exists } from '../common/exists.guard.js'
 import { CurrentViewer, type Viewer } from '../common/viewer.js'
@@ -13,6 +13,7 @@ const Goal = z.object({
   month: zMonth,
   restore: z.literal(true).optional(),
 })
+const NewGoal = Goal.extend({ createdAt: z.iso.datetime().optional() })
 
 @Controller('goals')
 export class GoalsController {
@@ -25,7 +26,7 @@ export class GoalsController {
 
   @HttpCode(204)
   @Post()
-  create(@CurrentViewer() viewer: Viewer, @Body(new ZodPipe(Goal)) body: z.infer<typeof Goal>) {
+  create(@CurrentViewer() viewer: Viewer, @Body(new ZodPipe(NewGoal)) body: z.infer<typeof NewGoal>) {
     return this.goals.create(viewer, body as GoalBody)
   }
 
@@ -37,9 +38,8 @@ export class GoalsController {
   }
 
   @UseGuards(Exists('goal'))
-  @HttpCode(204)
   @Delete(':id')
-  remove(@Param('id') id: string) {
+  remove(@Param('id') id: string): Promise<GoalGoneDto> {
     return this.goals.remove(id)
   }
 }

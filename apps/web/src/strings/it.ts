@@ -438,8 +438,8 @@ export const t: Words = {
 
   goals: {
     tab: 'Obiettivi', title: 'Obiettivi di risparmio', lead: 'Per cosa volete mettere da parte dei soldi, e se ci riuscite.',
-    add: 'Aggiungi un obiettivo di risparmio', change: 'Modifica l’obiettivo di risparmio', both: 'Lo vedete e lo modificate entrambi.',
-    name: 'Per cosa è?', amount: 'Quanto costa', putAside: 'Già messo da parte', putAsideHint: 'Vuoto vale zero.', unreadable: 'Inserisci un importo, per esempio 3000.',
+    add: 'Aggiungi un obiettivo di risparmio', change: 'Modifica l’obiettivo di risparmio', both: 'Lo vedete e lo modificate in due.',
+    name: 'A cosa serve?', amount: 'Quanto costa', putAside: 'Già messo da parte', putAsideHint: 'Vuoto vale zero.', unreadable: 'Inserisci un importo, per esempio 3000.', tooSmall: 'Inserisci più di 0.', negative: 'Inserisci 0 o più.', tooLarge: (most) => `Inserisci al massimo ${chf(most)}.`,
     by: 'Entro la fine di', month: 'Mese', year: 'Anno',
     of: (putAside, amount) => `${chf(putAside)} di ${chf(amount)}`, until: (month) => `entro la fine di ${monthYear(month)}`,
     reached: 'È tutto messo da parte.', past: (missing) => `Mancano ancora ${chf(missing)}, e non resta nessun mese intero.`,

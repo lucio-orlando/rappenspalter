@@ -437,7 +437,7 @@ export const t = {
   goals: {
     tab: 'Goals', title: 'Savings goals', lead: 'What you want to put money aside for, and whether it works out.',
     add: 'Add a savings goal', change: 'Change savings goal', both: 'You both see and change it.',
-    name: 'What is it for?', amount: 'How much it costs', putAside: 'Already put aside', putAsideHint: 'Empty counts as nothing.', unreadable: 'Enter an amount such as 3000.',
+    name: 'What is it for?', amount: 'How much it costs', putAside: 'Already put aside', putAsideHint: 'Empty counts as nothing.', unreadable: 'Enter an amount such as 3000.', tooSmall: 'Enter more than 0.', negative: 'Enter 0 or more.', tooLarge: (most: number) => `Enter ${chf(most)} at most.`,
     by: 'By the end of', month: 'Month', year: 'Year',
     of: (putAside: number, amount: number) => `${chf(putAside)} of ${chf(amount)}`, until: (month: string) => `until the end of ${monthYear(month)}`,
     reached: 'All of it is put aside.', past: (missing: number) => `${chf(missing)} is still missing, and there is no whole month left.`,

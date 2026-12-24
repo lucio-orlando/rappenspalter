@@ -123,8 +123,8 @@ function Details({ result, data, goals }: { result: Forecast; data: ForecastDto;
               <tr key={m.month} className="border-b border-rule align-baseline">
                 <th scope="row" className="py-2.5 text-left font-normal">
                   {monthYear(m.month)}
-                  {billsIn(m.month).map((b, i) => <span key={i} className="block text-small break-words text-quiet">{b.name}, {chf(b.amount)}</span>)}
-                  {goals.filter((g) => g.month === m.month).map((g) => <span key={g.id} className="block text-small text-quiet">{t.goals.inMonth(g.name)}</span>)}
+                  {billsIn(m.month).map((b, i) => <span key={i} className="block text-small [overflow-wrap:anywhere] text-quiet">{b.name}, {chf(b.amount)}</span>)}
+                  {goals.filter((g) => g.month === m.month).map((g) => <span key={g.id} className="block text-small [overflow-wrap:anywhere] text-quiet">{t.goals.inMonth(g.name)}</span>)}
                 </th>
                 <td className="pl-2 text-right whitespace-nowrap tabular-nums">{t.ahead.bare(m.income)}</td>
                 <td className="pl-2 text-right whitespace-nowrap tabular-nums">{t.ahead.bare(m.spending)}</td>

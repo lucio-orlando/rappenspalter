@@ -19,13 +19,23 @@ describe('savings goals', () => {
     expect(goal).toEqual({ id: expect.any(String), ...trip })
     expect((await home.marco.send('put', `/goals/${goal.id}`, { ...trip, saved: 120000 })).status).toBe(204)
     expect((await list())[0]).toMatchObject({ saved: 120000 })
-    expect((await home.marco.send('delete', `/goals/${goal.id}`)).status).toBe(204)
+    expect((await home.marco.send('delete', `/goals/${goal.id}`)).status).toBe(200)
     expect(await list()).toEqual([])
   })
 
   it('come by month, then in the order they were made', async () => {
     for (const [name, month] of [['c', '2028-01'], ['a', '2027-03'], ['b', '2027-03']]) await home.lea.send('post', '/goals', { ...trip, name, month })
     expect((await list()).map((g: any) => g.name)).toEqual(['a', 'b', 'c'])
+  })
+
+  it('come back to their place when deleting is undone, and never further than fifty years away', async () => {
+    for (const name of ['a', 'b', 'c']) await home.lea.send('post', '/goals', { ...trip, name })
+    const [first] = await list()
+    const { body } = await home.lea.send('delete', `/goals/${first.id}`)
+    expect((await home.lea.send('post', '/goals', { ...trip, name: 'a', restore: true, ...body })).status).toBe(204)
+    expect((await list()).map((g: any) => g.name)).toEqual(['a', 'b', 'c'])
+    expect((await home.lea.send('post', '/goals', { ...trip, month: '2077-01', restore: true })).status).toBe(400)
+    expect((await home.lea.send('put', `/goals/${(await list())[0].id}`, { ...trip, month: '2077-01', restore: true })).status).toBe(400)
   })
 
   it('refuses what cannot be, also a month that has passed or is more than fifty years away', async () => {
