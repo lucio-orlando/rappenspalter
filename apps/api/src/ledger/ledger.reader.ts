@@ -207,6 +207,11 @@ export class LedgerReader {
     return rows
   }
 
+  /** The other halves of transfers. Never private ones, and not for showing: only to undo both halves together. */
+  async peerIds(ids: string[]): Promise<string[]> {
+    return (await this.prisma.transaction.findMany({ where: { transferPeerId: { in: ids } }, select: { id: true } })).map((r) => r.id)
+  }
+
   async canSee(viewer: Viewer, ids: readonly string[]): Promise<boolean> {
     const unique = [...new Set(ids)]
     return (await this.prisma.transaction.count({ where: { AND: [this.visibleTo(viewer), { id: { in: unique } }] } })) === unique.length

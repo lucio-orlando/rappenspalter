@@ -211,7 +211,7 @@ describe('somebody from another household', () => {
       ['post', `/tags/${ninasTag}/rows`, { add: [], remove: [rowId] }],
       ['put', `/goals/${goalId}`, goal],
       ['delete', `/goals/${goalId}`],
-      ['post', '/transactions/undo', { ruleId: null, rows: [], moves: [{ from: null, source: 'NONE', to: categories['gifts'], ids: [rowId] }] }],
+      ['post', '/transactions/undo', { kind: 'moves', moves: [{ from: null, source: 'NONE', to: categories['gifts'], ids: [rowId] }] }],
       ['post', '/transactions/paid-for', { ids: [rowId], paidFor: 'partner' }],
       ['put', '/shared-costs/rule', { way: 'half', from: '2026-01-01', eachOwn: [categories['gifts']] }],
       ['post', '/shared-costs/rule/undo', { way: 'half', from: '2026-01-01', eachOwn: [categories['gifts']] }],

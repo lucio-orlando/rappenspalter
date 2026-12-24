@@ -213,12 +213,18 @@ export interface ReviewDto {
   transfers: TransferQuestionDto[]
 }
 
-export interface UndoDto {
+/** What takes a change back: rows as they were, with the rule that was made of them, or a list of moves. */
+export type UndoDto = UndoRowsDto | UndoMovesDto
+export interface UndoRowsDto {
+  kind: 'rows'
   ruleId: string | null
-  /** Visibility is null when it was not what changed. */
-  rows: { id: string; visibility: Visibility | null; splits: (SplitDto & { /** What sorted it, so that changing the rule still moves it. */ ruleId?: string | null | undefined })[] }[]
+  /** Visibility is null when it was not what changed. The rule of a part is what sorted it, so that changing the rule still moves it. */
+  rows: { id: string; visibility: Visibility | null; splits: (SplitDto & { ruleId?: string | null | undefined })[] }[]
+}
+export interface UndoMovesDto {
+  kind: 'moves'
   /** Whole rows that went from one category to another, many at once. Only those go back that are still where they went. */
-  moves?: { from: string | null; source: 'SHOP' | 'NONE'; to: string; ids: string[] }[] | undefined
+  moves: { from: string | null; source: 'SHOP' | 'NONE'; to: string; ids: string[] }[]
 }
 /** Rows from before that the catalogue knows a better place for now, and where they would go, the largest first. */
 export interface SortAgainDto {

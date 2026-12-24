@@ -193,7 +193,7 @@ describe('two at once', () => {
       expect(done.map((d) => d.changed).sort((a, b) => a - b)).toEqual([0, 1000])
       expect(await state()).toEqual({ 'SHELL SEON': 'car.fuel SHOP', 'STARBUCKS BERN': 'restaurants.coffee SHOP' })
       for (const { changed, undo: back } of done.sort((a, b) => a.changed - b.changed)) {
-        expect((back.moves ?? []).flatMap((m) => m.ids)).toHaveLength(changed)
+        expect((back.kind === 'moves' ? back.moves : []).flatMap((m) => m.ids)).toHaveLength(changed)
         expect((await undo(back)).status).toBe(204)
         // Whoever came second takes nothing back.
         expect((await summary()).rows).toBe(changed)
@@ -302,7 +302,7 @@ describe('Undo', () => {
     expect((await with_({ from: null, source: 'SHOP' })).status).toBe(400)
     // Nothing to put back.
     const ruleId = '3b241101-e2bb-4255-8caf-4136c566a962'
-    for (const body of [{ ruleId, rows: [] }, { ruleId: null, rows: [] }, { ruleId, rows: [], moves: [] }]) expect((await undo(body)).status).toBe(400)
+    for (const body of [{ kind: 'rows', ruleId, rows: [] }, { kind: 'rows', ruleId: null, rows: [] }, { kind: 'rows', ruleId, moves: [] }, { moves: [] }]) expect((await undo(body)).status).toBe(400)
     // A category of nobody here.
     expect((await with_({ from: '3b241101-e2bb-4255-8caf-4136c566a962', source: 'SHOP' })).status).toBe(404)
     expect(await state()).toEqual({ 'SHELL SEON': 'car.fuel SHOP' })

@@ -11,6 +11,7 @@ import { LedgerReader, type RowFilter } from './ledger.reader.js'
 import { LedgerWriter } from './ledger.writer.js'
 import { toRowDto } from './row.mapper.js'
 import { SortAgain } from './sort-again.js'
+import { TransferMarks } from './transfer-marks.js'
 import { toCsv } from './rows.csv.js'
 
 const PAGE = 100
@@ -69,25 +70,16 @@ const SetVisibility = z.object({ ids: zIds, visibility: zVisibility })
 const zMove = z.object({ from: zId.nullable(), source: z.enum(['SHOP', 'NONE']), to: zId, ids: z.array(zId).min(1) })
   // Only a row without a category is unsorted.
   .refine(({ from, source }) => (from === null) === (source === 'NONE'))
-const Undo = z.object({
-  ruleId: zId.nullable(),
-  rows: z
-    .array(
-      z.object({
-        id: zId,
-        visibility: zVisibility.nullable(),
-        splits: z
-          .array(z.object({ amount: zRappen, categoryId: zId.nullable(), source: z.enum(['MANUAL', 'RULE_RANGE', 'RULE', 'SHOP', 'NONE']), ruleId: zId.nullish() }))
-          .min(1)
-          .max(20),
-      }),
-    )
-    .max(5000),
-  // As many as the size of a request allows.
-  moves: z.array(zMove).max(2000).optional(),
-})
-  // Sorting again can find that the partner was faster: then there is a list of moves, and it is empty.
-  .refine(({ ruleId, rows, moves }) => rows.length > 0 || (moves !== undefined && ruleId === null))
+const zPart = z.object({ amount: zRappen, categoryId: zId.nullable(), source: z.enum(['MANUAL', 'RULE_RANGE', 'RULE', 'SHOP', 'NONE']), ruleId: zId.nullish() })
+const Undo = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('rows'),
+    ruleId: zId.nullable(),
+    rows: z.array(z.object({ id: zId, visibility: zVisibility.nullable(), splits: z.array(zPart).min(1).max(20) })).min(1).max(5000),
+  }),
+  // As many as the size of a request allows. None, when the partner was faster and nothing was left to sort.
+  z.object({ kind: z.literal('moves'), moves: z.array(zMove).max(2000) }),
+])
 const Affected = z.object({ categoryId: zId, min: z.coerce.number().int().optional(), max: z.coerce.number().int().optional() })
 const Ids = z.object({ ids: zIds })
 const NotTransfer = z.object({ ids: zIds, askAgain: z.boolean().default(false) })
@@ -100,6 +92,7 @@ export class LedgerController {
     private readonly writer: LedgerWriter,
     private readonly household: HouseholdService,
     private readonly sorting: SortAgain,
+    private readonly transfers: TransferMarks,
     private readonly shared: SharedCostsService,
   ) {}
 
@@ -158,19 +151,19 @@ export class LedgerController {
   @HttpCode(204)
   @Post('undo')
   undo(@CurrentViewer() viewer: Viewer, @Body(new ZodPipe(Undo)) body: z.infer<typeof Undo>) {
-    return this.writer.restore(viewer, body)
+    return body.kind === 'moves' ? this.sorting.takeBack(viewer, body.moves) : this.writer.restore(viewer, body)
   }
 
   @HttpCode(204)
   @Post('transfer')
   markTransfer(@CurrentViewer() viewer: Viewer, @Body(new ZodPipe(Ids)) body: z.infer<typeof Ids>) {
-    return this.writer.markTransfer(viewer, body.ids)
+    return this.transfers.mark(viewer, body.ids)
   }
 
   @HttpCode(204)
   @Post('not-transfer')
   notTransfer(@CurrentViewer() viewer: Viewer, @Body(new ZodPipe(NotTransfer)) body: z.infer<typeof NotTransfer>) {
-    return this.writer.notTransfer(viewer, body.ids, body.askAgain)
+    return this.transfers.unmark(viewer, body.ids, body.askAgain)
   }
 
   @UseGuards(Exists('transaction'))
@@ -204,6 +197,6 @@ export class LedgerController {
   @HttpCode(204)
   @Post(':id/peer')
   link(@CurrentViewer() viewer: Viewer, @Param('id') id: string, @Body(new ZodPipe(Peer)) body: z.infer<typeof Peer>) {
-    return this.writer.linkTransfer(viewer, id, body.peerId)
+    return this.transfers.link(viewer, id, body.peerId)
   }
 }

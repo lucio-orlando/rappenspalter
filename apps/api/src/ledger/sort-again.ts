@@ -1,15 +1,17 @@
 import { Injectable } from '@nestjs/common'
 import {
-  cardPayment, type ChangedDto, countsBetween, isBetween, lastCompleteMonth, monthOf, offeredId, type PlainDate, recognise, ruleMatches, RUN_MONTHS, runMonths, type SortAgainDto, sum, type UndoDto, type WaitingRow,
+  cardPayment, type ChangedDto, countsBetween, isBetween, lastCompleteMonth, monthOf, offeredId, type PlainDate, recognise, ruleMatches, RUN_MONTHS, runMonths, type SortAgainDto, sum, type UndoMovesDto, type WaitingRow,
 } from '@rappen/core'
 import { Clock } from '../common/clock.js'
+import { notFound } from '../common/errors.js'
 import { PrismaService, type Tx } from '../common/prisma.service.js'
 import { rulesFor, type Viewer } from '../common/viewer.js'
 import type { Prisma } from '../generated/prisma/client.js'
+import { CategoriesService } from '../household/categories.service.js'
 import { LedgerReader } from './ledger.reader.js'
 import { Relinker } from './relink.js'
 
-type Moves = NonNullable<UndoDto['moves']>
+type Moves = UndoMovesDto['moves']
 const categorySelect = { id: true, key: true, parentId: true, hidden: true, position: true, kind: true, eachOwn: true, limit: true } satisfies Prisma.CategorySelect
 type Category = Prisma.CategoryGetPayload<{ select: typeof categorySelect }>
 interface Better { row: Awaited<ReturnType<LedgerReader['sortedByTheApp']>>[number]; to: string }
@@ -22,7 +24,7 @@ export async function lockRows(tx: Tx, ids: string[]): Promise<void> {
 }
 
 /** One statement for all of them, because there can be thousands. It takes only rows that are still where they are thought to be, and says which. */
-export async function moveRows(tx: Tx, ids: string[], from: Place, to: Place): Promise<string[]> {
+async function moveRows(tx: Tx, ids: string[], from: Place, to: Place): Promise<string[]> {
   const moved = await tx.$queryRaw<{ id: string }[]>`
     update "Split" set "categoryId" = ${to.categoryId}, source = ${to.source}::"SplitSource"
     where "transactionId" = any(${ids}::text[]) and "categoryId" is not distinct from ${from.categoryId} and source = ${from.source}::"SplitSource"
@@ -37,6 +39,7 @@ export class SortAgain {
     private readonly prisma: PrismaService,
     private readonly reader: LedgerReader,
     private readonly relinker: Relinker,
+    private readonly categories: CategoriesService,
     private readonly clock: Clock,
   ) {}
 
@@ -74,7 +77,23 @@ export class SortAgain {
       }
       return done
     })
-    return { changed: count(moved), undo: { ruleId: null, rows: [], moves: moved } }
+    return { changed: count(moved), undo: { kind: 'moves', moves: moved } }
+  }
+
+  /** Rows that somebody changed since, or that are gone or private now, stay as they are. */
+  async takeBack(viewer: Viewer, moves: Moves): Promise<void> {
+    if (!moves.length) return
+    await this.categories.check(viewer, moves.flatMap((m) => [m.from, m.to]))
+    const now = new Map((await this.reader.sortedByTheApp(viewer)).map((r) => [r.id, r]))
+    const ids = moves.flatMap((m) => m.ids)
+    const movable = moves.map((m) => ({ ...m, ids: m.ids.filter((id) => now.has(id)) }))
+    if (!ids.some((id) => now.has(id)) && !(await this.reader.rows(viewer, { ids, limit: 1 })).length) throw notFound()
+    await this.prisma.$transaction(async (tx) => {
+      await lockRows(tx, movable.flatMap((m) => m.ids))
+      for (const { from, source, to, ids: own } of movable) {
+        await moveRows(tx, own, { categoryId: to, source: 'SHOP' }, { categoryId: from, source })
+      }
+    })
   }
 
   private async look(viewer: Viewer): Promise<{ moves: Moves }> {

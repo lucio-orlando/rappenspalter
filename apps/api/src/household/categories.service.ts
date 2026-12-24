@@ -37,6 +37,13 @@ export class CategoriesService {
     return categories.map((c) => ({ ...c, name: shownName(c, viewer.language) }))
   }
 
+  /** Before something is put into them. */
+  async check({ householdId }: Viewer, ids: (string | null)[]): Promise<void> {
+    const wanted = [...new Set(ids.filter((id) => id !== null))]
+    const found = await this.prisma.category.count({ where: { householdId, id: { in: wanted } } })
+    if (found !== wanted.length) throw notFound()
+  }
+
   async create({ householdId, language }: Viewer, input: NewCategory): Promise<CategoryDto> {
     let kind: CategoryKind
     if (input.parentId === null) kind = input.kind

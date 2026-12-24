@@ -1,11 +1,11 @@
 import { Injectable } from '@nestjs/common'
-import { type ChangedDto, splitsBalance, type UndoDto, type Visibility } from '@rappen/core'
+import { type ChangedDto, splitsBalance, type UndoRowsDto, type Visibility } from '@rappen/core'
 import { AppError, notFound } from '../common/errors.js'
 import { PrismaService, type Tx } from '../common/prisma.service.js'
 import type { Viewer } from '../common/viewer.js'
+import { CategoriesService } from '../household/categories.service.js'
 import { LedgerReader, type RowRecord } from './ledger.reader.js'
-import { Relinker } from './relink.js'
-import { lockRows, moveRows } from './sort-again.js'
+import { lockRows } from './sort-again.js'
 
 export interface CategoryCommand {
   ids: string[]
@@ -21,24 +21,18 @@ function checkParts(amount: number, splits: { amount: number }[]) {
   if (!splits.every((s) => Math.sign(s.amount) === Math.sign(amount)) || !splitsBalance(amount, splits)) throw new AppError('splits-do-not-balance')
 }
 
-/** Every change a person makes to rows. Each one returns what is needed to take it back. */
+/** What a person changes about rows: their categories, parts and who sees them, each with what is needed to take it back. */
 @Injectable()
 export class LedgerWriter {
   constructor(
     private readonly prisma: PrismaService,
     private readonly reader: LedgerReader,
-    private readonly relinker: Relinker,
+    private readonly categories: CategoriesService,
   ) {}
 
-  private async checkCategories(viewer: Viewer, ids: (string | null)[]) {
-    const wanted = [...new Set(ids.filter((id) => id !== null))]
-    const found = await this.prisma.category.count({ where: { householdId: viewer.householdId, id: { in: wanted } } })
-    if (found !== wanted.length) throw notFound()
-  }
-
   /** Visibility is only part of it when that is what changed, or a late undo would show a row that was hidden since. */
-  private snapshot(rows: RowRecord[], { ruleId = null, withVisibility = false }: { ruleId?: string | null; withVisibility?: boolean } = {}): UndoDto {
-    return { ruleId, rows: rows.map((r) => ({ id: r.id, visibility: withVisibility ? r.visibility : null, splits: r.splits })) }
+  private snapshot(rows: RowRecord[], { ruleId = null, withVisibility = false }: { ruleId?: string | null; withVisibility?: boolean } = {}): UndoRowsDto {
+    return { kind: 'rows', ruleId, rows: rows.map((r) => ({ id: r.id, visibility: withVisibility ? r.visibility : null, splits: r.splits })) }
   }
 
   private lock(tx: Tx, rows: RowRecord[]) {
@@ -77,7 +71,7 @@ export class LedgerWriter {
 
   async setCategory(viewer: Viewer, command: CategoryCommand): Promise<ChangedDto> {
     const rows = await this.reader.known(viewer, command.ids)
-    await this.checkCategories(viewer, [command.categoryId])
+    await this.categories.check(viewer, [command.categoryId])
     if (rows.some((r) => r.kind !== 'NORMAL')) throw new AppError('invalid')
     const merchantId = rows[0]!.merchantId
     const always = command.scope === 'always' && merchantId !== null
@@ -118,7 +112,7 @@ export class LedgerWriter {
    * A private rule leaves rows alone that the partner can see: they would change by themselves.
    */
   async changeRule(viewer: Viewer, id: string, categoryId: string): Promise<number> {
-    await this.checkCategories(viewer, [categoryId])
+    await this.categories.check(viewer, [categoryId])
     const { isPrivate, merchantId, minAmount, maxAmount } = await this.prisma.rule.findUniqueOrThrow({ where: { id } })
     // Teaching a shop twice leaves the older rule behind. For the person it is one.
     const same = await this.prisma.rule.findMany({ where: { userId: viewer.userId, merchantId, minAmount, maxAmount }, select: { id: true } })
@@ -136,7 +130,7 @@ export class LedgerWriter {
     const [row] = await this.reader.known(viewer, [id])
     if (row!.kind !== 'NORMAL') throw new AppError('invalid')
     checkParts(row!.amount, splits)
-    await this.checkCategories(viewer, splits.map((s) => s.categoryId))
+    await this.categories.check(viewer, splits.map((s) => s.categoryId))
     await this.prisma.$transaction(async (tx) => {
       await this.lock(tx, [row!])
       await this.replaceSplits(tx, id, splits.map((s) => ({ ...s, source: 'MANUAL' as const })))
@@ -175,11 +169,9 @@ export class LedgerWriter {
     })
   }
 
-  async restore(viewer: Viewer, undo: UndoDto): Promise<void> {
-    if (undo.moves?.length) await this.moveBack(viewer, undo.moves)
-    if (!undo.rows.length) return
+  async restore(viewer: Viewer, undo: UndoRowsDto): Promise<void> {
     const rows = await this.reader.known(viewer, undo.rows.map((r) => r.id))
-    await this.checkCategories(viewer, undo.rows.flatMap((r) => r.splits.map((s) => s.categoryId)))
+    await this.categories.check(viewer, undo.rows.flatMap((r) => r.splits.map((s) => s.categoryId)))
     const before = new Map(undo.rows.map((r) => [r.id, r]))
     if (rows.some((r) => r.kind !== 'NORMAL')) throw new AppError('invalid')
     for (const row of rows) checkParts(row.amount, before.get(row.id)!.splits)
@@ -201,57 +193,9 @@ export class LedgerWriter {
     })
   }
 
-  /** Rows that somebody changed since, or that are gone or private now, stay as they are. */
-  private async moveBack(viewer: Viewer, moves: NonNullable<UndoDto['moves']>) {
-    await this.checkCategories(viewer, moves.flatMap((m) => [m.from, m.to]))
-    const now = new Map((await this.reader.sortedByTheApp(viewer)).map((r) => [r.id, r]))
-    const ids = moves.flatMap((m) => m.ids)
-    const movable = moves.map((m) => ({ ...m, ids: m.ids.filter((id) => now.has(id)) }))
-    if (!ids.some((id) => now.has(id)) && !(await this.reader.rows(viewer, { ids, limit: 1 })).length) throw notFound()
-    await this.prisma.$transaction(async (tx) => {
-      await lockRows(tx, movable.flatMap((m) => m.ids))
-      for (const { from, source, to, ids: own } of movable) {
-        await moveRows(tx, own, { categoryId: to, source: 'SHOP' }, { categoryId: from, source })
-      }
-    })
-  }
-
   /** The answer to "Was this charged twice?". Null asks again. */
   async answerDouble(viewer: Viewer, id: string, answer: 'FINE' | 'CLAIMED' | null): Promise<void> {
     const [row] = await this.reader.known(viewer, [id])
     await this.prisma.transaction.update({ where: { id: row!.id }, data: { doubleAnswer: answer } })
-  }
-
-  /** Two rows, one movement between your accounts. */
-  async linkTransfer(viewer: Viewer, id: string, peerId: string): Promise<void> {
-    const rows = await this.reader.known(viewer, [id, peerId])
-    const [a, b] = rows
-    if (!b || a!.accountId === b.accountId || a!.amount !== -b.amount) throw new AppError('invalid')
-    if (rows.some((r) => r.kind !== 'NORMAL' || r.visibility !== 'SHARED')) throw new AppError('invalid')
-    await this.prisma.$transaction([
-      this.prisma.transaction.update({ where: { id: a!.id }, data: { kind: 'TRANSFER', kindIsManual: true, transferPeerId: b.id } }),
-      this.prisma.transaction.update({ where: { id: b.id }, data: { kind: 'TRANSFER', kindIsManual: true, transferPeerId: a!.id } }),
-    ])
-  }
-
-  /** Money that moved to or from an account of yours that is not imported here. */
-  async markTransfer(viewer: Viewer, ids: string[]): Promise<void> {
-    const rows = await this.reader.known(viewer, ids)
-    if (rows.some((r) => r.kind !== 'NORMAL' || r.visibility !== 'SHARED')) throw new AppError('invalid')
-    await this.prisma.transaction.updateMany({ where: { id: { in: ids } }, data: { kind: 'TRANSFER', kindIsManual: true } })
-  }
-
-  /** Back to an ordinary row. Matching leaves it alone from now on, unless this only undoes a link. */
-  async notTransfer(viewer: Viewer, ids: string[], askAgain = false): Promise<void> {
-    const rows = await this.reader.known(viewer, ids)
-    if (rows.some((r) => r.kind === 'CARD_BILL')) throw new AppError('invalid')
-    const peers = await this.prisma.transaction.findMany({ where: { transferPeerId: { in: ids } }, select: { id: true } })
-    await this.prisma.$transaction(async (tx) => {
-      const where = { id: { in: [...ids, ...peers.map((p) => p.id)] } }
-      await tx.transaction.updateMany({ where, data: { kind: 'NORMAL', kindIsManual: !askAgain, transferPeerId: null } })
-      // A card bill is never settled for good: once the card is imported, the bill must stop counting.
-      await tx.transaction.updateMany({ where: { ...where, isCardBill: true }, data: { kindIsManual: false } })
-      await this.relinker.linkCardBills(tx, viewer.householdId)
-    })
   }
 }
