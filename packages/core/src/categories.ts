@@ -1,6 +1,9 @@
 export type CategoryKind = 'FIXED' | 'FLEXIBLE' | 'INCOME' | 'INVESTED'
 
-/** In the order they are shown. The keys are in every database and never change. */
+/**
+ * In the order they are shown. The keys are in every database and never change. The English names are stored there too:
+ * one that changes only here makes every household look as if it had renamed it. That, and a new category, needs a migration.
+ */
 export const CATEGORY_TREE = [
   { key: 'housing', name: 'Housing', kind: 'FIXED', parts: [
     { key: 'rent', name: 'Rent' }, { key: 'mortgage', name: 'Mortgage interest' }, { key: 'extra-costs', name: 'Extra costs' }, { key: 'repairs', name: 'Repairs' }, { key: 'cleaning-help', name: 'Cleaning help' }, { key: 'storage', name: 'Storage' }, { key: 'moving', name: 'Moving' },
