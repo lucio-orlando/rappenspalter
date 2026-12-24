@@ -355,6 +355,12 @@ describe('bills of a credit card', () => {
     'Viseca Payment Services SA, 8050 Zürich, Ihre Rechnung vom 12. Dezember 2026, Kundennummer 123456', 'Cembra Money Bank AG, Bändliweg 20, Postfach, 8048 Zürich, Ihre Rechnung vom 12.12.2026',
     // The address of a bank is no shop either.
     'UBS Switzerland AG, Kreditkarten, Bahnhofstrasse 45, 8001 Zürich', 'PostFinance Kreditkarte, Mingerstrasse 20, 3030 Bern', 'Banque Migros Carte de crédit', 'BCV Carte de crédit, Rue du Lac 12, 1003 Lausanne', 'Raiffeisen Kreditkarte, Raiffeisenplatz 4, Postfach 1200, 9001 St. Gallen',
+    // Cembra in the words of the other languages, and what is printed on every bill.
+    'Cembra Money Bank SA, Case postale 1234, 8048 Zurich', 'Cembra Money Bank SA, Casella postale, 8048 Zurigo', 'Cembra Money Bank Ltd, Zurich', 'Cembra Money Bank AG, Kundennummer 12345', 'Cembra Money Bank SA, facture carte',
+    'Cembra Money Bank AG, Karte 1234', 'Cembra Money Bank AG, Bändliweg 20, 8048 Zürich, Kartenkonto',
+    // The day it is due, and how it is collected.
+    'Viseca Payment Services SA, échéance 24.12.2026', 'Viseca Payment Services SA, échéance le 24 décembre', 'Direct debit Viseca', 'Viseca Payment Services SA, direct debit', 'Viseca Payment Services SA, débit direct', 'Viseca Payment Services SA LSV-Debit',
+    'BonusCard.ch AG, Visa Bonus Card, 8021 Zürich', 'BonusCard.ch, 8021 Zürich', 'BCV Carte de crédit, Avenue de la Gare 4, 1003 Lausanne', 'UBS Kreditkarte, Via Nassa 12, 6900 Lugano',
   ])('%s', (text) => expect(kindOf(text)).toBe('bill'))
 
   it.each([
@@ -374,6 +380,17 @@ describe('bills of a credit card', () => {
     // Cembra with something else: somebody has to look.
     'Cembra Money Bank AG, Möbel Pfister', 'CEMBRA MONEY BANK AG RESTAURANT KRONE', 'Cembra Money Bank AG, Sonnenhof Seon',
     'UBS Kreditkarte Sonnenhof, Bahnhofstrasse 4, 5000 Aarau', 'Migros Bank Kreditkarte Coop Aarau', 'Viseca Payment Services SA Gebühren 20.00',
+    // Bought in instalments: the shop has a card with them, and this is a loan all the same.
+    'Cembra Money Bank AG IKEA Ratenkauf', 'Cembra Ratenkauf Fnac', 'Cembra Money Bank AG Conforama financement', 'Cembra Money Bank AG, Möbelfinanzierung Conforama', 'Cembra Money Bank AG Conforama Finanzkauf',
+    'Cembra Money Bank AG Teilzahlungsvertrag Fnac', 'Cembra Money Bank AG IKEA Abzahlungsvertrag', 'Cembra Money Bank AG Fnac paiement échelonné', 'Cembra Money Bank AG Conforama échéance 3/12', 'Cembra Money Bank AG Conforama acompte',
+    'Cembra Money Bank AG IKEA installment 3 of 12', 'Cembra Money Bank AG Conforama finanziamento', 'Cembra Money Bank AG Conforama pagamento rateale', 'Cembra Money Bank AG Autofinanzierung TCS', 'Cembra IKEA financing',
+    // Fees and interest in every language.
+    'Viseca interest', 'Viseca intérêts', 'Viseca interessi', 'Viseca annual fee', 'Viseca annual fees', 'Cornèrcard quota annuale', 'Cornèrcard canone annuo', 'Swisscard cotisation annuelle',
+    // A debit card of theirs is money that is gone.
+    'Belastung Viseca Debit Mastercard Migros Aarau', 'Belastung Cornercard Visa Debit Denner Seon', 'Zahlung Viseca Visa Debit SBB', 'Zahlung Viseca Debitkarte Coop', 'Paiement Viseca carte de débit Manor', 'Pagamento Cornèrcard carta di debito Coop',
+    // A shop in a street, and one with a bonus card.
+    'UBS Kreditkarte Rue du Lac Coiffeur 12', 'PostFinance Kreditkarte Place du Marché Boulangerie Dupont 12', 'UBS Kreditkarte Via Nassa Boutique Rossi 12', 'BCV Carte de crédit Rue du Lac Café 4', 'UBS Kreditkarte Rue du Lac Denner 12',
+    'Bonuscard CH Fitness', 'Bonus Card CH Kiosk Aarau',
   ])('%s is none', (text) => expect(kindOf(text)).toBeNull())
 
   // What is printed on the bill: who sends it, which card it is, the address, and how the bank writes it.
@@ -397,6 +414,9 @@ describe('bills of a credit card', () => {
       [' ', ', ', '; '].flatMap((sign) => ['', 'E-Banking Auftrag ', 'LSV ', 'Belastung eBill ', 'Zahlung '].map((way) => way + [name, product, address].filter(Boolean).join(sign)))))))
     expect(texts.length).toBeGreaterThan(6000)
     expect(texts.filter((text) => kindOf(text) !== 'bill')).toEqual([])
+  })
+  it('are not what was paid with a debit card: that goes to the shop', () => {
+    expect(['Belastung Viseca Debit Mastercard Migros Aarau', 'Belastung Cornercard Visa Debit Denner Seon', 'Zahlung Viseca Visa Debit SBB'].map((text) => sorted(text, -9000))).toEqual(['groceries.supermarket', 'groceries.supermarket', 'transport.train'])
   })
   it('never go to the shop whose name stands behind a lender', () => {
     const texts = ['Cembra Money Bank AG, Möbel Pfister', 'CEMBRA MONEY BANK AG RESTAURANT KRONE', 'LSV Cembra Money Bank AG, Conforama', 'Cembra Fnac Rate 3']
