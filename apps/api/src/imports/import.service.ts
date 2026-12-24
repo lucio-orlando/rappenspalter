@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { Injectable } from '@nestjs/common'
 import {
   CARD_ISSUERS, CARD_PAYMENT_RECEIVED, type CategoryRule, chooseCategory, cleanMerchant, type CsvMapping, guessDelimiter,
-  type ImportCounts, type ImportFileDto, type ImportPlanItem, type ImportResultDto, mainOf, merchantKeys, ParseError, parseCamt053, parseCsv, type ParsedRow,
+  type ImportCounts, type ImportFileDto, type ImportPlanItem, type ImportResultDto, mainOf, oldMerchantKeys, ParseError, parseCamt053, parseCsv, type ParsedRow,
   readCsv, splitKnown, type BatchDto,
 } from '@rappen/core'
 import { AppError, notFound } from '../common/errors.js'
@@ -212,11 +212,16 @@ export class ImportService {
     const { householdId } = viewer
     const cleaned = rows.map((row) => {
       const shop = cleanMerchant(row.text, row.amount)
-      return { row, id: randomUUID(), shop, keys: merchantKeys(row.text, shop) }
+      return { row, id: randomUUID(), shop, oldKeys: oldMerchantKeys(row.text, shop) }
     })
-    const known = await tx.merchant.findMany({ where: { householdId, key: { in: [...new Set(cleaned.flatMap((c) => c.keys))] } }, select: { id: true, key: true } })
+    const known = await tx.merchant.findMany({
+      where: { householdId, OR: [{ key: { in: cleaned.map((c) => c.shop.key) } }, { beforeCatalogue: true, key: { in: cleaned.flatMap((c) => c.oldKeys) } }] },
+      select: { id: true, key: true, beforeCatalogue: true },
+    })
     const knownKeys = new Set(known.map((m) => m.key))
-    const names = new Map(cleaned.filter((c) => !c.keys.some((key) => knownKeys.has(key))).map(({ shop }) => [shop.key, shop.name]))
+    const fromBefore = new Set(known.filter((m) => m.beforeCatalogue).map((m) => m.key))
+    const keyOf = ({ shop, oldKeys }: (typeof cleaned)[number]) => oldKeys.find((key) => fromBefore.has(key)) ?? shop.key
+    const names = new Map(cleaned.filter((c) => !knownKeys.has(keyOf(c))).map(({ shop }) => [shop.key, shop.name]))
     await tx.merchant.createMany({ data: [...names].map(([key, name]) => ({ householdId, key, name })), skipDuplicates: true })
     const created = await tx.merchant.findMany({ where: { householdId, key: { in: [...names.keys()] } }, select: { id: true, key: true } })
     const merchants = [...known, ...created]
@@ -233,10 +238,10 @@ export class ImportService {
 
     const transactions: Prisma.TransactionCreateManyInput[] = []
     const splits: Prisma.SplitCreateManyInput[] = []
-    for (const { row, id, shop, keys } of cleaned) {
+    for (const one of cleaned) {
+      const { row, id, shop } = one
       const upper = row.text.toUpperCase()
-      // Of the shops that were there before. What this import adds must not change where its own rows go.
-      const merchantId = merchantIds.get(keys.find((key) => knownKeys.has(key)) ?? shop.key)!
+      const merchantId = merchantIds.get(keyOf(one))!
       // The bank behind some cards also gives loans.
       const isLoan = shop.category !== null && mainOf(shop.category) === 'loans'
       const isCardBill = account.kind !== 'CARD' && row.amount < 0 && CARD_ISSUERS.test(upper) && !isLoan
@@ -248,7 +253,7 @@ export class ImportService {
       })
       const choice = isCardBill || isCardPayment
         ? { categoryId: null, source: 'NONE' as const, ruleId: null }
-        : chooseCategory({ merchantId, amount: row.amount, text: row.text, shopCategory: shop.category }, rules, categoryIds)
+        : chooseCategory({ merchantId, amount: row.amount, shopCategory: shop.category }, rules, categoryIds)
       splits.push({ transactionId: id, amount: row.amount, ...choice })
     }
     await tx.transaction.createMany({ data: transactions })

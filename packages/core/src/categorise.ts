@@ -1,5 +1,4 @@
 import { type CategoryKey, mainOf } from './categories.js'
-import { SALARY } from './shops.js'
 
 export type SplitSource = 'MANUAL' | 'RULE_RANGE' | 'RULE' | 'SHOP' | 'NONE'
 
@@ -32,7 +31,7 @@ export const offeredId = (key: CategoryKey | null, categoryIds: ReadonlyMap<stri
 
 /** Own rule for shop and amount, own rule for shop, catalogue, review. Manual choices never get here. */
 export function chooseCategory(
-  row: { merchantId: string | null; amount: number; text: string; shopCategory: CategoryKey | null },
+  row: { merchantId: string | null; amount: number; shopCategory: CategoryKey | null },
   rules: readonly CategoryRule[],
   categoryIds: ReadonlyMap<string, string>,
 ): CategoryChoice {
@@ -40,8 +39,7 @@ export function chooseCategory(
     .filter((r) => ruleMatches(r, row.merchantId, row.amount))
     .sort((a, b) => Number(hasRange(b)) - Number(hasRange(a)) || b.createdAt.localeCompare(a.createdAt))[0]
   if (rule) return { categoryId: rule.categoryId, source: hasRange(rule) ? 'RULE_RANGE' : 'RULE', ruleId: rule.id }
-  const key: CategoryKey | null = row.amount > 0 && SALARY.test(row.text.toUpperCase()) ? 'income.salary' : row.shopCategory
-  const categoryId = offeredId(key, categoryIds)
+  const categoryId = offeredId(row.shopCategory, categoryIds)
   if (categoryId) return { categoryId, source: 'SHOP', ruleId: null }
   return { categoryId: null, source: 'NONE', ruleId: null }
 }

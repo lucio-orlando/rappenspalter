@@ -30,6 +30,7 @@ const BEFORE: [text: string, date: string, amount: number, merchantKey: string, 
   ['LAEDERACH BERN', '2026-10-08', -2450, 'LAEDERACH', 'Laederach'],
   ['STEUERAMT AARAU', '2026-10-09', -82000, 'TAX OFFICE', 'Tax office'],
   ['NIRGENDWO HANDELS GMBH', '2026-10-10', -700, 'NIRGENDWO HANDELS GMBH', 'Nirgendwo Handels GmbH'],
+  ['MANOR AARAU', '2026-10-11', -5400, 'MANOR', 'Manor'],
 ]
 async function importedBefore() {
   const accountId = home.accounts['lea']!
@@ -38,7 +39,7 @@ async function importedBefore() {
     const id = randomUUID()
     // Together: the database checks that a row and its splits add up.
     await world.prisma.$transaction(async (tx) => {
-      await tx.$executeRaw`INSERT INTO "Merchant" ("id", "householdId", "key", "name") VALUES (${merchant}, ${home.householdId}, ${key}, ${name})`
+      await tx.$executeRaw`INSERT INTO "Merchant" ("id", "householdId", "key", "name", "beforeCatalogue") VALUES (${merchant}, ${home.householdId}, ${key}, ${name}, true)`
       await tx.$executeRaw`INSERT INTO "Transaction" ("id", "householdId", "accountId", "date", "amount", "currency", "rawText", "merchantId", "dedupeKey")
         VALUES (${id}, ${home.householdId}, ${accountId}, ${date}, ${amount}, 'CHF', ${text}, ${merchant}, ${`${accountId}|${date}|${amount}|CHF|${key}`})`
       await tx.split.create({ data: { transactionId: id, amount } })
@@ -46,13 +47,29 @@ async function importedBefore() {
   }
 }
 
+/** Teaches the shop of the first row, sends money to it, and says which merchant and category every row has in the end. */
+async function shopThatWasTaught(first: ParsedRow) {
+  await send([first])
+  const { id } = (await rows()).find((r) => r.date === first.date)
+  await home.lea.send('post', '/transactions/category', { ids: [id], categoryId: await home.categoryId('gifts'), scope: 'always' })
+  await send([row('2026-11-15', -8000, 'Dauerauftrag Manor')])
+  await send([row('2026-12-03', -6100, 'MANOR AARAU'), row('2026-12-04', -6200, 'MANOR FILIALE BASEL')])
+  return (await rows()).filter((r) => r.text.toUpperCase().includes('MANOR')).map((r) => [r.merchantId, r.splits[0].categoryId])
+}
+/** Which merchants the texts end up with, every text a file of its own. */
+async function shopsOf(texts: string[]) {
+  for (const [i, text] of texts.entries()) await send([row(`2026-11-${10 + i}`, -1900 - i, text)])
+  const all = await rows()
+  return texts.map((text) => all.find((r) => r.text === text).merchantId as string)
+}
+
 describe('a household from before the catalogue', () => {
   beforeEach(importedBefore)
   it('imports the same file again without a single new row', async () => {
     const { body } = await send(BEFORE.map(([text, date, amount]) => row(date, amount, text)))
-    expect(body.total).toMatchObject({ rows: 7, fresh: 0, known: 7 })
-    expect(await rows()).toHaveLength(7)
-    expect(await world.prisma.merchant.count()).toBe(7)
+    expect(body.total).toMatchObject({ rows: 8, fresh: 0, known: 8 })
+    expect(await rows()).toHaveLength(8)
+    expect(await world.prisma.merchant.count()).toBe(8)
   })
   it('keeps its shops, and with them what it has learned about them', async () => {
     const old = (await rows()).find((r) => r.text.includes('KITAG'))
@@ -61,6 +78,26 @@ describe('a household from before the catalogue', () => {
     const [cinema, sweets] = ['2026-11-02', '2026-11-03'].map((date) => async () => (await rows()).find((r) => r.date === date))
     expect(await cinema!()).toMatchObject({ merchantId: old.merchantId, merchantName: 'Kino', splits: [{ categoryId: await home.categoryId('gifts') }] })
     expect(await sweets!()).toMatchObject({ merchantName: 'Laederach', splits: [{ categoryId: await home.categoryId('restaurants.sweets') }] })
+  })
+})
+
+describe('one shop is one merchant', () => {
+  it('after money was sent to it, and what was taught still counts', async () => {
+    const all = await shopThatWasTaught(row('2026-11-03', -5400, 'MANOR AARAU'))
+    expect(all).toEqual(Array(4).fill([all[0]![0], await home.categoryId('gifts')]))
+  })
+  it('in a household from before too, where it keeps the merchant it had', async () => {
+    await importedBefore()
+    const { merchantId } = (await rows()).find((r) => r.text === 'MANOR AARAU')
+    expect(await shopThatWasTaught(row('2026-11-03', -5400, 'MANOR AARAU'))).toEqual(Array(5).fill([merchantId, await home.categoryId('gifts')]))
+  })
+  it('and not several, because one of them has a general name', async () => {
+    const ids = await shopsOf(['KINO AARAU', 'KITAG AARAU', 'PATHE DIETLIKON', 'KINO REX BERN'])
+    expect(new Set(ids).size).toBe(4)
+  })
+  it('and nobody with the same name', async () => {
+    const ids = await shopsOf(['TWINT an Selma', 'SELMA FINANCE AG', 'TWINT an Manor, Peter', 'MANOR AARAU'])
+    expect(new Set(ids).size).toBe(4)
   })
 })
 
@@ -116,7 +153,8 @@ describe('Review', () => {
 describe('money between own accounts', () => {
   it.each([
     ['UEBERWEISUNG FERIEN RESTAURANT', 'GUTSCHRIFT LEA BRUNNER'], ['LEA BRUNNER MIETE', 'GUTSCHRIFT VON LEA BRUNNER MIETE'], ['UBS SWITZERLAND AG SPAREN', 'EINZAHLUNG LEA BRUNNER'], ['SAEULE 3A', 'GUTSCHRIFT SPARKONTO'],
-    ['UEBERTRAG LOHN', 'GUTSCHRIFT LOHN LEA'], ['MIGROS BANK AG', 'GUTSCHRIFT MIGROS BANK LEA BRUNNER'], ['BANCOMAT AARAU', 'EINZAHLUNG BANCOMAT'], ['SWISSQUOTE BANK SA', 'GUTSCHRIFT SWISSQUOTE BANK SA'],
+    ['UEBERTRAG LOHN', 'GUTSCHRIFT LOHN LEA'], ['MIGROS BANK AG', 'GUTSCHRIFT MIGROS BANK LEA BRUNNER'], ['BANCOMAT AARAU', 'EINZAHLUNG BANCOMAT'], ['BANCOMAT AARAU', 'EINZAHLUNG POST CH AG AARAU'], ['BANCOMAT AARAU', 'EINZAHLUNG POSTSTELLE 5000 AARAU'], ['BANCOMAT AARAU', 'BAREINZAHLUNG DIE POST AARAU'],
+    ['BALOISE BANK AG', 'GUTSCHRIFT BALOISE BANK AG LEA BRUNNER'], ['HELVETIA VERSICHERUNGEN SAEULE 3A', 'GUTSCHRIFT LEA BRUNNER'], ['SWISSQUOTE BANK SA', 'GUTSCHRIFT SWISSQUOTE BANK SA'],
   ])('%s is no spending', async (out, into) => {
     await send([row('2026-11-05', -50000, out)])
     expect((await home.importCsv(home.lea, 'joint', [row('2026-11-06', 50000, into)])).body.total.transfers).toBe(1)

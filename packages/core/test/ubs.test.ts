@@ -35,7 +35,7 @@ describe('an export from UBS', () => {
   it('knows the salary', () => {
     const salary = rows[4]!
     const categories = new Map([['income', 'the income']]) as never
-    expect(chooseCategory({ merchantId: 'x', amount: salary.amount, text: salary.text, shopCategory: null }, [], categories)).toMatchObject({ categoryId: 'the income' })
+    expect(chooseCategory({ merchantId: 'x', amount: salary.amount, shopCategory: cleanMerchant(salary.text, salary.amount).category }, [], categories)).toMatchObject({ categoryId: 'the income' })
   })
 })
 

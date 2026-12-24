@@ -179,11 +179,13 @@ describe('a household that is there already', () => {
     await world.prisma.user.create({ data: { householdId, name: 'marco', email: 'marco@example.com', passwordHash: 'x' } })
     const account = await world.prisma.account.create({ data: { householdId, name: 'Joint', kind: 'BANK', currency: 'CHF' } })
     for (const [i, label] of ['benzin', 'hotel', 'zahnarzt', 'dentist', 'tierarzt', 'pets', 'groceries', 'energy'].entries()) {
-      const merchant = await world.prisma.merchant.create({ data: { householdId, key: label, name: label } })
-      const rule = await world.prisma.rule.create({ data: { householdId, userId: user.id, merchantId: merchant.id, categoryId: ids.get(label)! } })
+      const merchantId = `${householdId}-${label}`
+      // By hand: the client already knows a column that is not there yet.
+      await world.prisma.$executeRaw`INSERT INTO "Merchant" ("id", "householdId", "key", "name") VALUES (${merchantId}, ${householdId}, ${label}, ${label})`
+      const rule = await world.prisma.rule.create({ data: { householdId, userId: user.id, merchantId, categoryId: ids.get(label)! } })
       await world.prisma.transaction.create({
         data: {
-          householdId, accountId: account.id, date: `2026-11-0${i + 1}`, amount: -1000 * (i + 1), currency: 'CHF', rawText: label, merchantId: merchant.id, dedupeKey: label,
+          householdId, accountId: account.id, date: `2026-11-0${i + 1}`, amount: -1000 * (i + 1), currency: 'CHF', rawText: label, merchantId, dedupeKey: label,
           splits: { create: [{ amount: -1000 * (i + 1), categoryId: ids.get(label)!, source: 'RULE', ruleId: rule.id }] },
         },
       })
@@ -221,6 +223,9 @@ describe('a household that is there already', () => {
 
     expect(await facts()).toEqual(before)
     expect(await month()).toEqual(monthBefore)
+    // Only the shops of that moment are found by their old names.
+    expect(await world.prisma.merchant.count({ where: { beforeCatalogue: true } })).toBe(8)
+    expect((await world.prisma.merchant.create({ data: { householdId, key: 'later', name: 'Later' } })).beforeCatalogue).toBe(false)
 
     const after = await categoriesOf(world, householdId)
     const byId = new Map(after.map((c) => [c.id, c]))

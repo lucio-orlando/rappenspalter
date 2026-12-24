@@ -38,7 +38,7 @@ const toKey = (name: string) => name.toUpperCase().replace(/[^\p{L}\p{N}]+/gu, '
 export function cleanMerchant(raw: string, amount?: number): CleanedMerchant {
   const { found, shop } = lookAt(raw, amount)
   const known = { category: found?.trust === 'sure' ? found.category : null, proposal: found?.trust === 'ask' ? found.category : null }
-  // The star keeps shops of the catalogue apart from names made of the text, which never contain one. See merchantKeys.
+  // The star keeps shops of the catalogue apart from names made of the text, which never contain one.
   if (shop) return { key: `*${toKey(shop)}`, name: shop, ...known }
 
   let text = stripNoise(namePart(raw))
@@ -52,8 +52,8 @@ export function cleanMerchant(raw: string, amount?: number): CleanedMerchant {
 }
 
 /**
- * The keys a household may know this shop by, the one to use first in front. Rules, bills and history hang on a merchant,
- * so whoever has it from before the catalogue keeps it, under the name it had. A household that started later has the
- * keys with a star: there "Coop" is only Coop, and "Coop Mobile" does not end up in it because it was called so once.
+ * The names this shop had before the catalogue. Rules, bills and history hang on a merchant, so a household that has one
+ * from that time keeps it. Only those merchants may be looked up by these names: among newer ones "Kino" is one cinema,
+ * and by its old name every other cinema would end up in it.
  */
-export const merchantKeys = (raw: string, { key }: CleanedMerchant): string[] => [...new Set([bookingShopKey(raw), key.replace('*', ''), key])]
+export const oldMerchantKeys = (raw: string, { key }: CleanedMerchant): string[] => [...new Set([bookingShopKey(raw), key.replace('*', '')])]

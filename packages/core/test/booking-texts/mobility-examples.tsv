@@ -1,108 +1,108 @@
-TWINT Kauf/Dienstleistung vom 03.11.2026 SBB CFF FFS Bern	transport.train
-SBB CFF FFS Ticketautomat Winterthur 12.10.2026 Karte xxxx4821	transport.train
-Kauf/Online-Shopping vom 02.09.2026 SBB Halbtax PLUS	transport-pass
-SwissPass Rechnung SBB AG GA Travelcard 2. Klasse Monatsrate	transport-pass.ga
-SBB CONTACT CENTER HALBTAX-ABO BRIG	transport-pass.half-fare
-SBB P+RAIL OLTEN 14.11.	car.parking
-ZVV-Ticket-App Zuerich CHF 4.60	transport.bus-tram
-VBZ ZUERICH HB BILLETT 0412	transport.bus-tram
-TWINT *Transports publics genevois TPG	transport.bus-tram
-tl Lausanne distributeur Ouchy 22.10	transport.bus-tram
-BERNMOBIL BILLETTAUTOMAT BERN	transport.bus-tram
-BLT Baselland Transport AG Oberwil	transport.bus-tram
-PostAuto AG Chur App	transport.bus-tram
-UBER *TRIP HELP.UBER.COM Amsterdam NL Karte xxxx1234	transport.taxi
-UBER * EATS PENDING help.uber.com	restaurants.delivery
-UBR* PENDING.UBER.COM ONE MEMBERSHIP	subscriptions.delivery
-Bolt.eu/o/2611021130 Tallinn EE	transport.taxi
-TWINT 7x7 Taxi Zuerich AG	transport.taxi
-SumUp *Taxi Meier Thun	transport.taxi
-TAXIPHON SA GENEVE	transport.taxi
-MOBILITY Genossenschaft Rotkreuz Rechnung 10/2026	transport.car-sharing
-PUBLIBIKE Fribourg	transport.bike-scooter
-LIM*RIDE FEE Basel	transport.bike-scooter
-VOI CH ZURICH 18.10.	transport.bike-scooter
-COOP PRONTO 4123 AARAU TANKSTELLE	car.fuel
-Coop Pronto Shop Bern Bahnhof	groceries.kiosk
-MIGROL AUTOCENTER 3021 WOHLEN	car.fuel
-Migrol Heizöl Bestellung 2000L Rechnung	energy.heating
-SHELL RUEMLANG 8153	car.fuel
-Shell Recharge Solutions Ladevorgang	car.charging
-AVIA TANKSTELLE SURSEE	car.fuel
-BP GOSSAU SG 10.11.2026	car.fuel
-AGROLA TopShop Sempach	car.fuel
-SOCAR TANKSTELLE DIETIKON	car.fuel
-TAMOIL 3344 MENDRISIO	car.fuel
-GOFAST Ladestation Kemptthal	car.charging
-evpass Shell Recharge CH Lausanne	car.charging
-IONITY GMBH Muenchen	car.charging
-Tesla Supercharger CH-Maienfeld	car.charging
-TWINT Parkingpay Dietikon	car.parking
-EASYPARK *Parking Zug 04.11.	car.parking
-PARKHAUS URANIA ZUERICH	car.parking
-Parking du Mont-Blanc Geneve SA	car.parking
-AUTOSILO BALESTRA LUGANO	car.parking
-AMAG Automobil und Motoren AG Cham Werkstatt	car.service
-Garage Huber AG Uster Rechnung Service	car.service
-PNEUHAUS FRANK AG	car.tyres
-CARGLASS SCHWEIZ 0800	car.service
-AUTOWASCHPARK SPREITENBACH	car.wash
-STRASSENVERKEHRSAMT DES KANTONS AARGAU Verkehrssteuer	taxes.road
-StVA Zuerich Fahrzeugpruefung MFK	car.inspection
-STADTPOLIZEI ZUERICH ORDNUNGSBUSSE	car.fines
-ASFINAG DIGITALE VIGNETTE WIEN	car.tolls
-AUTOSTRADE PER L ITALIA MILANO	car.tolls
-TCS Mitgliedschaft Jahresbeitrag 2027	subscriptions.memberships
-TCS Camping Solothurn	travel.camping
-HOTEL SCHWEIZERHOF LUZERN	travel.hotel
-BOOKING.COM AMSTERDAM Reservation 41233	travel.hotel
-AIRBNB * HMQ3X7 LONDON	travel.holiday-home
-IBIS BUDGET LYON PART DIEU FR	travel.hotel
-SWISS INTL AIR LINES 7242412345678	travel.flights
-EASYJET000 K8XYZ LUTON	travel.flights
-Edelweiss Air AG Kloten	travel.flights
-RYANAIR DUBLIN IE	travel.flights
-HOTELPLAN SUISSE Filiale Sion	travel.package
-TUI SUISSE LTD Buchung	travel.package
-HERTZ RENT A CAR GENEVE AEROPORT	travel.rental-car
-SIXT RAC ZURICH FLUGHAFEN	travel.rental-car
-FLIXBUS.COM Berlin	travel.train-coach
-DB Vertrieb GmbH Frankfurt	travel.train-coach
-TRENITALIA SPA ROMA	travel.train-coach
-CORSICA FERRIES BASTIA	travel.ferry-cruise
-GETYOURGUIDE BERLIN	travel.activities
-Bargeldbezug vom 05.11.2026 Bancomat UBS Zuerich Oerlikon	cash.withdrawal
-Bancomatbezug ZKB Winterthur Karte xxxx9911	cash.withdrawal
-PRELEVEMENT AU BANCOMAT BCV MORGES	cash.withdrawal
-Prelievo contante BancaStato Bellinzona	cash.withdrawal
-Postomat Bezug 3000 Bern	cash.withdrawal
-ATM Withdrawal Sparkasse Konstanz DE EUR 100.00	cash.abroad
-Geldbezug Ausland EURONET PRAHA	cash.abroad
-Kontofuehrungsgebuehr Quartal 4/2026	fees.account
-Jahresgebuehr Visa Gold Karte	fees.card
-Bearbeitungsgebuehr Fremdwaehrung 1.75%	fees.exchange
-Mahngebuehr 2. Mahnung	fees.reminders
-Frais de tenue de compte	fees.account
-Cotisation annuelle carte de credit	fees.card
-Commissione di cambio	fees.exchange
-Sollzinsen 4. Quartal	fees.interest
-TWINT Geld senden an Sandra Shell +41 79	none
-Gutschrift Bruno Parking	none
-Dauerauftrag Familie Hertz-Keller	none
-TWINT von Luca Tamoil	none
-Zahlung an Hotz Marianne Uster	none
-E-Banking Auftrag an Thomas Bolt	none
-Uebertrag auf Sparkonto CH93 0076 2011	none
-Kontouebertrag eigenes Konto	none
-SumUp *Atelier Lindenhof	none
-TWINT Verein Quartierfest Seebach	none
-SQ *MARLIS KREATIV Thun	none
-Zahlung QR-Rechnung Schreinerei Brunner	none
-PAYPAL *JOHNSMITH88	none
-Gutschrift Lohn Musterfirma AG	income.salary
-Virement a Camille Ferry	none
-Bonifico a Marco Volo	none
-TWINT an Anna Camping	none
-SumUp *Hofladen Sonnenberg	groceries.market
-Ueberweisung Pascal Jet	none
-Zahlung Physio am Park GmbH	health.therapy
+TWINT Kauf/Dienstleistung vom 03.11.2026 SBB CFF FFS Bern	transport.train	-
+SBB CFF FFS Ticketautomat Winterthur 12.10.2026 Karte xxxx4821	transport.train	-
+Kauf/Online-Shopping vom 02.09.2026 SBB Halbtax PLUS	transport-pass	-
+SwissPass Rechnung SBB AG GA Travelcard 2. Klasse Monatsrate	transport-pass.ga	-
+SBB CONTACT CENTER HALBTAX-ABO BRIG	transport-pass.half-fare	-
+SBB P+RAIL OLTEN 14.11.	car.parking	-
+ZVV-Ticket-App Zuerich CHF 4.60	transport.bus-tram	-
+VBZ ZUERICH HB BILLETT 0412	transport.bus-tram	-
+TWINT *Transports publics genevois TPG	transport.bus-tram	-
+tl Lausanne distributeur Ouchy 22.10	transport.bus-tram	-
+BERNMOBIL BILLETTAUTOMAT BERN	transport.bus-tram	-
+BLT Baselland Transport AG Oberwil	transport.bus-tram	-
+PostAuto AG Chur App	transport.bus-tram	-
+UBER *TRIP HELP.UBER.COM Amsterdam NL Karte xxxx1234	transport.taxi	-
+UBER * EATS PENDING help.uber.com	restaurants.delivery	-
+UBR* PENDING.UBER.COM ONE MEMBERSHIP	subscriptions.delivery	-
+Bolt.eu/o/2611021130 Tallinn EE	transport.taxi	-
+TWINT 7x7 Taxi Zuerich AG	transport.taxi	-
+SumUp *Taxi Meier Thun	transport.taxi	-
+TAXIPHON SA GENEVE	transport.taxi	-
+MOBILITY Genossenschaft Rotkreuz Rechnung 10/2026	transport.car-sharing	-
+PUBLIBIKE Fribourg	transport.bike-scooter	-
+LIM*RIDE FEE Basel	transport.bike-scooter	-
+VOI CH ZURICH 18.10.	transport.bike-scooter	-
+COOP PRONTO 4123 AARAU TANKSTELLE	car.fuel	-
+Coop Pronto Shop Bern Bahnhof	groceries.kiosk	-
+MIGROL AUTOCENTER 3021 WOHLEN	car.fuel	-
+Migrol Heizöl Bestellung 2000L Rechnung	energy.heating	-
+SHELL RUEMLANG 8153	car.fuel	-
+Shell Recharge Solutions Ladevorgang	car.charging	-
+AVIA TANKSTELLE SURSEE	car.fuel	-
+BP GOSSAU SG 10.11.2026	car.fuel	-
+AGROLA TopShop Sempach	car.fuel	-
+SOCAR TANKSTELLE DIETIKON	car.fuel	-
+TAMOIL 3344 MENDRISIO	car.fuel	-
+GOFAST Ladestation Kemptthal	car.charging	-
+evpass Shell Recharge CH Lausanne	car.charging	-
+IONITY GMBH Muenchen	car.charging	-
+Tesla Supercharger CH-Maienfeld	car.charging	-
+TWINT Parkingpay Dietikon	car.parking	-
+EASYPARK *Parking Zug 04.11.	car.parking	-
+PARKHAUS URANIA ZUERICH	car.parking	-
+Parking du Mont-Blanc Geneve SA	car.parking	-
+AUTOSILO BALESTRA LUGANO	car.parking	-
+AMAG Automobil und Motoren AG Cham Werkstatt	car.service	-
+Garage Huber AG Uster Rechnung Service	car.service	-
+PNEUHAUS FRANK AG	car.tyres	-
+CARGLASS SCHWEIZ 0800	car.service	-
+AUTOWASCHPARK SPREITENBACH	car.wash	-
+STRASSENVERKEHRSAMT DES KANTONS AARGAU Verkehrssteuer	taxes.road	-
+StVA Zuerich Fahrzeugpruefung MFK	car.inspection	-
+STADTPOLIZEI ZUERICH ORDNUNGSBUSSE	car.fines	-
+ASFINAG DIGITALE VIGNETTE WIEN	car.tolls	-
+AUTOSTRADE PER L ITALIA MILANO	car.tolls	-
+TCS Mitgliedschaft Jahresbeitrag 2027	subscriptions.memberships	-
+TCS Camping Solothurn	travel.camping	-
+HOTEL SCHWEIZERHOF LUZERN	travel.hotel	-
+BOOKING.COM AMSTERDAM Reservation 41233	travel.hotel	-
+AIRBNB * HMQ3X7 LONDON	travel.holiday-home	-
+IBIS BUDGET LYON PART DIEU FR	travel.hotel	-
+SWISS INTL AIR LINES 7242412345678	travel.flights	-
+EASYJET000 K8XYZ LUTON	travel.flights	-
+Edelweiss Air AG Kloten	travel.flights	-
+RYANAIR DUBLIN IE	travel.flights	-
+HOTELPLAN SUISSE Filiale Sion	travel.package	-
+TUI SUISSE LTD Buchung	travel.package	-
+HERTZ RENT A CAR GENEVE AEROPORT	travel.rental-car	-
+SIXT RAC ZURICH FLUGHAFEN	travel.rental-car	-
+FLIXBUS.COM Berlin	travel.train-coach	-
+DB Vertrieb GmbH Frankfurt	travel.train-coach	-
+TRENITALIA SPA ROMA	travel.train-coach	-
+CORSICA FERRIES BASTIA	travel.ferry-cruise	-
+GETYOURGUIDE BERLIN	travel.activities	-
+Bargeldbezug vom 05.11.2026 Bancomat UBS Zuerich Oerlikon	cash.withdrawal	-
+Bancomatbezug ZKB Winterthur Karte xxxx9911	cash.withdrawal	-
+PRELEVEMENT AU BANCOMAT BCV MORGES	cash.withdrawal	-
+Prelievo contante BancaStato Bellinzona	cash.withdrawal	-
+Postomat Bezug 3000 Bern	cash.withdrawal	-
+ATM Withdrawal Sparkasse Konstanz DE EUR 100.00	cash.abroad	-
+Geldbezug Ausland EURONET PRAHA	cash.abroad	-
+Kontofuehrungsgebuehr Quartal 4/2026	fees.account	-
+Jahresgebuehr Visa Gold Karte	fees.card	-
+Bearbeitungsgebuehr Fremdwaehrung 1.75%	fees.exchange	-
+Mahngebuehr 2. Mahnung	fees.reminders	-
+Frais de tenue de compte	fees.account	-
+Cotisation annuelle carte de credit	fees.card	-
+Commissione di cambio	fees.exchange	-
+Sollzinsen 4. Quartal	fees.interest	-
+TWINT Geld senden an Sandra Shell +41 79	none	-
+Gutschrift Bruno Parking	none	+
+Dauerauftrag Familie Hertz-Keller	none	-
+TWINT von Luca Tamoil	none	+
+Zahlung an Hotz Marianne Uster	none	-
+E-Banking Auftrag an Thomas Bolt	none	-
+Uebertrag auf Sparkonto CH93 0076 2011	none	-
+Kontouebertrag eigenes Konto	none	-
+SumUp *Atelier Lindenhof	none	-
+TWINT Verein Quartierfest Seebach	none	-
+SQ *MARLIS KREATIV Thun	none	-
+Zahlung QR-Rechnung Schreinerei Brunner	none	-
+PAYPAL *JOHNSMITH88	none	-
+Gutschrift Lohn Musterfirma AG	income.salary	+
+Virement a Camille Ferry	none	-
+Bonifico a Marco Volo	none	-
+TWINT an Anna Camping	none	-
+SumUp *Hofladen Sonnenberg	groceries.market	-
+Ueberweisung Pascal Jet	none	-
+Zahlung Physio am Park GmbH	health.therapy	-

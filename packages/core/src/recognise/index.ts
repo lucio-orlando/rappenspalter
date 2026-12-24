@@ -7,7 +7,8 @@ import { SHOPPING } from './catalogue/shopping.js'
 import { type CatalogueEntry, createMatcher, type Recognised } from './matcher.js'
 
 export type { Trust } from './catalogue/lines.js'
-export { canonical, type CatalogueEntry, fold, type Recognised } from './matcher.js'
+export { canonical, fold } from './fold.js'
+export type { CatalogueEntry, Recognised } from './matcher.js'
 
 const entriesOf = (lines: Lines) =>
   (Object.entries(lines) as [CategoryKey, readonly Line[]][]).flatMap(([category, shops]) =>
@@ -34,7 +35,8 @@ const CLEAR_WORDS = new Set<CategoryKey>(['restaurants.restaurant', 'restaurants
  * and a transfer taken for a purchase would count the same money twice.
  */
 export function isShopPayment(text: string, amount: number): boolean {
-  const { found, isTransfer } = look(text, amount)
+  const { found, isTransfer, isPaidIn } = look(text, amount)
+  if (amount > 0 && isPaidIn) return false
   if (found?.trust !== 'sure') return false
   if (found.name === null) return !isTransfer && CLEAR_WORDS.has(found.category)
   return !CAN_BE_OWN.has(mainOf(found.category)) && !CAN_BE_OWN_PARTS.has(found.category)

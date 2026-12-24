@@ -262,14 +262,16 @@ model TransactionTag {
 }
 
 model Merchant {
-  id           String            @id @default(uuid())
-  householdId  String
-  household    Household         @relation(fields: [householdId], references: [id], onDelete: Cascade)
-  key          String
-  name         String
-  transactions Transaction[]
-  rules        Rule[]
-  series       RecurringSeries[]
+  id              String            @id @default(uuid())
+  householdId     String
+  household       Household         @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  key             String
+  name            String
+  /// From the time when names were made of the text alone. Only these are looked up by the names of that time.
+  beforeCatalogue Boolean           @default(false)
+  transactions    Transaction[]
+  rules           Rule[]
+  series          RecurringSeries[]
 
   @@unique([householdId, key])
 }

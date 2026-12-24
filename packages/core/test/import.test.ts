@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   cardForBill, chooseCategory, dedupeKey, guessMapping, matchTransfers, parseCamt053, parseCsv, readCsv, splitKnown,
-  splitsBalance, type CategoryRule, type ParsedRow, type TransferRow,
+  cleanMerchant, splitsBalance, type CategoryRule, type ParsedRow, type TransferRow,
 } from '../src/index.js'
 
 const row = (date: string, amount: number, text: string, bankRef: string | null = null): ParsedRow => ({
@@ -70,7 +70,7 @@ describe('categories', () => {
   const rule = (id: string, over: Partial<CategoryRule> = {}): CategoryRule => ({
     id, merchantId: 'm', categoryId: id, minAmount: null, maxAmount: null, createdAt: '1', ...over,
   })
-  const migros = { merchantId: 'm', amount: -500, text: 'MIGROS', shopCategory: 'groceries' as const }
+  const migros = { merchantId: 'm', amount: -500, shopCategory: 'groceries' as const }
   it('follows the priority', () => {
     const range = rule('range', { maxAmount: 1000 }), plain = rule('plain', { createdAt: '2' })
     expect(chooseCategory(migros, [plain, range], ids)).toMatchObject({ categoryId: 'range', source: 'RULE_RANGE' })
@@ -79,7 +79,7 @@ describe('categories', () => {
     expect(chooseCategory({ ...migros, shopCategory: null }, [], ids)).toMatchObject({ categoryId: null, source: 'NONE' })
   })
   it('knows a salary, and puts a refund in the category of its shop', () => {
-    expect(chooseCategory({ merchantId: 'x', amount: 500000, text: 'Lohn November', shopCategory: null }, [], ids).categoryId).toBe('I')
+    expect(chooseCategory({ merchantId: 'x', amount: 500000, shopCategory: cleanMerchant('Lohn November', 500000).category }, [], ids).categoryId).toBe('I')
     expect(chooseCategory({ ...migros, amount: 900 }, [], ids).categoryId).toBe('G')
   })
   it('checks that splits add up', () => {
