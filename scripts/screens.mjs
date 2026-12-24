@@ -187,6 +187,8 @@ try {
   await shot(lea, 'what-if')
   await open(lea, '/household')
   await shot(lea, 'household')
+  await open(lea, '/safety')
+  await shot(lea, 'safety')
   await open(lea, '/categories')
   await shot(lea, 'categories')
   await open(lea, '/learned')

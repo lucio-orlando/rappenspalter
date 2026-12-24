@@ -84,7 +84,7 @@ Ranked by money or time saved in a year against the effort, and by how well they
 - **The partner exists from the first evening, but joins with a code.** So nobody ever knows the other's password. The code works once, for seven days, only its hash is stored, and five wrong ones cause a pause.
 - **Seven steps, one topic each.** Only the first two are needed, everything else can wait. The place is kept on the server, for each person.
 - **An account can be removed while it is empty.** With rows, the import has to be undone first, so nothing disappears by accident.
-- **No password reset.** Without email there is no safe way to do it, so the setup says so before a password is chosen.
+- **No password reset** at first, because there was no safe way without mail. Replaced on 24 December, see "A public server".
 - **The salary comes after the first file,** because then the app can offer the one it found and knows a usual month. Each person is asked only for their own. Skipping it changes nothing.
 
 ## Login (23 December 2026)
@@ -245,3 +245,21 @@ Ranked by money or time saved in a year against the effort, and by how well they
 - **A month without a file is empty and says so.** It counts neither as zero nor into an average.
 - **Each small picture has its own scale,** and says so. On a common one everything but the rent would be flat.
 - **Trends counts what the two share,** the same for both. Private money is only in the monthly total of closed months, as on Month.
+
+## A public server (24 December 2026)
+- **One switch, `PUBLIC_URL`, and no start when anything is unsafe.** Everything that was a hint in a list is now a check: https, a random secret, no demo, a setup code. On the own computer nothing is asked for that was not asked before.
+- **Sessions are rows in the database now,** which replaces the signed cookie. Only so can one lost phone be logged out alone. The table holds fingerprints, so a stolen backup opens nothing. No login lives longer than 12 hours, or 14 days for those who ask to stay.
+- **The phone is required on a server,** not offered. Passwords leak, and this is everything two people earn and spend. An authenticator app instead of codes by SMS or mail, because those can be redirected.
+- **The way back is by mail, but the mailbox alone opens nothing:** the phone is still asked for. The last way back is a command on the server.
+- **The link has its secret behind the `#`,** which browsers never send, so no log can contain it.
+- **Waiting, not locking out,** still. New: a browser somebody has used before counts alone, so strangers who guess cannot keep them out. Its mark ends with a new password.
+- **Codes have longer waits than passwords.** Six digits are few, and whoever types one already has the password. That also sends a mail.
+- **Passwords are judged by zxcvbn with word lists in the app,** plus Swiss places. No question to a service outside. No rules like "one digit, one sign", because they lead to "Passwort123!".
+- **Weak passwords from before do not open a server.** The app says so and leads to a new one.
+- **Mails name no money, no shops and not the partner.**
+- **The log of the login holds addresses for 90 days.** Its owner needs them to recognise a stranger, and the partner does not see them.
+- **The key of the backups is not on the server.** Whoever breaks in finds files they cannot open. The price: who loses the key loses the backups.
+- **A restore goes into a new database first** and keeps the old one, so a broken file cannot destroy anything.
+- **Two extra packages for mail and word lists, one for the picture.** The codes of the phone are 20 lines and tested against the examples of the standard.
+- **Known price: until somebody has set up their phone, password or mailbox alone is enough.** The guide says to do it at once.
+- **Not in this step:** passkeys, and rules in PostgreSQL itself between the two people. `LedgerReader` stays that wall.

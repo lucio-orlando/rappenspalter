@@ -102,7 +102,8 @@ command=${1:-}
 # Paths are meant from where the command was typed.
 case $command in
   setup) setup "$@" ;;
-  start | update) start ;;
+  start) start ;;
+  update) compose build --pull && start ;;
   stop) compose stop ;;
   status) compose ps ;;
   logs) compose logs --tail 200 "$@" ;;
@@ -115,7 +116,8 @@ case $command in
   *) cat <<'HELP'
 ./server/rappen …
   setup NAME                   makes the settings, for example: setup money.example.ch
-  start                        builds and starts everything (also after an update of the code)
+  start                        builds and starts everything
+  update                       the same, with the newest images for the database, https and Node.js
   stop, status, logs           what they say
   backup                       makes a backup now (one is made every day)
   restore FILE [KEY]           puts a backup in place, and keeps what was there before

@@ -38,7 +38,7 @@ function ask(method, url, { body, headers = {}, jar } = {}) {
   const data = body && JSON.stringify(body)
   return new Promise((resolve, reject) => {
     const request = (protocol === 'https:' ? https : http).request(
-      { host: '127.0.0.1', port, path: pathname, method, servername: 'money.localhost', rejectUnauthorized: false, headers: { Host: HOST, 'x-rappen': '1', ...(data ? { 'content-type': 'application/json', 'content-length': Buffer.byteLength(data) } : {}), ...(jar?.size ? { cookie: [...jar].map(([k, v]) => `${k}=${v}`).join('; ') } : {}), ...headers } },
+      { agent: false, host: '127.0.0.1', port, path: pathname, method, servername: 'money.localhost', rejectUnauthorized: false, headers: { Host: HOST, 'x-rappen': '1', ...(data ? { 'content-type': 'application/json', 'content-length': Buffer.byteLength(data) } : {}), ...(jar?.size ? { cookie: [...jar].map(([k, v]) => `${k}=${v}`).join('; ') } : {}), ...headers } },
       (response) => {
         let text = ''
         for (const cookie of response.headers['set-cookie'] ?? []) jar?.set(...cookie.split(';')[0].split(/=(.*)/s).slice(0, 2))
@@ -125,6 +125,7 @@ try {
   })
 
   await step('made up addresses do not get around the limit', async () => {
+    psql('delete from "LoginTries"')
     const tries = []
     for (let i = 0; i < 31; i++) tries.push((await ask('POST', `${site}/api/auth/login`, { body: { email: `nobody${i}@example.com`, password: 'wrong' }, headers: { 'X-Forwarded-For': `198.51.100.${i}` } })).status)
     assert.deepEqual([tries.slice(0, 30).every((s) => s === 401), tries[30]], [true, 429])
@@ -164,6 +165,17 @@ try {
     assert.equal((await api('POST', '/auth/reset', { token: second, password: PASSWORD })).status, 204)
   })
 
+  await step('a household from a computer moves in, and has to set up its phone here', async () => {
+    writeFileSync(path.join(folder, 'my-household.dump'), execFileSync('docker', ['exec', `${PROJECT}-db-1`, 'pg_dump', '-U', 'rappen', '--format=custom', 'rappenspalter'], { maxBuffer: 1e9 }), { mode: 0o600 })
+    must('restore', 'my-household.dump')
+    assert.equal((await api('POST', '/auth/login', { email: 'anna@example.com', password: PASSWORD })).status, 204)
+    assert.equal((await api('GET', '/auth/session')).json().next, 'second-step')
+    key = (await api('POST', '/auth/second-step/start', {})).json().key
+    used = 0
+    assert.equal((await api('POST', '/auth/second-step/confirm', { code: await phone() })).status, 200)
+    assert.deepEqual(await accounts(), ['Again', 'Before'])
+  })
+
   await step('logs name nobody', () => {
     const logs = must('logs')
     assert.doesNotMatch(logs, /anna@|violet|Before|Again/)
@@ -171,7 +183,7 @@ try {
 
   await step('it also works behind another proxy, with the address that one saw', async () => {
     writeFileSync(inFolder('.env'), readFileSync(inFolder('.env'), 'utf8').replace('BEHIND_PROXY=no', 'BEHIND_PROXY=yes').replace('APP_PORT=8080', `APP_PORT=${INSIDE}`), { mode: 0o600 })
-    must('start')
+    must('update')
     assert.equal(await portIsOpen(HTTPS), false)
     const through = (method, where, body, seen) => ask(method, `http://127.0.0.1:${INSIDE}/api${where}`, { body, jar, headers: { 'X-Forwarded-For': seen } })
     assert.equal((await through('POST', '/auth/login', { email: 'anna@example.com', password: PASSWORD }, '6.6.6.6, 203.0.113.9')).status, 204)

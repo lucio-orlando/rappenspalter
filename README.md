@@ -2,7 +2,7 @@
 
 Ten minutes a month, and you know what to change. A private web app for two people who share a household: import your bank files, sort what is new, and agree on one thing to change.
 
-It runs on your own computer. There is no bank connection, no account anywhere, and nothing is sent out.
+It runs on your own computer, or [on your own server](docs/server.md). There is no bank connection, no account anywhere, and nothing is sent out. Only a server sends mail, about your login and never about money.
 
 ## Install
 
@@ -62,16 +62,21 @@ The app knows many more shops now. For bookings from before, open Review or Cate
 - **Without activity you are logged out after 15 minutes.** "Stay logged in" on the login page keeps you in for 14 days. Only use it if nobody else uses the computer.
 - **Use your own account on the computer.** The database has its own random password, but whoever can open your files can read `.data/`, and with it everything in the app, hidden rows too.
 - **The address is `rappenspalter.localhost`,** so that other apps on this computer never get your login. `localhost` leads there. Should an older Safari not find it, use Chrome, Edge or Firefox.
-- **A forgotten password cannot be reset.** Keep it in a safe place. You can change it under Household while you still know it.
+- **A forgotten password:** `pnpm reset-password you@example.ch` on this computer prints a link for a new one, while the app runs. A server sends the link by mail.
+- **Login and security** (under Household) shows where you are logged in and what happened. There you can also add your phone as a second key. On a server that is required.
+- **After the update of 24 December everybody logs in once more,** and a code for your partner that was not used yet has to be made again.
 - **Your data is in `.data/` in this folder** (or in Docker, if Docker was running at the first start). It is not encrypted, so use an encrypted disk.
 - **Backup without Docker:** stop the app, run `pnpm db:stop`, and copy the whole folder `.data`. The database does not open without the file `db-password` in it.
-- **This is meant for one computer, not for the internet.** What a server would need first is listed in `PROGRESS.md`.
+- **`pnpm start` is meant for one computer.** For the internet there is a package of its own: [docs/server.md](docs/server.md).
 
 | Command | What it does |
 |---|---|
 | `pnpm start` | Your own household |
 | `pnpm demo`, `pnpm demo:reset` | The demo, and the demo from the beginning |
+| `pnpm reset-password EMAIL` | A link for a new password |
+| `pnpm move-out` | Your household in one file, to take it to a server |
 | `pnpm db:stop` | Stops the database |
 | `pnpm clean` | Deletes demo and test data. Your household stays. |
 | `pnpm clean --everything` | Deletes everything, your household too |
 | `pnpm check` | All tests |
+| `pnpm check:server` | Puts the server package together with Docker and tests it |
