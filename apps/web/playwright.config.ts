@@ -6,6 +6,8 @@ const api = 4751
 export const HOST = 'rappenspalter.localhost'
 /** An installation nobody has used yet. */
 export const FRESH = 4760
+/** Like a server on the internet, with https. */
+export const SERVER = 4765
 
 // One household, one database, and tests that build on each other like a real evening does.
 export default defineConfig({
@@ -21,7 +23,7 @@ export default defineConfig({
   webServer: {
     command: 'node ../../scripts/test-stack.mjs',
     url: `http://127.0.0.1:${web}/api/health`,
-    env: { RAPPEN_WEB_PORT: String(web), RAPPEN_API_PORT: String(api), RAPPEN_FRESH_WEB_PORT: String(FRESH), RAPPEN_FRESH_API_PORT: String(FRESH + 1) },
+    env: { RAPPEN_WEB_PORT: String(web), RAPPEN_API_PORT: String(api), RAPPEN_FRESH_WEB_PORT: String(FRESH), RAPPEN_FRESH_API_PORT: String(FRESH + 1), RAPPEN_SERVER_PORT: String(SERVER) },
     timeout: 90_000,
     reuseExistingServer: false,
     gracefulShutdown: { signal: 'SIGTERM', timeout: 5000 },

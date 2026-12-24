@@ -1,49 +1,5 @@
-import { createServer, type Server } from 'node:net'
-import type { AddressInfo } from 'node:net'
 import request from 'supertest'
 import { HEADER, startWorld, type World } from './world.js'
-
-/** Takes mails like a real one, and keeps them. */
-export async function startMailbox() {
-  const mails: { to: string; text: string }[] = []
-  const server: Server = createServer((socket) => {
-    let to = '', data: string | null = null, rest = ''
-    socket.on('error', () => null)
-    socket.write('220 test\r\n')
-    socket.on('data', (chunk) => {
-      rest += chunk.toString()
-      for (let end = rest.indexOf('\r\n'); end >= 0; end = rest.indexOf('\r\n')) {
-        const line = rest.slice(0, end)
-        rest = rest.slice(end + 2)
-        if (data !== null) {
-          if (line === '.') {
-            mails.push({ to, text: decode(data) })
-            data = null
-            socket.write('250 ok\r\n')
-          } else data += `${line}\n`
-        } else if (/^RCPT TO:/i.test(line)) {
-          to = /<(.*)>/.exec(line)![1]!
-          socket.write('250 ok\r\n')
-        } else if (/^DATA/i.test(line)) {
-          data = ''
-          socket.write('354 go on\r\n')
-        } else if (/^QUIT/i.test(line)) socket.end('221 bye\r\n')
-        else socket.write('250 ok\r\n')
-      }
-    })
-  })
-  await new Promise<void>((ready) => server.listen(0, '127.0.0.1', ready))
-  return { mails, url: `smtp://127.0.0.1:${(server.address() as AddressInfo).port}`, stop: () => new Promise((done) => server.close(done)) }
-}
-/** Quoted-printable or base64, as the mail program likes. */
-function decode(mail: string): string {
-  const [head = '', ...body] = mail.split('\n\n')
-  const text = body.join('\n\n')
-  if (/base64/i.test(head)) return `${head}\n\n${Buffer.from(text, 'base64').toString()}`
-  const bytes = text.replace(/=\n/g, '').replace(/=([0-9A-F]{2})/g, (_, hex: string) => String.fromCharCode(Number.parseInt(hex, 16)))
-  return `${head}\n\n${/quoted-printable/i.test(head) ? Buffer.from(bytes, 'latin1').toString() : text}`
-}
-export type Mailbox = Awaited<ReturnType<typeof startMailbox>>
 
 export const SERVER = { PUBLIC_URL: 'https://money.example', DEMO_MODE: 'false', SETUP_CODE: 'open-sesame-2026', SESSION_SECRET: '9f2c41d87be0635aa1c47e90d3b86f52e7180cb4', MAIL_FROM: 'Rappenspalter <app@money.example>' }
 export const GOOD = 'violet tractor sings 88 waltzes', BETTER = 'nineteen quiet lamps under Bern'
@@ -82,9 +38,13 @@ export function browser(world: World, { address = '203.0.113.7', agent = 'Mozill
 }
 export type Browser = ReturnType<typeof browser>
 
+interface Mailbox { mails: { to: string; text: string }[]; url: string; stop: () => Promise<unknown> }
 /** Starts in server mode with an empty database and a mailbox. */
 export async function startServer() {
-  const mailbox = await startMailbox()
+  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+  // @ts-ignore plain JavaScript, shared with the browser tests
+  const { startMailbox } = await import('../../../scripts/test-mailbox.mjs')
+  const mailbox: Mailbox = await startMailbox()
   const restore = withEnv({ ...SERVER, SMTP_URL: mailbox.url })
   const world = await startWorld(false).catch((error: unknown) => { restore(); throw error })
   return { world, mailbox, stop: async () => { await world.stop(); await mailbox.stop(); restore() } }

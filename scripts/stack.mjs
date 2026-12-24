@@ -1,9 +1,12 @@
 // Starts api and web against one database. Used by the demo, the browser tests, and the screenshots.
 import { randomBytes } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import http from 'node:http'
+import https from 'node:https'
 import path from 'node:path'
 import { dropDatabase, ensureDb } from './db.mjs'
 import { bin, dataDir, root, run, start, waitForHttp } from './lib.mjs'
+import { startMailbox } from './test-mailbox.mjs'
 
 /** One secret per checkout, so logins survive a restart. */
 function sessionSecret() {
@@ -60,4 +63,29 @@ export async function startTestStack({ name, apiPort, webPort, flags = [], empty
   migrate(url)
   if (!empty) seed(url, ['--reset', '--samples', samples, ...flags], env)
   return { samples, webPort, ...(await startStack({ databaseUrl: url, apiPort, webPort, env })) }
+}
+
+/** What a server on the internet looks like: https in front, mail that arrives, and nobody has moved in. */
+export async function startServerStack({ name, port, host = 'money.localhost' }) {
+  await ensureDb()
+  await dropDatabase(name)
+  const { url } = await ensureDb(name)
+  migrate(url)
+  const mailFile = path.join(dataDir, `${name}-mails.json`)
+  writeFileSync(mailFile, '[]')
+  const mailbox = await startMailbox((mails) => writeFileSync(mailFile, JSON.stringify(mails)))
+  const env = { APP_TODAY: TEST_TODAY, DEMO_MODE: 'false', PUBLIC_URL: `https://${host}:${port}`, SETUP_CODE: 'open-sesame-2026', SMTP_URL: mailbox.url, MAIL_FROM: `Rappenspalter <app@${host}>` }
+  const stack = await startStack({ databaseUrl: url, webPort: port + 1, apiPort: port + 2, env })
+  const [key, cert] = ['key', 'cert'].map((kind) => path.join(dataDir, `test-${kind}.pem`))
+  if (!existsSync(cert)) run('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '3650', '-subj', `/CN=${host}`, '-keyout', key, '-out', cert], { quiet: true })
+  const front = https.createServer({ key: readFileSync(key), cert: readFileSync(cert) }, (request, response) => {
+    const inner = http.request({ host: '127.0.0.1', port: request.url.startsWith('/api') ? port + 2 : port + 1, method: request.method, path: request.url, headers: { ...request.headers, 'x-forwarded-for': request.socket.remoteAddress } }, (answer) => {
+      response.writeHead(answer.statusCode, answer.headers)
+      answer.pipe(response)
+    })
+    inner.on('error', () => response.destroy())
+    request.pipe(inner)
+  })
+  await new Promise((ready) => front.listen(port, '127.0.0.1', ready))
+  return { url: env.PUBLIC_URL, databaseUrl: url, env, stop: () => { front.close(); void mailbox.stop(); stack.stop() } }
 }
