@@ -4,7 +4,7 @@ import { useRefreshLedger } from '../lib/queries.ts'
 import { useToast } from './toast.tsx'
 
 /** Refusals that mean the screen is behind: something is gone, taken or changed, perhaps by the partner. */
-const BEHIND = new Set(['not-found', 'name-taken', 'invalid'])
+const BEHIND = new Set(['not-found', 'name-taken', 'invalid', 'balance-changed', 'too-late-to-undo'])
 export const isBehind = (error: unknown) => error instanceof ApiError && BEHIND.has(error.code)
 
 interface Action {

@@ -20,7 +20,7 @@ export const rowSelect = {
   doubleAnswer: true,
   paidFor: true,
   tags: { select: { tagId: true, tag: { select: { name: true } } } },
-  splits: { select: { amount: true, categoryId: true, source: true, rule: { select: { isPrivate: true, userId: true } } }, orderBy: { position: 'asc' } },
+  splits: { select: { amount: true, categoryId: true, source: true, ruleId: true, rule: { select: { isPrivate: true, userId: true } } }, orderBy: { position: 'asc' } },
 } satisfies Prisma.TransactionSelect
 
 type StoredRow = Prisma.TransactionGetPayload<{ select: typeof rowSelect }>
@@ -32,7 +32,7 @@ const forViewer = (viewer: Viewer, row: StoredRow): RowRecord => ({
   splits: row.splits.map(({ rule, ...split }) => {
     const byRule = split.source === 'RULE' || split.source === 'RULE_RANGE'
     const mayKnow = rule ? !rule.isPrivate || rule.userId === viewer.userId : row.account.ownerId === viewer.userId
-    return byRule && !mayKnow ? { ...split, source: 'MANUAL' } : split
+    return byRule && !mayKnow ? { ...split, source: 'MANUAL', ruleId: null } : split
   }),
 })
 

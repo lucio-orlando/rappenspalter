@@ -8,7 +8,7 @@ import { SharedCostsService } from './shared-costs.service.js'
 
 const Rule = z.object({ way: z.enum(['half', 'salary']), from: zDate, eachOwn: z.array(zId).max(200).optional() })
 const EachOwn = z.object({ ids: z.array(zId).max(200) })
-const Settled = z.object({ amount: zRappen.min(1), byMe: z.boolean(), date: zDate })
+const Settled = z.object({ amount: zRappen.min(1), byMe: z.boolean(), date: zDate, balance: zRappen.optional() })
 
 @Controller('shared-costs')
 export class SharedCostsController {
@@ -35,6 +35,13 @@ export class SharedCostsController {
   @Delete('rule')
   switchOff(@CurrentViewer() viewer: Viewer) {
     return this.shared.switchOff(viewer)
+  }
+
+  /** Takes back that sharing began. The body is what was chosen then. */
+  @HttpCode(204)
+  @Post('rule/undo')
+  undoFirst(@CurrentViewer() viewer: Viewer, @Body(new ZodPipe(Rule)) body: z.infer<typeof Rule>) {
+    return this.shared.undoFirst(viewer, body)
   }
 
   @HttpCode(200)

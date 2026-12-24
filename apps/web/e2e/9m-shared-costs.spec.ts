@@ -424,6 +424,58 @@ test('the window for settling says when the sum has changed meanwhile', async ({
   }
 })
 
+test('the same payment is not noted twice: the window then shows what is left', async ({ lea, marco, problems }) => {
+  const back = await keep(lea)
+  try {
+    const { today } = await get(marco, 'auth/me')
+    const note = (amount: number, balance: number) => marco.request.post('/api/shared-costs/settled', { data: { amount, byMe: balance < 0, date: today, balance }, headers })
+    const dialog = lea.getByRole('dialog', { name: 'Settled' })
+    const save = dialog.getByRole('button', { name: 'Save' })
+    const amount = dialog.getByRole('textbox').first()
+    await lea.goto('/shared-costs')
+    await lea.getByRole('button', { name: 'Settled', exact: true }).click()
+    const { balance, settled: before } = await costs(lea)
+    const owed = Math.abs(balance)
+    expect((await note(1000, (await costs(marco)).balance)).ok()).toBe(true)
+    await save.click()
+    await expect(dialog.getByText('has changed since this window opened. This is the new amount.')).toBeVisible()
+    await expect(lea.getByText('Nothing was noted.')).toBeVisible()
+    await expect(amount).toHaveValue(((owed - 1000) / 100).toFixed(2))
+    expect((await costs(lea)).settled).toHaveLength(before.length + 1)
+    await look(lea, 'settling when the sum has changed')
+    // Now all of it, by both at once: one counts.
+    expect((await note(owed - 1000, (await costs(marco)).balance)).ok()).toBe(true)
+    await save.click()
+    await expect(dialog.getByText('You are even now.')).toBeVisible()
+    await expect(amount).toHaveValue('')
+    await expect(save).toBeDisabled()
+    const after = await costs(lea)
+    expect([after.balance, after.settled.length]).toEqual([0, before.length + 2])
+    expect(problems.splice(0).join()).toContain('409')
+  } finally {
+    await back()
+  }
+})
+
+test('Undo of the first choice leaves alone what the other entered since', async ({ lea, marco, problems }) => {
+  const back = await keep(lea)
+  try {
+    await off(lea)
+    await lea.goto('/shared-costs')
+    await choose(lea).click()
+    await lea.getByRole('dialog').getByRole('button', { name: 'Save' }).click()
+    await expect(lea.getByText('Saved.')).toBeVisible()
+    const { today } = await get(marco, 'auth/me')
+    expect((await marco.request.post('/api/shared-costs/settled', { data: { amount: 1000, byMe: true, date: today }, headers })).ok()).toBe(true)
+    await lea.getByRole('button', { name: 'Undo' }).click()
+    await expect(lea.getByText('It is too late to undo this')).toBeVisible()
+    expect(await costs(lea)).toMatchObject({ rule: { way: 'half' }, settled: [{ amount: 1000 }] })
+    expect(problems.splice(0).join()).toContain('409')
+  } finally {
+    await back()
+  }
+})
+
 test('who a row was for, with the keyboard, when it is refused, and from before the first day', async ({ lea, problems }) => {
   type Row = { id: string; amount: number; owner: string; paidFor: string | null; merchantName: string; type: string; visibility: string; splits: unknown[] }
   const pick = async (month: string) => ((await get(lea, `transactions?month=${month}&type=spending`)).rows as Row[]).find((r) => r.owner === 'me' && r.amount < -2000 && !r.paidFor && r.type === 'normal' && r.visibility === 'SHARED' && r.splits.length === 1)!

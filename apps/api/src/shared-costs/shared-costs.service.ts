@@ -23,6 +23,8 @@ export interface SettledBody {
   amount: number
   byMe: boolean
   date: string
+  /** What the person saw between the two. Left out when one that was removed comes back. */
+  balance?: number | undefined
 }
 
 /** The one of the two for whom shares are rounded, so that both sides get the same numbers. */
@@ -156,11 +158,28 @@ export class SharedCostsService {
     ])
   }
 
-  async settle(viewer: Viewer, { amount, byMe, date }: SettledBody): Promise<{ id: string }> {
+  /** Only while the first choice is all there is. What the partner entered since is not taken along. */
+  async undoFirst(viewer: Viewer, { way, from, eachOwn = [] }: RuleBody): Promise<void> {
+    const { householdId, userId } = viewer
+    const own = await this.mainSpending(householdId, eachOwn)
+    const [rules, settled, now] = await Promise.all([
+      this.prisma.shareRule.findMany({ where: { householdId } }),
+      this.prisma.settlement.count({ where: { householdId } }),
+      this.prisma.category.findMany({ where: { householdId, eachOwn: true }, select: { id: true } }),
+    ])
+    const [first, ...later] = rules
+    const same = first?.userId === userId && first.from === from && first.way === (way === 'half' ? 'HALF' : 'SALARY')
+    if (!same || later.length || settled || now.length !== own.length || now.some((c) => !own.includes(c.id))) throw new AppError('too-late-to-undo')
+    await this.switchOff(viewer)
+  }
+
+  async settle(viewer: Viewer, { amount, byMe, date, balance }: SettledBody): Promise<{ id: string }> {
     const { householdId } = viewer
     const [me, partner] = await this.two(viewer)
     const first = await this.prisma.shareRule.findFirst({ where: { householdId }, orderBy: { from: 'asc' }, select: { from: true } })
     if (!first || date < first.from || date > this.clock.today()) throw new AppError('invalid')
+    // Both may note the same payment, or one of them twice.
+    if (balance !== undefined && (await this.get(viewer)).balance !== balance) throw new AppError('balance-changed')
     return this.prisma.settlement.create({ data: { householdId, date, amount, fromUserId: byMe ? me.id : partner.id }, select: { id: true } })
   }
 

@@ -76,7 +76,7 @@ const Undo = z.object({
         id: zId,
         visibility: zVisibility.nullable(),
         splits: z
-          .array(z.object({ amount: zRappen, categoryId: zId.nullable(), source: z.enum(['MANUAL', 'RULE_RANGE', 'RULE', 'SHOP', 'NONE']) }))
+          .array(z.object({ amount: zRappen, categoryId: zId.nullable(), source: z.enum(['MANUAL', 'RULE_RANGE', 'RULE', 'SHOP', 'NONE']), ruleId: zId.nullish() }))
           .min(1)
           .max(20),
       }),

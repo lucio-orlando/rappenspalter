@@ -52,6 +52,35 @@ describe('what the app has learned', () => {
     expect([rule.rows, others]).toEqual([2, []])
     expect((await change(home.lea, rule.id, 'transport')).body).toEqual({ changed: 2 })
   })
+  it('keeps what it sorted through an Undo', async () => {
+    const { id } = await learnt()
+    const one = (await rows()).find((r) => r.date === '2026-10-06')
+    const undo = async (answer: { body: any }) => expect((await home.lea.send('post', '/transactions/undo', answer.body.undo)).status).toBe(204)
+    await undo(await home.lea.send('post', '/transactions/category', { ids: [one.id], categoryId: await home.categoryId('gifts'), scope: 'one' }))
+    await undo(await home.lea.send('post', '/transactions/visibility', { ids: [one.id], visibility: 'HIDDEN' }))
+    // Teaching it again takes the rows over, and the way back gives them back.
+    await undo(await always(home.lea, (await rows()).find((r) => r.date === '2026-10-05').id, 'gifts'))
+    expect((await rules()).map((r) => [r.id, r.rows])).toEqual([[id, 2]])
+    expect((await change(home.lea, id, 'transport')).body).toEqual({ changed: 2 })
+    expect((await where())['2026-10-06']).toBe(await home.categoryId('transport'))
+  })
+  it('an Undo does not bring a forgotten rule back, nor one of somebody else', async () => {
+    const { id } = await learnt()
+    const one = (await rows()).find((r) => r.date === '2026-10-06')
+    const { undo } = (await home.lea.send('post', '/transactions/category', { ids: [one.id], categoryId: await home.categoryId('gifts'), scope: 'one' })).body
+    expect(undo.rows[0].splits[0].ruleId).toBe(id)
+    await home.lea.send('delete', `/rules/${id}`)
+    expect((await home.lea.send('post', '/transactions/undo', undo)).status).toBe(204)
+    expect((await rows()).find((r) => r.id === one.id).splits[0]).toMatchObject({ source: 'RULE', categoryId: await home.categoryId('leisure') })
+
+    const own = (await rows())[0]
+    await home.lea.send('post', '/transactions/visibility', { ids: [own.id], visibility: 'HIDDEN' })
+    await always(home.lea, own.id, 'gifts')
+    const secret = (await rules())[0].id
+    undo.rows[0].splits[0].ruleId = secret
+    expect((await home.marco.send('post', '/transactions/undo', undo)).status).toBe(204)
+    expect(await world.prisma.split.count({ where: { ruleId: secret } })).toBe(0)
+  })
   it('belongs to the one who taught it', async () => {
     const { id } = await learnt()
     expect((await change(home.marco, id, 'transport')).status).toBe(404)

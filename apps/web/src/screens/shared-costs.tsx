@@ -145,10 +145,17 @@ function Folded<T>({ items, as: Tag, className, children }: { items: T[]; as: 'd
 function SettleForm({ data, onDone }: { data: SharedCostsDto; onDone: () => void }) {
   const me = useQuery(meQuery).data!
   const act = useAction()
-  const [balance] = useState(data.balance)
+  const [balance, setBalance] = useState(data.balance)
+  const [changed, setChanged] = useState(false)
   // Null for an empty field, NaN for one that cannot be read.
   const [amount, setAmount] = useState<number | null>(Math.abs(balance))
   const [date, setDate] = useState(me.today)
+  // Somebody entered something meanwhile. What this window saved itself is no news.
+  if (data.balance !== balance && (act.isIdle || act.isError)) {
+    setBalance(data.balance)
+    setAmount(isEven(data.balance) ? null : Math.abs(data.balance))
+    setChanged(true)
+  }
   const since = data.since ?? me.today
   const badAmount = amount !== null && !(amount >= 1 && amount <= MOST)
   const badDay = !(date >= since && date <= me.today)
@@ -158,16 +165,16 @@ function SettleForm({ data, onDone }: { data: SharedCostsDto; onDone: () => void
     if (amount === null || badAmount || badDay) return
     let id = ''
     act.mutate({
-      run: async () => ({ id } = await api.post<{ id: string }>('/shared-costs/settled', { amount, byMe, date })),
+      run: async () => ({ id } = await api.post<{ id: string }>('/shared-costs/settled', { amount, byMe, date, balance })),
       say: s.noted,
       undo: () => api.delete(`/shared-costs/settled/${id}`),
     }, { onSuccess: onDone })
   }
   return (
     <form onSubmit={submit} noValidate className="grid grid-cols-1 gap-5">
-      <p role="status" className={data.balance === balance ? 'sr-only' : 'bg-ochre-soft px-4 py-3'}>{data.balance !== balance && s.changedMeanwhile}</p>
+      <p role="status" className={changed ? 'bg-ochre-soft px-4 py-3' : 'sr-only'}>{changed && s.changedMeanwhile(isEven(balance))}</p>
       <Field label={byMe ? s.amountTo(me.partnerName) : s.amountFrom(me.partnerName)} error={badAmount ? s.badAmount : null}>
-        {(id, note) => <MoneyInput id={id} aria-describedby={note} aria-invalid={badAmount} amount={Math.abs(balance)} onAmount={(next, isEmpty) => setAmount(isEmpty ? null : (next ?? Number.NaN))} />}
+        {(id, note) => <MoneyInput key={balance} id={id} aria-describedby={note} aria-invalid={badAmount} amount={isEven(balance) ? null : Math.abs(balance)} onAmount={(next, isEmpty) => setAmount(isEmpty ? null : (next ?? Number.NaN))} />}
       </Field>
       <Field label={s.day} error={badDay ? s.badSettled(dayYear(since)) : null}>
         {(id, note) => <Input id={id} type="date" min={since} max={me.today} aria-describedby={note} aria-invalid={badDay} value={date} onChange={(e) => setDate(e.target.value)} />}

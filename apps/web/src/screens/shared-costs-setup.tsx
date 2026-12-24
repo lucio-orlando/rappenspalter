@@ -39,7 +39,8 @@ export function WayForm({ data, onDone }: { data: SharedCostsDto; onDone: () => 
     event.preventDefault()
     if (badDay || !way) return
     if (unchanged) return onDone()
-    act.mutate({ run: () => api.put('/shared-costs/rule', { way, from, ...(rule ? {} : { eachOwn: own }) }), say: s.saved, ...(rule ? {} : { undo: () => api.delete('/shared-costs/rule') }) }, { onSuccess: onDone })
+    const chosen = { way, from, ...(rule ? {} : { eachOwn: own }) }
+    act.mutate({ run: () => api.put('/shared-costs/rule', chosen), say: s.saved, ...(rule ? {} : { undo: () => api.post('/shared-costs/rule/undo', chosen) }) }, { onSuccess: onDone })
   }
   return (
     <form onSubmit={submit} noValidate className="grid grid-cols-1 gap-6">

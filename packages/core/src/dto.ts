@@ -216,7 +216,7 @@ export interface ReviewDto {
 export interface UndoDto {
   ruleId: string | null
   /** Visibility is null when it was not what changed. */
-  rows: { id: string; visibility: Visibility | null; splits: SplitDto[] }[]
+  rows: { id: string; visibility: Visibility | null; splits: (SplitDto & { /** What sorted it, so that changing the rule still moves it. */ ruleId?: string | null | undefined })[] }[]
   /** Whole rows that went from one category to another, many at once. Only those go back that are still where they went. */
   moves?: { from: string | null; source: 'SHOP' | 'NONE'; to: string; ids: string[] }[] | undefined
 }
@@ -446,4 +446,4 @@ export type CategoriesDto = CategoryDto[]
 /** Everything that can go wrong in a way a person can act on. */
 export type ErrorCode =
   | 'login-failed' | 'too-many-attempts' | 'signed-out' | 'not-found' | 'invalid' | 'file-too-large' | 'splits-do-not-balance'
-  | 'transfer-is-shared' | 'import-not-ready' | 'already-running' | 'baseline-too-short' | 'not-ready' | 'code-wrong' | 'password-wrong' | 'email-taken' | 'name-taken' | 'unexpected'
+  | 'transfer-is-shared' | 'import-not-ready' | 'already-running' | 'baseline-too-short' | 'not-ready' | 'code-wrong' | 'password-wrong' | 'email-taken' | 'name-taken' | 'balance-changed' | 'too-late-to-undo' | 'unexpected'

@@ -39,6 +39,12 @@ test('in French nothing that belongs to a word starts a new line', () => {
   expect(fr.t.picker.nothing('x')).toContain('«\u00a0x\u00a0»')
 })
 
+test('one is not said like many', () => {
+  expect([es.t.bills.daysLeft(1), es.t.bills.daysLeft(2)]).toEqual(['Queda 1 día', 'Quedan 2 días'])
+  expect([es.t.review.alwaysHint(1), es.t.review.alwaysHint(2)]).toEqual(['También cambia 1 movimiento anterior.', 'También cambian 2 movimientos anteriores.'])
+  expect([en.t.import.doneSorted(1, 0), en.t.import.doneSorted(2, 1)]).toEqual(['1 sorted itself.', '2 sorted themselves, 1 transfer found.'])
+})
+
 test('dates read as they are written in each language', () => {
   const day = '2026-12-01'
   expect([en, de, it, es, fr].map(({ calendar }) => calendar.dayYear(day).replaceAll('\u00a0', ' '))).toEqual(['1 December 2026', '1. Dezember 2026', '1 dicembre 2026', '1 de diciembre de 2026', '1er décembre 2026'])

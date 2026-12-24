@@ -52,7 +52,7 @@ export class LedgerWriter {
     return lockRows(tx, rows.map((r) => r.id))
   }
 
-  private async replaceSplits(tx: Tx, transactionId: string, splits: { amount: number; categoryId: string | null; source: RowRecord['splits'][number]['source']; ruleId?: string }[]) {
+  private async replaceSplits(tx: Tx, transactionId: string, splits: { amount: number; categoryId: string | null; source: RowRecord['splits'][number]['source']; ruleId?: string | null }[]) {
     await tx.split.deleteMany({ where: { transactionId } })
     await tx.split.createMany({ data: splits.map((s, position) => ({ ...s, transactionId, position })) })
   }
@@ -193,13 +193,17 @@ export class LedgerWriter {
     await this.prisma.$transaction(async (tx) => {
       await this.lock(tx, rows)
       if (undo.ruleId) await tx.rule.deleteMany({ where: { id: undo.ruleId, userId: viewer.userId } })
+      // A rule forgotten since stays forgotten, and one the viewer may not know of is nothing to them.
+      const wanted = undo.rows.flatMap((r) => r.splits.flatMap((s) => s.ruleId ?? []))
+      const known = await tx.rule.findMany({ where: { id: { in: wanted }, householdId: viewer.householdId, OR: [{ isPrivate: false }, { userId: viewer.userId }] }, select: { id: true } })
+      const ruleIds = new Set(known.map((r) => r.id))
       for (const row of rows) {
         const { visibility, splits } = before.get(row.id)!
         if (visibility && visibility !== row.visibility && row.account.ownerId === viewer.userId) {
           await tx.transaction.update({ where: { id: row.id }, data: { visibility } })
           if (visibility !== 'SHARED') await this.keepRulesPrivate(tx, viewer, [row])
         }
-        await this.replaceSplits(tx, row.id, splits)
+        await this.replaceSplits(tx, row.id, splits.map((s) => ({ ...s, ruleId: s.ruleId && ruleIds.has(s.ruleId) ? s.ruleId : null })))
       }
     })
   }

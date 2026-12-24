@@ -216,6 +216,49 @@ describe('between you', () => {
     expect((await home.lea.send('delete', `/shared-costs/settled/${made.body.id}`)).status).toBe(404)
   })
 
+  it('settles what the person saw: not twice, and not after it changed', async () => {
+    await spent()
+    await rule()
+    const refused = { status: 409, body: { code: 'balance-changed' } }
+    // Two at once, as when both people note the same payment.
+    const both = await Promise.all([settle(3_000, { balance: -3_000 }), settle(3_000, { byMe: false, balance: 3_000 }, home.lea)])
+    expect(both.map((r) => r.status).sort()).toEqual([200, 409])
+    expect(both.find((r) => r.status !== 200)).toMatchObject(refused)
+    expect(await costs()).toMatchObject({ balance: 0, settled: [{ amount: 3_000 }] })
+    await home.importCsv(home.lea, 'visa', [row('2026-03-01', -2_000, 'MANOR')])
+    expect(await settle(500, { balance: 0 })).toMatchObject(refused)
+    expect((await settle(500, { balance: -1_000 })).status).toBe(200)
+    expect((await costs()).balance).toBe(500)
+  })
+
+  it('takes the first choice back only while nothing else was entered', async () => {
+    await spent()
+    const [clothes, gifts] = [await home.categoryId('shopping'), await home.categoryId('gifts')]
+    const first = { way: 'half', from: '2026-01-01', eachOwn: [clothes, gifts] }
+    const undo = (who: Person = home.lea) => who.send('post', '/shared-costs/rule/undo', first)
+    const refused = { status: 409, body: { code: 'too-late-to-undo' } }
+    const meanwhile: [string, () => Promise<unknown>][] = [
+      ['settled', () => settle(1_000)],
+      ['another way', () => rule({ from: '2026-12-01', eachOwn: undefined }, home.marco)],
+      ['another first day', () => rule({ from: '2025-12-01', eachOwn: undefined }, home.marco)],
+      ['the same way, chosen by the other', () => rule(first, home.marco)],
+      ['what each pays alone', () => home.marco.send('put', '/shared-costs/each-own', { ids: [clothes] })],
+    ]
+    for (const [name, enter] of meanwhile) {
+      await rule(first)
+      await enter()
+      const before = await costs()
+      expect([name, await undo()]).toMatchObject([name, refused])
+      expect([name, await costs()]).toEqual([name, before])
+      await home.lea.send('delete', '/shared-costs/rule')
+    }
+    expect(await undo()).toMatchObject(refused)
+    await rule(first)
+    expect(await undo(home.marco)).toMatchObject(refused)
+    expect((await undo()).status).toBe(204)
+    expect(await costs()).toEqual(OFF)
+  })
+
   it('refuses a settlement that cannot be', async () => {
     await rule({ from: '2026-06-01' })
     for (const bad of [{ date: '2026-12-31' }, { date: '2026-05-31' }, { date: 'today' }, { amount: 0 }, { amount: -1 }, { amount: 1.5 }, { amount: 2_000_000_001 }, { byMe: 'yes' }]) {
