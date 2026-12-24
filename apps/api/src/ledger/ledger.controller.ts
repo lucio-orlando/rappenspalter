@@ -82,7 +82,7 @@ const Undo = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('rows'),
     ruleId: zId.nullable(),
-    rows: z.array(z.object({ id: zId, visibility: zVisibility.nullable(), splits: z.array(zPart).min(1).max(20) })).min(1).max(5000),
+    rows: z.array(z.object({ id: zId, visibility: zVisibility.nullable(), splits: z.array(zPart).min(1).max(20), after: z.string().max(2000) })).min(1).max(5000),
   }),
   // As many as the size of a request allows. None, when the partner was faster and nothing was left to sort.
   z.object({ kind: z.literal('moves'), moves: z.array(zMove).max(2000) }),

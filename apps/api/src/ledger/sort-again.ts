@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common'
 import {
-  cardPayment, type ChangedDto, countsBetween, isBetween, lastCompleteMonth, monthOf, offeredId, type PlainDate, recognise, ruleMatches, RUN_MONTHS, runMonths, type SortAgainDto, sum, type UndoMovesDto, type WaitingRow,
+  cardPayment, type ChangedDto, countsBetween, isBetween, lastFinishedMonth, monthOf, offeredId, type PlainDate, recognise, ruleMatches, RUN_MONTHS, runMonths, type SortAgainDto, sum, type UndoMovesDto, type WaitingRow,
 } from '@rappen/core'
 import { Clock } from '../common/clock.js'
 import { notFound } from '../common/errors.js'
@@ -108,13 +108,13 @@ export class SortAgain {
     const [rows, categories, rules] = await Promise.all([
       this.reader.sortedByTheApp(viewer, sharedSince),
       this.prisma.category.findMany({ where: { householdId }, select: categorySelect }),
-      this.prisma.rule.findMany({ where: rulesFor(viewer), select: { id: true, merchantId: true, categoryId: true, minAmount: true, maxAmount: true, isPrivate: true } }),
+      this.prisma.rule.findMany({ where: rulesFor(viewer), select: { id: true, merchantId: true, categoryId: true, minAmount: true, maxAmount: true, isPrivate: true, category: { select: { kind: true } } } }),
     ])
     const hidden = new Set(categories.filter((c) => c.hidden).map((c) => c.id))
     const offered = new Map(categories.filter((c) => !c.hidden && !hidden.has(c.parentId ?? '')).map((c) => [c.key, c.id]))
     const mains = new Map(categories.map((c) => [c.id, c.parentId ?? c.id]))
     const mainOf: MainOf = (id) => (id === null ? null : mains.get(id)!)
-    const rulesOf = Map.groupBy(rules, (r) => r.merchantId)
+    const rulesOf = Map.groupBy(rules.map((r) => ({ ...r, isIncome: r.category.kind === 'INCOME' })), (r) => r.merchantId)
     const found = rows.flatMap((row): Better[] => {
       const { rawText: text, amount, merchantId, account, visibility, categoryId: from } = row
       // On a shared row a private rule must not count: the partner would get another number, and learn of the rule.
@@ -148,12 +148,14 @@ export class SortAgain {
 
   /** Main categories with a limit or a running experiment. */
   private async watched(viewer: Viewer, categories: Category[]): Promise<string[]> {
-    const [experiments, lastDate] = await Promise.all([
+    const [experiments, months, lastImport] = await Promise.all([
       this.prisma.experiment.findMany({ where: { householdId: viewer.householdId, status: 'RUNNING' }, select: { categoryId: true, startMonth: true, excludedMonths: true } }),
-      this.reader.lastSharedDate(viewer),
+      this.reader.sharedMonths(viewer),
+      this.reader.lastImport(viewer),
     ])
-    const last = [lastCompleteMonth(this.clock.today()), monthOf(lastDate!)].sort()[0]!
-    const running = new Set(experiments.filter((e) => runMonths(e.startMonth!, e.excludedMonths, last).length < RUN_MONTHS).map((e) => e.categoryId))
+    const last = lastFinishedMonth(months.at(-1)!, this.clock.today(), lastImport)
+    const known = new Set(months)
+    const running = new Set(experiments.filter((e) => runMonths(e.startMonth!, e.excludedMonths, last, known).length < RUN_MONTHS).map((e) => e.categoryId))
     return categories.filter((c) => running.has(c.id) || (c.limit !== null && !c.hidden)).map((c) => c.id)
   }
 }

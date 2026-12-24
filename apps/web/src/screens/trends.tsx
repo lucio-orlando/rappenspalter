@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
-import { type CategoryTrendDto, lastDay, spentIn, sum, type TrendChange, type TrendDto, type TrendsDto } from '@rappen/core'
+import { type CategoryTrendDto, lastDay, spentIn, sum, TREND_NOW, type TrendChange, type TrendDto, type TrendsDto } from '@rappen/core'
 import { type ReactNode, useState } from 'react'
 import { trendQuery, trendsQuery, useCategories } from '../lib/queries.ts'
 import { chf, monthYear, t } from '../strings.ts'
@@ -12,8 +12,6 @@ import { SpendingTabs } from '../ui/spending-tabs.tsx'
 const f = t.trends
 const PERIODS = [6, 12, 24] as const
 const SHOWN = 9
-/** So many months at the end are "now" for the comparison. */
-const NOW = 3
 const UNDERLINED = 'underline decoration-edge underline-offset-4 group-hover:decoration-ink'
 
 export function TrendsScreen() {
@@ -81,7 +79,7 @@ function Card({ trend, known, months }: { trend: CategoryTrendDto; known: number
       <Link to="/trends" search={{ ...period(months), category: trend.categoryId }} className="group flex h-full flex-col rounded-sm border border-rule bg-sheet p-5 transition-colors duration-150 hover:border-ink">
         <span className={cx('font-semibold break-words', UNDERLINED)}>{name(trend.categoryId)}</span>
         <span className="text-quiet">{f.average(Math.round(sum(trend.amounts) / Math.max(1, known)))}</span>
-        <Spark amounts={trend.amounts} now={trend.change ? NOW : 0} className="mt-4 mb-4 h-20" />
+        <Spark amounts={trend.amounts} now={trend.change ? TREND_NOW : 0} className="mt-4 mb-4 h-20" />
         <Change change={trend.change} className="mt-auto" />
       </Link>
     </li>

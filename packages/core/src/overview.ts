@@ -1,7 +1,8 @@
-import { monthOf, monthsUpTo, shiftMonth, type Month } from './dates.js'
+import { monthOf, type Month } from './dates.js'
 import { counts, isSpending, isSpentPart, type CategoryInfo, type LedgerRow } from './ledger.js'
 import { median } from './money.js'
 import type { Interval, Series } from './recurring.js'
+import { monthsBefore, usualOf } from './usual.js'
 
 export interface MonthTotals {
   month: Month
@@ -66,19 +67,16 @@ export function monthTotals(
   }
 }
 
-const USUAL_MONTHS = 6
 const WORTH_MENTIONING = 4000
 
 export function whatChanged(
   rows: readonly LedgerRow[],
   categories: readonly CategoryInfo[],
   month: Month,
-  firstMonth: Month,
   series: readonly Pick<Series, 'merchantName' | 'interval' | 'payments'>[] = [],
   limit = 4,
 ): CategoryChange[] {
-  const before = monthsUpTo(shiftMonth(month, -1), USUAL_MONTHS).filter((m) => m >= firstMonth)
-  if (before.length < 3) return []
+  const before = monthsBefore(rows, month)
   interface Cell {
     total: number
     count: number
@@ -110,7 +108,8 @@ export function whatChanged(
     if (!isSpending(category)) continue
     const now = cell(category.id, month)
     const past = before.map((m) => cell(category.id, m))
-    const usual = median(past.map((p) => p.total))
+    const usual = usualOf(past.map((p) => p.total))
+    if (usual === null) return []
     const difference = now.total - usual
     if (Math.abs(difference) < WORTH_MENTIONING) continue
 
@@ -143,12 +142,4 @@ export function whatChanged(
     changes.push({ categoryId: category.id, actual: now.total, usual, difference, reason })
   }
   return changes.sort((a, b) => Math.abs(b.difference) - Math.abs(a.difference)).slice(0, limit)
-}
-
-/** Kept this month against the median of up to six months before it. */
-export function comparedToUsual(history: readonly MonthTotals[], month: Month): number | null {
-  const before = history.filter((m) => m.month < month).slice(-USUAL_MONTHS)
-  const current = history.find((m) => m.month === month)
-  if (!current || before.length < 3) return null
-  return current.kept - median(before.map((m) => m.kept))
 }

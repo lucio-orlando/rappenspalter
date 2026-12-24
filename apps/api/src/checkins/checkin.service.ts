@@ -1,7 +1,7 @@
 import { randomInt } from 'node:crypto'
 import { Injectable } from '@nestjs/common'
 import {
-  addDays, CHECK_IN_STEPS, type CheckInDto, type CheckInStep, comparedToUsual, lastCompleteMonth, lastDay, type Month, monthOf,
+  addDays, CHECK_IN_STEPS, type CheckInDto, type CheckInStep, lastCompleteMonth, lastDay, type Month, monthOf,
   pickPurchases, shiftMonth, type WorthAnswer,
 } from '@rappen/core'
 import { AppError, notFound } from '../common/errors.js'
@@ -82,6 +82,7 @@ export class CheckInService {
         this.savings.savings(viewer, view),
         this.household.verdicts(viewer),
       ])
+      const kept = history.at(-1)?.kept ?? 0, usual = this.household.usualKept(view, history, month)
       suggestions = savings.suggestions
       const names = new Map(purchases.map((p) => [p.merchantId, p.merchantName]))
       results = {
@@ -90,8 +91,8 @@ export class CheckInService {
           const verdict = id ? verdicts.merchants.get(id) : undefined
           return verdict ? [{ name, verdict }] : []
         }),
-        kept: history.at(-1)?.kept ?? 0,
-        difference: comparedToUsual(history, month),
+        kept,
+        difference: usual === null ? null : kept - usual,
         measured: savings.measured,
       }
     }

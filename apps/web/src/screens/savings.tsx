@@ -64,7 +64,7 @@ function Story({ experiment, past }: { experiment: ExperimentDto; past?: boolean
       <p className="mt-1 text-quiet">
         {experiment.stopped ? s.stopped : finished ? s.period(run[0]?.month ?? experiment.startMonth, run.at(-1)?.month ?? experiment.startMonth) : `${s.running(result.monthsDone)}, ${s.since(experiment.startMonth)}`}
       </p>
-      {verdict && <p className={cx('mt-2', result.outcome === 'proven' ? 'text-green' : 'text-ink')}>{verdict}</p>}
+      {verdict && !experiment.stopped && <p className={cx('mt-2', result.outcome === 'proven' ? 'text-green' : 'text-ink')}>{verdict}</p>}
       {mustSort && <SortFirst className="mt-3" />}
       {!mustSort && <div className="mt-5 grid gap-x-10 gap-y-6 md:grid-cols-[minmax(0,1fr)_16rem] md:items-end">
         <div className="min-w-0">
@@ -72,7 +72,7 @@ function Story({ experiment, past }: { experiment: ExperimentDto; past?: boolean
             <ExperimentChart points={result.points} baseline={result.baseline} baselineLabel={result.baseline === null ? '' : s.baseline(result.baseline)} text={s.chartText(result.points, result.baseline)} months={Math.max(9, result.points.length)} />
           )}
         </div>
-        {run.length > 0 && result.baseline !== null && <Sum experiment={experiment} />}
+        {run.length > 0 && result.baseline !== null && !experiment.stopped && <Sum experiment={experiment} />}
       </div>}
       <p className="mt-3 text-small text-quiet">{s.watched(experiment.watchedCategoryIds.map(name))}</p>
       <div className="flex flex-wrap gap-x-7">

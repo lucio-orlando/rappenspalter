@@ -8,6 +8,8 @@ export interface CategoryRule {
   categoryId: string
   minAmount: number | null
   maxAmount: number | null
+  /** It leads to income. What goes out can never be that, also with somebody who pays in at other times. */
+  isIncome: boolean
   /** Sortable; the newest rule wins between equals. */
   createdAt: string
 }
@@ -20,8 +22,9 @@ export interface CategoryChoice {
 
 const hasRange = (rule: CategoryRule) => rule.minAmount !== null || rule.maxAmount !== null
 
-export const ruleMatches = (rule: Pick<CategoryRule, 'merchantId' | 'minAmount' | 'maxAmount'>, merchantId: string | null, amount: number): boolean =>
+export const ruleMatches = (rule: Pick<CategoryRule, 'merchantId' | 'minAmount' | 'maxAmount' | 'isIncome'>, merchantId: string | null, amount: number): boolean =>
   rule.merchantId === merchantId &&
+  (!rule.isIncome || amount > 0) &&
   (rule.minAmount === null || Math.abs(amount) >= rule.minAmount) &&
   (rule.maxAmount === null || Math.abs(amount) <= rule.maxAmount)
 
@@ -29,7 +32,7 @@ export const ruleMatches = (rule: Pick<CategoryRule, 'merchantId' | 'minAmount' 
 export const offeredId = (key: CategoryKey | null, categoryIds: ReadonlyMap<string, string>): string | undefined =>
   key ? (categoryIds.get(key) ?? categoryIds.get(mainOf(key))) : undefined
 
-/** Own rule for shop and amount, own rule for shop, catalogue, review. Manual choices never get here. */
+/** Own rule for shop and amount, own rule for shop (for money in first the one that leads to income), catalogue, review. Manual choices never get here. */
 export function chooseCategory(
   row: { merchantId: string | null; amount: number; shopCategory: CategoryKey | null },
   rules: readonly CategoryRule[],
@@ -37,7 +40,7 @@ export function chooseCategory(
 ): CategoryChoice {
   const rule = rules
     .filter((r) => ruleMatches(r, row.merchantId, row.amount))
-    .sort((a, b) => Number(hasRange(b)) - Number(hasRange(a)) || b.createdAt.localeCompare(a.createdAt))[0]
+    .sort((a, b) => Number(hasRange(b)) - Number(hasRange(a)) || Number(b.isIncome) - Number(a.isIncome) || b.createdAt.localeCompare(a.createdAt))[0]
   if (rule) return { categoryId: rule.categoryId, source: hasRange(rule) ? 'RULE_RANGE' : 'RULE', ruleId: rule.id }
   const categoryId = offeredId(row.shopCategory, categoryIds)
   if (categoryId) return { categoryId, source: 'SHOP', ruleId: null }

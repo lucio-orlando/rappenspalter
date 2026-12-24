@@ -1,5 +1,5 @@
 import { DATE_FORMATS, parseDate, type DateFormat } from './dates.js'
-import { parseAmount } from './money.js'
+import { parseAmount, sum } from './money.js'
 import type { ParsedRow, ParsedStatement } from './parsed.js'
 
 export const DELIMITERS = [';', ',', '\t', '|'] as const
@@ -173,7 +173,16 @@ export interface MappedCsvRow {
   problem: 'date' | 'amount' | 'text' | null
 }
 
-export function mapCsvRow(cells: string[], mapping: CsvMapping, defaultCurrency = 'CHF'): MappedCsvRow {
+/**
+ * Some banks write what went out with a minus, some without. Where a column has both, the rarer sign is a reversal.
+ * It takes the whole column to know.
+ */
+export function usualSigns(rows: readonly string[][], { amount }: CsvMapping): { debit: 1 | -1; credit: 1 | -1 } {
+  const signOf = (column: number) => (sum(rows.map((cells) => Math.sign(parseAmount(cells[column] ?? '') ?? 0))) < 0 ? -1 : 1)
+  return amount.mode === 'signed' ? { debit: 1, credit: 1 } : { debit: signOf(amount.debitColumn), credit: signOf(amount.creditColumn) }
+}
+
+export function mapCsvRow(cells: string[], mapping: CsvMapping, signs: ReturnType<typeof usualSigns>, defaultCurrency = 'CHF'): MappedCsvRow {
   const fail = (problem: 'date' | 'amount' | 'text'): MappedCsvRow => ({ cells, row: null, problem })
   const date = parseDate(cells[mapping.dateColumn] ?? '', mapping.dateFormat)
   if (!date) return fail('date')
@@ -184,8 +193,7 @@ export function mapCsvRow(cells: string[], mapping: CsvMapping, defaultCurrency 
   } else {
     const debit = parseAmount(cells[mapping.amount.debitColumn] ?? '')
     const credit = parseAmount(cells[mapping.amount.creditColumn] ?? '')
-    // Some banks write debits with a minus, some without. A debit always lowers the balance.
-    amount = debit === null && credit === null ? null : Math.abs(credit ?? 0) - Math.abs(debit ?? 0)
+    amount = debit === null && credit === null ? null : (credit ?? 0) * signs.credit - (debit ?? 0) * signs.debit
   }
   if (amount === null || amount === 0) return fail('amount')
   const text = mapping.textColumns
@@ -208,7 +216,8 @@ export function mapCsvRow(cells: string[], mapping: CsvMapping, defaultCurrency 
 
 export function parseCsv(text: string, mapping: CsvMapping, defaultCurrency = 'CHF'): ParsedStatement {
   const rows = readCsv(text, mapping.delimiter).slice(mapping.headerRow + 1)
-  const mapped = rows.map((cells) => mapCsvRow(cells, mapping, defaultCurrency))
+  const signs = usualSigns(rows, mapping)
+  const mapped = rows.map((cells) => mapCsvRow(cells, mapping, signs, defaultCurrency))
   return {
     iban: null,
     rows: mapped.flatMap((m) => (m.row ? [m.row] : [])),

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common'
 import {
-  type CategoryDto, counts, detectSeries, isSpending, lastCompleteMonth, type LedgerRow, type Month, monthOf, monthTotals, type MonthTotals,
-  type PlainDate, type Series, shiftMonth, verdict, type Verdict,
+  type CategoryDto, detectSeries, isSpending, knownMonths, lastCompleteMonth, lastFinishedMonth, type LedgerRow, type Month, monthTotals, type MonthTotals,
+  monthsBefore, type PlainDate, type Series, shiftMonth, usualOf, verdict, type Verdict,
 } from '@rappen/core'
 import { Clock } from '../common/clock.js'
 import { PrismaService } from '../common/prisma.service.js'
@@ -23,13 +23,13 @@ export interface HouseholdView {
   /** Main categories only. */
   categories: CategoryDto[]
   firstMonth: Month
-  /** Last month that is over and has data. */
+  /** Last month that is over and was imported to its end. */
   lastCompleteMonth: Month
   hasData: boolean
 }
 
 /** Oldest first. Card bills and transfers do not make a month: the partner's are among them, and nobody may learn of those. */
-export const monthsWithData = ({ rows }: HouseholdView): Month[] => [...new Set(rows.filter(counts).map((r) => monthOf(r.date)))]
+export const monthsWithData = ({ rows }: HouseholdView): Month[] => knownMonths(rows)
 /** Those with a finished month, oldest first. */
 export const yearsWithData = (view: HouseholdView): string[] => [...new Set(monthsWithData(view).filter((m) => m <= view.lastCompleteMonth).map((m) => m.slice(0, 4)))]
 
@@ -51,21 +51,19 @@ export class HouseholdService {
   }
 
   async view(viewer: Viewer): Promise<HouseholdView> {
-    const [detailed, all] = await Promise.all([this.reader.sharedRows(viewer), this.categories(viewer)])
+    const [detailed, all, lastImport] = await Promise.all([this.reader.sharedRows(viewer), this.categories(viewer), this.reader.lastImport(viewer)])
     // The only place where subcategories disappear. Everything that is calculated from here on knows main categories only.
     const mainOf = mainCategories(all)
     const rows = detailed.map((r) => ({ ...r, splits: r.splits.map((s) => ({ ...s, categoryId: s.categoryId && (mainOf.get(s.categoryId) ?? s.categoryId) })) }))
     const categories = all.filter((c) => !c.parentId)
     const today = this.clock.today()
-    const calendar = lastCompleteMonth(today)
-    const first = rows[0] ? monthOf(rows[0].date) : calendar
-    const last = rows.length ? monthOf(rows.at(-1)!.date) : calendar
+    const months = knownMonths(rows)
     return {
       today,
       rows,
       categories,
-      firstMonth: first,
-      lastCompleteMonth: last < calendar ? last : calendar,
+      firstMonth: months[0] ?? lastCompleteMonth(today),
+      lastCompleteMonth: months.length ? lastFinishedMonth(months.at(-1)!, today, lastImport) : lastCompleteMonth(today),
       hasData: rows.length > 0,
     }
   }
@@ -107,6 +105,12 @@ export class HouseholdService {
     return months.map((m) =>
       monthTotals(view.rows, view.categories, m, closed.has(m) ? (mine.get(m) ?? 0) + (partner.get(m) ?? 0) : 0),
     )
+  }
+
+  /** What was kept in a usual month before this one. The history has to reach back that far. */
+  usualKept(view: HouseholdView, history: readonly MonthTotals[], month: Month): number | null {
+    const before = new Set(monthsBefore(view.rows, month))
+    return usualOf(history.filter((m) => before.has(m.month)).map((m) => m.kept))
   }
 
   /** What both answers together say about a shop or category. Uses months both have finished, of one year if it is given. */

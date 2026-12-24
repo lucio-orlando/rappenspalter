@@ -2,7 +2,8 @@ import { Injectable } from '@nestjs/common'
 import { type ChangedDto, splitsBalance, type UndoRowsDto, type Visibility } from '@rappen/core'
 import { AppError, notFound } from '../common/errors.js'
 import { PrismaService, type Tx } from '../common/prisma.service.js'
-import type { Viewer } from '../common/viewer.js'
+import { rulesFor, type Viewer } from '../common/viewer.js'
+import { sameRules } from './same-rules.js'
 import { CategoriesService } from '../household/categories.service.js'
 import { LedgerReader, type RowRecord } from './ledger.reader.js'
 import { lockRows } from './sort-again.js'
@@ -18,6 +19,10 @@ export interface CategoryCommand {
   apart?: { id: string; categoryId: string }[] | undefined
 }
 
+type Part = Pick<RowRecord['splits'][number], 'amount' | 'categoryId'>
+/** How the parts of a row look, to see whether they are still the same. */
+const signOf = (parts: Part[]) => parts.map((p) => `${p.amount}:${p.categoryId ?? ''}`).join(' ')
+
 /** Parts of a purchase are purchases. A part of zero, or one the other way, is a slip of the finger. */
 function checkParts(amount: number, splits: { amount: number }[]) {
   if (!splits.every((s) => Math.sign(s.amount) === Math.sign(amount)) || !splitsBalance(amount, splits)) throw new AppError('splits-do-not-balance')
@@ -32,9 +37,9 @@ export class LedgerWriter {
     private readonly categories: CategoriesService,
   ) {}
 
-  /** Visibility is only part of it when that is what changed, or a late undo would show a row that was hidden since. */
-  private snapshot(rows: RowRecord[], { ruleId = null, withVisibility = false }: { ruleId?: string | null; withVisibility?: boolean } = {}): UndoRowsDto {
-    return { kind: 'rows', ruleId, rows: rows.map((r) => ({ id: r.id, visibility: withVisibility ? r.visibility : null, splits: r.splits })) }
+  /** What is needed to take a change of categories back, as long as nobody has changed the row again. */
+  private changedParts(rows: RowRecord[], after: (row: RowRecord) => Part[], ruleId: string | null = null): UndoRowsDto {
+    return { kind: 'rows', ruleId, rows: rows.map((r) => ({ id: r.id, visibility: null, splits: r.splits, after: signOf(after(r)) })) }
   }
 
   private lock(tx: Tx, rows: RowRecord[]) {
@@ -51,6 +56,7 @@ export class LedgerWriter {
    * row only touches other private ones: a shared row that changes by itself would tell of it.
    */
   private async ruleTargets(viewer: Viewer, chosen: RowRecord[], categoryId: string, range: CategoryCommand['range']) {
+    const incomeIds = await this.incomeIds(viewer)
     const ids = new Set(chosen.map((r) => r.id))
     const isPrivate = chosen.some((r) => r.visibility !== 'SHARED')
     return (await this.reader.rows(viewer, { merchantId: chosen[0]!.merchantId! })).filter(
@@ -61,8 +67,14 @@ export class LedgerWriter {
         r.splits.length === 1 &&
         r.splits[0]!.source !== 'MANUAL' &&
         r.splits[0]!.categoryId !== categoryId &&
+        // What goes out is no income, and what came in as income is not answered by what goes to the same person.
+        (incomeIds.has(categoryId) ? r.amount > 0 : !(r.amount > 0 && incomeIds.has(r.splits[0]!.categoryId ?? '') && chosen.every((c) => c.amount < 0))) &&
         (!range || ((range.min === null || Math.abs(r.amount) >= range.min) && (range.max === null || Math.abs(r.amount) <= range.max))),
     )
+  }
+
+  private async incomeIds({ householdId }: Viewer): Promise<Set<string>> {
+    return new Set((await this.prisma.category.findMany({ where: { householdId, kind: 'INCOME' }, select: { id: true } })).map((c) => c.id))
   }
 
   async countAffected(viewer: Viewer, id: string, categoryId: string, range?: CategoryCommand['range']): Promise<number> {
@@ -109,7 +121,7 @@ export class LedgerWriter {
       }
       return rule?.id ?? null
     })
-    return { changed: all.length, undo: this.snapshot(all, { ruleId }) }
+    return { changed: all.length, undo: this.changedParts(all, (r) => [{ amount: r.amount, categoryId: elsewhere.get(r.id) ?? command.categoryId }], ruleId) }
   }
 
   /**
@@ -118,11 +130,9 @@ export class LedgerWriter {
    */
   async changeRule(viewer: Viewer, id: string, categoryId: string): Promise<number> {
     await this.categories.check(viewer, [categoryId])
-    const { isPrivate, merchantId, minAmount, maxAmount } = await this.prisma.rule.findUniqueOrThrow({ where: { id } })
-    // Teaching a shop twice leaves the older rule behind. For the person it is one.
-    const same = await this.prisma.rule.findMany({ where: { userId: viewer.userId, merchantId, minAmount, maxAmount }, select: { id: true } })
-    const ruleIds = same.map((r) => r.id)
-    const rows = (await this.reader.rows(viewer, { ruleIds })).filter((r) => !isPrivate || r.visibility !== 'SHARED')
+    const { isPrivate, ruleIds } = await sameRules(this.prisma, id)
+    const isIncome = (await this.incomeIds(viewer)).has(categoryId)
+    const rows = (await this.reader.rows(viewer, { ruleIds })).filter((r) => (!isPrivate || r.visibility !== 'SHARED') && (!isIncome || r.amount > 0))
     await this.prisma.$transaction(async (tx) => {
       await this.lock(tx, rows)
       await tx.rule.updateMany({ where: { id: { in: ruleIds } }, data: { categoryId } })
@@ -140,7 +150,7 @@ export class LedgerWriter {
       await this.lock(tx, [row!])
       await this.replaceSplits(tx, id, splits.map((s) => ({ ...s, source: 'MANUAL' as const })))
     })
-    return { changed: 1, undo: this.snapshot([row!]) }
+    return { changed: 1, undo: this.changedParts([row!], () => splits) }
   }
 
   async setVisibility(viewer: Viewer, ids: string[], visibility: Visibility): Promise<ChangedDto> {
@@ -152,7 +162,8 @@ export class LedgerWriter {
       await tx.transaction.updateMany({ where: { id: { in: ids } }, data: { visibility } })
       if (visibility !== 'SHARED') await this.keepRulesPrivate(tx, viewer, rows)
     })
-    return { changed: rows.length, undo: this.snapshot(rows, { withVisibility: true }) }
+    // Only here is who sees it part of the undo, or a late one would show a row that was hidden since.
+    return { changed: rows.length, undo: { kind: 'rows', ruleId: null, rows: rows.map((r) => ({ id: r.id, visibility: r.visibility, splits: r.splits, after: visibility })) } }
   }
 
   /** A rule must not tell what the row no longer does: its amounts, or a shop nobody shares any more. */
@@ -182,18 +193,22 @@ export class LedgerWriter {
     for (const row of rows) checkParts(row.amount, before.get(row.id)!.splits)
     await this.prisma.$transaction(async (tx) => {
       await this.lock(tx, rows)
+      const now = await tx.transaction.findMany({ where: { id: { in: rows.map((r) => r.id) } }, select: { id: true, visibility: true, splits: { select: { amount: true, categoryId: true }, orderBy: { position: 'asc' } } } })
+      const looks = new Map(now.map((r) => [r.id, before.get(r.id)!.visibility ? r.visibility : signOf(r.splits)]))
+      const untouched = rows.filter((r) => looks.get(r.id) === before.get(r.id)!.after)
+      if (!untouched.length) throw new AppError('too-late-to-undo')
       if (undo.ruleId) await tx.rule.deleteMany({ where: { id: undo.ruleId, userId: viewer.userId } })
       // A rule forgotten since stays forgotten, and one the viewer may not know of is nothing to them.
       const wanted = undo.rows.flatMap((r) => r.splits.flatMap((s) => s.ruleId ?? []))
-      const known = await tx.rule.findMany({ where: { id: { in: wanted }, householdId: viewer.householdId, OR: [{ isPrivate: false }, { userId: viewer.userId }] }, select: { id: true } })
+      const known = await tx.rule.findMany({ where: { id: { in: wanted }, ...rulesFor(viewer) }, select: { id: true } })
       const ruleIds = new Set(known.map((r) => r.id))
-      for (const row of rows) {
+      for (const row of untouched) {
         const { visibility, splits } = before.get(row.id)!
-        if (visibility && visibility !== row.visibility && row.account.ownerId === viewer.userId) {
+        if (visibility) {
+          if (row.account.ownerId !== viewer.userId) continue
           await tx.transaction.update({ where: { id: row.id }, data: { visibility } })
           if (visibility !== 'SHARED') await this.keepRulesPrivate(tx, viewer, [row])
-        }
-        await this.replaceSplits(tx, row.id, splits.map((s) => ({ ...s, ruleId: s.ruleId && ruleIds.has(s.ruleId) ? s.ruleId : null })))
+        } else await this.replaceSplits(tx, row.id, splits.map((s) => ({ ...s, ruleId: s.ruleId && ruleIds.has(s.ruleId) ? s.ruleId : null })))
       }
     })
   }

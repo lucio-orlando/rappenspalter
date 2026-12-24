@@ -164,7 +164,8 @@ export interface OverviewDto {
   closed: boolean
   inProgress: boolean
   totals: MonthTotals
-  difference: number | null
+  /** What the months before kept. Null with too few of them. */
+  usual: number | null
   history: MonthTotals[]
   changes: CategoryChange[]
   breakdown: { categoryId: string; amount: number; usual: number | null }[]
@@ -286,7 +287,7 @@ export interface UndoRowsDto {
   kind: 'rows'
   ruleId: string | null
   /** Visibility is null when it was not what changed. The rule of a part is what sorted it, so that changing the rule still moves it. */
-  rows: { id: string; visibility: Visibility | null; splits: (SplitDto & { ruleId?: string | null | undefined })[] }[]
+  rows: { id: string; visibility: Visibility | null; splits: (SplitDto & { ruleId?: string | null | undefined })[]; /** What was there after the change. A row that is different by now stays as it is. */ after: string }[]
 }
 export interface UndoMovesDto {
   kind: 'moves'

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common'
 import {
-  comparedToUsual, daysBetween, findDoubleCharges, isSpending, lastCompleteMonth, median, type Month, monthOf, monthsUpTo, type NextAction, type OverviewDto, shiftMonth,
-  spendByCategory, tightLimits, whatChanged,
+  daysBetween, findDoubleCharges, isSpending, lastCompleteMonth, type Month, monthOf, monthsBefore, type NextAction, type OverviewDto, shiftMonth,
+  spendByCategory, tightLimits, usualOf, whatChanged,
 } from '@rappen/core'
 import { BillsService } from '../bills/bills.service.js'
 import { notFound } from '../common/errors.js'
@@ -35,24 +35,24 @@ export class OverviewService {
       this.reader.goalOf(viewer, shiftMonth(month, -1)),
     ])
     const spend = spendByCategory(view.rows)
-    const before = monthsUpTo(shiftMonth(month, -1), 6).filter((m) => m >= view.firstMonth)
+    const before = monthsBefore(view.rows, month)
     const closed = privates.closed.has(month)
     // Buying the same share twice is a decision, not a mistake of the shop.
     const invested = new Set(view.categories.filter((c) => c.kind === 'INVESTED').map((c) => c.id))
     return {
       month,
       closed,
-      inProgress: month > lastCompleteMonth(view.today),
+      inProgress: month > view.lastCompleteMonth,
       totals: history.at(-1)!,
-      difference: comparedToUsual(history, month),
+      usual: this.household.usualKept(view, history, month),
       history,
-      changes: whatChanged(view.rows, view.categories, month, view.firstMonth, series),
+      changes: whatChanged(view.rows, view.categories, month, series),
       breakdown: view.categories
         .filter(isSpending)
         .map((c) => ({
           categoryId: c.id,
           amount: spend.get(c.id)?.get(month) ?? 0,
-          usual: before.length >= 3 ? median(before.map((m) => spend.get(c.id)?.get(m) ?? 0)) : null,
+          usual: usualOf(before.map((m) => spend.get(c.id)?.get(m) ?? 0)),
         }))
         .filter((b) => b.amount !== 0)
         .sort((a, b) => b.amount - a.amount),

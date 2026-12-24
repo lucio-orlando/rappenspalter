@@ -4,6 +4,7 @@ import { AppError } from '../common/errors.js'
 import { PrismaService } from '../common/prisma.service.js'
 import { rulesFor, type Viewer } from '../common/viewer.js'
 import { LedgerReader } from '../ledger/ledger.reader.js'
+import { sameRules } from '../ledger/same-rules.js'
 
 export interface NewAccountInput {
   name: string
@@ -64,15 +65,15 @@ export class AccountsService {
     const [rules, visible, sorted] = await Promise.all([
       this.prisma.rule.findMany({
         where: rulesFor(viewer),
-        select: { id: true, userId: true, merchantId: true, merchant: { select: { name: true } }, categoryId: true, minAmount: true, maxAmount: true },
+        select: { id: true, userId: true, merchantId: true, merchant: { select: { name: true } }, categoryId: true, category: { select: { kind: true } }, minAmount: true, maxAmount: true },
         orderBy: { createdAt: 'desc' },
       }),
       this.reader.visibleMerchantIds(viewer),
       this.reader.sortedByRules(viewer),
     ])
     const known = rules.filter((r) => r.userId === viewer.userId || visible.has(r.merchantId))
-    // A newer rule for the same shop and amounts replaces the older ones. The newest comes first.
-    const same = Map.groupBy(known, (r) => `${r.merchantId}|${r.minAmount}|${r.maxAmount}`)
+    // As `sameRules` says it: a newer rule for the same shop and amounts replaces the older ones. The newest comes first.
+    const same = Map.groupBy(known, (r) => `${r.merchantId}|${r.minAmount}|${r.maxAmount}|${r.category.kind === 'INCOME'}`)
     return [...same.values()]
       .map(([r, ...older]) => ({
         id: r!.id,
@@ -89,7 +90,7 @@ export class AccountsService {
 
   /** With the older ones it had replaced, or one of them would be back. */
   async deleteRule(viewer: Viewer, id: string) {
-    const { merchantId, minAmount, maxAmount } = await this.prisma.rule.findUniqueOrThrow({ where: { id } })
-    await this.prisma.rule.deleteMany({ where: { userId: viewer.userId, merchantId, minAmount, maxAmount } })
+    const { ruleIds } = await sameRules(this.prisma, id)
+    await this.prisma.rule.deleteMany({ where: { userId: viewer.userId, id: { in: ruleIds } } })
   }
 }

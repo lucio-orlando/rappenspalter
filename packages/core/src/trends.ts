@@ -2,11 +2,13 @@ import { monthOf, monthsUpTo, shiftMonth, type Month } from './dates.js'
 import type { CategoryTrendDto, TrendDto } from './dto.js'
 import { counts, isSpending, spendByCategory, type CategoryInfo, type LedgerRow, type MonthlySpend } from './ledger.js'
 import { median, sum } from './money.js'
+import { usualOf } from './usual.js'
 
 /** What a month costs now, against the months before it. Positive means more. */
 export interface TrendChange { now: number; before: number; difference: number; months: number }
 
-const NOW = 3
+/** The months at the end that stand for now. */
+export const TREND_NOW = 3
 const BEFORE = 6
 const WORTH_MENTIONING = 4000
 const SHOPS = 8
@@ -15,10 +17,10 @@ const SHOPS = 8
 export function trendChange(spend: MonthlySpend, known: ReadonlySet<Month>, last: Month): TrendChange | null {
   // A month without any row is a missing file, not a month without spending.
   const amounts = monthsUpTo(last, 24).filter((m) => known.has(m)).map((m) => spend.get(m) ?? 0)
-  const earlier = amounts.slice(0, -NOW).slice(-BEFORE)
-  if (earlier.length < 3) return null
-  const now = median(amounts.slice(-NOW))
-  const before = median(earlier)
+  const earlier = amounts.slice(0, -TREND_NOW).slice(-BEFORE)
+  const before = usualOf(earlier)
+  if (before === null) return null
+  const now = median(amounts.slice(-TREND_NOW))
   const difference = now - before
   const matters = Math.abs(difference) >= WORTH_MENTIONING && Math.abs(difference) * 10 >= Math.abs(before)
     // Bills that happened to land in two of the three months are over by the latest one.

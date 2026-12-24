@@ -12,7 +12,8 @@ export interface ExperimentInput {
   startMonth: Month
   excludedMonths: readonly Month[]
   /** First month with any data and the last complete one. */
-  firstMonth: Month
+  /** Months with data. One without a file is skipped: it would look like a month that cost nothing. */
+  known: ReadonlySet<Month>
   lastCompleteMonth: Month
 }
 
@@ -47,28 +48,28 @@ export interface WaitingRow {
 
 function baselineOf(spend: MonthlySpend, input: ExperimentInput): number | null {
   const months = monthsUpTo(shiftMonth(input.startMonth, -1), BASELINE_MONTHS).filter(
-    (m) => m >= input.firstMonth && !input.excludedMonths.includes(m),
+    (m) => input.known.has(m) && !input.excludedMonths.includes(m),
   )
   return months.length < BASELINE_MINIMUM ? null : median(months.map((m) => spend.get(m) ?? 0))
 }
 
 /** The complete months that count for the run. An unusual month is skipped and the run gets one more. */
-export function runMonths(startMonth: Month, excluded: readonly Month[], lastComplete: Month): Month[] {
+export function runMonths(startMonth: Month, excluded: readonly Month[], lastComplete: Month, known: ReadonlySet<Month>): Month[] {
   const months: Month[] = []
   for (let month = startMonth; month <= lastComplete && months.length < RUN_MONTHS; month = shiftMonth(month, 1)) {
-    if (!excluded.includes(month)) months.push(month)
+    if (known.has(month) && !excluded.includes(month)) months.push(month)
   }
   return months
 }
 
 export function measureExperiment(input: ExperimentInput): ExperimentResult {
   const baseline = baselineOf(input.spend, input)
-  const run = runMonths(input.startMonth, input.excludedMonths, input.lastCompleteMonth)
+  const run = runMonths(input.startMonth, input.excludedMonths, input.lastCompleteMonth, input.known)
   const actual = (month: Month) => input.spend.get(month) ?? 0
   const lastShown = run.at(-1) ?? shiftMonth(input.startMonth, -1)
   const points: ExperimentPoint[] = []
   for (let month = shiftMonth(input.startMonth, -BASELINE_MONTHS); month <= lastShown; month = shiftMonth(month, 1)) {
-    if (month < input.firstMonth) continue
+    if (!input.known.has(month)) continue
     points.push({
       month,
       actual: actual(month),

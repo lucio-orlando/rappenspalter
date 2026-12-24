@@ -10,18 +10,27 @@ export interface KnownRow {
   dedupeKey: string
   date: PlainDate
   amount: number
+  /** From the same kind of file. The other kind can give the same booking another reference. */
+  sameFormat: boolean
 }
 
+/** Rows by some key, each given out once, also when it is found by another key in between. */
 class Pool {
-  private counts = new Map<string, number>()
-  add(key: string) {
-    this.counts.set(key, (this.counts.get(key) ?? 0) + 1)
+  private readonly rows = new Map<string, KnownRow[]>()
+  constructor(private readonly used: Set<KnownRow>) {}
+  add(key: string, row: KnownRow) {
+    const same = this.rows.get(key)
+    if (same) same.push(row)
+    else this.rows.set(key, [row])
   }
   take(key: string): boolean {
-    const left = this.counts.get(key) ?? 0
-    if (left === 0) return false
-    this.counts.set(key, left - 1)
-    return true
+    const same = this.rows.get(key) ?? []
+    for (let row = same.pop(); row; row = same.pop()) {
+      if (this.used.has(row)) continue
+      this.used.add(row)
+      return true
+    }
+    return false
   }
 }
 
@@ -31,32 +40,22 @@ class Pool {
  * and importing them again adds nothing.
  */
 export function splitKnown<T extends ParsedRow>(accountId: string, incoming: readonly T[], known: readonly KnownRow[]) {
-  const byRef = new Pool()
-  const keyOnly = new Pool()
-  const anyKey = new Pool()
+  const used = new Set<KnownRow>()
+  const [byRef, byKey, anyKey] = [new Pool(used), new Pool(used), new Pool(used)]
   // Banks use the reference of a standing order or QR bill again every month, so it needs the day.
   const refKey = (row: { bankRef: string | null; date: PlainDate; amount: number }) => `${row.bankRef}|${row.date}|${row.amount}`
   for (const row of known) {
-    if (row.bankRef) byRef.add(refKey(row))
-    else keyOnly.add(row.dedupeKey)
-    anyKey.add(row.dedupeKey)
+    if (row.bankRef) byRef.add(refKey(row), row)
+    if (!row.bankRef || !row.sameFormat) byKey.add(row.dedupeKey, row)
+    anyKey.add(row.dedupeKey, row)
   }
-  const fresh: (T & { dedupeKey: string })[] = []
-  const already: T[] = []
-  for (const row of incoming) {
-    const key = dedupeKey(accountId, row)
-    let isKnown: boolean
-    if (row.bankRef) {
-      // The reference decides. Without a match, the row may still have come from a file without references.
-      isKnown = byRef.take(refKey(row))
-      if (isKnown) anyKey.take(key)
-      else if (keyOnly.take(key)) isKnown = anyKey.take(key)
-    } else {
-      isKnown = anyKey.take(key)
-      if (isKnown) keyOnly.take(key)
-    }
-    if (isKnown) already.push(row)
-    else fresh.push({ ...row, dedupeKey: key })
+  const keyed = incoming.map((row) => ({ row, key: dedupeKey(accountId, row) }))
+  // References first, for all of them, so that a row found by its text is not one that another reference stands for.
+  const found = new Set(keyed.filter(({ row }) => row.bankRef && byRef.take(refKey(row))))
+  // The reference decides. Without a match, the row may still have come from a file without one, or from the other kind.
+  for (const one of keyed) if (!found.has(one) && (one.row.bankRef ? byKey : anyKey).take(one.key)) found.add(one)
+  return {
+    fresh: keyed.filter((one) => !found.has(one)).map(({ row, key }) => ({ ...row, dedupeKey: key })),
+    already: keyed.filter((one) => found.has(one)).map(({ row }) => row),
   }
-  return { fresh, already }
 }

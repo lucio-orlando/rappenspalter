@@ -7,8 +7,8 @@ import {
 const row = (date: string, amount: number, text: string, bankRef: string | null = null): ParsedRow => ({
   date, amount, text, bankRef, currency: 'CHF',
 })
-const stored = (rows: ParsedRow[]) =>
-  rows.map((r) => ({ bankRef: r.bankRef, date: r.date, amount: r.amount, dedupeKey: dedupeKey('a', r) }))
+const stored = (rows: ParsedRow[], sameFormat = true) =>
+  rows.map((r) => ({ bankRef: r.bankRef, date: r.date, amount: r.amount, dedupeKey: dedupeKey('a', r), sameFormat }))
 
 describe('duplicates', () => {
   const coffee = row('2026-11-03', -480, 'KAFI FREIRAUM AARAU')
@@ -37,12 +37,17 @@ describe('duplicates', () => {
     expect(splitKnown('a', [csv], stored([camt])).fresh).toEqual([])
     expect(splitKnown('a', [camt], stored([csv])).fresh).toEqual([])
     expect(splitKnown('a', [camt, { ...camt, bankRef: 'R2' }], stored([csv])).fresh).toHaveLength(1)
+    // The other kind of file has references of its own. Among the same kind, another reference is another booking.
+    expect(splitKnown('a', [{ ...camt, bankRef: 'X' }], stored([camt], false)).fresh).toEqual([])
+    expect(splitKnown('a', [{ ...camt, bankRef: 'X' }], stored([camt])).fresh).toHaveLength(1)
+    // One known row stands for one new one, whichever way it is found.
+    expect(splitKnown('a', [{ ...camt, bankRef: 'X' }, camt], stored([camt], false)).fresh.map((r) => r.bankRef)).toEqual(['X'])
   })
 })
 
 describe('transfers', () => {
   const t = (id: string, accountId: string, date: string, amount: number, isShop = false): TransferRow => ({
-    id, accountId, date, amount, currency: 'CHF', isShop,
+    id, accountId, date, amount, currency: 'CHF', isShop, isDecided: false,
   })
   it('links one clear match within five days', () => {
     expect(matchTransfers([t('1', 'a', '2026-11-01', -50000), t('2', 'b', '2026-11-06', 50000)]).links).toEqual([{ outId: '1', inId: '2' }])
@@ -68,7 +73,7 @@ describe('transfers', () => {
 describe('categories', () => {
   const ids = new Map([['groceries', 'G'], ['income', 'I']])
   const rule = (id: string, over: Partial<CategoryRule> = {}): CategoryRule => ({
-    id, merchantId: 'm', categoryId: id, minAmount: null, maxAmount: null, createdAt: '1', ...over,
+    id, merchantId: 'm', categoryId: id, minAmount: null, maxAmount: null, isIncome: false, createdAt: '1', ...over,
   })
   const migros = { merchantId: 'm', amount: -500, shopCategory: 'groceries' as const }
   it('follows the priority', () => {

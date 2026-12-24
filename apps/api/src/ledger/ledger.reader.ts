@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common'
 import { monthOf, type LedgerRow, type Month, type PlainDate, type RowsDto, shopName } from '@rappen/core'
+import { dayOf } from '../common/clock.js'
 import { notFound } from '../common/errors.js'
 import { PrismaService, type Tx } from '../common/prisma.service.js'
 import type { Viewer } from '../common/viewer.js'
@@ -226,8 +227,20 @@ export class LedgerReader {
     return rows.flatMap(({ splits: [split, ...more], ...row }) => (split && !more.length ? [{ ...row, categoryId: split.categoryId, source: split.source as 'SHOP' | 'NONE' }] : []))
   }
 
-  async lastSharedDate({ householdId }: Viewer): Promise<PlainDate | null> {
-    return (await this.prisma.transaction.aggregate({ where: { householdId, visibility: 'SHARED' }, _max: { date: true } }))._max.date
+  /** Months that both can see something in, oldest first. */
+  async sharedMonths({ householdId }: Viewer): Promise<Month[]> {
+    const days = await this.prisma.transaction.findMany({ where: { householdId, visibility: 'SHARED', kind: 'NORMAL' }, select: { date: true }, distinct: ['date'], orderBy: { date: 'asc' } })
+    return [...new Set(days.map((d) => monthOf(d.date)))]
+  }
+
+  /** The day of the last import, of accounts with something shared. The others would tell that they exist. */
+  async lastImport({ householdId }: Viewer): Promise<PlainDate | null> {
+    const last = await this.prisma.importBatch.findFirst({
+      where: { householdId, undoneAt: null, account: { transactions: { some: { visibility: 'SHARED', kind: 'NORMAL' } } } },
+      orderBy: { createdAt: 'desc' },
+      select: { createdAt: true },
+    })
+    return last && dayOf(last.createdAt)
   }
 
   async countNeedingLook(viewer: Viewer): Promise<number> {

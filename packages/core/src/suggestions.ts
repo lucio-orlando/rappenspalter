@@ -1,8 +1,9 @@
-import { addMonths, type Month, monthOf, monthsUpTo, type PlainDate, shiftMonth } from './dates.js'
+import { addMonths, type Month, monthOf, monthsUpTo, type PlainDate } from './dates.js'
 import { counts, spendByCategory, type CategoryInfo, type LedgerRow } from './ledger.js'
-import { median, sum } from './money.js'
+import { sum } from './money.js'
 import type { Verdict } from './ratings.js'
 import type { Series } from './recurring.js'
+import { monthsBefore, usualOf } from './usual.js'
 
 export const DECLINED_FOR_MONTHS = 6
 export const SMALL_PURCHASE = 3000
@@ -25,7 +26,6 @@ export interface SuggestionInput {
   declined: readonly { key: string; on: PlainDate }[]
   /** Categories with a running experiment. */
   busyCategoryIds: ReadonlySet<string>
-  firstMonth: Month
   lastCompleteMonth: Month
   today: PlainDate
 }
@@ -63,14 +63,13 @@ export function suggest(input: SuggestionInput): Suggestion[] {
   }
 
   const spend = spendByCategory(rows)
+  const before = monthsBefore(rows, month)
   for (const category of categories) {
     if (category.kind !== 'FLEXIBLE' || input.categoryVerdicts.get(category.id) === 'keep') continue
-    const months = monthsUpTo(shiftMonth(month, -1), 6).filter((m) => m >= input.firstMonth)
-    if (months.length < 3) continue
     const actual = spend.get(category.id)?.get(month) ?? 0
-    const usual = median(months.map((m) => spend.get(category.id)?.get(m) ?? 0))
+    const usual = usualOf(before.map((m) => spend.get(category.id)?.get(m) ?? 0))
     // Below 50 francs a jump is noise. From zero there is no "usual" to compare with.
-    if (usual <= 0 || actual * 100 <= usual * 120 || actual - usual < 5000) continue
+    if (usual === null || usual <= 0 || actual * 100 <= usual * 120 || actual - usual < 5000) continue
     all.push({
       key: `category:${category.id}`,
       type: 'category-up',

@@ -119,6 +119,7 @@ export class ImportService {
       const known = { ...base, format: 'camt.053' as const }
       try {
         const outcomes = []
+        const batches: string[] = []
         for (const statement of parseCamt053(decode(file.content, xmlEncoding(file.content)))) {
           const byIban = accounts.find((a) => a.iban !== null && a.iban === statement.iban)
           if (!byIban && !chosen) {
@@ -135,7 +136,7 @@ export class ImportService {
             const taken = await tx.account.count({ where: { householdId: viewer.householdId, iban: statement.iban } })
             if (!taken) await tx.account.update({ where: { id: account.id }, data: { iban: (account.iban = statement.iban), ibanFromFile: true } })
           }
-          outcomes.push(await this.store(tx, viewer, account, file, 'camt.053', statement.rows, statement.skipped, statement.iban))
+          outcomes.push(await this.store(tx, viewer, account, file, 'camt.053', statement.rows, statement.skipped, statement.iban, batches))
         }
         return outcomes
       } catch (error) {
@@ -178,20 +179,22 @@ export class ImportService {
     allRows: ParsedRow[],
     skipped: number,
     iban: string | null,
+    /** Of the same file: it can hold several statements for one account. */
+    ownBatches: string[] = [],
   ): Promise<{ file: ImportFileDto; ids: string[] }> {
     // There is no exchange rate here, and adding euros to francs would make every sum wrong.
     const parsed = allRows.filter((r) => r.currency === account.currency)
     const dates = parsed.map((r) => r.date).sort()
     const [firstDate, lastDate] = [dates[0] ?? null, dates.at(-1) ?? null]
     const fileHash = createHash('sha256').update(file.content).digest('hex')
-    const seenBefore = (await tx.importBatch.count({ where: { accountId: account.id, fileHash, undoneAt: null } })) > 0
+    const seenBefore = (await tx.importBatch.count({ where: { accountId: account.id, fileHash, undoneAt: null, id: { notIn: ownBatches } } })) > 0
     const known = firstDate
       ? await tx.transaction.findMany({
           where: { accountId: account.id, date: { gte: firstDate, lte: lastDate! } },
-          select: { bankRef: true, dedupeKey: true, date: true, amount: true },
+          select: { bankRef: true, dedupeKey: true, date: true, amount: true, importBatch: { select: { format: true } } },
         })
       : []
-    const { fresh, already } = splitKnown(account.id, parsed, known)
+    const { fresh, already } = splitKnown(account.id, parsed, known.map(({ importBatch, ...row }) => ({ ...row, sameFormat: importBatch?.format === format })))
     const { id: batchId } = await tx.importBatch.create({
       data: {
         householdId: viewer.householdId, accountId: account.id, userId: viewer.userId, fileName: file.name.slice(0, 200), fileHash, format,
@@ -200,6 +203,7 @@ export class ImportService {
       },
       select: { id: true },
     })
+    ownBatches.push(batchId)
     const ids = await this.insert(tx, viewer, account, batchId, fresh)
     return {
       ids,
@@ -239,9 +243,9 @@ export class ImportService {
       await tx.rule.findMany({
         // On the joint account a private rule would show the partner what it does.
         where: { ...rulesFor(viewer), ...(account.ownerId ? {} : { isPrivate: false }), merchantId: { in: merchants.map((m) => m.id) }, category: OFFERED },
-        select: { id: true, merchantId: true, categoryId: true, minAmount: true, maxAmount: true, createdAt: true },
+        select: { id: true, merchantId: true, categoryId: true, minAmount: true, maxAmount: true, createdAt: true, category: { select: { kind: true } } },
       })
-    ).map((r): CategoryRule => ({ ...r, createdAt: r.createdAt.toISOString() }))
+    ).map(({ category, ...r }): CategoryRule => ({ ...r, isIncome: category.kind === 'INCOME', createdAt: r.createdAt.toISOString() }))
 
     const transactions: Prisma.TransactionCreateManyInput[] = []
     const splits: Prisma.SplitCreateManyInput[] = []

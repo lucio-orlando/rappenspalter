@@ -21,10 +21,10 @@ export class Relinker {
   async matches(tx: Tx, householdId: string): Promise<TransferMatches> {
     const rows = await tx.transaction.findMany({
       where: { householdId, kind: 'NORMAL', kindIsManual: false, isCardBill: false, visibility: 'SHARED' },
-      select: { id: true, accountId: true, date: true, amount: true, currency: true, rawText: true },
+      select: { id: true, accountId: true, date: true, amount: true, currency: true, rawText: true, splits: { where: { source: 'MANUAL' }, select: { id: true }, take: 1 } },
     })
     return matchTransfers(
-      rows.map(({ rawText, ...row }): TransferRow => ({ ...row, isShop: isShopPayment(rawText, row.amount) })),
+      rows.map(({ rawText, splits, ...row }): TransferRow => ({ ...row, isShop: isShopPayment(rawText, row.amount), isDecided: splits.length > 0 })),
     )
   }
 

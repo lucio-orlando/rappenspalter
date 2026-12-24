@@ -1,4 +1,4 @@
-import { cleanMerchant, type CsvMapping, DATE_FORMATS, type DateFormat, DELIMITERS, type Delimiter, ENCODINGS, type Encoding, guessMapping, mapCsvRow, parseAmount, parseDate, readCsv } from '@rappen/core'
+import { cleanMerchant, type CsvMapping, DATE_FORMATS, type DateFormat, DELIMITERS, type Delimiter, ENCODINGS, type Encoding, guessMapping, mapCsvRow, parseAmount, parseDate, readCsv, usualSigns } from '@rappen/core'
 import { type ReactNode, useMemo, useState } from 'react'
 import { dayYear, t } from '../../strings.ts'
 import { Button, Choice, Field, Money, Select } from '../../ui/basics.tsx'
@@ -45,7 +45,11 @@ export function MappingEditor({ content, isCard, onUse }: { content: ArrayBuffer
   const rows = useMemo(() => readCsv(text, mapping.delimiter), [text, mapping.delimiter])
   const body = useMemo(() => rows.slice(mapping.headerRow + 1), [rows, mapping.headerRow])
   const problem = missing(mapping)
-  const good = useMemo(() => (problem ? [] : body.flatMap((cells) => mapCsvRow(cells, mapping).row ?? [])), [body, mapping, problem])
+  const good = useMemo(() => {
+    if (problem) return []
+    const signs = usualSigns(body, mapping)
+    return body.flatMap((cells) => mapCsvRow(cells, mapping, signs).row ?? [])
+  }, [body, mapping, problem])
   const isReadable = good.length > 0
   const [open, setOpen] = useState(!isReadable)
 

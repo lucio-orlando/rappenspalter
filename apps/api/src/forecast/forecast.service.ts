@@ -6,7 +6,7 @@ import { Clock } from '../common/clock.js'
 import { notFound } from '../common/errors.js'
 import { PrismaService } from '../common/prisma.service.js'
 import type { Viewer } from '../common/viewer.js'
-import { HouseholdService, type HouseholdView } from '../household/household.service.js'
+import { HouseholdService, type HouseholdView, monthsWithData } from '../household/household.service.js'
 
 /** Money that arrives in three different months is regular. */
 const REGULAR = 3
@@ -34,7 +34,9 @@ export class ForecastService {
     ])
     const from = shiftMonth(monthOf(view.today), 1)
     const irregular = (await this.household.series(viewer, view)).filter((s) => s.status === 'CONFIRMED' && s.interval !== 'monthly')
-    const history = view.hasData ? await this.household.history(viewer, view, view.lastCompleteMonth, USUAL_MONTHS) : []
+    // A month without a file would look like one that cost nothing.
+    const known = new Set(monthsWithData(view))
+    const history = (await this.household.history(viewer, view, view.lastCompleteMonth, USUAL_MONTHS)).filter((m) => known.has(m.month))
     // Those bills come back below, in the month they are due.
     const irregularIn = (month: Month) => sum(irregular.flatMap((s) => s.payments).filter((p) => monthOf(p.date) === month).map((p) => p.amount))
     const months = monthsUpTo(shiftMonth(from, 11), 12)

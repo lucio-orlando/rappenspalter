@@ -3,7 +3,7 @@ import { lastDay, RUN_MONTHS, spentIn, sum, worthIt, type YearDto, yearChanges }
 import { notFound } from '../common/errors.js'
 import type { Viewer } from '../common/viewer.js'
 import { HouseholdService, monthsWithData, yearsWithData } from '../household/household.service.js'
-import { SavingsService } from '../savings/savings.service.js'
+import { provenBy, SavingsService } from '../savings/savings.service.js'
 import { TagsService } from '../tags/tags.service.js'
 
 /** A year as the two of you had it. Shared rows, and private totals only as far as Month shows them. */
@@ -43,7 +43,7 @@ export class YearService {
       },
       changes: yearChanges(view.rows, view.categories, year, view.firstMonth, view.lastCompleteMonth),
       worth: worthIt(view.rows, view.categories, new Set(own), verdicts.merchants),
-      proven: sum(finished.filter((e) => e.result.outcome === 'proven').map((e) => e.result.net)),
+      proven: provenBy(finished),
       sortFirst: finished.some((e) => e.result.outcome === 'sort-first'),
       tags,
       years,

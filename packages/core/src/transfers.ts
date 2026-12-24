@@ -10,18 +10,21 @@ export interface TransferRow {
   currency: string
   /** A known shop is never the other side of a transfer. */
   isShop: boolean
+  /** Somebody gave it a category by hand. That is never overruled, only asked about. */
+  isDecided: boolean
 }
 
 export interface TransferMatches {
   /** Exactly one possible partner on both sides. */
   links: { outId: string; inId: string }[]
-  /** Several possible partners: a person decides. */
+  /** Several possible partners, or somebody decided otherwise before: a person says. */
   unclear: { id: string; candidateIds: string[] }[]
 }
 
 export function matchTransfers(rows: readonly TransferRow[]): TransferMatches {
   const usable = rows.filter((r) => !r.isShop && r.amount !== 0)
   const incoming = Map.groupBy(usable.filter((r) => r.amount > 0), (r) => `${r.amount}|${r.currency}`)
+  const decided = new Set(usable.filter((r) => r.isDecided).map((r) => r.id))
   const candidates = new Map<string, string[]>()
   const add = (from: string, to: string) => {
     const known = candidates.get(from)
@@ -43,7 +46,8 @@ export function matchTransfers(rows: readonly TransferRow[]): TransferMatches {
     if (out.amount > 0) continue
     const options = candidates.get(out.id)
     if (!options) continue
-    if (options.length === 1 && candidates.get(options[0]!)!.length === 1) links.push({ outId: out.id, inId: options[0]! })
+    const isSure = options.length === 1 && candidates.get(options[0]!)!.length === 1 && !decided.has(out.id) && !decided.has(options[0]!)
+    if (isSure) links.push({ outId: out.id, inId: options[0]! })
     else unclear.push({ id: out.id, candidateIds: options })
   }
   return { links, unclear }

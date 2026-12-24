@@ -28,7 +28,7 @@ interface Step {
 export function useReview() {
   const client = useQueryClient()
   const toast = useToast()
-  const { data, error, refetch } = useQuery({ ...reviewQuery, staleTime: 0, refetchOnWindowFocus: false, refetchOnMount: 'always' })
+  const { data, error, refetch, isFetchedAfterMount } = useQuery({ ...reviewQuery, staleTime: 0, refetchOnWindowFocus: false, refetchOnMount: 'always' })
   const [queue, setQueue] = useState<Item[] | null>(null)
   const [position, setPosition] = useState(0)
   const [steps, setSteps] = useState<Step[]>([])
@@ -49,7 +49,8 @@ export function useReview() {
 
   const changed = useCallback(() => client.invalidateQueries({ queryKey: ['ledger'], refetchType: 'none' }), [client])
 
-  if (queue === null && data) setQueue(toItems(data))
+  // What is still known from the last visit has questions that were answered since.
+  if (queue === null && data && isFetchedAfterMount) setQueue(toItems(data))
 
   // At the end, ask once more: a decision about a transfer can leave a new question behind.
   const empty = queue !== null && queue.length === 0

@@ -6,7 +6,7 @@ import { AppError, notFound } from '../common/errors.js'
 import { PrismaService } from '../common/prisma.service.js'
 import type { Viewer } from '../common/viewer.js'
 import { SortAgain } from '../ledger/sort-again.js'
-import { HouseholdService, type HouseholdView } from '../household/household.service.js'
+import { HouseholdService, type HouseholdView, monthsWithData } from '../household/household.service.js'
 
 export interface ExperimentInput {
   title: string
@@ -14,6 +14,9 @@ export interface ExperimentInput {
   watchedCategoryIds: string[]
   suggestionKey: string | null
 }
+
+/** What was given up early proves nothing, whatever the months after it cost. */
+export const provenBy = (experiments: readonly ExperimentDto[]): number => sum(experiments.filter((e) => !e.stopped && e.result.outcome === 'proven').map((e) => e.result.net))
 
 @Injectable()
 export class SavingsService {
@@ -28,7 +31,7 @@ export class SavingsService {
     const measured = await this.experiments(viewer, view)
     const experiments = await this.withoutWaiting(viewer, measured)
     return {
-      measured: sum(experiments.filter((e) => e.result.outcome === 'proven').map((e) => e.result.net)),
+      measured: provenBy(experiments),
       experiments,
       suggestions: await this.suggestions(viewer, view, experiments),
       nextStartMonth: monthOf(view.today),
@@ -55,6 +58,7 @@ export class SavingsService {
       orderBy: { startMonth: 'desc' },
     })
     const spend = spendByCategory(view.rows)
+    const known = new Set(monthsWithData(view))
     return records.map((e) => ({
       id: e.id,
       title: e.title,
@@ -68,7 +72,7 @@ export class SavingsService {
         watched: e.watchedCategoryIds.map((categoryId) => ({ categoryId, spend: spend.get(categoryId) ?? new Map() })),
         startMonth: e.startMonth!,
         excludedMonths: e.excludedMonths,
-        firstMonth: view.firstMonth,
+        known,
         lastCompleteMonth: view.lastCompleteMonth,
       }),
     }))
@@ -93,7 +97,6 @@ export class SavingsService {
       categoryVerdicts: verdicts.categories,
       declined: declined.map((d) => ({ key: d.suggestionKey!, on: d.decidedOn })),
       busyCategoryIds: new Set(experiments.filter(isRunning).map((e) => e.categoryId)),
-      firstMonth: view.firstMonth,
       lastCompleteMonth: view.lastCompleteMonth,
       today: view.today,
     })

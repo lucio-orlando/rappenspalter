@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link, type LinkProps, useNavigate, useParams } from '@tanstack/react-router'
-import { type DoubleChargeDto, median, type MonthTotals, type NextAction, type OverviewDto, spentIn } from '@rappen/core'
+import { type DoubleChargeDto, type MonthTotals, type NextAction, type OverviewDto, spentIn } from '@rappen/core'
 import { useState } from 'react'
 import { api } from '../lib/api.ts'
 import { useKeys } from '../lib/use-keys.ts'
@@ -77,13 +77,12 @@ const monthFacts = (m: MonthTotals) => [{ label: t.trends.in, amount: m.income }
 
 function Month({ data, fading }: { data: OverviewDto; fading: boolean }) {
   const { data: me } = useQuery(meQuery)
-  const { totals, difference, history, month } = data
+  const { totals, usual, history, month } = data
+  const difference = usual === null ? null : totals.kept - usual
   const partner = me?.partnerName ?? ''
   const { mains } = useCategories()
   const invested = mains.find((c) => c.kind === 'INVESTED')
   const s = t.overview
-  const before = history.slice(0, -1).slice(-6)
-  const usual = before.length >= 3 ? median(before.map((m) => m.kept)) : null
   const short = totals.kept < 0
   const columns: SquareColumn[] = history.map((m) => ({
     month: m.month,
@@ -178,7 +177,7 @@ function Changes({ data }: { data: OverviewDto }) {
   return (
     <Section title={s.changed} className="!mt-14">
       {data.changes.length === 0 ? (
-        <p className="text-quiet">{data.difference === null ? s.tooEarly : s.nothingChanged}</p>
+        <p className="text-quiet">{data.usual === null ? s.tooEarly : s.nothingChanged}</p>
       ) : (
         <ul className="border-t border-rule">
           {data.changes.map((c) => (

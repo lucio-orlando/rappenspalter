@@ -34,7 +34,7 @@ describe('reserve', () => {
 describe('savings', () => {
   const months = (values: Record<string, number>) => new Map(Object.entries(values))
   const flat = (amount: number) => Object.fromEntries(monthsUpTo('2026-08', 6).map((m) => [m, amount]))
-  const base = { startMonth: '2026-09', excludedMonths: [], firstMonth: '2026-01' }
+  const base = { startMonth: '2026-09', excludedMonths: [], known: new Set(monthsUpTo('2026-12', 12)) }
   it('nets the takeaway example to CHF 200', () => {
     const result = measureExperiment({
       ...base, lastCompleteMonth: '2026-10',
@@ -62,7 +62,7 @@ describe('savings', () => {
     expect(run([30000, 90000, 30000, 30000], [0, 0, 0], ['2026-10'], '2026-12')).toMatchObject({ monthsDone: 3, outcome: 'proven', net: 33000 })
   })
   it('needs three months for a baseline', () => {
-    expect(measureExperiment({ ...base, firstMonth: '2026-07', lastCompleteMonth: '2026-11', spend: months({}), watched: [] })).toMatchObject({ baseline: null, outcome: 'too-early' })
+    expect(measureExperiment({ ...base, known: new Set(monthsUpTo('2026-12', 6)), lastCompleteMonth: '2026-11', spend: months({}), watched: [] })).toMatchObject({ baseline: null, outcome: 'too-early' })
   })
 })
 
@@ -153,7 +153,7 @@ describe('suggestions', () => {
   ])
   const input = (over: Partial<SuggestionInput> = {}): SuggestionInput => ({
     rows, categories, series: detectSeries(rows, through('2026-11-30')), unlovedMerchantIds: new Set(), merchantVerdicts: new Map(),
-    categoryVerdicts: new Map(), declined: [], busyCategoryIds: new Set(), firstMonth: '2026-04', lastCompleteMonth: '2026-11', today: '2026-12-10', ...over,
+    categoryVerdicts: new Map(), declined: [], busyCategoryIds: new Set(), lastCompleteMonth: '2026-11', today: '2026-12-10', ...over,
   })
   it('explains itself with numbers, largest first', () => {
     const all = suggest(input({ unlovedMerchantIds: new Set(['Stream']), merchantVerdicts: new Map([['Snack', 'cut']]) }))
@@ -190,7 +190,7 @@ describe('overview', () => {
     expect(monthTotals(rows, categories, '2026-11', 5000)).toEqual({ month: '2026-11', income: 500000, fixed: 200000, flexible: 85000, unsorted: 1000, invested: 0, private: 5000, kept: 209000 })
   })
   it('says what changed and why', () => {
-    expect(whatChanged(rows, categories, '2026-11', '2026-05')).toEqual([
+    expect(whatChanged(rows, categories, '2026-11')).toEqual([
       { categoryId: 'household', actual: 40000, usual: 0, difference: 40000, reason: { type: 'new-merchant', merchantName: 'Sofa', amount: 40000 } },
       { categoryId: 'groceries', actual: 45000, usual: 60000, difference: -15000, reason: { type: 'refund', merchantName: 'Migros', amount: 15000 } },
     ])
