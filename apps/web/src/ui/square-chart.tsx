@@ -28,7 +28,7 @@ const POWERS = [100, 1000, 10_000, 100_000, 1_000_000, 10_000_000, 100_000_000, 
 const roundTo = (factors: number[]) => POWERS.flatMap((p) => factors.map((f) => f * p))
 /** What one row of squares may stand for: 1, 1.25, 1.50 … francs and up. */
 const ROWS = roundTo([1, 1.25, 1.5, 2, 2.5, 3, 4, 5])
-const isRound = (amount: number) => [1, 2, 2.5, 3, 4, 5].some((f) => POWERS.some((p) => f * p === amount))
+const isRound = (amount: number) => [1, 1.5, 2, 2.5, 3, 4, 5].some((f) => POWERS.some((p) => f * p === amount))
 
 const LABELS = 28
 const LABEL_ABOVE = 26
@@ -46,10 +46,13 @@ function measure(columns: SquareColumn[], usual: number, width: number) {
   const cell = room / (barsPerColumn * perBar + 1)
   const above = columns.some((c) => c.bars.some((b) => b.label)) ? LABEL_ABOVE : 8
   const rows = Math.max(4, Math.floor((heightFor(width) - above) / cell))
-  const row = ROWS.find((r) => Math.ceil(most / r) + Math.ceil(-least / r) <= rows) ?? ROWS.at(-1)!
+  const stepOf = (row: number) => [1, 2, 4, 5, 10, 20].find((n) => n * cell >= 30 && isRound(n * row)) ?? 5
+  // The tightest that fits, unless one of the next has a scale with more than one number on it.
+  const fitting = ROWS.filter((r) => Math.ceil(most / r) + Math.ceil(-least / r) <= rows).slice(0, 3)
+  const row = fitting.find((r) => stepOf(r) * r * 2 <= most - least) ?? fitting[0] ?? ROWS.at(-1)!
   const down = Math.ceil(-least / row)
   const up = rows - down
-  const every = [1, 2, 4, 5, 10, 20].find((n) => n * cell >= 30 && isRound(n * row)) ?? 5
+  const every = stepOf(row)
   const ticks: number[] = []
   for (let n = -Math.floor(down / every) * every; n <= up; n += every) ticks.push(n * row)
   const top = heightFor(width) - rows * cell

@@ -77,6 +77,8 @@ test('on a phone a tap on the picture of Month shows that month, and leads there
   await guest.goto('/month/2026-11')
   await settled(guest)
   const chart = guest.getByRole('region', { name: 'Money left, month by month' })
+  // Zero and one more number would be no scale.
+  expect(await chart.locator('svg text').filter({ hasText: /^[\d’]+$/ }).count()).toBeGreaterThanOrEqual(4)
   const box = (await chart.getByRole('slider').boundingBox())!
   await chart.getByRole('slider').click({ position: { x: (box.width / 12) * 10.5, y: 60 } })
   await expect(chart).toContainText('October 2026')
