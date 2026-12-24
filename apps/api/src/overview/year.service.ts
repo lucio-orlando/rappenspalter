@@ -1,12 +1,10 @@
 import { Injectable } from '@nestjs/common'
-import { counts, isSpending, lastDay, monthOf, RUN_MONTHS, sum, type YearDto, yearChanges } from '@rappen/core'
+import { lastDay, RUN_MONTHS, sum, worthIt, type YearDto, yearChanges } from '@rappen/core'
 import { notFound } from '../common/errors.js'
 import type { Viewer } from '../common/viewer.js'
-import { HouseholdService, type HouseholdView, monthsWithData, yearsWithData } from '../household/household.service.js'
+import { HouseholdService, monthsWithData, yearsWithData } from '../household/household.service.js'
 import { SavingsService } from '../savings/savings.service.js'
 import { TagsService } from '../tags/tags.service.js'
-
-const WORTH_SHOWN = 6
 
 /** A year as the two of you had it. Shared rows, and private totals only as far as Month shows them. */
 @Injectable()
@@ -44,28 +42,11 @@ export class YearService {
         invested: total((m) => m.invested),
       },
       changes: yearChanges(view.rows, view.categories, year, view.firstMonth, view.lastCompleteMonth),
-      worth: worthIt(view, new Set(own), verdicts.merchants),
+      worth: worthIt(view.rows, view.categories, new Set(own), verdicts.merchants),
       proven: sum(finished.filter((e) => e.result.outcome === 'proven').map((e) => e.result.net)),
       sortFirst: finished.some((e) => e.result.outcome === 'sort-first'),
       tags,
       years,
     }
   }
-}
-
-/** The shops with a verdict, and what was spent there in these months. */
-function worthIt(view: HouseholdView, months: ReadonlySet<string>, verdicts: ReadonlyMap<string, YearDto['worth'][number]['verdict']>): YearDto['worth'] {
-  const spending = new Set(view.categories.filter(isSpending).map((c) => c.id))
-  const shops = new Map<string, YearDto['worth'][number]>()
-  for (const row of view.rows) {
-    const verdict = row.merchantId ? verdicts.get(row.merchantId) : undefined
-    if (!verdict || !counts(row) || !months.has(monthOf(row.date))) continue
-    const amount = -sum(row.splits.filter((s) => (s.categoryId ? spending.has(s.categoryId) : s.amount < 0)).map((s) => s.amount))
-    const shop = shops.get(row.merchantId!) ?? { merchantName: row.merchantName, verdict, spent: 0 }
-    shops.set(row.merchantId!, { ...shop, spent: shop.spent + amount })
-  }
-  return [...shops.values()]
-    .filter((s) => s.spent > 0)
-    .sort((a, b) => b.spent - a.spent || a.merchantName.localeCompare(b.merchantName))
-    .slice(0, WORTH_SHOWN)
 }

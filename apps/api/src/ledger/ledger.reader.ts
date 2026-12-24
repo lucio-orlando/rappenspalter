@@ -68,7 +68,7 @@ export interface RowFilter {
 /** A category with everything that is below it. */
 const inCategory = (id: string) => ({ category: { is: { OR: [{ id }, { parentId: id }] } } }) satisfies Prisma.SplitWhereInput
 
-/** The parts of a row that a filter is about. Null when it is about whole rows. */
+/** The parts of a row that a filter is about. Null when it is about whole rows. What is spending is the rule of `isSpentPart` in core, in SQL. */
 function wantedParts({ categoryId, type }: RowFilter): Prisma.SplitWhereInput | null {
   const wanted: Prisma.SplitWhereInput[] = []
   if (categoryId) wanted.push(categoryId === 'none' ? { categoryId: null } : inCategory(categoryId))

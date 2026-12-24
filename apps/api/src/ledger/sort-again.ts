@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common'
 import {
-  cardPayment, type ChangedDto, countsBetween, lastCompleteMonth, monthOf, offeredId, type PlainDate, recognise, ruleMatches, RUN_MONTHS, runMonths, type SortAgainDto, sum, type UndoDto, type WaitingRow,
+  cardPayment, type ChangedDto, countsBetween, isBetween, lastCompleteMonth, monthOf, offeredId, type PlainDate, recognise, ruleMatches, RUN_MONTHS, runMonths, type SortAgainDto, sum, type UndoDto, type WaitingRow,
 } from '@rappen/core'
 import { Clock } from '../common/clock.js'
 import { PrismaService, type Tx } from '../common/prisma.service.js'
@@ -121,9 +121,9 @@ export class SortAgain {
     ])
     if (!sharing || people < 2) return false
     const byId = new Map(categories.map((c) => [c.id, c]))
-    return moved.some(({ row: { date, amount, account, paidFor, categoryId }, to }) => {
-      const [before, after] = [categoryId, to].map((place) => countsBetween(amount, paidFor, byId.get(mainOf(place) ?? '')))
-      return date >= sharing.from && account.ownerId !== null && before !== after
+    return moved.some(({ row: { date, amount, account, visibility, paidFor, categoryId }, to }) => {
+      const [before, after] = [categoryId, to].map((place) => countsBetween({ categoryId: mainOf(place), amount }, paidFor, byId))
+      return isBetween({ visibility, ownerId: account.ownerId, date }, sharing.from) && before !== after
     })
   }
 

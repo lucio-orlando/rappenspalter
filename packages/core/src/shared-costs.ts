@@ -1,5 +1,6 @@
 import { type Month, monthOf, type PlainDate } from './dates.js'
-import { type CategoryInfo, counts, isSpending, type LedgerRow } from './ledger.js'
+import type { Visibility } from './dto.js'
+import { type CategoryInfo, counts, isSpentPart, type LedgerRow } from './ledger.js'
 
 /** From `from` on, `userId` carries `permille` of what is shared, and the other person the rest. */
 export interface ShareRuleInfo {
@@ -8,10 +9,16 @@ export interface ShareRuleInfo {
   permille: number
 }
 
-/** Whether money from an own account is shared: spending, unless it was only for the one who paid. What the row says wins over its category. */
-export const countsBetween = (amount: number, paidFor: LedgerRow['paidFor'], category?: { kind: CategoryInfo['kind']; eachOwn: boolean }): boolean =>
-  isSpent(amount, category) && paidFor !== 'OWNER' && !(paidFor === null && category?.eachOwn)
-const isSpent = (amount: number, category?: { kind: CategoryInfo['kind'] }) => (category ? isSpending(category) : amount < 0)
+/** Whether a row is one of those between the two: seen by both, paid from an own account, since they share. Null while they do not. */
+export const isBetween = ({ visibility, ownerId, date }: { visibility: Visibility; ownerId: string | null; date: PlainDate }, since: PlainDate | null): boolean =>
+  visibility === 'SHARED' && ownerId !== null && since !== null && date >= since
+
+/** Whether a part of such a row is shared: spending, unless it was only for the one who paid. What the row says wins over its category. */
+export const countsBetween = (
+  part: { categoryId: string | null; amount: number },
+  paidFor: LedgerRow['paidFor'],
+  categories: ReadonlyMap<string, { kind: CategoryInfo['kind']; eachOwn: boolean }>,
+): boolean => isSpentPart(part, categories) && paidFor !== 'OWNER' && !(paidFor === null && categories.get(part.categoryId ?? '')?.eachOwn)
 
 /** Halves go away from zero, so that both see the same number with the other sign. */
 const rounded = (permille: number) => Math.sign(permille) * Math.round(Math.abs(permille) / 1000)
@@ -35,10 +42,10 @@ export function sharedCosts({ rows, categories, ownerOf, people, rules, settleme
     const rule = latestFirst.find((r) => r.from <= row.date)
     if (!counts(row) || !rule) continue
     const owner = ownerOf.get(row.accountId) ?? null
-    for (const { categoryId, amount } of row.splits) {
-      const category = byId.get(categoryId ?? '')
+    for (const part of row.splits) {
+      const { amount } = part
       // The joint account is paid by both, whatever it was for.
-      if (owner === null ? !isSpent(amount, category) : !countsBetween(amount, row.paidFor, category)) continue
+      if (owner === null ? !isSpentPart(part, byId) : !countsBetween(part, row.paidFor, byId)) continue
       const key = monthOf(row.date)
       const month = months.get(key) ?? { month: key, paid: [0, 0], joint: 0 }
       months.set(key, month)

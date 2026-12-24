@@ -1,5 +1,5 @@
 import { Body, Controller, Get, HttpCode, Param, Post, Put, Query, Res, UseGuards } from '@nestjs/common'
-import { type CategoryDto, isSpending, type RowDto, type RowsDto, type SortAgainDto } from '@rappen/core'
+import { type CategoryDto, isSpentPart, type RowDto, type RowsDto, type SortAgainDto } from '@rappen/core'
 import type { Response } from 'express'
 import { z } from 'zod'
 import { Exists } from '../common/exists.guard.js'
@@ -49,11 +49,11 @@ const toFilter = (f: z.infer<typeof Filter>): RowFilter => ({
 /** The same question as `wantedParts` in the reader, for rows that are already here. */
 function isWanted({ category, type }: z.infer<typeof Filter>, categories: readonly CategoryDto[]) {
   const byId = new Map(categories.map((c) => [c.id, c]))
-  return ({ categoryId, amount }: RowDto['splits'][number]) => {
-    const own = byId.get(categoryId ?? '')
+  return (part: RowDto['splits'][number]) => {
+    const own = byId.get(part.categoryId ?? '')
     if (category && (category === 'none' ? own : own?.id !== category && own?.parentId !== category)) return false
-    if (type === 'spending') return own ? isSpending(own) : amount < 0
-    if (type === 'income') return own ? own.kind === 'INCOME' : amount > 0
+    if (type === 'spending') return isSpentPart(part, byId)
+    if (type === 'income') return own ? own.kind === 'INCOME' : part.amount > 0
     return true
   }
 }

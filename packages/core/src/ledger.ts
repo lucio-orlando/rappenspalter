@@ -34,14 +34,18 @@ export interface CategoryInfo {
 /** Fixed and flexible costs. Income comes in, and what is invested is not gone. */
 export const isSpending = ({ kind }: { kind: CategoryKind }): boolean => kind === 'FIXED' || kind === 'FLEXIBLE'
 
+type Kinds = ReadonlyMap<string, { kind: CategoryKind }>
+
 /**
- * The parts of a row as it is shown that are spending, as they count for a tag: fixed and flexible
- * costs, and unsorted money that went out. A card bill without details still counts, a covered one does not.
+ * The one rule for what is spending: fixed and flexible costs, refunds included, and unsorted money that went out.
+ * The reader asks the same in SQL (`wantedParts`), because it adds up more rows than it loads.
  */
-export const spendingSplits = ({ type, splits }: Pick<RowDto, 'type' | 'splits'>, categories: ReadonlyMap<string, { kind: CategoryKind }>): RowDto['splits'] =>
-  type === 'normal' || type === 'missing-card'
-    ? splits.filter((s) => (s.categoryId ? isSpending(categories.get(s.categoryId) ?? { kind: 'INCOME' }) : s.amount < 0))
-    : []
+export const isSpentPart = ({ categoryId, amount }: { categoryId: string | null; amount: number }, categories: Kinds): boolean =>
+  categoryId ? isSpending(categories.get(categoryId) ?? { kind: 'INCOME' }) : amount < 0
+
+/** The parts of a row as it is shown that are spending, as they count for a tag. A card bill without details still counts, a covered one does not. */
+export const spendingSplits = <S extends { categoryId: string | null; amount: number }>({ type, splits }: { type: RowDto['type']; splits: S[] }, categories: Kinds): S[] =>
+  type === 'normal' || type === 'missing-card' ? splits.filter((s) => isSpentPart(s, categories)) : []
 
 /** Transfers and covered card bills are neither income nor spending. */
 export const counts = (row: LedgerRow): boolean => row.kind === 'NORMAL'

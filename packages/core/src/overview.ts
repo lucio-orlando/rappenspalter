@@ -1,5 +1,5 @@
 import { monthOf, monthsUpTo, shiftMonth, type Month } from './dates.js'
-import { counts, isSpending, type CategoryInfo, type LedgerRow } from './ledger.js'
+import { counts, isSpending, isSpentPart, type CategoryInfo, type LedgerRow } from './ledger.js'
 import { median } from './money.js'
 import type { Interval, Series } from './recurring.js'
 
@@ -44,17 +44,15 @@ export function monthTotals(
   month: Month,
   privateTotal: number,
 ): MonthTotals {
-  const kinds = new Map(categories.map((c) => [c.id, c.kind]))
+  const byId = new Map(categories.map((c) => [c.id, c]))
   const totals = { income: 0, fixed: 0, flexible: 0, unsorted: 0, invested: 0 }
   for (const row of rows) {
     if (!counts(row) || monthOf(row.date) !== month) continue
     for (const split of row.splits) {
-      const kind = split.categoryId ? kinds.get(split.categoryId) : undefined
-      if (kind === 'INCOME' || (!kind && split.amount > 0)) totals.income += split.amount
-      else if (kind === 'FIXED') totals.fixed -= split.amount
-      else if (kind === 'FLEXIBLE') totals.flexible -= split.amount
+      const kind = byId.get(split.categoryId ?? '')?.kind
+      if (isSpentPart(split, byId)) totals[kind === 'FIXED' ? 'fixed' : kind === 'FLEXIBLE' ? 'flexible' : 'unsorted'] -= split.amount
       else if (kind === 'INVESTED') totals.invested -= split.amount
-      else totals.unsorted -= split.amount
+      else totals.income += split.amount
     }
   }
   return {
