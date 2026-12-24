@@ -4,7 +4,7 @@ import { fold, setOf } from './fold.js'
 import type { CatalogueEntry, Match } from './matcher.js'
 import { SWISS_PLACES } from './places.js'
 import type { Reading } from './reading.js'
-import { ARTICLES, BANK_WORDS, BILL_WORDS, COMPANY_WORDS, FIRST_NAMES, PLACES_ABROAD, SHOP_ENDINGS, SHOP_WORDS, SMALL_WORDS, STREETS, TITLES } from './words.js'
+import { ARTICLES, BANK_WORDS, BILL_WORDS, COMPANY_WORDS, FIRST_NAMES, ONLY_BESIDE, PLACES_ABROAD, SHOP_ENDINGS, SHOP_WORDS, SMALL_WORDS, STREETS, TITLES } from './words.js'
 
 /** A match that counts, with what it is worth in this text. */
 export interface Candidate extends Match {
@@ -35,6 +35,12 @@ const OWN_MONEY = new Set(['invested', 'fees', 'cash'])
 const TRADES = new Set([
   'restaurants', 'personal-care', 'health', 'groceries.bakery', 'groceries.butcher', 'groceries.kiosk', 'car.parking', 'travel.hotel', 'car.service', 'gifts.flowers', 'household.repairs', 'housing.repairs', 'shopping.clothes', 'leisure.gym', 'leisure.cinema', 'transport.taxi',
 ])
+/** With a name in front these can also be what somebody was paid back for: "Xhevahire Taxi". "Löwen Apotheke" is one. */
+const PAID_BACK_FOR = new Set([
+  'personal-care', 'restaurants.takeaway', 'restaurants.fast-food', 'restaurants.coffee', 'restaurants.bar', 'restaurants.lunch', 'restaurants.sweets', 'health.doctor', 'health.hospital', 'health.therapy', 'gifts.flowers',
+  'housing.repairs', 'household.repairs', 'shopping.clothes', 'leisure.gym', 'leisure.cinema', 'transport.taxi', 'car.parking',
+])
+const BESIDE = new Map(ONLY_BESIDE.map(([name, words]) => [name, setOf(words.split(' '))]))
 const isTrade = (category: CategoryKey) => TRADES.has(category) || TRADES.has(mainOf(category))
 
 /** The rules, one by one. All of them look at one text, so they share it. */
@@ -47,19 +53,20 @@ class Rules {
   }
 
   weigh(): Weighed {
-    const isPerson = this.person < Infinity
+    const isPerson = this.person < Infinity || this.isPerhapsAPerson()
     const kept = this.matches.filter((m) => !this.isNotMeant(m)).map((m) => ({ ...m, trust: this.trustIn(m) }))
     return { candidates: kept, shop: kept.filter((m) => m.entry.name !== null && this.isTheShop(m)).sort(better)[0]?.entry.name ?? null, isPerson }
   }
 
   /** The text is about somebody or something else that only has the same name. */
   private isNotMeant(match: Candidate): boolean {
-    if (this.isOtherThanOwnMoney(match) || this.isPaidInAtThePost(match)) return true
+    if (this.isOtherThanOwnMoney(match) || this.isPaidInAtThePost(match) || this.isBonusOfAShop(match) || this.isHotelAtASight(match) || this.meansSomethingElse(match)) return true
     return match.entry.name !== null && (this.belongsToThePerson(match) || this.isSurname(match) || this.isInANote(match) || this.isNameOfABank(match) || this.isNameOfATrade(match))
   }
 
   private trustIn(match: Candidate): Trust {
     const { trust, name, category } = match.entry
+    if (category === 'income.bonus' && this.text.isCompany) return 'sure'
     if (trust === 'ask' || (this.text.isMoved && !OWN_MONEY.has(mainOf(category)))) return 'ask'
     const isSure = name === null ? this.isSureWord(match) : this.isSureName(match)
     return isSure ? 'sure' : 'ask'
@@ -70,8 +77,16 @@ class Rules {
     const { isTransfer, isBetweenPeople } = this.text
     if (this.person < Infinity && isOneWord(match)) return false
     if (match.entry.trust === 'sure') return true
-    if (match.entry.trust === 'surname' && !isOneWord(match)) return true
-    return this.isFirst(match) && (!(match.entry.trust === 'surname' ? isBetweenPeople : isTransfer) || this.hasSignOfAShop(match))
+    // "Otto S." is somebody.
+    if (match.entry.trust === 'surname' && !isOneWord(match) && !NAMES.has(this.text.tokens[match.start]!)) return true
+    return this.isFirst(match) && (!(match.entry.trust === 'surname' ? isBetweenPeople : isTransfer) || this.isSurelyTheShop(match))
+  }
+  private isSurelyTheShop(match: Candidate): boolean {
+    return this.hasSignOfAShop(match) || this.standsAlone(match)
+  }
+  /** "TWINT Denner", "Denner, 5000 Aarau". A person has a second name, unless somebody wrote "an Denner". */
+  private standsAlone(match: Candidate): boolean {
+    return match.entry.trust === 'surname' && isOneWord(match) && !this.text.isTo && !this.hasInitialBeside(match) && this.text.tokens.every((t, i) => i < this.text.first || i === match.start || /\d/.test(t) || SWISS_PLACE.has(t))
   }
   /** What stands behind the name of a shop, and never behind that of a person: a company, a branch number, a place. Florence and Paris are also given names. */
   private hasSignOfAShop({ end, entry }: Candidate): boolean {
@@ -86,11 +101,11 @@ class Rules {
   private isSureWord(match: Candidate): boolean {
     const { isTransfer, isTwint, isTo, isCompany, isBetweenPeople } = this.text
     if (match.start >= this.person) return false
-    if (match.entry.trust === 'purchase' && (isTransfer || this.person < Infinity)) return false
-    if (match.entry.trust === 'surname' && (this.isInFrontOfAComma(match) || (isBetweenPeople && !(this.isFirst(match) && this.hasSignOfAShop(match))))) return false
+    if (match.entry.trust === 'purchase' && ((isTransfer && !(isCompany && this.isFirst(match))) || this.person < Infinity)) return false
+    if (match.entry.trust === 'surname' && (this.isInFrontOfAComma(match) || (isBetweenPeople && !(this.isFirst(match) && this.isSurelyTheShop(match))))) return false
     // "Xhevahire Taxi"
-    if (isBetweenPeople && !isCompany && isOneWord(match) && isTrade(match.entry.category) && this.isPlainWord(match.start - 1)) return false
-    if (mainOf(match.entry.category) === 'income' && (isTwint || (isBetweenPeople && !isCompany && !this.isNameOfAShop(match.start - 1) && this.isPlainWord(match.start - 1)))) return false
+    if (isBetweenPeople && !isCompany && isOneWord(match) && (PAID_BACK_FOR.has(match.entry.category) || PAID_BACK_FOR.has(mainOf(match.entry.category))) && this.isPlainWord(match.start - 1)) return false
+    if (mainOf(match.entry.category) === 'income' && (isTwint || this.isPerhapsAPerson() || (isBetweenPeople && !isCompany && !this.isNameOfAShop(match.start - 1) && this.isPlainWord(match.start - 1)))) return false
     return !isTo || isCompany || this.isFirst(match)
   }
 
@@ -113,6 +128,12 @@ class Rules {
       if (text.isBetweenPeople && !this.isPartOfAPhrase(i) && (TITLE.has(text.tokens[i]!) || text.initials[i])) return i
     }
     return this.matches.some((m) => m.entry.name !== null && this.isSurname(m)) ? text.first : Infinity
+  }
+  /** "Landi Xhevahire; Lohn": the shop Landi has no such word behind it. */
+  private isPerhapsAPerson(): boolean {
+    if (this.text.isCompany) return false
+    const shop = this.matches.find((m) => m.entry.trust === 'surname' && m.entry.name !== null && isOneWord(m))
+    return shop !== undefined && this.text.tokens.some((_, i) => i !== shop.start && this.isPlainWord(i))
   }
   private belongsToThePerson({ start }: Candidate): boolean {
     return start >= this.person
@@ -166,7 +187,22 @@ class Rules {
     return this.text.isPaidIn && entry.category === 'other.postage'
   }
   private isOtherThanOwnMoney({ entry }: Candidate): boolean {
-    return this.text.isOwn && !OWN_MONEY.has(mainOf(entry.category)) && entry.category !== 'income.interest'
+    const main = mainOf(entry.category)
+    return this.text.isOwn && entry.category !== 'income.interest' && (!OWN_MONEY.has(main) || (this.text.isOwnMove && main === 'cash'))
+  }
+  /** "Coop Bonus Auszahlung" is the points of a shop, "Muster AG Bonus" pay. */
+  private isBonusOfAShop({ entry }: Candidate): boolean {
+    return entry.category === 'income.bonus' && !this.text.isCompany && this.matches.some((m) => m.entry.name !== null && m.entry.trust === 'sure')
+  }
+  /** "Hotel Tour Eiffel" */
+  private isHotelAtASight({ entry }: Candidate): boolean {
+    return entry.name !== null && entry.category === 'leisure.museums' && this.matches.some((m) => m.entry.name === null && m.entry.category === 'travel.hotel')
+  }
+  /** "Orchestra Mozart" is not the shop for children. */
+  private meansSomethingElse(match: Candidate): boolean {
+    const words = isOneWord(match) ? BESIDE.get(this.text.tokens[match.start]!) : undefined
+    const next = this.text.tokens[match.end]
+    return words !== undefined && next !== undefined && !words.has(next) && !SWISS_PLACE.has(next) && !/^\d+$/.test(next)
   }
   /** "Überweisung Haushalt Migros" */
   private isInANote(match: Candidate): boolean {

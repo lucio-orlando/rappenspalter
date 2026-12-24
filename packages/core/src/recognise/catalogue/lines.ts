@@ -8,7 +8,7 @@ export type Trust = 'sure' | 'ask'
  * The words are separated by " | ", in capitals, without accents or signs ("H&M" is "H M"). An umlaut is written AE, OE,
  * UE and is found however the bank writes it. Only whole words are found; a star stands for more letters, at the end
  * ("RESTAURANT*") or at the beginning ("*APOTHEKE"). "COOP + TANKSTELLE" has anything in between.
- * "RICARDO.CH" needs its dot, unless it stands in front.
+ * "RICARDO.CH" needs its dot, unless it stands in front. "GRAB#" needs the star of a card text behind it: "GRAB* A-5X1".
  *
  * sure (when nothing is said) sorts by itself. purchase does not on a transfer, because it is also an everyday word: SHELL,
  * HOTEL. surname is a name people have, DENNER, LANDI: wherever money can go to a person it needs a sign of the shop, such

@@ -1,6 +1,6 @@
 import { canonical, fold, setOf, spellOut, unaccent } from './fold.js'
 import { LONGEST, namePart } from './noise.js'
-import { AT_A_TILL, COMPANY_WORDS, INCOMING_WORDS, INNER_WORDS, KINDS_OF_PAYMENT, LEAD_WORDS, MOVED_WORDS, OWN_ACCOUNT, PAID_IN, PURPOSE_LABELS, SENT_WORDS, TO_AND_FROM, TO_IN_FRONT, TRANSFER_WORDS } from './words.js'
+import { AT_A_TILL, CARD_BANKS, CARD_BILL, COMPANY_WORDS, CREDIT_CARD, INCOMING_WORDS, INNER_WORDS, KINDS_OF_PAYMENT, LEAD_WORDS, MOVED_WORDS, OWN_ACCOUNT, PAID_IN, PHONE_PAY, PURPOSE_LABELS, SENT_WORDS, TO_AND_FROM, TO_IN_FRONT, TRANSFER_WORDS } from './words.js'
 
 /** A text, cut into words, and what it says about the kind of payment. Nothing here knows the catalogue. */
 export interface Reading {
@@ -26,6 +26,8 @@ export interface Reading {
   isSent: boolean
   /** Names an own account. */
   isOwn: boolean
+  /** Money that only changes its place: on to a savings account, or for the bill of a credit card. */
+  isOwnMove: boolean
   isCompany: boolean
   /** Paid in at a counter: whoever is named took the money for somebody else. */
   isPaidIn: boolean
@@ -43,7 +45,12 @@ const TILL = setOf(AT_A_TILL)
 const IN = setOf(PAID_IN)
 const INCOMING = setOf(INCOMING_WORDS)
 const KINDS = setOf(KINDS_OF_PAYMENT)
-const OWN = OWN_ACCOUNT.map((phrase) => ` ${canonical(phrase)} `)
+const phrases = (list: readonly string[]) => list.map((phrase) => ` ${canonical(phrase)} `)
+const OWN = phrases(OWN_ACCOUNT)
+const CREDIT = phrases(CREDIT_CARD)
+const BILL = setOf(CARD_BILL)
+const BANKS = setOf(CARD_BANKS)
+const PHONES = setOf(PHONE_PAY)
 const PURPOSE = new RegExp(`\\b(?:${PURPOSE_LABELS.join('|')}) ?:`, 'i')
 const MOBILE = /(\+41|\b0041) ?\(?0?\)?7[\d ]|\b07[5-9] ?[\dX*]{3} ?[\dX*]{2}|\+\d{10,}/
 /** Card and reference numbers, masked or not. */
@@ -60,8 +67,9 @@ export function readText(raw: string): Reading | null {
 
   let first = 0
   let isTo = false
-  const isLead = (token: string) => LEAD.has(token) || isNoise(token) || (first > 0 ? TO.has(token) || INNER.has(token) : TO_FIRST.has(token))
-  for (; first < tokens.length - 1 && isLead(tokens[first]!); first++) isTo ||= TO.has(tokens[first]!)
+  const isLead = (token: string, next: string) => LEAD.has(token) || isNoise(token) || (PHONES.has(token) && next === 'PAY') || (token === 'PAY' && first > 0)
+    || (BANKS.has(token) && (first > 0 || TILL.has(next))) || (first > 0 ? TO.has(token) || INNER.has(token) : TO_FIRST.has(token))
+  for (; first < tokens.length - 1 && isLead(tokens[first]!, tokens[first + 1]!); first++) isTo ||= TO.has(tokens[first]!)
   const lead = tokens.slice(0, first)
   // Banks that write "name; address; kind of payment" say it behind the name.
   const behind = raw.includes(';') ? wordsOf(raw) : []
@@ -73,14 +81,18 @@ export function readText(raw: string): Reading | null {
   const kind = raw.includes(';') ? wordsOf(raw.slice(raw.indexOf(';')).split(PURPOSE, 1)[0]!) : []
   const isKindForPeople = kind.some((t) => KINDS.has(t)) && !kind.some((t) => TILL.has(t))
   const line = ` ${tokens.join(' ')} `
+  const isOwn = tokens.some((t) => t.endsWith('KONTO')) || OWN.some((phrase) => line.includes(phrase))
+  const isPaidIn = tokens.some((t) => IN.has(t))
+  const isCardBill = CREDIT.some((phrase) => line.includes(phrase)) && tokens.some((t) => BILL.has(t))
   return {
     letters: part.trim().length, tokens, gaps, initials, first, isTo, isTransfer, isTwint,
     isMoved: lead.some((t) => MOVED.has(t)),
     isBetweenPeople: isTransfer || (first > 0 && !isAtATill && !lead.every((t) => isNoise(t) || PROVIDERS.has(t))) || ((isTwint || isKindForPeople) && !isAtATill),
     isSent: says(SENT) || SENT.has(tokens.at(-1)!) || ((isTransfer || isTwint) && MOBILE.test(raw)),
-    isOwn: tokens.some((t) => t.endsWith('KONTO')) || OWN.some((phrase) => line.includes(phrase)),
+    isOwn: isOwn || isCardBill,
+    isOwnMove: isCardBill || (isOwn && (isPaidIn || tokens.some((t) => MOVED.has(t)))),
     isCompany: tokens.some((t, i) => i >= first && COMPANY.has(t)),
-    isPaidIn: tokens.some((t) => IN.has(t)),
+    isPaidIn,
   }
 }
 /** They stand in front of a shop that takes cards. */

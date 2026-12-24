@@ -87,7 +87,7 @@ export const MOBILITY: Lines = {
     [null, 'VERKEHRSBETRIEBE | STADTBUS | TRANSPORTS PUBLICS | TRASPORTI PUBBLICI | BILLETTAUTOMAT | TARIFVERBUND | BUSBETRIEB*'],
   ],
   'transport.taxi': [
-    ['Grab', 'GRAB | GRABTAXI | GRAB RIDE*', 'purchase'],
+    ['Grab', 'GRAB# | GRABTAXI | GRAB RIDE*'],
     ['Uber', 'UBER TRIP | UBER BV TRIP'],
     ['Uber', 'UBER | UBR', 'ask'],
     ['Bolt', 'BOLT.EU | BOLT OPERATIONS | BOLT RIDE*'],
@@ -174,7 +174,7 @@ export const MOBILITY: Lines = {
     ['Tamoil', 'TAMOIL'],
     ['Mini Price', 'MINIPRICE TANKSTELLE'],
     ['Esso', 'ESSO'],
-    ['Aral', 'ARAL', 'purchase'],
+    ['Aral', 'ARAL', 'surname'],
     ['JET', 'JET TANKSTELLE'],
     ['OMV', 'OMV'],
     ['Q8', 'Q8'],
@@ -227,6 +227,7 @@ export const MOBILITY: Lines = {
     [null, 'EINSTELLHALLE', 'ask'],
     [null, 'PARKPLATZ', 'purchase'],
     [null, 'PARKPLATZGEBUEHR* | PARKPLATZ GEBUEHR* | TAXE DE PARC | TASSA DI PARCHEGGIO | PARCHEGGI'],
+    [null, 'EINSTELLPLATZ | EINSTELLHALLENPLATZ | TIEFGARAGENPLATZ | AUTOEINSTELLPLATZ | ABSTELLPLATZ', 'ask'],
   ],
   'car.service': [
     ['AMAG', 'AMAG'],
@@ -315,7 +316,7 @@ export const MOBILITY: Lines = {
     ['Best Western', 'BEST WESTERN'],
     ['Motel One', 'MOTEL ONE'],
     ['B&B Hotels', 'B B HOTEL*'],
-    ['Meininger', 'MEININGER', 'purchase'],
+    ['Meininger', 'MEININGER', 'surname'],
     ['25hours', '25HOURS'],
     ['citizenM', 'CITIZENM'],
     ['easyHotel', 'EASYHOTEL'],
@@ -425,6 +426,7 @@ export const MOBILITY: Lines = {
     ['Goldcar', 'GOLDCAR'],
     ['Sunny Cars', 'SUNNY CARS | SUNNYCARS'],
     ['Auto Europe', 'AUTO EUROPE'],
+    [null, 'MIETWAGEN | AUTOVERMIETUNG | LOCATION DE VOITURE | LOCATION DE VOITURES | AUTONOLEGGIO | NOLEGGIO AUTO | CAR RENTAL | RENT A CAR'],
   ],
   'travel.train-coach': [
     ['Eurobus', 'EUROBUS'],

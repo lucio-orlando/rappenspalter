@@ -27,6 +27,8 @@ interface Pattern {
   open: boolean
   /** "RICARDO.CH" */
   isDomain: boolean
+  /** "GRAB* A-5X1" */
+  hasStar: boolean
   letters: number
   isPlace: boolean
 }
@@ -43,9 +45,9 @@ const PLACES = new Set<CategoryKey>([
 const isNumber = (token: string) => /^\d{3,}$/.test(token)
 function patternOf(entry: CatalogueEntry | null, text: string): Pattern {
   const [now, later = ''] = canonical(text).split(' + ') as [string, string?]
-  const bare = now.replaceAll('*', '')
+  const bare = now.replace(/[*#]/g, '')
   return {
-    entry, words: bare.split(/[ .]/), isDomain: bare.includes('.'), later: later ? later.split(' ') : [], open: now.endsWith('*'), letters: bare.length + later.length, isPlace: entry !== null && PLACES.has(entry.category),
+    entry, words: bare.split(/[ .]/), isDomain: bare.includes('.'), hasStar: now.endsWith('#'), later: later ? later.split(' ') : [], open: now.endsWith('*'), letters: bare.length + later.length, isPlace: entry !== null && PLACES.has(entry.category),
   }
 }
 
@@ -94,7 +96,7 @@ export function createMatcher(catalogue: readonly CatalogueEntry[]) {
       for (const pattern of patterns ?? []) {
         const at = endOf(pattern, tokens, start)
         // "Bowling Green CH" is no domain. In front it is one, because some banks leave out the dot.
-        if (!at || (pattern.isDomain && start > first && gaps[at.end - 1] !== '.') || (pattern.later.length > 0 && !follows(tokens, at.end, pattern.later))) continue
+        if (!at || (pattern.isDomain && start > first && gaps[at.end - 1] !== '.') || (pattern.hasStar && !gaps[at.end]?.startsWith('*')) || (pattern.later.length > 0 && !follows(tokens, at.end, pattern.later))) continue
         found.push({ ...pattern, start, end: at.end, letters: pattern.letters - at.missing })
       }
     }
@@ -183,9 +185,12 @@ const ALSO_BILLS = new Set<CategoryKey>(['income.pension', 'income.benefits', 'i
 const NEVER_REFUNDED = new Set(['loans', 'cash'])
 
 const BACK = setOf(PAID_BACK)
-const AWAY = setOf([...ABROAD, ...PLACES_ABROAD])
-const EUROS = setOf(FOREIGN_MONEY)
-const HERE = setOf(fold(SWISS_PLACES).split(' '))
+const AWAY = setOf(ABROAD)
+/** Both also stand beside a place here: "Porto Ronco", and the machines that give euros. */
+const PERHAPS_AWAY = setOf([...PLACES_ABROAD, ...FOREIGN_MONEY])
+/** "Au" is a village, and French. */
+const HERE = setOf(fold(SWISS_PLACES).split(' ').filter((place) => place.length > 2))
+const isAbroad = (tokens: readonly string[]) => tokens.some((t) => AWAY.has(t)) || (tokens.some((t) => PERHAPS_AWAY.has(t)) && !tokens.some((t) => HERE.has(t)))
 const MORE = SAYS_MORE.map(([of, words, category]) => ({ of, words: setOf(words.split(' ')), category }))
 
 /** "Swisscom SIM" is mobile, "SBB Halbtax" a pass. A category that already says it, or a table line without one, stays. */
@@ -216,7 +221,7 @@ function decide(candidates: Candidate[], { tokens }: Reading, shop: string | nul
   }
   const part = entry.name === null ? null : partOfTheShop(best, tokens, comesIn)
   if (part) return is(part)
-  if (entry.category === 'cash.withdrawal' && (tokens.some((t) => AWAY.has(t)) || (tokens.some((t) => EUROS.has(t)) && !tokens.some((t) => HERE.has(t))))) return is('cash.abroad')
+  if (entry.category === 'cash.withdrawal' && isAbroad(tokens)) return is('cash.abroad')
   // "BKW Stromrechnung": the shop gives the category, the word says which part of it. Two parts leave it at the main one.
   if (trust === 'sure' && entry.category === main) {
     const parts = new Set(candidates.filter((c) => c.entry.name === null && c.entry.trust === 'sure' && mainOf(c.entry.category) === main).map((c) => c.entry.category))

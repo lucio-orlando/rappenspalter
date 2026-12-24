@@ -13,13 +13,17 @@ export const LEAD_WORDS = words(`
   TRANSAKTION SIC`)
 /** The same, but only behind one of those: "Giro Bank Peter Keller", "Gutschrift Auftraggeber: Peter Keller". */
 export const INNER_WORDS = words('AUS AUF BANK FREMDBANK KONTO AUFTRAGGEBER EMPFAENGER TELEFON INLAND INTERNATIONAL DONNEUR ORDRE ORDINANTE BENEFICIARIO')
+/** Whose card it is: "Einkauf ZKB Visa Debit Card, Denner Seon". In front only when a word for a card follows. */
+export const CARD_BANKS = words('UBS ZKB AKB BKB BLKB BEKB LUKB SGKB TKB GKB SZKB NKB ZGKB SHKB AEK BCV BCGE BCF BCN BCJ BCVS CLER VALIANT RAIFFEISEN POSTFINANCE KANTONALBANK VISECA CORNER CORNERCARD SWISSCARD')
+/** "Apple Pay Denner Seon" */
+export const PHONE_PAY = words('APPLE GOOGLE SAMSUNG')
 /** Between the kind of payment and whoever is paid. */
 export const TO_AND_FROM = words('AN VON A DA AL ALLA TO FROM AU AUX DE ZUGUNSTEN')
 /** "To Peter Keller", as some apps write it. */
 export const TO_IN_FRONT = words('TO FROM')
 /** Paid with a card, so to a shop. */
 export const AT_A_TILL = words(`
-  KAUF EINKAUF WARENBEZUG BEZUG KARTE KARTEN CARD CARTE CARTA DEBIT DEBITKARTE VISA MASTERCARD MAESTRO DEBITKARTENZAHLUNG KARTENZAHLUNG KREDITKARTE PURCHASE ACHAT ACQUISTO SHOPPING`)
+  KAUF EINKAUF WARENBEZUG BEZUG KARTE KARTEN CARD CARTE CARTA DEBIT DEBITKARTE VISA MASTERCARD MAESTRO DEBITKARTENZAHLUNG KARTENZAHLUNG KREDITKARTE PURCHASE ACHAT ACQUISTO SHOPPING PAY`)
 /** Money that is sent, not a purchase at a till. */
 export const TRANSFER_WORDS = words(`
   DAUERAUFTRAG UEBERWEISUNG VERGUETUNG UEBERTRAG KONTOUEBERTRAG BANKING EBANKING VIREMENT VERSEMENT BONIFICO PERMANENT PERMANENTE REVOLUT TRANSFER EINZAHLUNG P2P GIRO`)
@@ -59,13 +63,22 @@ export const TITLES = words('FAMILIE FAM HERR FRAU MME MADAME MONSIEUR MR MRS SI
 
 /** Own accounts, besides every word that ends in KONTO. */
 export const OWN_ACCOUNT = [
-  'COMPTE EPARGNE', 'COMPTE PRIVE', 'COMPTE COMMUN', 'CONTO RISPARMIO', 'CONTO PRIVATO', 'SAVINGS ACCOUNT', 'VIREMENT INTERNE', 'TRANSFERT INTERNE', 'GIROCONTO', 'HAUSHALTSKASSE',
+  'COMPTE EPARGNE', 'COMPTE D EPARGNE', 'KONTO SPAREN', 'CONTO DI RISPARMIO', 'COMPTE PRIVE', 'COMPTE COMMUN', 'CONTO RISPARMIO', 'CONTO PRIVATO', 'SAVINGS ACCOUNT', 'VIREMENT INTERNE', 'TRANSFERT INTERNE', 'GIROCONTO', 'HAUSHALTSKASSE',
   'FERIENKASSE', 'EIGENUEBERTRAG',
+]
+/** Beside a word for a credit card these make it the bill of the card. What was bought with it stands in the rows of the card. */
+export const CREDIT_CARD = ['KREDITKARTE', 'KREDITKARTEN', 'CARTE DE CREDIT', 'CARTA DI CREDITO', 'CREDIT CARD']
+export const CARD_BILL = words('SALDO SOLDE ABRECHNUNG MONATSABRECHNUNG KARTENABRECHNUNG DECOMPTE ESTRATTO BALANCE STATEMENT')
+/** These names mean it only alone, in front of a place or beside one of these words. */
+export const ONLY_BESIDE: readonly (readonly [name: string, words: string])[] = [
+  ['BVB', 'TICKET TICKETS BILLETT BILLET ABO JAHRESABO MONATSABO TRAM BUS AUTOMAT'],
+  ['ORCHESTRA', 'KIDS PREMAMAN BABY MODE SHOP STORE BOUTIQUE'],
 ]
 /** Not the shop whose name is in it. */
 export const NOT_THE_SHOP = [
   'AXA ARENA', 'SWISS LIFE ARENA', 'SWISS LIFE HALL', 'ALLIANZ ARENA', 'ALLIANZ CINEMA', 'GENERALI ARENA', 'COOP SUPERCARD', 'COOP FINANCE', 'MIGROS CUMULUS KREDITKARTE', 'MIGROS CUMULUS VISA',
   'MIGROS CUMULUS MASTERCARD', 'MANOR WORLD MASTERCARD', 'IKEA FAMILY KREDITKARTE', 'HANDY KLINIK', 'IPHONE KLINIK', 'SMARTPHONE KLINIK', 'COMPUTER KLINIK', 'SCHUH KLINIK', 'UHREN KLINIK', 'PUPPEN KLINIK', 'VELO KLINIK',
+  'FRAIS DE GESTION IMMEUBLE', 'FRAIS DE GESTION REGIE', 'AUTO USATO',
 ]
 /** What follows was written by a person, about anything at all: "Zahlungsgrund: Migros vom Samstag". */
 export const PURPOSE_LABELS = words('ZAHLUNGSGRUND ZAHLUNGSZWECK VERWENDUNGSZWECK ZWECK MITTEILUNG MITTEILUNGEN NACHRICHT BETREFF BEMERKUNG MOTIF COMMUNICATION MESSAGE CAUSALE MOTIVO COMUNICAZIONE PURPOSE REASON NOTE')
@@ -77,13 +90,20 @@ export const SMALL_WORDS = words('GARNI ZUM ZUR AM IM AN DE DU DES DA AL DEL DEL
 export const SAYS_MORE: readonly (readonly [of: string, words: string, category: CategoryKey | null])[] = [
   ['other-insurance', '3A 3E VORSORGE SAEULE PREVOYANCE PREVIDENZA PILIER PILASTRO', 'invested.pillar-3a'],
   ['other-insurance', 'RENTE RENDITA', 'income.pension'],
+  ['other-insurance', 'CASCO AUTO', 'other-insurance.car'],
+  ['invested', 'AKTIEN ACTIONS AZIONI SHARES STOCKS', 'invested.shares'],
   ['other-insurance', 'LEBEN VIE VITA', 'other-insurance.life'],
+  ['transport.car-sharing', 'ABO ABOS ABONNEMENT ABBONAMENTO JAHRESABO MONATSABO', null],
+  ['transport.bike-scooter', 'ABO ABOS ABONNEMENT ABBONAMENTO JAHRESABO MONATSABO', null],
   ['transport', 'VELO VELOS BIKE BICI', null],
   ['transport', 'GA', 'transport-pass.ga'],
   ['transport', 'HALBTAX HALBTAXABO METAPREZZO', 'transport-pass.half-fare'],
+  ['transport-pass', 'GA', 'transport-pass.ga'],
+  ['transport-pass', 'HALBTAX HALBTAXABO METAPREZZO', 'transport-pass.half-fare'],
   ['transport', 'ABO ABOS ABONNEMENT ABONNEMENTS ABBONAMENTO ZONENABO MONATSABO JAHRESABO STRECKENABO VERBUNDABO', 'transport-pass.regional'],
   ['phone-internet', 'SIM ESIM PREPAID DATEN DATA ROAMING MOBILE MOBIL HANDY NATEL RECHARGE RICARICA AUFLADUNG', 'phone-internet.mobile'],
   ['phone-internet', 'INTERNET FIBRE FIBRA WLAN WIFI ROUTER', 'phone-internet.internet'],
+  ['phone-internet.mobile', 'INTERNET FIBRE FIBRA WLAN WIFI ROUTER', 'phone-internet.internet'],
   ['phone-internet', 'TV', 'phone-internet.tv'],
   ['shopping.second-hand', 'VERKAUF AUSZAHLUNG VENTE VENDITA', 'income.sales'],
   ['education.courses', `ENGLISCH FRANZOESISCH ITALIENISCH SPANISCH DEUTSCH PORTUGIESISCH ANGLAIS FRANCAIS ALLEMAND ITALIEN ESPAGNOL INGLESE TEDESCO FRANCESE SPAGNOLO ENGLISH GERMAN FRENCH SPANISH SPRACHE SPRACHEN

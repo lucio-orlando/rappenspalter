@@ -16,7 +16,7 @@ const GIVEN = names(`
 /** Surnames people have that are also a shop, a trade or a word. */
 const SURNAMES = names(`
   Sprüngli Läderach Dosenbach Denner Rossmann Fielmann Deichmann Breuninger Vorwerk Brolliet Boesner Feldpausch Bucherer Gübelin Türler Kuoni Hornbach Fust Landi Manor
-  Volg Benetton Conrad Bindella Hiltl Douglas Payot Candrian Barbier Barbiere Notar Schuhmacher Metzger Beck Bachmann Fischer Bolt Salt Christ Sixt Hertz Marriott Birkenstock Kaya Conad Globus Wolle Miele Swarovski`)
+  Volg Benetton Conrad Bindella Hiltl Douglas Payot Candrian Barbier Barbiere Notar Schuhmacher Metzger Beck Bachmann Fischer Bolt Salt Christ Sixt Hertz Marriott Birkenstock Kaya Conad Globus Wolle Miele Swarovski Grab Burger Burgermeister Meininger Fiori Mango Zara Obi Aral Rega Kindle Pathé Kaisin Loro Forno Nike`)
 /** Shops nobody is called like. */
 const NOBODY = names('SBB Migros Coop Netflix Swisscom Starbucks Ikea Zalando')
 /** In every list of given names, so they make a person of any name. */
@@ -72,8 +72,10 @@ describe('the name of a shop that is nobody\'s', () => {
 describe('the name of a shop that is also a surname', () => {
   it.each(['TWINT Denner Ossingen', 'TWINT Volg Hettlingen', 'TWINT Landi Seengen', 'Volg Ossingen; Zahlung UBS TWINT', 'E-Banking Auftrag an Denner AG', 'TWINT Manor Filiale Basel', 'TWINT Denner 0412', 'TWINT Sprüngli Paradeplatz', 'TWINT Sprüngli Hauptbahnhof', 'TWINT Landi Tankstelle', 'Landi Genossenschaft; 5000 Aarau; Gutschrift'])(
     '%s is sorted, with a sign of the shop', (text) => expect(recognise(text, -4500)?.trust).toBe('sure'))
-  it.each([['TWINT Denner', '*DENNER'], ['E-Banking Auftrag an Volg', '*VOLG'], ['TWINT Landi Xhevahire', '*LANDI'], ['TWINT Fust Xhevahire', '*FUST'], ['Manor Xhevahire; Gutschrift', '*MANOR']])(
+  it.each([['TWINT Denner Verona', '*DENNER'], ['E-Banking Auftrag an Volg', '*VOLG'], ['TWINT Landi Xhevahire', '*LANDI'], ['TWINT Fust Xhevahire', '*FUST'], ['Manor Xhevahire; Gutschrift', '*MANOR']])(
     '%s is proposed without one, as that shop', (text, key) => { expect(recognise(text, -4500)?.trust).toBe('ask'); expect(cleanMerchant(text, -4500).key).toBe(key) })
+  it.each([['TWINT Denner', '*DENNER'], ['Zahlung Volg', '*VOLG'], ['eBill Fust', '*FUST'], ['Denner; 5000 Aarau; CH; Zahlung UBS TWINT', '*DENNER'], ['Apple Pay Denner Xantner', '*DENNER'], ['Einkauf ZKB Visa Debit Card Nr. xxxx 1234, Landi Seon', '*LANDI']])(
+    '%s is sorted, because it stands alone or was paid at a till', (text, key) => { expect(recognise(text, -4500)?.trust).toBe('sure'); expect(cleanMerchant(text, -4500).key).toBe(key) })
   it('is sorted at a till as ever', () => expect(['DENNER', 'VOLG OSSINGEN', 'KAUF LANDI', 'LAEDERACH'].map((t) => recognise(t, -4500)?.trust)).toEqual(Array(4).fill('sure')))
 })
 

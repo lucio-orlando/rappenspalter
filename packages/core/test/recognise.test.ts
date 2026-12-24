@@ -107,7 +107,7 @@ describe('a word that says more than the name', () => {
   it('leaves other passes to whoever sells them', () => expect(sorted('NETFLIX ABO')).toBe('subscriptions.streaming'))
 })
 
-describe('general words in the languages of the country', () => {
+describe('general words, card purchases and own accounts, in the languages of the country', () => {
   // A plus is money that came in, a question mark is a proposal, a dash is nothing.
   it.each([
     ['Fiorista Bellinzona', 'gifts.flowers'], ['Idraulico Rossetti Lugano', 'housing.repairs?'], ['Plombier Dupuis', 'housing.repairs?'], ['Elettricista', 'housing.repairs?'],
@@ -135,7 +135,7 @@ describe('general words in the languages of the country', () => {
     ['Swisscom SIM', 'phone-internet.mobile'], ['Sunrise data roaming', 'phone-internet.mobile'], ['Salt Mobile daten', 'phone-internet.mobile'], ['Swisscom Internet', 'phone-internet.internet'],
     ['Bancomat Milano', 'cash.abroad'], ['Prelievo Bancomat Italia', 'cash.abroad'], ['ATM Bangkok THB 2000', 'cash.abroad'], ['Retrait bancomat Lyon France', 'cash.abroad'],
     ['Bancomat UBS Aarau', 'cash.withdrawal'], ['E-Banking Auftrag an Migros Klubschule', 'education.courses'], ['Orchestra Conthey', 'children.clothes'], ['Depot Deko Zürich', 'household.decoration'], ['Depot Dekoration', 'household.decoration'],
-    ['7-Eleven Bangkok', 'groceries.kiosk'], ['7-Eleven 4123', 'groceries.kiosk'], ['Grab Singapore', 'transport.taxi'], ['Grab* Ride', 'transport.taxi'], ['Aquatis Lausanne', 'leisure.museums'],
+    ['7-Eleven Bangkok', 'groceries.kiosk'], ['7-Eleven 4123', 'groceries.kiosk'], ['Grab Singapore', '-'], ['Grab* Ride', 'transport.taxi'], ['Aquatis Lausanne', 'leisure.museums'],
     ['FART Locarno', 'transport.train'], ['Interdiscount Baden', 'shopping.electronics'], ['Musée du Louvre', 'leisure.museums'], ['Musei Vaticani', 'leisure.museums'],
     ['Colosseo Roma', 'leisure.museums'], ['Sagrada Familia', 'leisure.museums'], ['Alhambra Granada', 'leisure.museums'], ['Rijksmuseum', 'leisure.museums'], ['Tour Eiffel', 'leisure.museums'],
     ['Schloss Neuschwanstein', 'leisure.museums'], ['British Museum', 'leisure.museums'], ['Uffizi Firenze', 'leisure.museums'], ['TWINT ZVV Ticket', 'transport.bus-tram'],
@@ -144,6 +144,50 @@ describe('general words in the languages of the country', () => {
     ['CSS KUNDENSERVICE', 'health-insurance'], ['BVB ABO', 'transport-pass.regional'], ['Landi Seon Tankstelle', 'car.fuel'], ['+Migros Bank Zinsen', 'income.interest'],
     ['BANCOMAT CHF 100 AARAU', 'cash.withdrawal'], ['BANCOMAT GBP 40 LONDON', 'cash.abroad'], ['VELOKLINIK', '-'], ['PARKPLATZGEBUEHR', 'car.parking'], ['VENENKLINIK', 'health.hospital'],
     ['TWINT Xhevahire Taxi', 'transport.taxi?'], ['TWINT Xhevahire Kino', 'leisure.cinema?'],
+    ['Einkauf ZKB Visa Debit Card Nr. xxxx 1234, Denner Seon', 'groceries.supermarket'], ['Einkauf ZKB Visa Debit Card Nr. xxxx 1234, Volg Seon', 'groceries.supermarket'],
+    ['Einkauf ZKB Visa Debit Card Nr. xxxx 1234, Landi Seon', 'household.garden'], ['Einkauf ZKB Visa Debit Card Nr. xxxx 1234, Shell Seon', 'car.fuel'],
+    ['Einkauf ZKB Maestro Karte Nr. 12345678, Spar Seon', 'groceries.supermarket'], ['ZKB Visa Debit Card, Spar Seon', 'groceries.supermarket'],
+    ['Einkauf UBS Visa Debit Denner Seon', 'groceries.supermarket'], ['KARTENZAHLUNG RAIFFEISEN DENNER SEON', 'groceries.supermarket'],
+    ['Achat Carte Débit BCV Manor Genève', 'shopping.department-store'], ['Apple Pay Denner Seon', 'groceries.supermarket'], ['Google Pay Volg Seon', 'groceries.supermarket'],
+    ['Samsung Pay Landi Xantner', 'household.garden'], ['TWINT Denner', 'groceries.supermarket'], ['TWINT Volg', 'groceries.supermarket'],
+    ['Denner; 5000 Aarau; CH; Zahlung UBS TWINT', 'groceries.supermarket'], ['eBill Fust', 'household.appliances'], ['LSV Hetzner', 'subscriptions.software'],
+    ['Zahlung Sixt Mietwagen', 'travel.rental-car'], ['TWINT Thalia Bücher', 'shopping.books'], ['E-Banking Auftrag an Volg', 'groceries.supermarket?'],
+    ['TWINT Denner Xhevahire', 'groceries.supermarket?'], ['TWINT Volg Verona', 'groceries.supermarket?'], ['TWINT Löwen Apotheke', 'health.pharmacy'],
+    ['Zahlung Limmat Apotheke', 'health.pharmacy'], ['TWINT Seeblick Restaurant', 'restaurants.restaurant'], ['eBill Aare Zahnarzt', 'health.dentist'], ['TWINT Zentral Garage', 'car.service'],
+    ['TWINT Sonnen Bäckerei', 'groceries.bakery'], ['TWINT Central Pharmacie', 'health.pharmacy'], ['TWINT Lago Farmacia', 'health.pharmacy'],
+    ['TWINT Bellavista Ristorante', 'restaurants.restaurant'], ['TWINT Dorf Drogerie', 'health.drugstore'], ['TWINT Dorf Metzgerei', 'groceries.butcher'],
+    ['Garage Huber AG; Industriestrasse 7; 5034 Suhr; E-Banking Vergütungsauftrag', 'car.service'], ['TWINT Xhevahire Pizza', 'restaurants.takeaway?'], ['TWINT Xhevahire Taxi', 'transport.taxi?'],
+    ['BANCOMAT AKB AARAU UEBERTRAG SPARKONTO', '-'], ['Einzahlung Karte Postomat Lenzburg auf Sparkonto', '-'], ['UBS Bancomat Uebertrag auf Konto Sparen', '-'],
+    ['Bancomat versement compte épargne', '-'], ['Lastschrift Migros Bank Kreditkarte Cumulus Saldo', '-'], ['LSV Cembra Kreditkarte Abrechnung', '-'],
+    ['Paiement carte de crédit solde Viseca', '-'], ['Bezug Bancomat AKB Aarau', 'cash.withdrawal'], ['Bezug Bancomat Aarau Privatkonto', 'cash.withdrawal'],
+    ['+SVA Aargau Kinderzulagen', 'income.child-allowance'], ['+Ausgleichskasse Zürich Familienzulagen', 'income.child-allowance'],
+    ['+Caisse de compensation allocations familiales', 'income.child-allowance'], ['+Cassa di compensazione assegni familiari', 'income.child-allowance'],
+    ['+SVA Aargau AHV/IV Kinderzulagen', 'income.child-allowance'], ['+SVA Zürich AHV Rente', 'income.pension'], ['+Caisse de compensation rente AVS', 'income.pension'],
+    ['+Ausgleichskasse AHV', 'income.pension'], ['+Unia Arbeitslosenkasse', 'income.benefits'], ['+Syna Arbeitslosenkasse Taggeld', 'income.benefits'],
+    ['+Öffentliche Arbeitslosenkasse Kanton Aargau', 'income.benefits'], ['+Caisse de chômage Unia', 'income.benefits'], ['+Cassa disoccupazione', 'income.benefits'],
+    ['+Steuerverwaltung Verrechnungssteuer', 'income.tax-refund'], ['+Kantonales Steueramt Aargau Rückerstattung', 'income.tax-refund'],
+    ['+Administration fiscale remboursement impôt anticipé', 'income.tax-refund'], ['+Kanton Aargau Besoldung Dezember', 'income.salary'], ['+Honorar Vortrag', 'income.side-job?'],
+    ['+Muster AG Bonus 2026', 'income.bonus'], ['Kantonales Steueramt Aargau', 'taxes.cantonal'], ['Steuerverwaltung Kanton Bern', 'taxes.cantonal'],
+    ['Service des contributions Neuchâtel', 'taxes.cantonal'], ['Service cantonal des contributions', 'taxes.cantonal'], ['Concordia Prämie', 'health-insurance'],
+    ['eBill Concordia Prämien', 'health-insurance'], ['eBill Wingo', 'phone-internet.mobile'], ['Yallo', 'phone-internet.mobile'], ['Salt Mobile AG', 'phone-internet.mobile'],
+    ['Wingo Internet', 'phone-internet.internet'], ['SwissPass Halbtax', 'transport-pass.half-fare'], ['SwissPass Halbtax Erneuerung', 'transport-pass.half-fare'],
+    ['CH Regionalmedien AG', 'subscriptions.newspapers'], ['Zeitung Abo', 'subscriptions.newspapers'], ['Laboratorium Aarau', 'health.laboratory'], ['Laboratoire médical', 'health.laboratory'],
+    ['Einstellplatz Miete', 'housing.rent?'], ['Einstellhallenplatz', 'car.parking?'], ['Einstellplatz Nr. 12', 'car.parking?'], ['Englisch Kurs', 'education.languages'],
+    ['Französischkurs Aarau', 'education.languages'], ["Cours d'allemand", 'education.languages'], ['Corso di inglese', 'education.languages'], ['Revolut monthly fee', 'fees.account'],
+    ['MONTHLY FEE GYM ONE', 'leisure.gym'], ['PLAN FEE FIT CLUB', '-'], ['Revolut Premium plan fee', 'fees.account'], ['FRAIS DE GESTION IMMEUBLE', '-'], ['PIZZERIA AL FORNO', 'restaurants.restaurant'],
+    ['VOLLKASKO', 'other-insurance.car'], ['AXA Casco', 'other-insurance.car'], ['CASCO SHOP HELME', '-'], ['CASCO BAY', '-'], ['RESTAURANT CASCO', 'restaurants.restaurant'],
+    ['Allianz RC Auto', 'other-insurance.car'], ['PRIME AUTO CAR WASH', 'car.wash'], ['ORCHESTRA CONTHEY', 'children.clothes'], ['ORCHESTRA DELLA SVIZZERA ITALIANA', '-'],
+    ['ORCHESTRA MOZART LUZERN', '-'], ['ORCHESTRA SINFONICA TICINO', '-'], ['NAFTA CLUB', '-'], ['NAFTALI SHOP', '-'], ['Nafta riscaldamento', 'energy.heating'], ['Olio nafta', 'energy.heating'],
+    ['AKTIEN BRAUEREI', 'groceries.drinks?'], ['AKTIENMUEHLE BASEL', '-'], ['Kauf Aktien', 'invested.shares'], ['Swissquote Aktien', 'invested.shares'], ['OCCASION USATO AUTOGARAGE', 'car.service'],
+    ['Mercatino usato', 'shopping.second-hand'], ['FORNO CAFFE', 'restaurants.coffee'], ['HOTEL ALHAMBRA GRANADA', 'travel.hotel'], ['HOTEL TOUR EIFFEL', 'travel.hotel'],
+    ['SCHOENBRUNN HOTEL', 'travel.hotel'], ['LOUVRE HOTELS', 'travel.hotel'], ['RISTORANTE COLOSSEO', 'restaurants.restaurant'], ['+COOP BONUS AUSZAHLUNG', 'groceries.supermarket'],
+    ['BVB BASEL', 'transport.bus-tram'], ['BVB TICKET', 'transport.bus-tram'], ['BVB', 'transport.bus-tram'], ['BVB DORTMUND FANSHOP', '-'], ['BVB ABO', 'transport-pass.regional'],
+    ['BANCOMAT PORTO RONCO', 'cash.withdrawal'], ['BANCOMAT PORTO CERESIO', 'cash.withdrawal'], ['BANCOMAT PORTO', 'cash.abroad'], ['BANCOMAT COMO', 'cash.abroad'],
+    ['+Landi Xhevahire; Lohn Putzen', 'income.salary?'], ['+Landi Xhevahire, Lohn', 'income.salary?'], ['+Landi Lohn Xhevahire', 'income.salary?'], ['+Landi Aarau, Lohn', 'income.salary'], ['+Landi AG; Lohn', 'income.salary'], ['MOBILITY ABO', 'transport.car-sharing'], ['PUBLIBIKE ABO', 'transport.bike-scooter'],
+    ['ZVV ABO', 'transport-pass.regional'], ['Grab Malerei', 'housing.repairs?'], ['TWINT Grab Peter', '-'], ['GRAB* A-5XYZ SINGAPORE', 'transport.taxi'], ['GRABTAXI BANGKOK', 'transport.taxi'],
+    ['Grab Ride', 'transport.taxi'], ['GRAB BLUMEN AARAU', 'gifts.flowers'], ['FRIEDHOF GRAB UNTERHALT', '-'], ['TWINT Burger Lorik', 'restaurants.fast-food?'],
+    ['BURGER HOUSE BERN', 'restaurants.fast-food'], ["OTTO'S SUHR", 'shopping.department-store'], ["TWINT Otto's Suhr", 'shopping.department-store'],
+    ['E-Banking Auftrag an Rega Gönnerbeitrag', 'subscriptions.memberships'],
   ])('%s: %s', (text, expected) => {
     const found = recognise(text.replace('+', ''), text.startsWith('+') ? 90000 : -9000)
     expect(found ? found.category + (found.trust === 'ask' ? '?' : '') : '-').toBe(expected)
@@ -226,11 +270,11 @@ describe('the catalogue', () => {
     const seen = new Map<string, string>()
     const twice = all.filter(({ entry, pattern }) => { const key = canonical(pattern), first = seen.get(key); seen.set(key, entry.category); return first !== undefined })
     expect(twice.map((t) => t.pattern)).toEqual([])
-    expect(all.filter(({ pattern }) => !/^\*?[A-Z0-9]+([ .][A-Z0-9]+)*( \+ [A-Z0-9]+( [A-Z0-9]+)*)?\*?$/.test(pattern)).map((t) => t.pattern)).toEqual([])
+    expect(all.filter(({ pattern }) => !/^\*?[A-Z0-9]+([ .][A-Z0-9]+)*( \+ [A-Z0-9]+( [A-Z0-9]+)*)?[*#]?$/.test(pattern)).map((t) => t.pattern)).toEqual([])
   })
   it('gives every pattern to its own line', () => {
     const lost = all.filter(({ entry, pattern }) => {
-      const found = recognise(pattern.replace(' + ', ' 1234 ').replaceAll('*', ''), entry.category.startsWith('income') ? 1000 : -1000)
+      const found = recognise(pattern.replace(' + ', ' 1234 ').replaceAll('*', '').replace('#', '* A-5X1'), entry.category.startsWith('income') ? 1000 : -1000)
       return found?.category !== entry.category || found.name !== entry.name
     })
     expect(lost.map((t) => `${t.pattern}: ${t.entry.category}`)).toEqual([])
