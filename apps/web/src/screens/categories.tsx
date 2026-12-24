@@ -200,11 +200,11 @@ function EditForm({ category, done }: { category: CategoryDto; done: () => void 
   const full = useCategories().name(category.id)
   const [name, setName] = useState(category.name)
   const change = useChange(done)
-  const put = (next: { name: string; hidden: boolean }, say: string) => change.mutate({ run: () => api.put(`/categories/${category.id}`, next), say })
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    put({ name, hidden: category.hidden }, c.saved)
+    change.mutate({ run: () => api.put(`/categories/${category.id}`, { name }), say: c.saved })
   }
+  const setHidden = (hidden: boolean) => change.mutate({ run: () => api.put(`/categories/${category.id}/hidden`, { hidden }), say: hidden ? c.wasHidden(full) : c.shown(full) })
   return (
     <div className="grid grid-cols-1 gap-6">
       <form onSubmit={submit} className="grid grid-cols-1 gap-4">
@@ -214,7 +214,7 @@ function EditForm({ category, done }: { category: CategoryDto; done: () => void 
       </form>
       {mayHide(category) && (
         <div className="border-t border-rule pt-3">
-          <Button kind="quiet" disabled={change.isPending} onClick={() => put({ name: category.name, hidden: !category.hidden }, category.hidden ? c.shown(full) : c.wasHidden(full))}>{category.hidden ? c.show : c.hide}</Button>
+          <Button kind="quiet" disabled={change.isPending} onClick={() => setHidden(!category.hidden)}>{category.hidden ? c.show : c.hide}</Button>
           {!category.hidden && <p className="text-small text-quiet">{c.hideHint}</p>}
         </div>
       )}

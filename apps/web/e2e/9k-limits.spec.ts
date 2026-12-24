@@ -7,7 +7,7 @@ const categories = async (page: Page) => (await (await page.request.get('/api/ca
 const category = async (page: Page, key: string) => (await categories(page)).find((c) => c.key === key)!
 const spentOn = async (page: Page, month: string, id: string) =>
   ((await (await page.request.get(`/api/overview/${month}`)).json()) as { breakdown: { categoryId: string; amount: number }[] }).breakdown.find((b) => b.categoryId === id)?.amount ?? 0
-const put = (page: Page, id: string, amount: number | null) => page.request.put(`/api/categories/${id}/limit`, { data: { amount }, headers })
+const put = (page: Page, id: string, amount: number | null) => page.request.put('/api/categories/limits', { data: [{ id, amount }], headers })
 /** As the app writes whole francs, with a plain space. */
 const francs = (rappen: number) => `CHF ${Math.round(rappen / 100).toLocaleString('en-US').replaceAll(',', '’')}`
 const lines = (page: Page) => page.getByRole('list', { name: 'Limits' })
@@ -129,33 +129,28 @@ test('an amount that is no number cannot be saved', async ({ lea }) => {
   expect((await category(lea, 'travel')).limit).toBeNull()
 })
 
-test('what was saved stays when a later one fails, and trying again finishes', async ({ lea, problems }) => {
+test('when it fails nothing is saved, and trying again saves all of it', async ({ lea, problems }) => {
   // Earlier tests rename categories, so the fields are found by what they are called now.
-  // Nothing is usually spent on travel, so it is listed, and saved, after transport.
   const [transport, travel] = [await category(lea, 'transport'), await category(lea, 'travel')]
+  const limits = async () => [(await category(lea, 'transport')).limit, (await category(lea, 'travel')).limit]
   await lea.goto('/month/2026-11')
   const dialog = await open(lea)
   await dialog.getByLabel(transport.name, { exact: true }).fill('300')
   await dialog.getByLabel(travel.name, { exact: true }).fill('200')
-  await lea.route(`**/api/categories/${travel.id}/limit`, (route) => route.fulfill({ status: 500, json: { code: 'unexpected' } }))
+  await lea.route('**/api/categories/limits', (route) => route.fulfill({ status: 500, json: { code: 'unexpected' } }))
   await dialog.getByRole('button', { name: 'Save' }).click()
   await expect(lea.getByText('Something broke on our side.')).toBeVisible()
   // The browser itself reports every refused request.
   expect(problems.splice(0).join()).toContain('500')
   await expect(dialog.getByLabel(travel.name, { exact: true })).toHaveValue('200')
-  expect((await category(lea, 'transport')).limit).toBe(30_000)
-  expect((await category(lea, 'travel')).limit).toBeNull()
+  expect(await limits()).toEqual([null, null])
 
-  await lea.unroute(`**/api/categories/${travel.id}/limit`)
-  // Thinking again about the one that was saved: an empty field must take it away.
-  await dialog.getByLabel(transport.name, { exact: true }).fill('')
+  await lea.unroute('**/api/categories/limits')
   await dialog.getByRole('button', { name: 'Save' }).click()
   await expect(dialog).toBeHidden()
-  expect((await category(lea, 'travel')).limit).toBe(20_000)
-  expect((await category(lea, 'transport')).limit).toBeNull()
-  // Undo goes back to what was there when the window opened, for both.
+  expect(await limits()).toEqual([30_000, 20_000])
   await lea.getByRole('button', { name: 'Undo' }).click()
-  await expect.poll(async () => [(await category(lea, 'transport')).limit, (await category(lea, 'travel')).limit]).toEqual([null, null])
+  await expect.poll(limits).toEqual([null, null])
 })
 
 test('Undo leaves alone what this window never sent', async ({ lea, marco, problems }) => {
@@ -164,14 +159,14 @@ test('Undo leaves alone what this window never sent', async ({ lea, marco, probl
   const dialog = await open(lea)
   await dialog.getByLabel(transport.name, { exact: true }).fill('300')
   await dialog.getByLabel(travel.name, { exact: true }).fill('200')
-  await lea.route(`**/api/categories/${transport.id}/limit`, (route) => route.fulfill({ status: 500, json: { code: 'unexpected' } }))
+  await lea.route('**/api/categories/limits', (route) => route.fulfill({ status: 500, json: { code: 'unexpected' } }))
   try {
     // Marco has the same idea for one of them, before anything of Lea's has arrived.
     await put(marco, travel.id, 20_000)
     await dialog.getByRole('button', { name: 'Save' }).click()
     await expect(lea.getByText('Something broke on our side.')).toBeVisible()
     expect(problems.splice(0).join()).toContain('500')
-    await lea.unroute(`**/api/categories/${transport.id}/limit`)
+    await lea.unroute('**/api/categories/limits')
     await dialog.getByRole('button', { name: 'Save' }).click()
     await expect(dialog).toBeHidden()
     await lea.getByRole('button', { name: 'Undo' }).click()
@@ -180,23 +175,5 @@ test('Undo leaves alone what this window never sent', async ({ lea, marco, probl
     expect((await category(lea, 'travel')).limit).toBe(20_000)
   } finally {
     for (const c of [transport, travel]) await put(lea, c.id, c.limit)
-  }
-})
-
-test('the month behind the window shows what was saved before one failed', async ({ lea, problems }) => {
-  const [shopping, travel] = [await category(lea, 'shopping'), await category(lea, 'travel')]
-  await lea.goto('/month/2026-11')
-  const dialog = await open(lea)
-  await dialog.getByLabel(shopping.name, { exact: true }).fill('100')
-  await dialog.getByLabel(travel.name, { exact: true }).fill('200')
-  await lea.route(`**/api/categories/${travel.id}/limit`, (route) => route.fulfill({ status: 500, json: { code: 'unexpected' } }))
-  try {
-    await dialog.getByRole('button', { name: 'Save' }).click()
-    await expect(lea.getByText('Something broke on our side.')).toBeVisible()
-    expect(problems.splice(0).join()).toContain('500')
-    await lea.keyboard.press('Escape')
-    await expect(lines(lea)).toContainText(shopping.name)
-  } finally {
-    await put(lea, shopping.id, shopping.limit)
   }
 })

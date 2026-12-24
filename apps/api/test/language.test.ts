@@ -28,9 +28,10 @@ describe('a language for each person', () => {
   it('hiding a category or saving it unchanged does not freeze its name', async () => {
     await speak('de')
     const id = await home.categoryId('groceries')
-    await home.lea.send('put', `/categories/${id}`, { name: 'Lebensmittel', hidden: true })
+    await home.lea.send('put', `/categories/${id}/hidden`, { hidden: true })
+    await home.lea.send('put', `/categories/${id}`, { name: 'Lebensmittel' })
     expect(await names(home.marco)).toContain('Groceries')
-    await home.lea.send('put', `/categories/${id}`, { name: 'Znüni', hidden: false })
+    await home.lea.send('put', `/categories/${id}`, { name: 'Znüni' })
     expect(await names(home.marco)).toContain('Znüni')
   })
   it('a suggested subcategory is there for both, and only once', async () => {

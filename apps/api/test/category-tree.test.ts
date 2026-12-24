@@ -50,7 +50,7 @@ describe('a new household', () => {
       expect((await add('Benzin', 'car')).body).toEqual({ code: 'name-taken' })
       const made = await add('Solarstrom', 'energy')
       expect(made.status).toBe(201)
-      expect((await home.lea.send('put', `/categories/${made.body.id}`, { name: 'strom', hidden: false })).body).toEqual({ code: 'name-taken' })
+      expect((await home.lea.send('put', `/categories/${made.body.id}`, { name: 'strom' })).body).toEqual({ code: 'name-taken' })
     })
 
     it('keeps Fuel under Transport, made before the tree, reading Benzin', async () => {
@@ -62,9 +62,9 @@ describe('a new household', () => {
     it('renames a standard subcategory, and gives it its name back', async () => {
       const id = await home.categoryId('car.fuel')
       const names = async () => (await home.marco.get('/categories')).body.find((c: Category) => c.id === id).name
-      await home.lea.send('put', `/categories/${id}`, { name: 'Sprit', hidden: false }).then((a) => expect(a.status).toBe(204))
+      await home.lea.send('put', `/categories/${id}`, { name: 'Sprit' }).then((a) => expect(a.status).toBe(204))
       expect(await names()).toBe('Sprit')
-      await home.lea.send('put', `/categories/${id}`, { name: 'Benzin', hidden: false })
+      await home.lea.send('put', `/categories/${id}`, { name: 'Benzin' })
       expect(await names()).toBe('Fuel')
     })
 
@@ -73,7 +73,7 @@ describe('a new household', () => {
       const id = await home.categoryId('pets')
       await world.prisma.category.update({ where: { id }, data: { name: 'Haustiere' } })
       await world.prisma.category.create({ data: { householdId: home.householdId, key: 'own-pets', name: 'Pets', kind: 'FIXED', position: 999 } })
-      for (const name of ['Tiere', 'Haustiere']) expect((await home.lea.send('put', `/categories/${id}`, { name, hidden: false })).status, name).toBe(204)
+      for (const name of ['Tiere', 'Haustiere']) expect((await home.lea.send('put', `/categories/${id}`, { name })).status, name).toBe(204)
       expect(await world.prisma.category.findUniqueOrThrow({ where: { id } })).toMatchObject({ name: 'Haustiere' })
     })
 
@@ -81,7 +81,7 @@ describe('a new household', () => {
       // As the update leaves it when there were both "Dentist" and "Zahnarzt".
       const parentId = await home.categoryId('health')
       const { id } = await world.prisma.category.create({ data: { householdId: home.householdId, key: 'own-left', name: 'Zahnarzt', kind: 'FLEXIBLE', parentId, position: 999 } })
-      expect((await home.lea.send('put', `/categories/${id}`, { name: 'Zahnarzt', hidden: true })).status).toBe(204)
+      expect((await home.lea.send('put', `/categories/${id}/hidden`, { hidden: true })).status).toBe(204)
       expect(await world.prisma.category.findUniqueOrThrow({ where: { id } })).toMatchObject({ name: 'Zahnarzt', hidden: true })
     })
   })

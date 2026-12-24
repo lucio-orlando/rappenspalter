@@ -65,26 +65,35 @@ export class CategoriesService {
     return { ...made, name: shownName(made, language) }
   }
 
-  async change({ householdId, language }: Viewer, id: string, { name, hidden }: { name: string; hidden: boolean }): Promise<void> {
+  async rename({ householdId, language }: Viewer, id: string, name: string): Promise<void> {
     const now = await this.prisma.category.findUniqueOrThrow({ where: { id }, select: { key: true, name: true, kind: true, parentId: true } })
-    // There is only one of each, and the totals need them.
-    if (hidden && !now.parentId && (now.kind === 'INCOME' || now.kind === 'INVESTED')) throw new AppError('invalid')
-    // Saved as it reads, it keeps what is stored: hiding is no new name.
-    const renamed = name !== shownName(now, language)
-    let stored = now.name
-    if (renamed) {
-      const siblings = await this.checkName({ householdId, language }, now.parentId, name, id)
-      stored = storedName({ ...now, name }, language)
-      // Where one of theirs has the English name, what they typed is kept as it is.
-      if (siblings.some((c) => c.id !== id && c.name.toLowerCase() === stored.toLowerCase())) stored = name
-    }
-    await this.unlessTaken(this.prisma.category.update({ where: { id }, data: { name: stored, hidden }, select: { id: true } }))
+    // Saved as it reads, it keeps what is stored.
+    if (name === shownName(now, language)) return
+    const siblings = await this.checkName({ householdId, language }, now.parentId, name, id)
+    let stored = storedName({ ...now, name }, language)
+    // Where one of theirs has the English name, what they typed is kept as it is.
+    if (siblings.some((c) => c.id !== id && c.name.toLowerCase() === stored.toLowerCase())) stored = name
+    await this.unlessTaken(this.prisma.category.update({ where: { id }, data: { name: stored }, select: { id: true } }))
   }
 
-  /** Only where one can hold back: nobody does that on rent halfway through the month. */
-  async setLimit({ householdId }: Viewer, id: string, limit: number | null): Promise<void> {
-    const { count } = await this.prisma.category.updateMany({ where: { id, householdId, kind: 'FLEXIBLE', parentId: null }, data: { limit } })
-    if (!count) throw new AppError('invalid')
+  /** On its own, so that hiding never writes back a name that the partner has changed since. */
+  async setHidden(id: string, hidden: boolean): Promise<void> {
+    const { kind, parentId } = await this.prisma.category.findUniqueOrThrow({ where: { id }, select: { kind: true, parentId: true } })
+    // There is only one of each, and the totals need them.
+    if (hidden && !parentId && (kind === 'INCOME' || kind === 'INVESTED')) throw new AppError('invalid')
+    // In a hidden one it would still not be offered, so that one is shown with it.
+    await this.prisma.category.updateMany({ where: { id: { in: hidden || !parentId ? [id] : [id, parentId] } }, data: { hidden } })
+  }
+
+  /** All or none. Only where one can hold back: nobody does that on rent halfway through the month. */
+  async setLimits(viewer: Viewer, limits: { id: string; amount: number | null }[]): Promise<void> {
+    await this.check(viewer, limits.map((l) => l.id))
+    await this.prisma.$transaction(async (tx) => {
+      for (const { id, amount } of limits) {
+        const { count } = await tx.category.updateMany({ where: { id, householdId: viewer.householdId, kind: 'FLEXIBLE', parentId: null }, data: { limit: amount } })
+        if (!count) throw new AppError('invalid')
+      }
+    })
   }
 
   /** The database only knows what is stored. Somebody who reads German must not get a second "Strom" next to "Electricity". */

@@ -18,7 +18,7 @@ const HIDDEN = ['car', 'pets', 'restaurants', 'travel', 'health', 'household', '
 
 async function show(page: Page, hidden: boolean) {
   for (const c of await get<Category[]>(page, 'categories')) {
-    if (HIDDEN.includes(c.key) && c.hidden !== hidden) expect((await page.request.put(`/api/categories/${c.id}`, { data: { name: c.name, hidden }, headers })).status()).toBe(204)
+    if (HIDDEN.includes(c.key) && c.hidden !== hidden) expect((await page.request.put(`/api/categories/${c.id}/hidden`, { data: { hidden }, headers })).status()).toBe(204)
   }
 }
 /** While its category is hidden a row stays unsorted. Afterwards it is like one from before the app knew the shop. */
@@ -229,14 +229,16 @@ test('no result of an experiment while rows wait that would change it: first the
 test('the window names the categories with a limit or an experiment that rows would leave', async ({ lea }) => {
   takeAway.push(await fromBefore(lea, SHOPS.slice(0, 2), '2026-11-15'))
   const all = await get<Category[]>(lea, 'categories')
-  const leaves = ['transport', 'leisure'].map((key) => all.find((c) => c.key === key)!.id)
+  // Earlier specs rename categories.
+  const left = ['transport', 'leisure'].map((key) => all.find((c) => c.key === key)!)
+  const leaves = left.map((c) => c.id)
   await lea.route('**/api/transactions/sort-again', async (route) => {
     if (route.request().method() !== 'GET') return route.continue()
     await route.fulfill({ json: { ...((await (await route.fetch()).json()) as object), leaves, changesBetween: true } })
   })
   await lea.goto('/categories')
   await look(lea).click()
-  const note = 'Rows leave Transport and Leisure, where you have a limit or a running experiment.'
+  const note = `Rows leave ${left[0]!.name} and ${left[1]!.name}, where you have a limit or a running experiment.`
   for (const [width, height] of [[360, 740], [1440, 900]] as const) {
     await lea.setViewportSize({ width, height })
     await expect(dialog(lea).getByText(note)).toBeInViewport({ ratio: 1 })

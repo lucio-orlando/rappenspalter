@@ -291,8 +291,8 @@ test('there is always something marked on the level that shows, and the level is
 test('a hidden category is said to be hidden, and comes back with one click', async ({ lea }) => {
   const all = (await (await lea.request.get('/api/categories')).json()) as { id: string; key: string; name: string }[]
   const hide = async (key: string) => {
-    const { id, name } = all.find((c) => c.key === key)!
-    expect((await lea.request.put(`/api/categories/${id}`, { data: { name, hidden: true }, headers })).status()).toBeLessThan(300)
+    const { id } = all.find((c) => c.key === key)!
+    expect((await lea.request.put(`/api/categories/${id}/hidden`, { data: { hidden: true }, headers })).status()).toBeLessThan(300)
   }
   const isHidden = async (key: string) => ((await (await lea.request.get('/api/categories')).json()) as { key: string; hidden: boolean }[]).find((c) => c.key === key)!.hidden
   // One that is hidden with its category, and one of its own.
@@ -316,8 +316,8 @@ test('a hidden category is said to be hidden, and comes back with one click', as
     await expect(picker.getByRole('option')).not.toHaveCount(0)
     await expect(picker.getByRole('status')).toHaveText(/^\d+ found\. Leisure: Cinema is hidden\.$/)
   } finally {
-    const { id, name } = all.find((c) => c.key === 'leisure.cinema')!
-    await lea.request.put(`/api/categories/${id}`, { data: { name, hidden: false }, headers })
+    const { id } = all.find((c) => c.key === 'leisure.cinema')!
+    await lea.request.put(`/api/categories/${id}/hidden`, { data: { hidden: false }, headers })
   }
 })
 
@@ -345,8 +345,7 @@ test('sorting fits a small phone in every language, with the longest lists and n
     }
   }
   const longest = 'other-insurance.legal'
-  const legal = ((await (await guest.request.get('/api/categories')).json()) as { key: string; name: string }[]).find((c) => c.key === longest)!
-  const hide = async (hidden: boolean) => expect((await guest.request.put(`/api/categories/${idOf[longest]}`, { data: { name: legal.name, hidden }, headers })).status()).toBeLessThan(300)
+  const hide = async (hidden: boolean) => expect((await guest.request.put(`/api/categories/${idOf[longest]}/hidden`, { data: { hidden }, headers })).status()).toBeLessThan(300)
   await hide(true)
   for (const [language, { t }] of Object.entries({ de, it, es, fr, en })) {
     await guest.request.put('/api/auth/language', { data: { language }, headers })

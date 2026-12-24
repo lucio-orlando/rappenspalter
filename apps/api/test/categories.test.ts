@@ -17,11 +17,27 @@ const find = async (shop: string) => (await rowsOf()).rows.find((r: any) => r.me
 describe('own categories', () => {
   it('can be added, renamed, and are the same for both people', async () => {
     const { status, body } = await add({ name: ' Dog ', kind: 'FLEXIBLE', parentId: null })
-    expect([status, body]).toEqual([201, expect.objectContaining({ name: 'Dog', kind: 'FLEXIBLE', parentId: null, hidden: false })])
-    expect((await home.marco.send('put', `/categories/${body.id}`, { name: 'Bello', hidden: false })).status).toBe(204)
+    expect([status, body]).toEqual([201, expect.objectContaining({ name: 'Dog', kind: 'FLEXIBLE', parentId: null })])
+    expect((await home.marco.send('put', `/categories/${body.id}`, { name: 'Bello' })).status).toBe(204)
     expect((await list()).find((c) => c.id === body.id)?.name).toBe('Bello')
-    expect((await home.lea.send('put', `/categories/${await home.categoryId('gifts')}`, { name: 'Presents', hidden: false })).status).toBe(204)
+    expect((await home.lea.send('put', `/categories/${await home.categoryId('gifts')}`, { name: 'Presents' })).status).toBe(204)
     expect((await list(home.marco)).find((c) => c.key === 'gifts')?.name).toBe('Presents')
+  })
+
+  it('hidden by one while the other renames it, the new name stays', async () => {
+    const [main, part] = [await home.categoryId('car'), await home.categoryId('car.fuel')]
+    const hide = (id: string, hidden: boolean) => home.lea.send('put', `/categories/${id}/hidden`, { hidden })
+    const state = async () => (await list()).filter((c) => c.id === main || c.id === part).map((c) => [c.name, c.hidden])
+    // What Lea's screen still shows as "Car" is called something else by now.
+    await home.marco.send('put', `/categories/${main}`, { name: 'Bus' })
+    expect((await hide(main, true)).status).toBe(204)
+    expect((await hide(part, true)).status).toBe(204)
+    await home.marco.send('put', `/categories/${part}`, { name: 'Diesel' })
+    expect(await state()).toEqual([['Bus', true], ['Diesel', true]])
+    // Inside a hidden one it would not be offered, so that one comes back with it.
+    expect((await hide(part, false)).status).toBe(204)
+    expect(await state()).toEqual([['Bus', false], ['Diesel', false]])
+    expect((await hide(await home.categoryId('income'), true)).body).toEqual({ code: 'invalid' })
   })
 
   it('count like the others', async () => {
@@ -37,7 +53,7 @@ describe('own categories', () => {
     expect(answers.map((a) => a.status).sort()).toEqual([201, 409])
     expect(answers.find((a) => a.status === 409)!.body).toEqual({ code: 'name-taken' })
     const id = answers.find((a) => a.status === 201)!.body.id
-    expect((await home.lea.send('put', `/categories/${id}`, { name: 'TRAVEL', hidden: false })).body).toEqual({ code: 'name-taken' })
+    expect((await home.lea.send('put', `/categories/${id}`, { name: 'TRAVEL' })).body).toEqual({ code: 'name-taken' })
   })
 
   it('refuse what makes no sense', async () => {
@@ -109,17 +125,17 @@ describe('subcategories', () => {
 })
 
 describe('a hidden category', () => {
-  const hide = async (id: string, name: string, hidden = true) => home.lea.send('put', `/categories/${id}`, { name, hidden })
+  const hide = async (id: string, hidden = true) => home.lea.send('put', `/categories/${id}/hidden`, { hidden })
 
   it('keeps its rows, but gets no new ones', async () => {
     const groceries = await home.categoryId('groceries')
     await home.importCsv(home.lea, 'lea', [row('2026-11-03', -4000, 'MIGROS AARAU')])
-    expect((await hide(groceries, 'Groceries')).status).toBe(204)
+    expect((await hide(groceries)).status).toBe(204)
     await home.importCsv(home.lea, 'lea', [row('2026-11-04', -5000, 'MIGROS AARAU')])
     expect((await month()).totals).toMatchObject({ flexible: 4000, unsorted: 5000 })
     const [group] = (await home.lea.get('/review')).body.groups
     expect(group.likely).not.toContain(groceries)
-    await hide(groceries, 'Groceries', false)
+    await hide(groceries, false)
     await home.importCsv(home.lea, 'lea', [row('2026-11-05', -6000, 'MIGROS AARAU')])
     expect((await month()).totals).toMatchObject({ flexible: 10000 })
   })
@@ -129,13 +145,13 @@ describe('a hidden category', () => {
     const hotel = (await add({ name: 'Hut', parentId: travel })).body.id
     await home.importCsv(home.lea, 'lea', [row('2026-11-03', -30000, 'ALPENBLICK')])
     await sort((await find('Alpenblick')).id, hotel, 'always')
-    await hide(travel, 'Travel')
+    await hide(travel)
     await home.importCsv(home.lea, 'lea', [row('2026-11-20', -31000, 'ALPENBLICK')])
     expect((await month()).totals).toMatchObject({ flexible: 30000, unsorted: 31000 })
   })
 
   it('is never income or invested, because the totals need them', async () => {
-    for (const [key, name] of [['income', 'Income'], ['invested', 'Invested']] as const) expect((await hide(await home.categoryId(key), name)).status).toBe(400)
+    for (const key of ['income', 'invested'] as const) expect((await hide(await home.categoryId(key))).status).toBe(400)
   })
 })
 

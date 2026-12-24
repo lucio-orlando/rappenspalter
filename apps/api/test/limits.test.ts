@@ -9,7 +9,7 @@ beforeEach(async () => { home = await emptyHousehold(world) })
 
 const idOf = async (amount: number, who: Person = home.lea) => (await who.get('/transactions')).body.rows.find((r: any) => r.amount === amount).id as string
 const sortAs = async (categoryId: string, amount: number) => home.lea.send('post', '/transactions/category', { ids: [await idOf(amount)], categoryId, scope: 'one' })
-const limit = (id: string, amount: unknown, who: Person = home.lea) => who.send('put', `/categories/${id}/limit`, { amount })
+const limit = (id: string, amount: unknown, who: Person = home.lea) => who.send('put', '/categories/limits', [{ id, amount }])
 const limits = async (month = '2026-12', who: Person = home.lea) => (await who.get(`/overview/${month}`)).body.limits
 const category = async (key: string) => (await home.lea.get('/categories')).body.find((c: any) => c.key === key)
 
@@ -49,6 +49,20 @@ describe('limits', () => {
     expect((await limit('00000000-0000-4000-8000-000000000000', 100)).status).toBe(404)
   })
 
+  it('takes several at once, all or none', async () => {
+    const [groceries, travel, housing] = [await home.categoryId('groceries'), await home.categoryId('travel'), await home.categoryId('housing')]
+    const send = (...amounts: [string, number | null][]) => home.lea.send('put', '/categories/limits', amounts.map(([id, amount]) => ({ id, amount })))
+    const stored = async () => [(await category('groceries')).limit, (await category('travel')).limit]
+    expect((await send([groceries, 80_000], [travel, 20_000])).status).toBe(204)
+    expect(await stored()).toEqual([80_000, 20_000])
+    expect(await send([groceries, null], [housing, 100])).toMatchObject({ status: 400, body: { code: 'invalid' } })
+    expect((await send([groceries, null], ['00000000-0000-4000-8000-000000000000', 100])).status).toBe(404)
+    expect((await send()).status).toBe(400)
+    expect(await stored()).toEqual([80_000, 20_000])
+    expect((await send([groceries, null], [travel, 30_000])).status).toBe(204)
+    expect(await stored()).toEqual([null, 30_000])
+  })
+
   it('null takes it away', async () => {
     const { id } = await groceries()
     await limit(id, 80_000)
@@ -60,7 +74,7 @@ describe('limits', () => {
   it('a hidden category stays quiet', async () => {
     const { id } = await groceries()
     await limit(id, 80_000)
-    await home.lea.send('put', `/categories/${id}`, { name: 'Groceries', hidden: true })
+    await home.lea.send('put', `/categories/${id}/hidden`, { hidden: true })
     expect(await limits()).toEqual([])
     expect((await category('groceries')).limit).toBe(80_000)
   })

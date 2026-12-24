@@ -53,10 +53,10 @@ export function Picker({ value, onPick, purpose = 'sort' }: PickerProps) {
 
   /** Hidden, or in one that is: shown again together with what it is in, and taken. */
   const unhide = useMutation({
-    mutationFn: async (category: CategoryDto) => {
-      for (const c of [byId.get(category.parentId ?? ''), category]) if (c?.hidden) await api.put(`/categories/${c.id}`, { name: c.name, hidden: false })
+    mutationFn: async ({ id }: CategoryDto) => {
+      await api.put(`/categories/${id}/hidden`, { hidden: false })
       await client.invalidateQueries({ queryKey: categoriesQuery.queryKey })
-      return category.id
+      return id
     },
     onSuccess: onPick,
     onError: toast.fail,

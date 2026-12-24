@@ -23,8 +23,9 @@ const NewCategory = z.union([
   z.object({ name: CategoryName, parentId: z.null(), kind: z.enum(['FIXED', 'FLEXIBLE']) }),
 ])
 const ChangedRule = z.object({ categoryId: z.uuid() })
-const ChangedCategory = z.object({ name: CategoryName, hidden: z.boolean() })
-const Limit = z.object({ amount: z.number().int().min(1).max(2_000_000_000).nullable() })
+const ChangedCategory = z.object({ name: CategoryName })
+const Hidden = z.object({ hidden: z.boolean() })
+const Limits = z.array(z.object({ id: z.uuid(), amount: z.number().int().min(1).max(2_000_000_000).nullable() })).min(1).max(200)
 
 @Controller()
 export class HouseholdController {
@@ -46,18 +47,25 @@ export class HouseholdController {
     return this.ownCategories.create(viewer, body)
   }
 
-  @UseGuards(Exists('category'))
+  /** Before the ones with an id, or "limits" would be taken for one. */
   @HttpCode(204)
-  @Put('categories/:id')
-  changeCategory(@CurrentViewer() viewer: Viewer, @Param('id') id: string, @Body(new ZodPipe(ChangedCategory)) body: z.infer<typeof ChangedCategory>) {
-    return this.ownCategories.change(viewer, id, body)
+  @Put('categories/limits')
+  setLimits(@CurrentViewer() viewer: Viewer, @Body(new ZodPipe(Limits)) body: z.infer<typeof Limits>) {
+    return this.ownCategories.setLimits(viewer, body)
   }
 
   @UseGuards(Exists('category'))
   @HttpCode(204)
-  @Put('categories/:id/limit')
-  setLimit(@CurrentViewer() viewer: Viewer, @Param('id') id: string, @Body(new ZodPipe(Limit)) { amount }: z.infer<typeof Limit>) {
-    return this.ownCategories.setLimit(viewer, id, amount)
+  @Put('categories/:id')
+  renameCategory(@CurrentViewer() viewer: Viewer, @Param('id') id: string, @Body(new ZodPipe(ChangedCategory)) body: z.infer<typeof ChangedCategory>) {
+    return this.ownCategories.rename(viewer, id, body.name)
+  }
+
+  @UseGuards(Exists('category'))
+  @HttpCode(204)
+  @Put('categories/:id/hidden')
+  hideCategory(@Param('id') id: string, @Body(new ZodPipe(Hidden)) { hidden }: z.infer<typeof Hidden>) {
+    return this.ownCategories.setHidden(id, hidden)
   }
 
   @Get('months')

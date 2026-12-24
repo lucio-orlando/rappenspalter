@@ -17,8 +17,8 @@ const keyOf = async (text: string) => {
 const kinds = async () => (await world.prisma.transaction.findMany({ select: { kind: true } })).map((r) => r.kind as string)
 const send = (list: ParsedRow[], account = 'lea') => home.importCsv(home.lea, account, list)
 const hide = async (key: string) => {
-  const { id, name } = (await home.lea.get('/categories')).body.find((c: { key: string }) => c.key === key)
-  expect((await home.lea.send('put', `/categories/${id}`, { name, hidden: true })).status).toBe(204)
+  const { id } = (await home.lea.get('/categories')).body.find((c: { key: string }) => c.key === key)
+  expect((await home.lea.send('put', `/categories/${id}/hidden`, { hidden: true })).status).toBe(204)
 }
 
 /** What the version before the catalogue wrote: merchant, name and key are its literal results, not computed here. */
