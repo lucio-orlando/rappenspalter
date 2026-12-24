@@ -92,7 +92,7 @@ export function Picker({ value, onPick, purpose = 'sort' }: PickerProps) {
   const siblings = main ? partsOf(main.id) : mains
   const hidden = typed && purpose === 'sort' ? ([...siblings, ...list].find((c) => same(c) && !shown(c)) ?? null) : null
   const said = !typed ? (main ? `${main.name}, ${t.categories.partCount(partsOf(main.id).filter(shown).length)}` : t.rows.allCategories)
-    : results.length > 0 ? t.picker.found(results.length) : hidden ? t.picker.hidden(name(hidden.id)) : t.picker.nothing(typed)
+    : results.length > 0 ? [t.picker.found(results.length), ...(hidden ? [t.picker.hidden(name(hidden.id))] : [])].join('. ') : hidden ? t.picker.hidden(name(hidden.id)) : t.picker.nothing(typed)
 
   const scroller = () => box.current?.closest('[role=dialog]')
   /** How far the first level was scrolled, for the way back. */

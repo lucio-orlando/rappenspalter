@@ -27,6 +27,17 @@ export function CategoryField({ id, label, describedBy, ...picker }: PickerProps
   )
 }
 
+/** The second click of a double one, when the first has closed the window, must not fall on what was below it. */
+function dropSecondClick() {
+  const drop = (event: MouseEvent) => {
+    if (event.detail < 2) return
+    event.preventDefault()
+    event.stopPropagation()
+  }
+  document.addEventListener('click', drop, true)
+  setTimeout(() => document.removeEventListener('click', drop, true), 500)
+}
+
 export function CategoryPicker({ open, onClose, onPick, onCloseAutoFocus, ...props }: PickerProps & { open: boolean; onClose: () => void; onCloseAutoFocus?: (event: Event) => void }) {
   return (
     <Dialog open={open} onClose={onClose} title={t.picker.title} tall {...(onCloseAutoFocus ? { onCloseAutoFocus } : {})} onOpenAutoFocus={(event) => {
@@ -34,7 +45,7 @@ export function CategoryPicker({ open, onClose, onPick, onCloseAutoFocus, ...pro
       const dialog = event.currentTarget as HTMLElement
       ;((isTouch() ? null : dialog.querySelector('input')) ?? dialog).focus()
     }}>
-      <Picker {...props} onPick={(id) => { onPick(id); onClose() }} />
+      <Picker {...props} onPick={(id) => { dropSecondClick(); onPick(id); onClose() }} />
     </Dialog>
   )
 }

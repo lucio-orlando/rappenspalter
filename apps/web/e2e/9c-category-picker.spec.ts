@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
+import type { RowDto } from '@rappen/core'
 import * as de from '../src/strings/de.ts'
 import * as en from '../src/strings/en.ts'
 import * as es from '../src/strings/es.ts'
@@ -15,9 +16,13 @@ const look = async (page: Page, where: string) => {
     }
   }
 }
+/** One with a whole category, because with a subcategory the picker opens on the second level. Which row comes first depends on earlier files. */
 const openRow = async (page: Page) => {
-  await page.goto('/rows?month=2026-11')
-  await page.getByRole('region').first().getByRole('button').first().click()
+  const get = async (path: string) => (await page.request.get(`/api/${path}`)).json()
+  const mains = new Set(((await get('categories')) as { id: string; parentId: string | null }[]).filter((c) => !c.parentId).map((c) => c.id))
+  const row = ((await get('transactions?month=2026-11&type=spending')).rows as RowDto[]).find((r) => r.type === 'normal' && r.splits.length === 1 && mains.has(r.splits[0]!.categoryId ?? ''))!
+  await page.goto(`/rows?month=2026-11&q=${encodeURIComponent(row.merchantName)}`)
+  await page.locator(`[data-amount="${row.amount}"]`).first().click()
   await page.getByRole('dialog').getByRole('button', { name: /^Category:/ }).click()
   const picker = page.getByRole('dialog', { name: 'Pick a category' })
   await expect(picker.getByRole('combobox')).toBeFocused()
@@ -236,6 +241,19 @@ test('a second click or a held Enter never picks what nobody has seen', async ({
   await expect(lea.getByRole('dialog').getByRole('button', { name: 'Category: Leisure' })).toBeFocused()
 })
 
+test('the second click of a double one does not reach what was below the window', async ({ lea }) => {
+  const picker = await openRow(lea)
+  await lea.evaluate(() => {
+    const counted = window as unknown as { second: number }
+    counted.second = 0
+    document.getElementById('root')!.parentElement!.addEventListener('click', (event) => (counted.second += event.detail > 1 ? 1 : 0))
+  })
+  await picker.getByRole('option', { name: 'Chess', exact: true }).dblclick()
+  await expect(picker).toHaveCount(0)
+  await expect(lea.getByRole('dialog')).toContainText('goes to Chess.')
+  expect(await lea.evaluate(() => (window as unknown as { second: number }).second)).toBe(0)
+})
+
 test('there is always something marked on the level that shows, and the level is said aloud', async ({ lea }) => {
   const picker = await openRow(lea)
   const search = picker.getByRole('combobox')
@@ -288,6 +306,19 @@ test('a hidden category is said to be hidden, and comes back with one click', as
   await picker.getByRole('button', { name: 'Show it again and take it' }).click()
   await expect(lea.getByRole('dialog')).toContainText('goes to Education: Exams.')
   expect([await isHidden('education'), await isHidden('education.exams')]).toEqual([false, false])
+
+  // Said aloud too when the search has found others.
+  await hide('leisure.cinema')
+  await lea.request.post('/api/categories', { data: { name: 'Cinema snacks', parentId: null, kind: 'FLEXIBLE' }, headers })
+  try {
+    await openRow(lea)
+    await lea.keyboard.type('cinema')
+    await expect(picker.getByRole('option')).not.toHaveCount(0)
+    await expect(picker.getByRole('status')).toHaveText(/^\d+ found\. Leisure: Cinema is hidden\.$/)
+  } finally {
+    const { id, name } = all.find((c) => c.key === 'leisure.cinema')!
+    await lea.request.put(`/api/categories/${id}`, { data: { name, hidden: false }, headers })
+  }
 })
 
 test('what is typed inside a category can become a category of its own', async ({ lea }) => {
@@ -313,6 +344,10 @@ test('sorting fits a small phone in every language, with the longest lists and n
       found.push(...(await layout(guest)).map((problem) => `${where} at ${size.width}: ${problem}`))
     }
   }
+  const longest = 'other-insurance.legal'
+  const legal = ((await (await guest.request.get('/api/categories')).json()) as { key: string; name: string }[]).find((c) => c.key === longest)!
+  const hide = async (hidden: boolean) => expect((await guest.request.put(`/api/categories/${idOf[longest]}`, { data: { name: legal.name, hidden }, headers })).status()).toBeLessThan(300)
+  await hide(true)
   for (const [language, { t }] of Object.entries({ de, it, es, fr, en })) {
     await guest.request.put('/api/auth/language', { data: { language }, headers })
     await guest.goto('/rows?month=2026-11')
@@ -335,8 +370,14 @@ test('sorting fits a small phone in every language, with the longest lists and n
     await back.click()
     await picker.getByRole('combobox').fill('Origami origami origami')
     await check(`${language} with nothing found`)
+    // And what it says about one that is hidden.
+    const { name } = ((await (await guest.request.get('/api/categories')).json()) as { key: string; name: string }[]).find((c) => c.key === longest)!
+    await picker.getByRole('combobox').fill(name)
+    await expect(picker.getByRole('button', { name: t.picker.showAgain })).toBeVisible()
+    await check(`${language} with a hidden one`)
   }
   await guest.request.put('/api/auth/language', { data: { language: 'en' }, headers })
+  await hide(false)
   expect(found).toEqual([])
 })
 
