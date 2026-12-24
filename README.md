@@ -28,6 +28,28 @@ Everything but the first two can wait, and the setup goes on where you left it. 
 
 Stop with Ctrl+C, start again with `pnpm start`. If the address is taken, the next free one is shown.
 
+## A new version
+
+1. Stop the app with Ctrl+C, and make a backup (see below).
+2. Get the new files into this folder, then run `pnpm install` and `pnpm start`.
+
+Your data stays. `pnpm start` builds the app and brings the database up to date by itself.
+
+The app knows many more shops now. For bookings from before, open Review or Categories once: if a line says that rows can go to a better place, choose "See where" and then "Sort them". What you chose or taught yourselves stays, and there is an Undo.
+
+## What it does
+
+- **Month:** what you kept, where it went, and what changed.
+- **Import and Review:** files from the bank, most shops sorted by themselves, the rest asked once.
+- **Check-in:** what was worth it, and one goal for next month.
+- **Tags** (under Spending): what a holiday cost in all, across categories, also tagged afterwards.
+- **Limits** (on Month): a monthly amount for flexible costs, mentioned only when it gets tight.
+- **Goals** (under Ahead): what to put aside each month for something, and whether the forecast has room for it.
+- **Between you** (under Spending): who paid what for both, half each or by salary, and who owes whom.
+- **Year in review** (from Month): what you kept, what changed, and what was worth it.
+- **Savings and Bills:** ideas to try for three months, and what to put aside for yearly bills.
+- **Forecast and What if** (under Ahead): the next 12 months, and what a change would do to them.
+
 ## Just looking around
 
 `pnpm demo` opens a second, separate copy with two invented people and 14 months of invented money.

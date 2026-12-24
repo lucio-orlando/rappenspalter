@@ -7,14 +7,14 @@ One line each: what, then why. The newest ideas are at the end of each block.
 - **Playwright pinned to 1.65.2.** It matches a browser build that was already on this machine, so tests need no download.
 - **Packages younger than one day are refused** (`minimumReleaseAge`). Cheap protection against a hijacked release.
 - **PostgreSQL in Docker Compose, with a fallback.** If Docker does not answer, the same PostgreSQL 18 runs from `node_modules` inside `.data/`. Docker did not answer on the build night, and restarting it would have touched another project.
-- **Ports 4710 (web), 4711 (api), 4712 (database).** Rarely used; the next free one is taken if one is busy.
+- **Ports 4700 and 4701 for the household, 4710 and 4711 for the demo, 4712 for the database.** Rarely used; the next free one is taken if one is busy.
 - **`pnpm demo` serves the production build.** It is what a user would get, and it starts faster than a dev server.
 - **Stateless signed session cookie with a version number per user.** No session table, and logging out still ends every session.
 
 ## Data and logic
 - **The import preview is a real import that is rolled back.** The preview can therefore never disagree with the import.
 - **A card bill counts as covered generously.** If the card was imported for the billed time, the bill is never counted, because counting twice is worse than counting late.
-- **Shops from the built-in list are never matched as transfers.** Otherwise a CHF 50 refund could pair up with a CHF 50 gift.
+- **A shop the app surely knows by name is never matched as a transfer.** Otherwise a CHF 50 refund could pair up with a CHF 50 gift. Banks, brokers, pension funds, cash and pay can be: the other side may be an account that is imported here. Words such as Miete or Ferien do not count, because people write them on their own transfers.
 - **Two payments with varying amounts are not proposed as a bill in flexible categories.** Two visits to Ikea half a year apart are not a contract.
 - **Small changes are noise.** "What changed" starts at CHF 40, a category suggestion at CHF 50 above usual.
 - **Income has its own category kind**, next to the brief's fixed and flexible, so that salaries need no special case.
@@ -38,12 +38,12 @@ One line each: what, then why. The newest ideas are at the end of each block.
 ## Design
 - **The idea: squared paper from Swiss school notebooks.** Charts are squares filled in by hand, one square is a round amount, and the review fills one square per row.
 - **Familjen Grotesk for everything.** Characterful, open, self-hosted, and with tabular figures.
-- **Text navigation without icons.** Five words are quicker to read than five symbols.
-- **On a phone, Import and Household sit at the top.** They are used once a month; the thumb zone belongs to the five main screens.
+- **Text navigation without icons.** Six words are quicker to read than six symbols.
+- **On a phone, Import and Household sit at the top.** They are used once a month; the thumb zone belongs to the six main screens.
 - **Log out is in the header of every screen.** At the end of Household nobody found it. On narrow phones the coin alone stands for the name, so that it fits.
 - **"Not a bill" hides behind one switch per list.** Ten small links would shout louder than the bills.
 
-## Ten ideas, and the four that were built (23 December 2026)
+## Ten ideas, and the five that were built (23 December 2026)
 Ranked by money or time saved in a year against the effort, and by how well they fit ten minutes a month.
 
 | Rank | Idea | Saves | Effort | Verdict |
@@ -54,7 +54,7 @@ Ranked by money or time saved in a year against the effort, and by how well they
 | 4 | **Last month's goal comes back** in the month and in the next check-in | Makes the goal worth setting | Small | **Built** |
 | 5 | Reminder to compare health insurance before 30 November | Money, once a year | Small | Not now: one fixed date for one country, better as a contract |
 | 6 | What is safe to spend until the next salary | Little | Medium | No: turns the ritual into daily tracking |
-| 7 | Who paid more for shared things | Time, some peace | Medium | No: needs a rule of fairness only the couple can set |
+| 7 | Who paid more for shared things | Time, some peace | Medium | **Built** later the same day, as "Between you". First it was a no, because it needs a rule of fairness only the couple can set. Now they set it, and it is off until they do |
 | 8 | Is the reserve pot on track | Some | Medium | No: needs the balance of an account nobody imports |
 | 9 | Alert for new subscriptions after a free trial | Money | Medium | Partly there: found as a regular bill after three payments |
 | 10 | Receipts attached to rows | Time, rarely | Large | No: photos are private, heavy, and need storage |
@@ -106,14 +106,16 @@ Ranked by money or time saved in a year against the effort, and by how well they
 
 ## Categories (23 December 2026)
 - **Invested is a kind of its own, next to spending and income.** Money for an ETF, shares or pillar 3a is still there, so it stays part of what was kept: "CHF 500 of that is invested". A sale is no income. Only buying and selling belong there; fees are spending and dividends are income.
-- **Invested money is in no bill, idea, experiment or "What if",** and is not asked about as a double charge. Known brokers and pillar 3a apps are sorted by themselves, others after "Always for ...". If the other account is imported too, it stays a transfer.
+- **Invested money is in no bill, idea, experiment or "What if",** and is not asked about as a double charge. Most known brokers and pillar 3a apps are sorted by themselves, others are asked about or learned with "Always for ...". If the other account is imported too, it stays a transfer.
 - **A private investment still counts as private spending.** The partner is promised the total of private rows. Leaving some out would make that number wrong, and saying why would give the row away.
 - **Own categories belong to both people,** and either can change them, like the totals they are made of. A name is therefore never private, and the screen says so.
-- **Categories are hidden, not deleted.** Old months keep their numbers. New rows are not sorted into a hidden one, also not by a rule; they come to Review.
+- **Categories are hidden, not deleted.** Old months keep their numbers. New rows are not sorted into a hidden one, also not by a rule. If only the subcategory is hidden, a known shop goes to its category, otherwise the row comes to Review.
 - **The kind of a category cannot be changed later,** because that would rewrite every past month. Hide it and add a new one.
 - **One level of subcategories, and nobody is asked for them.** Every calculation uses main categories only (`HouseholdService.view` adds them up in one place). The parts show up in Rows, when the category is open, and in the CSV as "Travel: Hotel".
 - **Own names are written exactly as somebody chose them,** also inside a sentence. "bello" is not Bello.
 - **The whole tree is there from the start:** 29 categories with 182 subcategories. The suggestions are gone, since what they offered exists now. Households that were there get the tree with the next start: what they made with the same name in the same place becomes the standard one, with its rows and rules, and nothing else of theirs changes.
+- **How to change the standard categories:** the tree is in `packages/core/src/categories.ts`, the other languages in `category-names.ts`. Keys never change. The English names are in every database too, so a new category or another English name needs a migration, or every household looks as if it had renamed it. A correction in another language does not.
+- **A migration that has run is never edited.** The one for the tree has its own copy of names, and its test (`category-tree-migration.test.ts`) a frozen one. A second, small test compares a household after all migrations with the tree of today. It fails when somebody forgets the migration.
 
 ## Picking a category (23 December 2026)
 - **One picker everywhere, no dropdown.** Rows, split, filter, savings and Review use the same one.
@@ -135,7 +137,7 @@ Ranked by money or time saved in a year against the effort, and by how well they
 - **A usual month is the middle of the last six,** so a holiday or a new sofa does not change it. Confirmed yearly bills are taken out of it and come back in the month they are due. The number can be replaced by an own one, so the forecast works before the first import.
 - **No interest, no gains, no rising prices.** Those would be guesses. "In 3 years" is the same year again and again.
 - **The forecast starts with next month.** What is left of this month is not in it.
-- **"Ahead" replaces "What if" in the navigation** and holds both, because both are about the future and six places are the most a phone has room for.
+- **"Ahead" replaces "What if" in the navigation** and holds the forecast, the savings goals and "What if", because all are about the future and six places are the most a phone has room for.
 - **The plan has a table of its own.** The household row is locked while anything changes, so writing to it waits for itself.
 
 ## All spending (23 December 2026)
@@ -164,3 +166,70 @@ Ranked by money or time saved in a year against the effort, and by how well they
 - **Only the person who taught a shop can change or forget it,** as before. The partner can look at it.
 - **A private rule never moves a row the partner can see,** also when it is changed.
 - **Forgetting takes older rules for the same shop and amounts with it.** Before, one of them came back.
+
+## Tags (23 December 2026)
+- **A tag is a name on whole rows, across categories,** such as "Italy". A row can have several. Not on parts of a split, which keeps it simple.
+- **A period is tagged afterwards.** Nobody tags on the beach. "Add spending" lists the spending of those days. Fixed costs are not ticked, because rent would have come anyway.
+- **Later imports are not tagged by themselves.** The app cannot know what belonged to the holiday. "Add spending" again shows only what is new.
+- **Only spending can be tagged,** so a tag always adds up. A refund lowers it.
+- **Both see the name, each sees the rows they may see.** The total can therefore differ between the two. In the year, tags count shared rows only.
+
+## Limits (23 December 2026)
+- **Only for flexible categories, one amount a month, the same for both.** Nobody can hold back on rent halfway through the month. Subcategories have none; their spending counts in the category.
+- **Shown only when it matters:** from 80 % while the month runs, and when it is over. A row of green bars every day would be daily tracking.
+- **Only this month and the one before.** Older months were lived without the limit.
+- **Private spending is not in it,** and the window says so. Anything else would give it away.
+- **Saved all at once or not at all,** and only the fields that were touched, so nobody overwrites the partner's.
+
+## Savings goals (23 December 2026)
+- **A goal has an amount, a month, and what is already put aside.** The last one is typed. The app cannot know which part of an account is meant for Italy, so it does not touch the balance.
+- **Money is used once.** Goals share what the forecast leaves over, and the earliest month comes first.
+- **No forecast, no verdict.** Then there is only the amount per month. What takes longer than ten years is "not in sight".
+- **Goals never change the forecast.** The table of months only names a goal in its month.
+- **Always "savings goal" in words,** because the goal of the check-in is something else.
+
+## Between you (23 December 2026)
+- **Off until the two choose how to share:** half each, or by salary, from a day on. The app has no opinion on what is fair.
+- **Counted is shared spending on the own accounts.** The joint account counts as paid by both. Private rows never count, and the screen says so.
+- **The share is stored as a number with its first day.** A raise counts from the day somebody chooses, and does not rewrite last year. The first day can be moved earlier; a later day starts a new way of sharing, or months that are settled would lose their base.
+- **Exceptions in two places:** categories everybody pays alone, and "Who is it for?" on a row. The row wins. The categories have no first day, so a change also counts for the past, and the window says so.
+- **"Settled" notes a payment, it does not close a month.** The balance is everything since the start minus everything settled, so a card file imported late still counts. The app moves no money.
+- **If the balance changed while the window was open, it says so** and takes the new amount. So two people cannot note the same payment twice.
+
+## Year in review (23 December 2026)
+- **Finished months only,** and private totals only where Month shows them. Both see the same numbers.
+- **Compared are only months both years have,** and at least three of them. Half a year against a whole one would always look like a saving.
+- **What experiments proved stands beside what was kept, never on top.** That much less was spent; it is not extra money.
+- **A link on Month, no seventh place in the navigation.** Six places are the most a phone has room for.
+
+## Recognising shops (23 December 2026)
+- **A list in the app, no service on the internet.** Bookings never leave the computer. One line per shop, in `packages/core/src/recognise/catalogue`.
+- **"Sure" sorts, "ask" only proposes in Review.** A wrong category nobody notices is worse than a question. The bare word UBER is asked about: it can be a ride or food.
+- **The longest words win, and a named shop wins over a general word:** UBER EATS is not UBER.
+- **A payment to a person is never sorted because of the surname.** Names that people have, such as Denner, need a sign of the shop: AG, a branch number, a place.
+- **What somebody taught always wins over the list.**
+- **The direction counts.** Money back from a shop lowers its category, it is no income.
+- **Shops that have closed stay in the list,** because old files still name them.
+- **The lists come mostly from general knowledge,** checked on the web where possible, and from few real statements. The texts in the tests are invented, so the numbers in `PROGRESS.md` say little about a certain bank.
+- **`packages/core/src/booking-key.ts` is frozen, mistakes included.** Its key recognises a row that was imported before. Any other result would bring old rows a second time with the next overlapping file. So it has its own copy of the old words and shares no code with the new list.
+- **A shop the household already has keeps its name,** because rules, bills and history hang on it. New names are for new shops.
+- **Known price: a shop is written the way it came first.** If the partner has a hidden row from "Goldschmied Weber", an invented file with "Goldschmied-Weber" would show the other spelling. That needs a guess of the exact shop and a forged file. Building names from the key would cost every shop its accents and signs.
+
+## Card bills (23 December 2026)
+- **Whoever only does cards is paid for the card,** whatever stands behind the name: Viseca, Swisscard, Cornèrcard. A list of allowed words failed again and again, and a missed bill counts every purchase twice.
+- **Cembra also gives loans,** so its text has to say that it is about a card. Banks have to name the card too. Loans, instalments and fees are spending.
+- **What is not clear comes to Review,** for example "Cumulus-Mastercard Cembra", where the company does not stand first.
+- **Known price: a rare charge by a card company that is no bill** is taken for one.
+- **Known price: old bills stay as they were imported.** "Sort them" does not turn a row from before into a card bill. "This is a transfer" in the window of the row does what is needed.
+
+## Sort again (23 December 2026)
+- **Old rows move only when somebody says so.** The line on Review and Categories says how many, the window where to, and there is an Undo.
+- **Only rows the app sorted itself, or nobody yet.** What somebody chose, taught or split stays.
+- **The window warns** when rows leave a category with a limit or a running experiment, and when it changes what is between the two.
+- **Each person moves only rows they can see.** For shared rows both get the same number.
+- **Known price: a private rule is not considered for a shared row that it has not sorted.** The row can move although its owner taught the shop something else. Leaving it out would tell the partner that there is a private rule.
+
+## Experiments that wait (23 December 2026)
+- **No verdict while rows wait to be sorted again that would change it.** After the update fuel goes to Car, while old rows are still in Transport: an experiment on Transport would have "proven" a saving that never happened. Savings and the year then lead to Review.
+- **Rows that only move inside a category hold nothing back,** they cannot change the result.
+- **Known price: Savings and the year take about 0.2 s instead of 0.1 s with 10'000 rows,** when an experiment has a result. A second way to read rows, beside the one that guards privacy, would be worse.
