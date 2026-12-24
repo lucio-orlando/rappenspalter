@@ -1,0 +1,16 @@
+import type { CategoryKey } from '../../categories.js'
+
+export type Trust = 'sure' | 'ask'
+
+/**
+ * One shop per line, or one kind of shop when the name is null: name, the words banks write, and how sure it is.
+ *
+ * The words are separated by " | ", in capitals, without accents or signs ("H&M" is "H M"). An umlaut is written AE, OE,
+ * UE and is found however the bank writes it. Only whole words are found; a star stands for more letters, at the end
+ * ("RESTAURANT*") or at the beginning ("*APOTHEKE"). "COOP + TANKSTELLE" has anything in between.
+ *
+ * sure (when nothing is said) sorts by itself. purchase does so only in a purchase, because it is also a surname or an
+ * everyday word: SHELL, HOTEL. ask is only proposed in Review.
+ */
+export type Line = readonly [name: string | null, words: string, trust?: Trust | 'purchase']
+export type Lines = Readonly<Partial<Record<CategoryKey, readonly Line[]>>>

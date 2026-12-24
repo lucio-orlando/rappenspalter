@@ -1,0 +1,98 @@
+LSV CSS Kranken-Versicherung AG Luzern, Prämie 01.2026	health-insurance.basic
+eBill Helsana Versicherungen AG Zuerich Monatsprämie	health-insurance
+Lastschrift SWICA Gesundheitsorganisation Winterthur	health-insurance
+ASSURA-BASIS SA PULLY PRIME LAMal 03/26	health-insurance.basic
+Groupe Mutuel Assurances GMA SA Martigny	health-insurance
+Dauerauftrag Concordia Schweiz. Kranken- u. Unfallvers.	health-insurance
+E-Banking Auftrag an Die Mobiliar, Hausrat/Privathaftpflicht Police G-1234.567	other-insurance.home-contents
+AXA Versicherungen AG Motorfahrzeugversicherung ZH 000000	other-insurance.car
+Zahlung TCS Privatrechtsschutz eBill	other-insurance.legal
+Kauf/Dienstleistung vom 04.03.2026 ERV Reiseversicherung Basel	other-insurance.travel
+Lastschrift Animalia Tierversicherung	other-insurance.pet
+Gebäudeversicherung Bern (GVB) Ittigen Prämie 2026	other-insurance.building
+LSV+ Swisscom (Schweiz) AG Rechnung 0912345	phone-internet
+TWINT Belastung Wingo Liebefeld	phone-internet.mobile
+eBill Sunrise GmbH Glattpark	phone-internet
+Kauf/Online-Shopping vom 12.02.2026 Yallo.ch Prepaid	phone-internet.mobile
+Salt Mobile SA Renens VD facture	phone-internet
+QUICKLINE AG NIDAU	phone-internet
+ewz Energie Zürich Rechnung 3. Quartal	energy.electricity
+BKW Energie AG Bern Stromrechnung	energy.electricity
+SIG Services Industriels de Genève facture	energy
+Romande Energie SA Morges acompte	energy.electricity
+AIL SA Lugano fattura elettricità	energy.electricity
+IWB Industrielle Werke Basel	energy
+APPLE.COM/BILL CORK IRL *1234	subscriptions
+NETFLIX.COM Amsterdam NL Karte XXXX 9876	subscriptions.streaming
+Spotify P2A1B3C4D5 Stockholm	subscriptions.music
+OPENAI *CHATGPT SUBSCR OPENAI.COM USD 20.00	subscriptions.ai
+CLAUDE.AI SUBSCRIPTION SAN FRANCISCO US	subscriptions.ai
+GOOGLE *Google One g.co/helppay#	subscriptions.cloud
+DISNEY PLUS DUBLIN	subscriptions.streaming
+Amazon Prime*RT4K29 amzn.de/prime	subscriptions.delivery
+MICROSOFT*MICROSOFT 365 MSBILL.INFO	subscriptions.software
+TAGES-ANZEIGER ABO ZUERICH	subscriptions.newspapers
+PAYPAL *STEAM GAMES 35314369001	leisure.games
+Steuerverwaltung des Kantons Bern, Ratenrechnung 2025	taxes.cantonal
+Eidg. Steuerverwaltung direkte Bundessteuer 2025	taxes.federal
+SERAFE AG Fehraltorf Radio-/TV-Abgabe	taxes.radio-tv
+Strassenverkehrsamt des Kantons Zürich Verkehrsabgabe	taxes.road
+Einwohnerdienste Stadt Winterthur Gebühr Heimatausweis	taxes.offices
+Stadt Luzern Steueramt Gemeindesteuern	taxes.cantonal
+Office cantonal des impôts VD Lausanne acompte	taxes.cantonal
+Dauerauftrag Livit AG Mietzins Wohnung 3.OG	housing.rent
+WINCASA AG WINTERTHUR MIETE 04.26	housing.rent
+Ordre permanent loyer Régie Naef SA Genève	housing.rent
+Hypothekarzins 1. Quartal UBS Hypothek	housing.mortgage
+MyPlace SelfStorage Zürich Altstetten	housing.storage
+Batmaid SA Lausanne *4411	housing.cleaning-help
+LSV Cembra Money Bank AG Leasingrate	loans.leasing
+AMAG Leasing AG Cham Rate 14/48	loans.leasing
+KLARNA*Zalando Stockholm	shopping.clothes
+eBill POWERPAY MF Group AG Zug	loans.instalments
+bob Finance Kreditrate Zofingen	loans.personal
+Kita Globegarden Rechnung März	childcare.nursery
+eBill profawo Kinderbetreuung	childcare.nursery
+Aerztekasse Genossenschaft Urdorf Honorar Dr. Muster	health.doctor
+Kantonsspital Aarau AG Patientenrechnung	health.hospital
+MEDBASE BERN ZENTRUM	health.doctor
+Unilabs Mittelland facture	health.laboratory
+VISILAB SA LAUSANNE 0231	health.optician
+Kauf Fielmann AG St. Gallen 12.01.2026	health.optician
+zahnarztzentrum.ch AG Oerlikon	health.dentist
+Physiotherapie am Bahnhof Thun	health.therapy
+Die Post Schalter 3000 Bern	other.postage
+POST CH AG WebStamp	other.postage
+ifolor AG Kreuzlingen	other.printing
+Notariat Höngg-Zürich Gebühren	other.legal
+Gutschrift Lohn März 2026 Muster AG	income.salary
+SALAIRE 02/2026 ENTREPRISE FICTIVE SARL	income.salary
+Ausgleichskasse Zürich AHV-Rente	income.pension
+SVA St. Gallen Familienzulagen	income.child-allowance
+Arbeitslosenkasse Unia Taggeld 02.26	income.benefits
+Kantonales Steueramt Rückerstattung Gutschrift	income.tax-refund
+Helsana Leistungsabrechnung Rückvergütung Gutschrift	income.insurance-refund
+VIAC Säule 3a Einzahlung Terzo Vorsorgestiftung	invested.pillar-3a
+finpension 3a Vergütung	invested.pillar-3a
+Swissquote Bank SA Gland Einzahlung Handelskonto	invested
+TWINT Relai Bitcoin Sparplan	invested.crypto
+frankly Vorsorgestiftung Sparen 3	invested.pillar-3a
+degussa Goldhandel AG Zürich	invested.metals
+TWINT an Peter Müller Pizza gestern	none
+Gutschrift von Sandra Post	none
+TWINT Zahlung an Marco Salt +4179XXXXXXX	none
+Übertrag auf Sparkonto CH00 0000 0000	none
+Zahlung an Hans Steuer Geburtstag	none
+SumUp *Atelier Blumenfeld Aarau	none
+SQ *KLEINBASEL GOODS	none
+Dauerauftrag Anna Miete-Keller Taschengeld	none
+Vergütung an Familie Schweizer Ferienwohnung	none
+TWINT Julie Loyer-Dubois merci	none
+Kauf SumUp *M. Meier Holzwerk Uster	none
+Bonifico a Luca Sole per cena	none
+Virement à Sophie Apple remboursement resto	none
+Zahlung an Verein Kulturhof Mitgliederbeitrag	none
+Revolut To Kevin Zurich weekend	none
+PAYPAL *JSCHMID84 4029357733	none
+Kontoübertrag von Privatkonto Thomas Visana-Roth	none
+TWINT Mobiliar Schreinerei Koch	none

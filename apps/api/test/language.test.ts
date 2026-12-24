@@ -50,7 +50,7 @@ describe('a language for each person', () => {
     const { text } = await home.lea.raw('/transactions/export')
     const [header, first] = text.replace('\uFEFF', '').split('\r\n')
     expect(header).toBe('Datum;Geschäft;Kategorie;Betrag;Währung;Konto;Art;Sichtbar für;Banktext')
-    expect(first).toContain('Steueramt;Steuern;-300.00')
+    expect(first).toContain('Steueramt;Steuern: Kantons- und Gemeindesteuer;-300.00')
     expect(first).toContain(';Buchung;Beide;')
     expect((await home.marco.raw('/transactions/export')).text).toContain('Date;Shop;Category')
   })

@@ -45,7 +45,7 @@ const TASTE: Record<string, [lea: WorthAnswer, marco: WorthAnswer]> = {
   'Just Eat': [0, 1],
   Tibits: [2, 2],
   'Pizzeria da Enzo': [2, 2],
-  Kino: [2, 1],
+  Kitag: [2, 1],
   Zalando: [1, 0],
   'Digitec Galaxus': [0, 2],
   Migros: [2, 1],

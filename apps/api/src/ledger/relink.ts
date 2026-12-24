@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common'
-import { cardForBill, cleanMerchant, matchTransfers, type CardCoverage, type TransferMatches, type TransferRow } from '@rappen/core'
+import { cardForBill, isShopPayment, matchTransfers, type CardCoverage, type TransferMatches, type TransferRow } from '@rappen/core'
 import type { Tx } from '../common/prisma.service.js'
 
 /**
@@ -24,11 +24,7 @@ export class Relinker {
       select: { id: true, accountId: true, date: true, amount: true, currency: true, rawText: true },
     })
     return matchTransfers(
-      rows.map(({ rawText, ...row }): TransferRow => {
-        const { category } = cleanMerchant(rawText)
-        // Money to a broker can well arrive on an account that is imported here.
-        return { ...row, isShop: category !== null && category !== 'invested' }
-      }),
+      rows.map(({ rawText, ...row }): TransferRow => ({ ...row, isShop: isShopPayment(rawText, row.amount) })),
     )
   }
 

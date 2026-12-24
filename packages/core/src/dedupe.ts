@@ -1,9 +1,9 @@
+import { bookingShopKey } from './booking-key.js'
 import type { PlainDate } from './dates.js'
-import { cleanMerchant } from './merchant.js'
 import type { ParsedRow } from './parsed.js'
 
 export const dedupeKey = (accountId: string, row: { date: PlainDate; amount: number; currency: string; text: string }) =>
-  [accountId, row.date, row.amount, row.currency, cleanMerchant(row.text).key].join('|')
+  [accountId, row.date, row.amount, row.currency, bookingShopKey(row.text)].join('|')
 
 export interface KnownRow {
   bankRef: string | null

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common'
-import { type CategoryDto, hintFor, type ReviewDto, type ReviewGroupDto, shopName, sum, type TransferMatches, type TransferQuestionDto } from '@rappen/core'
+import { type CategoryDto, cleanMerchant, offeredId, type ReviewDto, type ReviewGroupDto, shopName, sum, type TransferMatches, type TransferQuestionDto } from '@rappen/core'
 import { PrismaService } from '../common/prisma.service.js'
 import type { Viewer } from '../common/viewer.js'
 import { HouseholdService } from '../household/household.service.js'
@@ -58,12 +58,12 @@ function groupByShop(viewer: Viewer, open: RowRecord[], all: RowRecord[], catego
     .map(([key, rows]): ReviewGroupDto => {
       const first = rows[0]!
       const past = first.merchantId ? (byMerchant.get(first.merchantId) ?? []) : []
-      const hint = hintFor(`${first.merchant?.name ?? ''} ${first.rawText}`)
-      // Best evidence first: this shop before, money that came in, a word in the text.
+      const { category, proposal } = cleanMerchant(first.rawText, first.amount)
+      // Best evidence first: this shop before, what the catalogue says or supposes, money that came in.
       const evidence = [
         ...past.flatMap((r) => r.splits.map((s) => s.categoryId)),
-        first.amount > 0 && !hint ? idOf.get('income') : null,
-        hint ? idOf.get(hint) : null,
+        offeredId(category ?? proposal, idOf),
+        first.amount > 0 ? idOf.get('income') : null,
       ].filter((id) => id != null && offeredIds.has(id)) as string[]
       return {
         key,

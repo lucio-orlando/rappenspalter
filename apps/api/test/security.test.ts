@@ -110,7 +110,7 @@ describe('a rule made on a private row', () => {
 
     await importRows(lea, leasAccount, [row('2026-12-02', -44000, 'MIGROS M AARAU 4412')])
     const hers = (await lea.get('/transactions?q=migros&month=2026-12')).body.rows.find((r: any) => r.amount === -44000)
-    expect(hers.splits[0]).toMatchObject({ categoryId: categories['groceries'], source: 'SHOP' })
+    expect(hers.splits[0]).toMatchObject({ categoryId: categories['groceries.supermarket'], source: 'SHOP' })
   })
 })
 

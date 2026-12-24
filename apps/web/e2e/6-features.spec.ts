@@ -4,16 +4,16 @@ import { expect, inspect, PHONE, pickCategory, settled, test } from './people.ts
 test('a double charge is asked about, waits for the refund, and can be taken back', async ({ lea, marco }) => {
   await lea.goto('/month/2026-11')
   const box = lea.getByRole('region', { name: 'Was this charged twice?' })
-  await expect(box).toContainText(/Pharmacy CHF\s42\.60 on 10 and 11\sNovember/)
-  await box.getByRole('button', { name: 'Ask for it back: Pharmacy' }).click()
+  await expect(box).toContainText(/Amavita CHF\s42\.60 on 10 and 11\sNovember/)
+  await box.getByRole('button', { name: 'Ask for it back: Amavita' }).click()
   await expect(box).toContainText('This goes away when the refund is imported.')
   await marco.setViewportSize(PHONE)
   await marco.goto('/month/2026-11')
   await inspect(marco, 'a claimed double charge on a phone')
-  await marco.getByRole('button', { name: 'It is settled: Pharmacy' }).click()
+  await marco.getByRole('button', { name: 'It is settled: Amavita' }).click()
   await expect(marco.getByRole('region', { name: 'Was this charged twice?' })).toHaveCount(0)
   await marco.getByRole('button', { name: 'Undo' }).click()
-  await expect(marco.getByRole('button', { name: 'It is settled: Pharmacy' })).toBeVisible()
+  await expect(marco.getByRole('button', { name: 'It is settled: Amavita' })).toBeVisible()
 })
 
 test('a contract writes its own cancellation letter', async ({ lea }) => {
@@ -55,7 +55,7 @@ test('a whole year goes into one file', async ({ lea }) => {
   expect(file.suggestedFilename()).toBe('rows-2026.csv')
   const lines = (await readFile(await file.path(), 'utf8')).trim().split('\r\n')
   expect(lines).toHaveLength(Number(count) + 1)
-  expect(lines.slice(1).every((line) => line.startsWith('2026-') && line.includes(';Health;'))).toBe(true)
+  expect(lines.slice(1).every((line) => line.startsWith('2026-') && /;Health(: [^;]+)?;/.test(line))).toBe(true)
 })
 
 test('the goal of the check-in before is there in the month', async ({ marco }) => {

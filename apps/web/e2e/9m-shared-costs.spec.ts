@@ -187,7 +187,9 @@ test('a purchase only for the other changes the sum', async ({ lea, marco }) => 
 
     // Until somebody picks, the category says it.
     await lea.request.post('/api/transactions/paid-for', { data: { ids: [mine.id], paidFor: null }, headers })
-    await lea.request.put('/api/shared-costs/each-own', { data: { ids: [(mine.splits[0] as { categoryId: string }).categoryId] }, headers })
+    const { categoryId } = mine.splits[0] as { categoryId: string }
+    const { parentId } = ((await get(lea, 'categories')) as unknown as { id: string; parentId: string | null }[]).find((c) => c.id === categoryId)!
+    await lea.request.put('/api/shared-costs/each-own', { data: { ids: [parentId ?? categoryId] }, headers })
     await expect((await open()).getByRole('radio', { name: 'Only for me' })).toBeChecked()
     await lea.request.put('/api/shared-costs/each-own', { data: { ids: before.eachOwn }, headers })
 

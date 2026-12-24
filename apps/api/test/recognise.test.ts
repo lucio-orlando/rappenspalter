@@ -1,0 +1,130 @@
+import { randomUUID } from 'node:crypto'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import type { ParsedRow } from '@rappen/core'
+import { emptyHousehold, type EmptyHousehold, row, startWorld, type World } from './world.js'
+
+let world: World
+let home: EmptyHousehold
+beforeAll(async () => { world = await startWorld(false) })
+afterAll(() => world.stop())
+beforeEach(async () => { home = await emptyHousehold(world) })
+
+const rows = async () => (await home.lea.get('/transactions')).body.rows as any[]
+const keyOf = async (text: string) => {
+  const { splits } = (await rows()).find((r) => r.text.includes(text))
+  return ((await home.lea.get('/categories')).body as { id: string; key: string }[]).find((c) => c.id === splits[0].categoryId)?.key ?? null
+}
+const kinds = async () => (await world.prisma.transaction.findMany({ select: { kind: true } })).map((r) => r.kind as string)
+const send = (list: ParsedRow[], account = 'lea') => home.importCsv(home.lea, account, list)
+const hide = async (key: string) => {
+  const { id, name } = (await home.lea.get('/categories')).body.find((c: { key: string }) => c.key === key)
+  expect((await home.lea.send('put', `/categories/${id}`, { name, hidden: true })).status).toBe(204)
+}
+
+/** What the version before the catalogue wrote: merchant, name and key are its literal results, not computed here. */
+const BEFORE: [text: string, date: string, amount: number, merchantKey: string, merchantName: string][] = [
+  ['KITAG KINO AARAU', '2026-10-03', -1900, 'KINO', 'Kino'],
+  ['MIGROS M AARAU 4412', '2026-10-05', -4210, 'MIGROS', 'Migros'],
+  ['COOP PRONTO SUHR', '2026-10-06', -890, 'COOP PRONTO', 'Coop Pronto'],
+  ['COOP MOBILE', '2026-10-07', -1995, 'COOP', 'Coop'],
+  ['LAEDERACH BERN', '2026-10-08', -2450, 'LAEDERACH', 'Laederach'],
+  ['STEUERAMT AARAU', '2026-10-09', -82000, 'TAX OFFICE', 'Tax office'],
+  ['NIRGENDWO HANDELS GMBH', '2026-10-10', -700, 'NIRGENDWO HANDELS GMBH', 'Nirgendwo Handels GmbH'],
+]
+async function importedBefore() {
+  const accountId = home.accounts['lea']!
+  for (const [text, date, amount, key, name] of BEFORE) {
+    const merchant = randomUUID()
+    const id = randomUUID()
+    // Together: the database checks that a row and its splits add up.
+    await world.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`INSERT INTO "Merchant" ("id", "householdId", "key", "name") VALUES (${merchant}, ${home.householdId}, ${key}, ${name})`
+      await tx.$executeRaw`INSERT INTO "Transaction" ("id", "householdId", "accountId", "date", "amount", "currency", "rawText", "merchantId", "dedupeKey")
+        VALUES (${id}, ${home.householdId}, ${accountId}, ${date}, ${amount}, 'CHF', ${text}, ${merchant}, ${`${accountId}|${date}|${amount}|CHF|${key}`})`
+      await tx.split.create({ data: { transactionId: id, amount } })
+    })
+  }
+}
+
+describe('a household from before the catalogue', () => {
+  beforeEach(importedBefore)
+  it('imports the same file again without a single new row', async () => {
+    const { body } = await send(BEFORE.map(([text, date, amount]) => row(date, amount, text)))
+    expect(body.total).toMatchObject({ rows: 7, fresh: 0, known: 7 })
+    expect(await rows()).toHaveLength(7)
+    expect(await world.prisma.merchant.count()).toBe(7)
+  })
+  it('keeps its shops, and with them what it has learned about them', async () => {
+    const old = (await rows()).find((r) => r.text.includes('KITAG'))
+    await home.lea.send('post', '/transactions/category', { ids: [old.id], categoryId: await home.categoryId('gifts'), scope: 'always' })
+    await send([row('2026-11-02', -2100, 'KITAG KINO AARAU'), row('2026-11-03', -900, 'LAEDERACH ZUERICH')])
+    const [cinema, sweets] = ['2026-11-02', '2026-11-03'].map((date) => async () => (await rows()).find((r) => r.date === date))
+    expect(await cinema!()).toMatchObject({ merchantId: old.merchantId, merchantName: 'Kino', splits: [{ categoryId: await home.categoryId('gifts') }] })
+    expect(await sweets!()).toMatchObject({ merchantName: 'Laederach', splits: [{ categoryId: await home.categoryId('restaurants.sweets') }] })
+  })
+})
+
+describe('where a new row goes', () => {
+  it('into the subcategory, under the name in the catalogue', async () => {
+    await send([row('2026-11-02', -2450, 'LAEDERACH BERN'), row('2026-11-03', -4210, 'MIGROS M AARAU 4412'), row('2026-11-04', -1995, 'COOP MOBILE'), row('2026-11-05', -1990, 'COOP AARAU')])
+    expect([await keyOf('LAEDERACH'), await keyOf('MIGROS'), await keyOf('COOP MOBILE')]).toEqual(['restaurants.sweets', 'groceries.supermarket', 'phone-internet.mobile'])
+    expect((await rows()).map((r) => r.merchantName).sort()).toEqual(['Coop', 'CoopMobile', 'Läderach', 'Migros'])
+    // A month later, with Coop known, the phone is still not Coop.
+    await send([row('2026-12-04', -1995, 'COOP MOBILE')])
+    expect((await rows()).filter((r) => r.merchantName === 'CoopMobile')).toHaveLength(2)
+  })
+  it('into the main category when the household has hidden the part, and to Review when that is hidden too', async () => {
+    await hide('restaurants.sweets')
+    await send([row('2026-11-02', -2450, 'LAEDERACH BERN')])
+    expect(await keyOf('LAEDERACH')).toBe('restaurants')
+    await hide('groceries')
+    await send([row('2026-11-03', -4210, 'MIGROS M AARAU 4412')])
+    expect(await keyOf('MIGROS')).toBeNull()
+  })
+  it('back into the category of the shop when money comes in', async () => {
+    await send([row('2026-11-02', 5000, 'ZALANDO SE BERLIN'), row('2026-11-03', 12000, 'HELSANA LEISTUNGSABRECHNUNG'), row('2026-11-04', 386000, 'LOHN SPITAL')])
+    expect([await keyOf('ZALANDO'), await keyOf('HELSANA'), await keyOf('LOHN')]).toEqual(['shopping.clothes', 'income.insurance-refund', 'income.salary'])
+  })
+  it('does not take an instalment for a card bill', async () => {
+    await send([row('2026-11-02', -35000, 'CEMBRA LEASING'), row('2026-11-03', -40000, 'CEMBRA MONEY BANK')])
+    expect(await keyOf('CEMBRA LEASING')).toBe('loans.leasing')
+    expect((await world.prisma.transaction.findMany({ where: { isCardBill: true }, select: { rawText: true } })).map((r) => r.rawText)).toEqual(['CEMBRA MONEY BANK'])
+  })
+})
+
+describe('Review', () => {
+  const group = async (name: string) => (await home.lea.get('/review')).body.groups.find((g: { merchantName: string }) => g.merchantName === name)
+  it('offers first what the catalogue only supposes', async () => {
+    await send([row('2026-11-02', -1200, 'KAFI FREIRAUM AARAU'), row('2026-11-03', -6000, 'BACHMANN PETER')])
+    expect(await group('Kafi Freiraum')).toMatchObject({ confident: true, likely: expect.arrayContaining([await home.categoryId('restaurants.coffee')]) })
+    expect((await group('Kafi Freiraum')).likely[0]).toBe(await home.categoryId('restaurants.coffee'))
+  })
+  it('offers what this shop was before that, and the main category when the part is hidden', async () => {
+    await hide('restaurants.coffee')
+    await send([row('2026-11-02', -1200, 'KAFI FREIRAUM AARAU')])
+    expect((await group('Kafi Freiraum')).likely[0]).toBe(await home.categoryId('restaurants'))
+    await home.lea.send('post', '/transactions/category', { ids: [(await rows())[0].id], categoryId: await home.categoryId('gifts'), scope: 'one' })
+    await send([row('2026-11-09', -1300, 'KAFI FREIRAUM AARAU')])
+    expect((await group('Kafi Freiraum')).likely.slice(0, 2)).toEqual([await home.categoryId('gifts'), await home.categoryId('restaurants')])
+  })
+  it('offers income for money nobody knows', async () => {
+    await send([row('2026-11-02', 1200, 'NIRGENDWO HANDELS GMBH')])
+    expect((await group('Nirgendwo Handels GmbH')).likely[0]).toBe(await home.categoryId('income'))
+  })
+})
+
+describe('money between own accounts', () => {
+  it.each([
+    ['UEBERWEISUNG FERIEN RESTAURANT', 'GUTSCHRIFT LEA BRUNNER'], ['LEA BRUNNER MIETE', 'GUTSCHRIFT VON LEA BRUNNER MIETE'], ['UBS SWITZERLAND AG SPAREN', 'EINZAHLUNG LEA BRUNNER'], ['SAEULE 3A', 'GUTSCHRIFT SPARKONTO'],
+    ['UEBERTRAG LOHN', 'GUTSCHRIFT LOHN LEA'], ['MIGROS BANK AG', 'GUTSCHRIFT MIGROS BANK LEA BRUNNER'], ['BANCOMAT AARAU', 'EINZAHLUNG BANCOMAT'], ['SWISSQUOTE BANK SA', 'GUTSCHRIFT SWISSQUOTE BANK SA'],
+  ])('%s is no spending', async (out, into) => {
+    await send([row('2026-11-05', -50000, out)])
+    expect((await home.importCsv(home.lea, 'joint', [row('2026-11-06', 50000, into)])).body.total.transfers).toBe(1)
+    expect(await kinds()).toEqual(['TRANSFER', 'TRANSFER'])
+  })
+  it('is not what a shop was paid and somebody sent on the same day', async () => {
+    await send([row('2026-11-05', -5000, 'LAEDERACH BERN'), row('2026-11-05', -7000, 'E-Banking Auftrag an Helsana Versicherungen AG')])
+    await home.importCsv(home.lea, 'joint', [row('2026-11-06', 5000, 'GUTSCHRIFT LEA BRUNNER'), row('2026-11-06', 7000, 'GUTSCHRIFT LEA BRUNNER')])
+    expect(new Set(await kinds())).toEqual(new Set(['NORMAL']))
+  })
+})

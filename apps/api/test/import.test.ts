@@ -158,22 +158,22 @@ describe('categories', () => {
   const rowsOf = async (text: string) => (await lea.get(`/transactions?q=${encodeURIComponent(text)}`)).body.rows
 
   it('learns a rule, tells how many rows it changes, never overwrites a manual choice, and can be undone', async () => {
-    const hofladen = ['01', '08', '15', '22'].map((d) => row(`2026-11-${d}`, -2000, 'HOFLADEN SUTER'))
-    await importCamt(hofladen)
-    const [a, b, c, d] = await rowsOf('hofladen')
+    const werkhof = ['01', '08', '15', '22'].map((d) => row(`2026-11-${d}`, -2000, 'WERKHOF THALHEIM'))
+    await importCamt(werkhof)
+    const [a, b, c, d] = await rowsOf('werkhof')
     const [gifts, groceries] = [await categoryId('gifts'), await categoryId('groceries')]
     await lea.send('post', '/transactions/category', { ids: [a.id], categoryId: gifts, scope: 'one' })
     expect((await lea.get(`/transactions/${b.id}/affected?categoryId=${groceries}`)).body).toEqual({ count: 2 })
     const { body } = await lea.send('post', '/transactions/category', { ids: [b.id], categoryId: groceries, scope: 'always' })
     expect(body.changed).toBe(3)
-    const now = new Map((await rowsOf('hofladen')).map((r: { id: string; splits: { categoryId: string }[] }) => [r.id, r.splits[0]!.categoryId]))
+    const now = new Map((await rowsOf('werkhof')).map((r: { id: string; splits: { categoryId: string }[] }) => [r.id, r.splits[0]!.categoryId]))
     expect([a, b, c, d].map((r) => now.get(r.id))).toEqual([gifts, groceries, groceries, groceries])
 
-    await importCamt([row('2026-11-29', -900, 'TWINT ZAHLUNG HOFLADEN SUTER AARAU')])
+    await importCamt([row('2026-11-29', -900, 'TWINT ZAHLUNG WERKHOF THALHEIM AARAU')])
     expect((await rowsOf('TWINT'))[0].splits[0]).toMatchObject({ categoryId: groceries, source: 'RULE' })
 
     await lea.send('post', '/transactions/undo', body.undo)
-    expect((await rowsOf('hofladen')).filter((r: { splits: { categoryId: string | null }[] }) => r.splits[0]!.categoryId === null)).toHaveLength(3)
+    expect((await rowsOf('werkhof')).filter((r: { splits: { categoryId: string | null }[] }) => r.splits[0]!.categoryId === null)).toHaveLength(3)
     expect((await lea.get('/rules')).body).toEqual([])
   })
 

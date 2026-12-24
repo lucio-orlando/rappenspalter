@@ -59,6 +59,10 @@ test('own categories and subcategories: add, rename, hide', async ({ lea, marco,
   await marco.getByRole('region').first().getByRole('button').first().click()
   await marco.getByRole('dialog').getByRole('button', { name: /^Category:/ }).click()
   const picker = marco.getByRole('dialog', { name: 'Pick a category' })
+  // It opens where the row is, which can be a subcategory.
+  await expect(picker.getByRole('option').first()).toBeVisible()
+  const back = picker.getByRole('button', { name: 'Back to all categories' })
+  if (await back.isVisible()) await back.click()
   await expect(picker.getByRole('option', { name: 'Bello' })).toHaveCount(0)
   await mainOption(picker, 'Travel').click()
   await expect(picker.getByRole('option', { name: 'Travel: Glamping' })).toBeVisible()

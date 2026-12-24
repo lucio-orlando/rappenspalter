@@ -32,7 +32,7 @@ describe('a rule from a private row', () => {
     expect(after.filter((r: any) => r.owner !== 'partner')).toEqual(before)
     await home.importCamt([row('2026-12-01', -42000, text)], '/imports', home.marco)
     const joint = (await home.lea.get('/transactions?month=2026-12')).body.rows[0]
-    expect(joint.splits[0]).toMatchObject({ categoryId: await home.categoryId('groceries'), source: 'SHOP' })
+    expect(joint.splits[0]).toMatchObject({ categoryId: await home.categoryId('groceries.supermarket'), source: 'SHOP' })
   })
 
   it('works for its owner, and the partner is not told that a rule was at work', async () => {

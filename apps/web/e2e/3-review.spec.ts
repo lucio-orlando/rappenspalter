@@ -3,16 +3,16 @@ import type { ReviewDto } from '@rappen/core'
 import { expect, inspect, mainOption, PHONE, pickCategory, settled, test } from './people.ts'
 
 test('a hidden row is gone for the partner and comes back when shared', async ({ lea, marco }) => {
-  await lea.goto('/rows?q=Kino')
-  await lea.getByRole('button', { name: /^Kino/ }).first().click()
+  await lea.goto('/rows?q=Kitag')
+  await lea.getByRole('button', { name: /^Kitag/ }).first().click()
   await expect(lea.getByRole('dialog')).toBeVisible()
   await inspect(lea, 'row dialog')
-  const before = await countRows(marco, 'Kino')
+  const before = await countRows(marco, 'Kitag')
   await lea.getByText('Hidden', { exact: true }).click()
   await expect(lea.getByText('Hidden from Marco.')).toBeVisible()
-  expect(await countRows(marco, 'Kino')).toBe(before - 1)
+  expect(await countRows(marco, 'Kitag')).toBe(before - 1)
   await lea.getByRole('button', { name: 'Undo' }).click()
-  await expect.poll(() => countRows(marco, 'Kino')).toBe(before)
+  await expect.poll(() => countRows(marco, 'Kitag')).toBe(before)
 })
 async function countRows(page: import('@playwright/test').Page, q: string) {
   await page.goto(`/rows?q=${q}`)

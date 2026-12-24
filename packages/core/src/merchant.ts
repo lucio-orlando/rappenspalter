@@ -1,57 +1,23 @@
-import { SHOPS } from './shops.js'
 import type { CategoryKey } from './categories.js'
+import { bookingShopKey } from './booking-key.js'
+import { lookAt } from './recognise/index.js'
+import { namePart, stripNoise } from './recognise/noise.js'
 
 export interface CleanedMerchant {
   /** Stable, for matching. */
   key: string
   /** Readable, for people. */
   name: string
-  /** From the built-in shop list, if it knows this shop. */
+  /** From the catalogue, when the text is clear enough to sort the row. */
   category: CategoryKey | null
+  /** From the catalogue, when somebody should look at it first. */
+  proposal: CategoryKey | null
 }
 
 const PLACES =
   'AARAU|ZURICH|ZUERICH|ZÜRICH|BERN|BASEL|LENZBURG|LUZERN|WINTERTHUR|BADEN|BRUGG|OLTEN|ZUG|GENEVE|LAUSANNE|CHUR|ST\\.? GALLEN|THUN|BIEL|SUHR|BUCHS|MOERIKEN|WASSERAUEN|KUETTIGEN|HAMBURG|BERLIN|SCHWEIZ|SWITZERLAND|CHE|CH'
 
-/** Bank words in front of the name that say how it was paid, not to whom. */
-const LEAD_INS = [
-  /^(KAUF|EINKAUF|ZAHLUNG|ONLINE-?SHOPPING|ONLINE-?EINKAUF|WARENBEZUG|BEZUG)( UND DIENSTLEISTUNG(EN)?)?( MIT)?( (VISA|DEBIT|MASTERCARD|MAESTRO))*( DEBIT)?( KARTE)?( VOM| NR\.?)?\b/,
-  /^(DEBITKARTE|KARTENZAHLUNG|CARD PAYMENT|PURCHASE|E-?BANKING(-?AUFTRAG)?|DAUERAUFTRAG|LSV|EBILL|GUTSCHRIFT|LASTSCHRIFT|BELASTUNG|LOHN(ZAHLUNG)?|SAL[AÄ]E?R|GEHALT|UEBERTRAG|ÜBERTRAG)\b/,
-  /^(TWINT)( (GELD (GESENDET|EMPFANGEN)|ZAHLUNG|BELASTUNG|GUTSCHRIFT))?\b/,
-  /^(AN|VON|TO|FROM|FÜR|ZU GUNSTEN)\b/,
-  /^(SUMUP|PAYPAL|SQ|ZETTLE|WL|PP|SP) ?\*/,
-]
-
-/** No bank writes more. Everything after it is ignored when looking for the shop. */
-const LONGEST = 300
-
-export function stripNoise(raw: string): string {
-  let text = raw
-    .slice(0, LONGEST)
-    .toUpperCase()
-    .replace(/\s+/g, ' ')
-    // Card numbers, whole or masked: 4444 5555 6666 7777, XXXX XXXX XXXX 1234, 5123**1234
-    .replace(/\b(?:\d{4}[ -]?){3}\d{4}\b/g, ' ')
-    // At most 40 characters each, so that no text can make the search run for long.
-    .replace(/[X*•]{2}[X*• -]{0,40}\d{2,4}\b/g, ' ')
-    .replace(/\b\d{4,6}[X*•]{2,12}\d{2,4}\b/g, ' ')
-    .replace(/\b(KARTE|CARD|KARTEN)[- ]?(NR|NO|NUMMER)?\.?:? ?(?=\s|$)/g, ' ')
-    // Dates and times
-    .replace(/\b\d{1,2}\.\d{1,2}\.(\d{4}|\d{2})?\b/g, ' ')
-    .replace(/\b\d{4}-\d{2}-\d{2}\b/g, ' ')
-    .replace(/\b\d{1,2}[:.]\d{2}( UHR)?\b/g, ' ')
-    // Terminal and reference numbers
-    .replace(/\b(TERMINAL|TERM|REF|REFERENZ|TID|TRX)[-.: ]*(NR\.? ?)?[A-Z]?\d+\b/g, ' ')
-    .replace(/#\s?\d+/g, ' ')
-    .replace(/\b[A-Z]?\d{3,}[A-Z]?\b/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-  for (let pass = 0; pass < 3; pass++) {
-    for (const leadIn of LEAD_INS) text = text.replace(leadIn, '').trim()
-    text = text.replace(/^[,;:.\-/ ]+|(?: \.|[,;:\-/ ])+$/g, '')
-  }
-  return text
-}
+const TOWN_AT_THE_END = new RegExp(`[ ,]+(?:${PLACES})$`)
 
 const SMALL_WORDS = new Set(['UND', 'AND', 'DER', 'DIE', 'DAS', 'AM', 'IM', 'DE', 'LA', 'LE', 'DU', 'VON', 'OF', 'DA'])
 const KEEP_UPPER = new Set(['AG', 'SA', 'SBB', 'ZKB', 'UBS', 'CSS', 'AXA', 'GMBH', 'IWB', 'VBZ'])
@@ -68,29 +34,26 @@ const titleCase = (text: string) =>
 
 const toKey = (name: string) => name.toUpperCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 
-/**
- * In "Shop; street; card; transaction number" only the first part is a name. Taking all of it would make a new shop out of
- * every row. Parts that only say how it was paid are skipped.
- */
-function namePart(raw: string): string {
-  if (!raw.includes(';')) return raw
-  const parts = raw.slice(0, LONGEST).split(';')
-  return parts.find((part) => /\p{L}{2}/u.test(stripNoise(part))) ?? raw
-}
+/** The amount says in which direction the money went: an office that sends bills also pays money back. */
+export function cleanMerchant(raw: string, amount?: number): CleanedMerchant {
+  const { found, shop } = lookAt(raw, amount)
+  const known = { category: found?.trust === 'sure' ? found.category : null, proposal: found?.trust === 'ask' ? found.category : null }
+  // The star keeps shops of the catalogue apart from names made of the text, which never contain one. See merchantKeys.
+  if (shop) return { key: `*${toKey(shop)}`, name: shop, ...known }
 
-export function cleanMerchant(raw: string): CleanedMerchant {
-  const part = namePart(raw)
-  const stripped = stripNoise(part)
-  const upper = part.slice(0, LONGEST).toUpperCase().replace(/\s+/g, ' ')
-  const shop = SHOPS.find((s) => s.match.test(stripped)) ?? SHOPS.find((s) => s.match.test(upper))
-  if (shop?.name) return { key: toKey(shop.name), name: shop.name, category: shop.category ?? null }
-
-  let text = stripped
+  let text = stripNoise(namePart(raw))
   // Drop a town at the end, but never the whole name.
   for (let i = 0; i < 2; i++) {
-    const shorter = text.replace(new RegExp(`[ ,]+(?:${PLACES})$`), '').trim()
+    const shorter = text.replace(TOWN_AT_THE_END, '').trim()
     if (shorter.length >= 3) text = shorter
   }
   const name = titleCase(text) || 'Unknown'
-  return { key: toKey(name) || 'UNKNOWN', name, category: shop?.category ?? null }
+  return { key: toKey(name) || 'UNKNOWN', name, ...known }
 }
+
+/**
+ * The keys a household may know this shop by, the one to use first in front. Rules, bills and history hang on a merchant,
+ * so whoever has it from before the catalogue keeps it, under the name it had. A household that started later has the
+ * keys with a star: there "Coop" is only Coop, and "Coop Mobile" does not end up in it because it was called so once.
+ */
+export const merchantKeys = (raw: string, { key }: CleanedMerchant): string[] => [...new Set([bookingShopKey(raw), key.replace('*', ''), key])]

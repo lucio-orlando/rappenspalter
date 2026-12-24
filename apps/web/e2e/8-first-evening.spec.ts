@@ -16,7 +16,7 @@ test('two people with nothing yet: first file, first month, first shop taught, a
   const shop = await guest.getByRole('heading', { level: 2 }).first().textContent()
   await guest.getByRole('radio').first().click()
   await guest.getByRole('button', { name: /^Accept / }).click()
-  await expect(guest.getByRole('heading', { level: 2 }).first()).not.toHaveText(shop!)
+  await expect(guest.getByRole('heading', { level: 2, name: shop!, exact: true })).toHaveCount(0)
   await guest.getByRole('link', { name: 'Month', exact: true }).click()
   await expect(guest.getByRole('heading', { level: 1 })).toContainText(/CHF\s\S+/)
   await inspect(guest, 'the first month')

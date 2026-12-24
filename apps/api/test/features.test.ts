@@ -85,7 +85,7 @@ describe('a year in one file', () => {
     const lines = text.split('\r\n')
     expect(lines[0]).toBe('\uFEFFDate;Shop;Category;Amount;Currency;Account;Kind;Visible to;Bank text')
     expect(lines).toHaveLength(6) // a header, four rows, and the end of the last line
-    expect(lines[1]).toMatch(/^2026-01-01;Coop;Groceries;-2\.00;CHF;Lea;Row;Both;/)
+    expect(lines[1]).toMatch(/^2026-01-01;Coop;Groceries: Supermarket;-2\.00;CHF;Lea;Row;Both;/)
     expect(text).toContain('"ZAHNARZT ""AM TOR""; AARAU"')
     expect(text).toContain(`'=HYPERLINK`)
     expect(text).not.toMatch(/steam/i)
