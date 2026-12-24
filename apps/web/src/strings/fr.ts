@@ -478,6 +478,7 @@ export const written: Words = {
     noSpending: 'Pas une dépense', nothing: (typed) => `Il n’y a pas de catégorie pour « ${typed} ».`,
     addLead: 'La créer maintenant ? Tu pourras la modifier plus tard sous Ménage.', addAlso: (typed) => `Aucune ne convient ? Crée « ${typed} » comme catégorie à part.`,
     addFlexible: 'Créer comme flexible', addFixed: 'Créer comme fixe',
+    hidden: (name) => `${name} : catégorie masquée.`, showAgain: 'L’afficher de nouveau et la prendre',
     back: 'Retour à toutes les catégories', inGeneral: (name) => `${name}, en général`, everythingIn: (name) => `Tout dans ${name}`,
     addTo: (name) => `Ajouter à ${name}`, addAlsoTo: (typed, name) => `Aucune ne convient ? Ajoute « ${typed} » à ${name}.`,
   },
@@ -493,7 +494,7 @@ export const written: Words = {
     partHint: (name) => `Elle compte dans ${name}. Tu la vois en ouvrant ${name}.`,
     hide: 'Masquer', show: 'Afficher de nouveau', hidden: 'Masquée', wasHidden: (name) => `${name} : catégorie masquée.`, shown: (name) => `${name} est de retour.`,
     hideHint: 'Elle n’est plus proposée, et les nouvelles écritures n’y vont plus. Celles qui s’y trouvent restent et comptent toujours.',
-    partCount: (n) => count(n, 'sous-catégorie', 'sous-catégories'), edit: 'Renommer ou masquer', rename: 'Renommer',
+    partCount: (n) => count(n, 'sous-catégorie', 'sous-catégories'), someOf: (n, all) => `${n} sur ${all}`, edit: 'Renommer ou masquer', rename: 'Renommer',
     parts: 'Sous-catégories', rest: 'Sans sous-catégorie', change: 'Modifier les catégories', count: (n) => `${n} catégories, les mêmes pour vous deux.`,
   },
 

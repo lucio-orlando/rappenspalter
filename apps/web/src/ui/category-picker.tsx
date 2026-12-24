@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { useCategories } from '../lib/queries.ts'
 import { t } from '../strings.ts'
 import { CONTROL, cx } from './basics.tsx'
-import { isTouch, Picker, type PickerProps } from './category-picker/picker.tsx'
+import { isTouch } from './category-picker/option.tsx'
+import { Picker, type PickerProps } from './category-picker/picker.tsx'
 import { Dialog } from './dialog.tsx'
 
 /** Looks like the other fields, says what is chosen, and opens the picker. */
@@ -14,7 +15,10 @@ export function CategoryField({ id, label, describedBy, ...picker }: PickerProps
   const text = chosen ?? t.picker.title
   return (
     <>
-      <button type="button" id={id} aria-label={`${label}: ${text}`} aria-describedby={describedBy} aria-haspopup="dialog" onClick={() => setOpen(true)} className={cx(CONTROL, 'flex items-center justify-between gap-3 py-1.5 text-left leading-tight')}>
+      <button type="button" id={id} aria-label={`${label}: ${text}`} aria-describedby={describedBy} aria-haspopup="dialog" onClick={() => setOpen(true)}
+        // Enter that picked something and is still held down must not open the window again.
+        onKeyDown={(event) => event.repeat && event.key === 'Enter' && event.preventDefault()}
+        className={cx(CONTROL, 'flex items-center justify-between gap-3 py-1.5 text-left leading-tight')}>
         <span className={cx('min-w-0 break-words', !chosen && 'text-quiet')}>{text}</span>
         <svg aria-hidden viewBox="0 0 12 8" className="w-3 shrink-0 fill-none stroke-quiet stroke-2"><path d="m1 1.500 5 5 5-5" /></svg>
       </button>

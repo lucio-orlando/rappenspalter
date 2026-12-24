@@ -469,6 +469,7 @@ export const t: Words = {
     noSpending: 'Non è una spesa', nothing: (typed) => `Non c’è una categoria per «${typed}».`,
     addLead: 'Crearla ora? Puoi cambiarla più tardi sotto Famiglia.', addAlso: (typed) => `Nessuna va bene? Crea «${typed}» come categoria a sé.`,
     addFlexible: 'Crea come flessibile', addFixed: 'Crea come fissa',
+    hidden: (name) => `${name}: categoria nascosta.`, showAgain: 'Mostrala di nuovo e usala',
     back: 'Torna a tutte le categorie', inGeneral: (name) => `${name}, in generale`, everythingIn: (name) => `Tutto in ${name}`,
     addTo: (name) => `Aggiungi a ${name}`, addAlsoTo: (typed, name) => `Nessuna va bene? Aggiungi «${typed}» a ${name}.`,
   },
@@ -484,7 +485,7 @@ export const t: Words = {
     partHint: (name) => `Conta in ${name}. La vedi quando apri ${name}.`,
     hide: 'Nascondi', show: 'Mostra di nuovo', hidden: 'Nascosta', wasHidden: (name) => `${name}: categoria nascosta.`, shown: (name) => `${name} è tornata.`,
     hideHint: 'Non viene più proposta, e i movimenti nuovi non ci vanno più. Quelli che contiene restano e contano ancora.',
-    partCount: (n) => count(n, 'sottocategoria', 'sottocategorie'), edit: 'Rinomina o nascondi', rename: 'Rinomina',
+    partCount: (n) => count(n, 'sottocategoria', 'sottocategorie'), someOf: (n, all) => `${n} di ${all}`, edit: 'Rinomina o nascondi', rename: 'Rinomina',
     parts: 'Sottocategorie', rest: 'Senza sottocategoria', change: 'Cambia le categorie', count: (n) => `${n} categorie, le stesse per entrambi.`,
   },
 

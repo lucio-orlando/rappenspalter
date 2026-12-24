@@ -1,6 +1,9 @@
 import { type ReactNode, useId } from 'react'
 import { cx } from '../basics.tsx'
 
+/** On a phone the keyboard would cover the list, and most people only need a tap. */
+export const isTouch = () => window.matchMedia('(pointer: coarse)').matches
+
 export interface Option {
   key: string
   /** The whole name, for people who do not see what is around it. */
@@ -14,10 +17,13 @@ export interface Option {
   take: () => void
 }
 
-/** The focus stays in the search. The arrows move a mark, as in every other search. */
+/**
+ * The second click of a double one takes nothing. Quick taps on two places also count as a double one,
+ * so with a finger only the pause after a new level helps. The focus stays in the search. The arrows move a mark, as in every other search.
+ */
 export const OptionButton = ({ option, id, active, marked, className }: { option: Option; id: string; active: boolean; marked: boolean; className?: string | undefined }) => (
   <button
-    type="button" role="option" id={id} tabIndex={-1} aria-label={option.label} aria-selected={option.chosen} data-active={active} data-key={option.key} onClick={option.take}
+    type="button" role="option" id={id} tabIndex={-1} aria-label={option.label} aria-selected={option.chosen} data-active={active} data-key={option.key} onClick={(event) => (event.detail <= 1 || isTouch()) && option.take()}
     className={cx(
       // Room above and below, so that nothing hides under the search.
       'flex min-h-12 min-w-11 scroll-mt-32 scroll-mb-4 items-center justify-between gap-1.5 rounded-sm border px-2.5 py-1.5 text-left leading-tight transition-colors duration-100',

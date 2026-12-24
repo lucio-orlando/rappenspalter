@@ -468,6 +468,7 @@ export const t: Words = {
     noSpending: 'No es un gasto', nothing: (typed) => `No hay ninguna categoría para «${typed}».`,
     addLead: '¿Crearla ahora? Puedes cambiarla después en Hogar.', addAlso: (typed) => `¿Ninguna encaja? Crea «${typed}» como categoría propia.`,
     addFlexible: 'Crear como flexible', addFixed: 'Crear como fija',
+    hidden: (name) => `${name}: categoría oculta.`, showAgain: 'Mostrarla de nuevo y usarla',
     back: 'Volver a todas las categorías', inGeneral: (name) => `${name}, en general`, everythingIn: (name) => `Todo en ${name}`,
     addTo: (name) => `Añadir a ${name}`, addAlsoTo: (typed, name) => `¿Ninguna encaja? Añade «${typed}» a ${name}.`,
   },
@@ -483,7 +484,7 @@ export const t: Words = {
     partHint: (name) => `Cuenta en ${name}. La ves cuando abres ${name}.`,
     hide: 'Ocultar', show: 'Mostrar de nuevo', hidden: 'Oculta', wasHidden: (name) => `${name}: categoría oculta.`, shown: (name) => `${name} ha vuelto.`,
     hideHint: 'Ya no se ofrece, y los movimientos nuevos no van a ella. Los que contiene se quedan y siguen contando.',
-    partCount: (n) => count(n, 'subcategoría', 'subcategorías'), edit: 'Cambiar nombre u ocultar', rename: 'Cambiar nombre',
+    partCount: (n) => count(n, 'subcategoría', 'subcategorías'), someOf: (n, all) => `${n} de ${all}`, edit: 'Cambiar nombre u ocultar', rename: 'Cambiar nombre',
     parts: 'Subcategorías', rest: 'Sin subcategoría', change: 'Cambiar las categorías', count: (n) => `${n} categorías, las mismas para los dos.`,
   },
 

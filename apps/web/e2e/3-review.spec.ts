@@ -89,13 +89,13 @@ test('review offers every category, and then its subcategories, but asks for nei
 })
 
 /** The first question comes with this proposal. */
-async function propose(page: Page, key: string) {
+async function propose(page: Page, key: string, second?: string) {
   const id = ((await (await page.request.get('/api/categories')).json()) as { id: string; key: string }[]).find((c) => c.key === key)!.id
   await page.route('**/api/review', async (route) => {
     const response = await route.fetch()
     const review = (await response.json()) as ReviewDto
     const first = review.groups[0]!
-    await route.fulfill({ response, json: { ...review, groups: [{ ...first, confident: true, likely: [id, ...first.likely.filter((other) => other !== id)].slice(0, 6) }, ...review.groups.slice(1)] } })
+    await route.fulfill({ response, json: { ...review, groups: [{ ...first, confident: true, likely: [id, ...(second ? [second] : []), ...first.likely.filter((other) => other !== id)].slice(0, 6) }, ...review.groups.slice(1)] } })
   })
   await page.goto('/review')
   await settled(page)
@@ -120,6 +120,30 @@ test('a proposed subcategory is accepted with one click', async ({ lea }) => {
   await expect(heading).not.toHaveText(name)
   await lea.getByRole('button', { name: 'Undo' }).first().click()
   await expect(heading).toHaveText(name)
+})
+
+test('a marked choice keeps its subcategory, and the focus is never lost with the subcategories', async ({ lea }) => {
+  const made = await lea.request.post('/api/categories', { data: { name: 'Curling', parentId: null, kind: 'FLEXIBLE' }, headers: { 'x-rappen': '1' } })
+  const curling = ((await made.json()) as { id: string }).id
+  await propose(lea, 'leisure', curling)
+  const more = lea.getByRole('button', { name: 'More exactly' })
+  const parts = lea.getByRole('group', { name: 'More exactly, if you like' })
+  await more.click()
+  await parts.getByRole('button', { name: 'Cinema' }).click()
+  const accept = lea.getByRole('button', { name: 'Accept Leisure: Cinema' })
+  await lea.getByRole('radio', { name: 'Leisure: Cinema' }).click()
+  await expect(accept).toBeVisible()
+  await lea.keyboard.press('1')
+  await expect(accept).toBeVisible()
+  // Curling has no subcategories, so the button goes away while it has the focus.
+  await more.focus()
+  await lea.keyboard.press('2')
+  await expect(more).toHaveCount(0)
+  await expect(lea.getByRole('button', { name: 'Accept Curling' })).toBeFocused()
+  await lea.keyboard.press('1')
+  await parts.getByRole('button', { name: 'Cinema' }).focus()
+  await lea.keyboard.press('2')
+  await expect(lea.getByRole('button', { name: 'Accept Curling' })).toBeFocused()
 })
 
 for (const [width, height] of [[390, 844], [360, 740]] as const) {

@@ -117,12 +117,21 @@ function Group({ item, review }: { item: GroupItem; review: ReturnType<typeof us
     if (id !== picked) acceptButton.current?.focus({ preventScroll: true })
   }
   const accept = () => picked && review.accept(item, picked, always)
+  const moreButton = useRef<HTMLButtonElement>(null)
+  /** The marked one keeps its subcategory. What goes away with the old choice hands the focus on. */
+  const choose = (id: string) => {
+    if (id === marked) return
+    const at = document.activeElement
+    const stays = partsOf(byId.get(id)?.parentId ?? id).some(isOffered)
+    if (partList.current?.contains(at) || (at === moreButton.current && !stays)) acceptButton.current?.focus({ preventScroll: true })
+    setPicked(id)
+  }
   const step = (by: number) => {
     const at = marked ? choices.indexOf(marked) : by > 0 ? -1 : choices.length
-    setPicked(choices[(at + by + choices.length) % choices.length]!)
+    choose(choices[(at + by + choices.length) % choices.length]!)
   }
   useKeys({
-    ...Object.fromEntries(choices.map((id, i) => [String(i + 1), () => setPicked(id)])),
+    ...Object.fromEntries(choices.map((id, i) => [String(i + 1), () => choose(id)])),
     Enter: accept,
     ArrowDown: () => step(1),
     ArrowUp: () => step(-1),
@@ -158,7 +167,7 @@ function Group({ item, review }: { item: GroupItem; review: ReturnType<typeof us
         <div className="-mt-2 flex min-h-11 items-center justify-between gap-4">
           <h3 className="font-semibold">{r.question}</h3>
           {parts.length > 0 && (
-            <Button kind="quiet" className="shrink-0" aria-expanded={exact} onClick={() => setExact(!exact)}>
+            <Button ref={moreButton} kind="quiet" className="shrink-0" aria-expanded={exact} onClick={() => setExact(!exact)}>
               {r.more}
               <svg aria-hidden viewBox="0 0 12 8" className={cx('w-3 shrink-0 fill-none stroke-current stroke-2 transition-transform duration-150', exact && 'rotate-180')}><path d="m1 1.500 5 5 5-5" /></svg>
             </Button>
@@ -173,7 +182,7 @@ function Group({ item, review }: { item: GroupItem; review: ReturnType<typeof us
                 type="button"
                 role="radio"
                 aria-checked={active}
-                onClick={() => setPicked(id)}
+                onClick={() => choose(id)}
                 className={cx(
                   'flex min-h-14 items-center gap-3 rounded-sm border px-3 py-2 text-left leading-tight transition-colors duration-150 md:min-h-12 md:rounded-none md:border-0 md:border-b md:border-rule',
                   active ? 'border-green bg-green font-semibold text-on-green md:border-green' : 'border-edge hover:bg-rule/50',

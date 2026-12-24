@@ -27,6 +27,10 @@ export function CategoriesScreen() {
   const [open, setOpen] = useState<Open | null>(null)
   const [typed, setTyped] = useState('')
   const [unfolded, setUnfolded] = useState<ReadonlySet<string>>(new Set())
+  /** A search opens what fits. Without it everything is as it was before. */
+  const [foundOpen, setFoundOpen] = useState<ReadonlySet<string>>(new Set())
+  const searchField = useRef<HTMLInputElement>(null)
+  const edited = useRef<string | null>(null)
   /** What was just added gets the focus when the window closes. */
   const added = useRef<string | null>(null)
   if (error) return <ErrorNote error={error} onRetry={() => void refetch()} />
@@ -38,7 +42,8 @@ export function CategoriesScreen() {
   const partsIn = (main: CategoryDto) => {
     const parts = partsOf(main.id)
     const fitting = parts.filter((part) => found.has(part.id))
-    return hiddenLast(fitting.length > 0 ? fitting : parts)
+    const isPart = fitting.length > 0 && fitting.length < parts.length
+    return isPart ? { parts: hiddenLast(fitting), fitting: fitting.length, count: parts.length } : { parts: hiddenLast(parts), count: parts.filter((part) => !part.hidden).length }
   }
   // While searching, the best match comes first. Otherwise everything has its place.
   const listed = searching ? [...new Set(results.map((id) => byId.get(id)!.parentId ?? id))].map((id) => byId.get(id)!) : mains
@@ -46,13 +51,17 @@ export function CategoriesScreen() {
   const search = (text: string) => {
     setTyped(text)
     const hits = new Set(text.trim() ? searchCategories(list, text, () => true) : [])
-    setUnfolded(new Set(mains.filter((main) => partsOf(main.id).some((part) => hits.has(part.id))).map((main) => main.id)))
+    setFoundOpen(new Set(mains.filter((main) => partsOf(main.id).some((part) => hits.has(part.id))).map((main) => main.id)))
   }
-  const toggle = (id: string) => setUnfolded((before) => {
+  const toggle = (id: string) => (searching ? setFoundOpen : setUnfolded)((before) => {
     const next = new Set(before)
     if (!next.delete(id)) next.add(id)
     return next
   })
+  const openWindow = (next: Open) => {
+    edited.current = next.what === 'edit' ? next.category.id : null
+    setOpen(next)
+  }
   const onAdded = ({ id, parentId }: CategoryDto) => {
     added.current = id
     // The search may not fit what is new.
@@ -65,10 +74,10 @@ export function CategoriesScreen() {
       <ScreenTitle>{c.title}</ScreenTitle>
       <p className="mt-2 max-w-xl text-quiet">{c.lead(me?.partnerName ?? '')}</p>
       <div className="mt-6 flex flex-wrap gap-3">
-        <div className="min-w-60 flex-1"><Input type="search" aria-label={t.picker.search} placeholder={t.picker.hint} value={typed} onChange={(e) => search(e.target.value)} /></div>
-        <Button kind="primary" onClick={() => setOpen({ what: 'new', parent: null })}>{c.add}</Button>
+        <div className="min-w-60 flex-1"><Input ref={searchField} type="search" aria-label={t.picker.search} placeholder={t.picker.hint} value={typed} onChange={(e) => search(e.target.value)} /></div>
+        <Button kind="primary" onClick={() => openWindow({ what: 'new', parent: null })}>{c.add}</Button>
       </div>
-      {searching && listed.length === 0 && <p role="status" className="mt-8 break-words text-quiet">{t.picker.nothing(typed.trim())}</p>}
+      <p role="status" className={searching && !results.length ? 'mt-8 break-words text-quiet' : 'sr-only'}>{!searching ? '' : results.length ? t.picker.found(results.length) : t.picker.nothing(typed.trim())}</p>
       {kinds.map(({ kind, name: heading }) => {
         const own = hiddenLast(listed.filter((main) => main.kind === kind))
         return own.length > 0 && (
@@ -77,7 +86,7 @@ export function CategoriesScreen() {
             {!searching && <p className="text-small text-quiet">{c.about[kind]}</p>}
             <ul className="mt-3 border-t border-rule">
               {own.map((main) => (
-                <Main key={main.id} main={main} parts={partsIn(main)} count={partsOf(main.id).filter((part) => !part.hidden).length} isOpen={unfolded.has(main.id)} onToggle={() => toggle(main.id)} onOpen={setOpen} />
+                <Main key={main.id} main={main} {...partsIn(main)} isOpen={(searching ? foundOpen : unfolded).has(main.id)} onToggle={() => toggle(main.id)} onOpen={openWindow} />
               ))}
             </ul>
           </section>
@@ -88,7 +97,9 @@ export function CategoriesScreen() {
         onClose={() => setOpen(null)}
         title={open?.what === 'edit' ? name(open.category.id) : open?.parent ? c.newIn(open.parent.name) : c.add}
         onCloseAutoFocus={(event) => {
-          const place = added.current && document.getElementById(rowId(added.current))
+          const gone = edited.current !== null && !document.getElementById(rowId(edited.current))
+          // With its new name it may not fit the search any more.
+          const place = added.current ? document.getElementById(rowId(added.current)) : gone ? searchField.current : null
           added.current = null
           if (!place) return
           event.preventDefault()
@@ -103,14 +114,16 @@ export function CategoriesScreen() {
 }
 
 /** One line until it is opened. Inside are its subcategories, and what can be done with it. */
-function Main({ main, parts, count, isOpen, onToggle, onOpen }: { main: CategoryDto; parts: CategoryDto[]; count: number; isOpen: boolean; onToggle: () => void; onOpen: (open: Open) => void }) {
+function Main({ main, parts, fitting, count, isOpen, onToggle, onOpen }: { main: CategoryDto; parts: CategoryDto[]; fitting?: number; count: number; isOpen: boolean; onToggle: () => void; onOpen: (open: Open) => void }) {
   const edit = mayHide(main) ? c.edit : c.rename
+  /** While searching, how many of them fit. */
+  const say = (all: number | string) => (fitting ? c.someOf(fitting, all) : all)
   return (
     <li className="border-b border-rule">
       <button type="button" id={rowId(main.id)} aria-expanded={isOpen} onClick={onToggle} className={cx('flex min-h-12 w-full items-center justify-between gap-4 py-1.5 text-left font-medium', main.hidden && 'text-quiet')}>
         <span className="min-w-0 break-words">{main.name}</span>{' '}
         <span className="flex shrink-0 items-center gap-3 font-normal text-quiet tabular-nums">
-          {count > 0 && <span><span aria-hidden>{count}</span><span className="sr-only">{c.partCount(count)}</span></span>}{' '}
+          {count > 0 && <span><span aria-hidden>{say(count)}</span><span className="sr-only">{say(c.partCount(count))}</span></span>}{' '}
           {main.hidden && <span className="text-small">{c.hidden}</span>}
           <svg aria-hidden viewBox="0 0 12 8" className={cx('w-3 fill-none stroke-quiet stroke-2 transition-transform duration-150', isOpen && 'rotate-180')}><path d="m1 1.500 5 5 5-5" /></svg>
         </span>

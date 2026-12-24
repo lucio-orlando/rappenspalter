@@ -467,6 +467,7 @@ export const t = {
     noSpending: 'Not spending', nothing: (typed: string) => `There is no category for “${typed}”.`,
     addLead: 'Add it now? You can change it later under Household.', addAlso: (typed: string) => `None of these? Add “${typed}” as a category of its own.`,
     addFlexible: 'Add as flexible', addFixed: 'Add as fixed',
+    hidden: (name: string) => `${name} is hidden.`, showAgain: 'Show it again and take it',
     back: 'Back to all categories', inGeneral: (name: string) => `${name}, in general`, everythingIn: (name: string) => `Everything in ${name}`,
     addTo: (name: string) => `Add to ${name}`, addAlsoTo: (typed: string, name: string) => `None of these? Add “${typed}” to ${name}.`,
   },
@@ -482,7 +483,7 @@ export const t = {
     partHint: (name: string) => `It counts into ${name}. You see it when you open ${name}.`,
     hide: 'Hide it', show: 'Show it again', hidden: 'Hidden', wasHidden: (name: string) => `${name} is hidden.`, shown: (name: string) => `${name} is back.`,
     hideHint: 'It is not offered any more, and new rows are not sorted into it. Rows that are in it stay and still count.',
-    partCount: (n: number) => count(n, 'subcategory', 'subcategories'), edit: 'Rename or hide', rename: 'Rename',
+    partCount: (n: number) => count(n, 'subcategory', 'subcategories'), someOf: (n: number, all: number | string) => `${n} of ${all}`, edit: 'Rename or hide', rename: 'Rename',
     parts: 'Subcategories', rest: 'Without a subcategory', change: 'Change categories', count: (n: number) => `${n} categories, the same for both of you.`,
   },
 

@@ -465,6 +465,7 @@ export const t: Words = {
     noSpending: 'Keine Ausgabe', nothing: (typed) => `Es gibt keine Kategorie für «${typed}».`,
     addLead: 'Jetzt anlegen? Du kannst sie später unter Haushalt ändern.', addAlso: (typed) => `Nichts dabei? Lege «${typed}» als eigene Kategorie an.`,
     addFlexible: 'Als flexibel anlegen', addFixed: 'Als fest anlegen',
+    hidden: (name) => `${name} ist ausgeblendet.`, showAgain: 'Wieder zeigen und nehmen',
     back: 'Zurück zu allen Kategorien', inGeneral: (name) => `${name}, allgemein`, everythingIn: (name) => `Alles in ${name}`,
     addTo: (name) => `Zu ${name} hinzufügen`, addAlsoTo: (typed, name) => `Nichts dabei? Füge «${typed}» zu ${name} hinzu.`,
   },
@@ -480,7 +481,7 @@ export const t: Words = {
     partHint: (name) => `Sie zählt zu ${name}. Du siehst sie, wenn du ${name} öffnest.`,
     hide: 'Ausblenden', show: 'Wieder zeigen', hidden: 'Ausgeblendet', wasHidden: (name) => `${name} ist ausgeblendet.`, shown: (name) => `${name} ist wieder da.`,
     hideHint: 'Sie wird nicht mehr angeboten, und neue Buchungen kommen nicht mehr hinein. Was darin ist, bleibt und zählt weiter.',
-    partCount: (n) => count(n, 'Unterkategorie', 'Unterkategorien'), edit: 'Umbenennen oder ausblenden', rename: 'Umbenennen',
+    partCount: (n) => count(n, 'Unterkategorie', 'Unterkategorien'), someOf: (n, all) => `${n} von ${all}`, edit: 'Umbenennen oder ausblenden', rename: 'Umbenennen',
     parts: 'Unterkategorien', rest: 'Ohne Unterkategorie', change: 'Kategorien ändern', count: (n) => `${n} Kategorien, für euch beide die gleichen.`,
   },
 

@@ -13,7 +13,7 @@ const look = async (page: Page, where: string) => {
 const idOf = async (page: Page, key: string) => ((await (await page.request.get('/api/categories')).json()) as { id: string; key: string }[]).find((c) => c.key === key)!.id
 const save = (page: Page, name: string | RegExp) => page.getByRole('dialog').getByRole('button', { name }).click()
 
-const fold = (page: Page, name: string) => page.getByRole('main').getByRole('button', { name: new RegExp(`^${name}( \\d+ subcategor(y|ies))?( Hidden)?$`) })
+const fold = (page: Page, name: string) => page.getByRole('main').getByRole('button', { name: new RegExp(`^${name}( (\\d+ of )?\\d+ subcategor(y|ies))?( Hidden)?$`) })
 
 test('own categories and subcategories: add, rename, hide', async ({ lea, marco, problems }) => {
   await lea.goto('/household')
@@ -80,6 +80,9 @@ test('two hundred categories are a short page, and the search opens what fits', 
   await expect(fold(lea, 'Car and motorbike')).toHaveAttribute('aria-expanded', 'true')
   await expect(lea.getByRole('list', { name: 'Car and motorbike' }).getByRole('listitem')).toHaveText(['Fuel'])
   await expect(fold(lea, 'Groceries')).toHaveCount(0)
+  // The number must not say nine above a list of one.
+  await expect(fold(lea, 'Car and motorbike')).toHaveAccessibleName(/^Car and motorbike 1 of \d+ subcategories$/)
+  await expect(lea.getByRole('main').getByRole('status')).toHaveText('1 found')
   await look(lea, 'categories found')
   // What is added shows up, also when it is not what was searched for.
   await lea.getByRole('button', { name: 'Add a subcategory' }).click()
@@ -99,6 +102,24 @@ test('two hundred categories are a short page, and the search opens what fits', 
   await expect(lea.getByText('There is no category for “xylophone”.')).toBeVisible()
   await search.fill('')
   await expect(fold(lea, 'Groceries')).toHaveAttribute('aria-expanded', 'false')
+})
+
+test('a search leaves the page as it was, and the focus somewhere useful', async ({ lea }) => {
+  expect((await lea.request.post('/api/categories', { data: { name: 'Quidditch', parentId: await idOf(lea, 'gifts') }, headers: { 'x-rappen': '1' } })).status()).toBe(201)
+  await lea.goto('/categories')
+  await fold(lea, 'Groceries').click()
+  const search = lea.getByRole('searchbox', { name: 'Search a category' })
+  await search.fill('quidditch')
+  await expect(lea.getByRole('list', { name: 'Gifts' })).toBeVisible()
+  await search.fill('')
+  await expect(fold(lea, 'Groceries')).toHaveAttribute('aria-expanded', 'true')
+  await expect(fold(lea, 'Gifts')).toHaveAttribute('aria-expanded', 'false')
+  await search.fill('quidditch')
+  await lea.getByRole('button', { name: 'Quidditch', exact: true }).click()
+  await lea.getByRole('dialog').getByLabel('Name').fill('Broomball')
+  await save(lea, 'Save')
+  await expect(lea.getByRole('button', { name: /^(Quidditch|Broomball)$/ })).toHaveCount(0)
+  await expect(search).toBeFocused()
 })
 
 test('hidden ones go to the end, and changing one leaves everything where it was', async ({ lea, problems }) => {

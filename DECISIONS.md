@@ -121,7 +121,8 @@ Ranked by money or time saved in a year against the effort, and by how well they
 - **The picker opens at the subcategories only when one of them is chosen.** With "Groceries" chosen it opens at the categories: whoever comes to correct it mostly wants another one, and would have to go back first.
 - **Escape takes one thing back at a time:** the search, the level, the window. The window keeps its height, so nothing jumps under the finger.
 - **The search knows common words,** in every language: "tanken" or "essence" lead to Car and motorbike: Fuel. A name typed in full comes first of all, and a name comes before another word for something.
-- **What is missing can be added while sorting,** as a category of its own, or inside a category as a subcategory of it. Not in the filter, where nobody wants a new one.
+- **What is missing can be added while sorting,** as a category of its own, or inside a category as a subcategory of it. Not in the filter, where nobody wants a new one. A hidden one is not added twice: the picker says that it is hidden, and shows it again and takes it with one click.
+- **A double click opens a category and picks nothing,** and Enter held down decides once. For a moment after a level opens, taps do nothing.
 - **In Review, subcategories come only when asked for.** "More exactly" stands beside the question, where the bar at the bottom of a phone never covers it. Before, they unfolded with every category somebody pointed at, up to thirteen buttons that moved everything below. Accept takes the proposal as it is, also a subcategory.
 - **The page of categories is folded,** one line per category with the number of its subcategories. The search opens what fits. Hidden ones stay on the page, after the others: behind a button nobody would find them again.
 - **On a phone the search does not take the focus,** because the keyboard would cover the list.

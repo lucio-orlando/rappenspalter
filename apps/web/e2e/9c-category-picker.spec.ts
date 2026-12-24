@@ -201,10 +201,143 @@ test('with a finger the list stays free of the keyboard', async ({ browser }) =>
   await expect(picker.getByRole('option', { name: 'Everything in Groceries' })).toBeFocused()
   await picker.getByRole('button', { name: 'Back to all categories' }).tap()
   await expect(mainOption(picker, 'Groceries')).toBeFocused()
+  // A double tap opens the category, and does not take what comes up under the finger.
+  // Taps by place do not wait until the list listens again after the way back.
+  await page.waitForTimeout(400)
+  const { x, y, width, height } = (await mainOption(picker, 'Travel').boundingBox())!
+  for (let i = 0; i < 2; i++) await page.touchscreen.tap(x + width / 2, y + height / 2)
+  await page.waitForTimeout(400)
+  await expect(picker.getByRole('option', { name: 'Everything in Travel' })).toBeVisible()
+  await picker.getByRole('button', { name: 'Back to all categories' }).tap()
   await mainOption(picker, 'Groceries').tap()
   await picker.getByRole('option', { name: 'Everything in Groceries' }).tap()
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Groceries')
   await context.close()
+})
+
+test('a second click or a held Enter never picks what nobody has seen', async ({ lea }) => {
+  const picker = await openRow(lea)
+  const heading = picker.getByRole('heading', { name: 'Leisure', exact: true })
+  await mainOption(picker, 'Leisure').dblclick()
+  await expect(heading).toBeVisible()
+  await lea.waitForTimeout(400)
+  await expect(heading).toBeVisible()
+  await picker.getByRole('button', { name: 'Back to all categories' }).dblclick()
+  await lea.waitForTimeout(400)
+  await expect(mainOption(picker, 'Leisure')).toBeVisible()
+  // Held down, Enter opens once. Pressed again, it takes the category itself.
+  for (let i = 0; i < 4; i++) await lea.keyboard.down('Enter')
+  await lea.keyboard.up('Enter')
+  await expect(heading).toBeVisible()
+  for (let i = 0; i < 4; i++) await lea.keyboard.down('Enter')
+  await lea.keyboard.up('Enter')
+  // Nor does it open the window again from the field below.
+  await expect(picker).toHaveCount(0)
+  await expect(lea.getByRole('dialog').getByRole('button', { name: 'Category: Leisure' })).toBeFocused()
+})
+
+test('there is always something marked on the level that shows, and the level is said aloud', async ({ lea }) => {
+  const picker = await openRow(lea)
+  const search = picker.getByRole('combobox')
+  const status = picker.getByRole('status')
+  const marked = async () => {
+    const id = await search.getAttribute('aria-activedescendant')
+    return id ? picker.locator(`[id="${id}"]`).getAttribute('aria-label', { timeout: 2000 }) : null
+  }
+  await lea.keyboard.type('travel')
+  await expect(status).toHaveText(/^\d+ found$/)
+  await lea.keyboard.press('Enter')
+  await lea.getByRole('dialog').getByRole('button', { name: 'Category: Travel' }).click()
+  await expect(status).toHaveText('All categories')
+  const above = await search.getAttribute('aria-activedescendant')
+  await mainOption(picker, 'Travel').click()
+  await expect(status).toHaveText(/^Travel, \d+ subcategories$/)
+  // The same category in another place is another thing for a screen reader.
+  expect(await search.getAttribute('aria-activedescendant')).not.toBe(above)
+  await picker.getByRole('button', { name: 'Back to all categories' }).click()
+  await mainOption(picker, 'Leisure').click()
+  await search.fill('x')
+  await search.fill('')
+  expect(await marked()).toBe('Leisure, in general')
+  await picker.getByRole('option', { name: 'Leisure: Cinema', exact: true }).click()
+  await lea.getByRole('dialog').getByRole('button', { name: 'Category: Leisure: Cinema' }).click()
+  await search.fill('x')
+  await search.fill('')
+  expect(await marked()).toBe('Leisure: Cinema')
+  await picker.getByRole('button', { name: 'Back to all categories' }).click()
+  await search.fill('x')
+  await search.fill('')
+  expect(await marked()).toMatch(/^Leisure: Cinema, \d+ subcategories$/)
+})
+
+test('a hidden category is said to be hidden, and comes back with one click', async ({ lea }) => {
+  const all = (await (await lea.request.get('/api/categories')).json()) as { id: string; key: string; name: string }[]
+  const hide = async (key: string) => {
+    const { id, name } = all.find((c) => c.key === key)!
+    expect((await lea.request.put(`/api/categories/${id}`, { data: { name, hidden: true }, headers })).status()).toBeLessThan(300)
+  }
+  const isHidden = async (key: string) => ((await (await lea.request.get('/api/categories')).json()) as { key: string; hidden: boolean }[]).find((c) => c.key === key)!.hidden
+  // One that is hidden with its category, and one of its own.
+  await hide('education')
+  await hide('education.exams')
+  const picker = await openRow(lea)
+  await lea.keyboard.type('exams')
+  await expect(picker.getByText('Education: Exams is hidden.').first()).toBeVisible()
+  await expect(picker.getByText(/There is no category/)).toHaveCount(0)
+  await look(lea, 'picker with a hidden one')
+  await picker.getByRole('button', { name: 'Show it again and take it' }).click()
+  await expect(lea.getByRole('dialog')).toContainText('goes to Education: Exams.')
+  expect([await isHidden('education'), await isHidden('education.exams')]).toEqual([false, false])
+})
+
+test('what is typed inside a category can become a category of its own', async ({ lea }) => {
+  const picker = await openRow(lea)
+  await mainOption(picker, 'Leisure').click()
+  await lea.keyboard.type('Falconry')
+  await expect(picker.getByRole('button', { name: 'Add to Leisure' })).toBeVisible()
+  await picker.getByRole('button', { name: 'Back to all categories' }).click()
+  await expect(picker.getByRole('combobox')).toHaveValue('Falconry')
+  await expect(picker.getByRole('combobox')).toBeFocused()
+  await picker.getByRole('button', { name: 'Add as flexible' }).click()
+  await expect(lea.getByRole('dialog')).toContainText('goes to Falconry.')
+})
+
+test('sorting fits a small phone in every language, with the longest lists and names', async ({ guest }) => {
+  test.setTimeout(240_000)
+  await signIn(guest, 'lea')
+  const idOf = Object.fromEntries(((await (await guest.request.get('/api/categories')).json()) as { id: string; key: string }[]).map((c) => [c.key, c.id]))
+  const found: string[] = []
+  const check = async (where: string) => {
+    for (const size of [{ width: 360, height: 740 }, { width: 1440, height: 900 }]) {
+      await guest.setViewportSize(size)
+      found.push(...(await layout(guest)).map((problem) => `${where} at ${size.width}: ${problem}`))
+    }
+  }
+  for (const [language, { t }] of Object.entries({ de, it, es, fr, en })) {
+    await guest.request.put('/api/auth/language', { data: { language }, headers })
+    await guest.goto('/rows?month=2026-11')
+    await guest.getByRole('region').first().getByRole('button').first().click()
+    await guest.getByRole('dialog').getByRole('button', { name: new RegExp(`^${t.row.category}: `) }).click()
+    const picker = guest.getByRole('dialog', { name: t.picker.title })
+    const back = picker.getByRole('button', { name: t.picker.back })
+    for (const key of ['leisure', 'income', 'other-insurance', 'transport-pass', 'restaurants']) {
+      // The row may have a subcategory from an earlier test.
+      if (await back.isVisible()) await back.click()
+      await picker.locator(`[role=option][data-key="${idOf[key]}"]`).click()
+      await expect(back).toBeVisible()
+      await check(`${language} ${key}`)
+      for (const typed of ['Tierarztkostenrückerstattungsantragsgeld', 'a']) {
+        await picker.getByRole('combobox').fill(typed)
+        await check(`${language} ${key} with ${typed}`)
+      }
+      await picker.getByRole('combobox').fill('')
+    }
+    await back.click()
+    await picker.getByRole('combobox').fill('Origami origami origami')
+    await check(`${language} with nothing found`)
+  }
+  await guest.request.put('/api/auth/language', { data: { language: 'en' }, headers })
+  expect(found).toEqual([])
 })
 
 test('the longest lists fit a small phone in every language', async ({ guest }) => {
