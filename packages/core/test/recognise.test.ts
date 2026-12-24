@@ -165,6 +165,8 @@ describe('general words, card purchases and own accounts, in the languages of th
     ['+SVA Aargau AHV/IV Kinderzulagen', 'income.child-allowance'], ['+SVA Zürich AHV Rente', 'income.pension'], ['+Caisse de compensation rente AVS', 'income.pension'],
     ['+Ausgleichskasse AHV', 'income.pension'], ['+Unia Arbeitslosenkasse', 'income.benefits'], ['+Syna Arbeitslosenkasse Taggeld', 'income.benefits'],
     ['+Öffentliche Arbeitslosenkasse Kanton Aargau', 'income.benefits'], ['+Caisse de chômage Unia', 'income.benefits'], ['+Cassa disoccupazione', 'income.benefits'],
+    ['+Caisse cantonale de chômage', 'income.benefits'], ['+Cassa cantonale di disoccupazione', 'income.benefits'], ['+Caisse cantonale de compensation AVS', 'income.pension'], ['+Cassa cantonale di compensazione AVS', 'income.pension'], ['+Caisse AVS', 'income.pension'],
+    ['+Ausgleichskasse Zürich Mutterschaftsentschädigung', 'income.benefits'], ['+SVA Aargau Mutterschaftsentschädigung', 'income.benefits'], ['+Caisse de compensation allocation de maternité', 'income.benefits'],
     ['+Steuerverwaltung Verrechnungssteuer', 'income.tax-refund'], ['+Kantonales Steueramt Aargau Rückerstattung', 'income.tax-refund'],
     ['+Administration fiscale remboursement impôt anticipé', 'income.tax-refund'], ['+Kanton Aargau Besoldung Dezember', 'income.salary'], ['+Honorar Vortrag', 'income.side-job?'],
     ['+Muster AG Bonus 2026', 'income.bonus'], ['Kantonales Steueramt Aargau', 'taxes.cantonal'], ['Steuerverwaltung Kanton Bern', 'taxes.cantonal'],
