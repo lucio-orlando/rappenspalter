@@ -70,7 +70,9 @@ function Accounts({ me, go, busy }: StepProps) {
   if (error) return <ErrorNote error={error} onRetry={() => void refetch()} />
   if (!accounts) return <Loading><Placeholder className="h-10 w-96 max-w-full" /><Placeholder className="mt-8 h-64 max-w-md" /></Loading>
   const none = accounts.length === 0
-  const open = adding || none
+  // Once it is open it stays, with what is typed, also when the partner adds one meanwhile.
+  if (none && !adding) setAdding(true)
+  const open = adding
   const remove = (account: AccountDto) => act.mutate({ run: () => api.delete(`/accounts/${account.id}`), say: s.removed(account.name) })
   return (
     <>
@@ -90,7 +92,7 @@ function Accounts({ me, go, busy }: StepProps) {
           ))}
         </ul>
       )}
-      {open && <div className="mt-8"><AccountForm key={accounts.length} startOwner={none ? 'both' : 'me'} onAdded={() => setAdding(false)} /></div>}
+      {open && <div className="mt-8"><AccountForm startOwner={none ? 'both' : 'me'} onAdded={() => setAdding(false)} /></div>}
       <StepActions>
         <Button kind={open ? 'secondary' : 'primary'} disabled={busy} onClick={() => go('settings')}>{none ? s.later : s.next}</Button>
         {!open && <Button onClick={() => setAdding(true)}>{s.another}</Button>}

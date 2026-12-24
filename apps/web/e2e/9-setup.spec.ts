@@ -181,3 +181,20 @@ test('every step fits every size, in light and dark', async ({ guest }) => {
     await look(guest, 'one more account')
   }
 })
+
+test('an account that is being typed in stays when the partner adds one meanwhile', async ({ guest }) => {
+  expect((await guest.request.post(`${HOME}/api/auth/login`, { data: { email: 'anna@example.com', password: 'a long password' }, headers: { 'x-rappen': '1' } })).status()).toBe(204)
+  await guest.request.put(`${HOME}/api/setup/step`, { data: { step: 'accounts' }, headers: { 'x-rappen': '1' } })
+  const [one] = await (await guest.request.get(`${HOME}/api/accounts`)).json()
+  let accounts: object[] = []
+  await guest.route('**/api/accounts', (route) => (route.request().method() === 'GET' ? route.fulfill({ json: accounts }) : route.fulfill({ status: 409, json: { code: 'invalid' } })))
+  await guest.clock.install()
+  await guest.goto(`${HOME}/setup`)
+  await guest.getByLabel('Name', { exact: true }).fill('Household')
+  accounts = [one]
+  // Older than a few seconds, the list is asked for again when somebody comes back to the window.
+  await guest.clock.fastForward(20_000)
+  await guest.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
+  await expect(guest.getByText(one.name, { exact: true })).toBeVisible()
+  await expect(guest.getByLabel('Name', { exact: true })).toHaveValue('Household')
+})
