@@ -2,7 +2,8 @@ import { execFileSync } from 'node:child_process'
 import path from 'node:path'
 import type { TestProject } from 'vitest/node'
 
-const TEST_DB = 'rappenspalter_test'
+// Parts of the suite can run at the same time, each with a database of its own.
+const TEST_DB = process.env['RAPPEN_TEST_DB'] ?? 'rappenspalter_test'
 
 export default async function setup(project: TestProject) {
   // eslint-disable-next-line @typescript-eslint/ban-ts-comment

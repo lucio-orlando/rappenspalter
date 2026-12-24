@@ -1,79 +1,83 @@
 import { Injectable } from '@nestjs/common'
-import { hash, verify } from '@node-rs/argon2'
-import { isLanguage, type Language, lastCompleteMonth, type LoginOptionsDto, type MeDto, type SetupStep } from '@rappen/core'
+import { type Language, lastCompleteMonth, type LoginEventKind, type LoginOptionsDto, type MeDto, type SafetyDto, type SessionStateDto, type SetupStep } from '@rappen/core'
 import { Clock } from '../common/clock.js'
-import { AppError } from '../common/errors.js'
+import { AppError, notFound } from '../common/errors.js'
 import { PrismaService } from '../common/prisma.service.js'
+import { canMail, isDemo, isServer, passwordMinimum } from '../common/settings.js'
 import type { Viewer } from '../common/viewer.js'
 import { DEMO_EMAILS } from '../demo/people.js'
+import { Mailer } from '../mail/mailer.js'
+import { isKnown, type Login, markKnown } from './cookies.js'
+import { LoginLog } from './login-log.js'
+import { hashPassword, isPassword, isWeak, refuseWeak } from './passwords.js'
 import { LoginRateLimit } from './rate-limit.js'
-import { COOKIE, openSession, readCookie, sealSession, type Session, expiresAt, IDLE_MINUTES } from './session.js'
-
-export const isDemo = () => process.env['DEMO_MODE'] === 'true'
-
-/** A sealed cookie, and whether the browser keeps it when it closes. */
-export interface Login {
-  cookie: string
-  stay: boolean
-}
+import { SecondStep } from './second-step.service.js'
+import { IDLE_MINUTES, type SessionRow, Sessions } from './sessions.js'
+import type { Visitor } from './visitor.js'
 
 @Injectable()
 export class AuthService {
-  /** Compared against when the email is unknown, so both cases take equally long. */
-  private readonly decoy = hash('no such person')
-
   constructor(
     private readonly prisma: PrismaService,
     private readonly limit: LoginRateLimit,
     private readonly clock: Clock,
+    private readonly sessions: Sessions,
+    private readonly secondStep: SecondStep,
+    private readonly log: LoginLog,
+    private readonly mailer: Mailer,
   ) {}
 
-  seal(user: { id: string; sessionVersion: number }, stay = false): Login {
-    return { cookie: sealSession({ userId: user.id, version: user.sessionVersion, expires: expiresAt(stay, Date.now()), stay }), stay }
-  }
+  /** The password was right, or somebody has just chosen it. What comes next depends on where the app runs. */
+  enter = (userId: string, visitor: Visitor): Promise<Login> => this.sessions.open(userId, visitor, { next: isServer() ? 'second-step' : null })
 
-  async login(emailInput: string, password: string, stay: boolean, address: string): Promise<Login> {
+  async login(emailInput: string, password: string, stay: boolean, visitor: Visitor): Promise<Login> {
     const email = emailInput.trim().toLowerCase()
-    if (!(await this.limit.attempt(email, address))) throw new AppError('too-many-attempts')
-    const user = await this.prisma.user.findUnique({ where: { email }, select: { id: true, passwordHash: true, sessionVersion: true } })
-    const matches = await verify(user?.passwordHash ?? (await this.decoy), password)
-    if (!user?.passwordHash || !matches) throw new AppError('login-failed')
-    await this.limit.succeeded(email, address)
-    return this.seal(user, stay)
+    const user = await this.prisma.user.findUnique({ where: { email }, select: { id: true, householdId: true, name: true, email: true, language: true, passwordHash: true, totpKey: true } })
+    // A browser they have used before counts alone, so that strangers who guess cannot keep them out.
+    const who = user && isKnown(visitor.cookies, user.id) ? `known ${user.id}` : email
+    if (!(await this.limit.attempt(who, visitor.address))) throw new AppError('too-many-attempts')
+    if (!(await isPassword(user?.passwordHash, password)) || !user) {
+      if (user?.passwordHash) this.log.writeLater(user.id, 'wrong-password', visitor)
+      throw new AppError('login-failed')
+    }
+    await this.limit.succeeded(who, visitor.address)
+    // Chosen before the app moved to a server.
+    if (isServer() && (await isWeak(password, [user.name, user.email]))) throw new AppError('password-outdated')
+    const next = user.totpKey ? 'code' : isServer() ? 'second-step' : null
+    return next ? this.sessions.open(user.id, visitor, { stay, next }) : this.secondStep.complete({ user }, visitor, stay)
   }
 
-  /** Who a cookie belongs to. Null when there is none, it is forged, or its owner logged out. */
-  async viewerOf(cookies: string | undefined): Promise<Viewer | null> {
-    const session = this.sessionOf(cookies)
-    const user = session && (await this.prisma.user.findUnique({ where: { id: session.userId }, select: { id: true, householdId: true, sessionVersion: true, language: true } }))
-    if (!user || user.sessionVersion !== session.version) return null
-    return { userId: user.id, householdId: user.householdId, language: isLanguage(user.language) ? user.language : 'en' }
+  async state(cookies: string | undefined): Promise<SessionStateDto> {
+    const session = await this.sessions.find(cookies)
+    return { signedIn: !!session && !session.next, next: (session?.next ?? null) as SessionStateDto['next'] }
   }
 
-  private sessionOf(cookies: string | undefined): Session | null {
-    return openSession(readCookie(cookies, COOKIE), Date.now())
-  }
-
-  /** Somebody is there: the time without activity starts again. Null when there is nothing to renew. */
-  renew(cookies: string | undefined): Login | null {
-    const session = this.sessionOf(cookies)
-    return session && !session.stay ? this.seal({ id: session.userId, sessionVersion: session.version }) : null
+  /** Only this browser. */
+  async leave(cookies: string | undefined) {
+    const session = await this.sessions.find(cookies)
+    if (session) await this.sessions.end(session.id, session.userId)
   }
 
   /** Needs the old password, also at an open screen, and ends every other session. */
-  async changePassword(viewer: Viewer, cookies: string | undefined, current: string, next: string, address: string): Promise<Login> {
+  async changePassword(session: SessionRow, current: string, next: string, visitor: Visitor): Promise<Login> {
+    const { user } = session
     // Counted apart from the login, so that guessing here locks nobody out there.
-    const who = `password of ${viewer.userId}`
-    if (!(await this.limit.attempt(who, address))) throw new AppError('too-many-attempts')
-    const { passwordHash } = await this.prisma.user.findUniqueOrThrow({ where: { id: viewer.userId }, select: { passwordHash: true } })
-    if (!passwordHash || !(await verify(passwordHash, current))) throw new AppError('password-wrong')
-    await this.limit.succeeded(who, address)
-    const user = await this.prisma.user.update({
-      where: { id: viewer.userId },
-      data: { passwordHash: await hash(next), sessionVersion: { increment: 1 } },
-      select: { id: true, sessionVersion: true },
-    })
-    return this.seal(user, this.sessionOf(cookies)?.stay)
+    const who = `password of ${user.id}`
+    if (!(await this.limit.attempt(who, visitor.address))) throw new AppError('too-many-attempts')
+    const { passwordHash } = await this.prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { passwordHash: true } })
+    if (!(await isPassword(passwordHash, current))) throw new AppError('password-wrong')
+    await this.limit.succeeded(who, visitor.address)
+    await refuseWeak(next, user.name, user.email)
+    const newHash = await hashPassword(next)
+    await this.prisma.$transaction([
+      this.prisma.user.update({ where: { id: user.id }, data: { passwordHash: newHash } }),
+      this.prisma.session.deleteMany({ where: { userId: user.id } }),
+      // A link that is still in a mailbox must not undo this.
+      this.prisma.passwordReset.deleteMany({ where: { userId: user.id } }),
+    ])
+    await this.log.write(user.id, 'password-changed', visitor)
+    this.mailer.sendLater(user, 'passwordChanged')
+    return { ...(await this.sessions.open(user.id, visitor, { stay: session.stay })), known: markKnown(visitor.cookies, user.id) }
   }
 
   async options(): Promise<LoginOptionsDto> {
@@ -82,26 +86,42 @@ export class AuthService {
       this.prisma.user.count({ where: { passwordHash: null } }),
       isDemo() ? this.prisma.user.findMany({ where: { email: { in: Object.values(DEMO_EMAILS) } }, select: { name: true, email: true }, orderBy: { name: 'asc' } }) : [],
     ])
-    return { demo: demo.map(({ name, email }) => ({ name, email: email! })), fresh: people === 0, invited: waiting > 0 }
+    return { demo: demo.map(({ name, email }) => ({ name, email: email! })), fresh: people === 0, invited: waiting > 0, server: isServer(), mail: canMail(), passwordMinimum: passwordMinimum() }
   }
 
-  async demoLogin(email: string): Promise<Login> {
-    if (!isDemo()) throw new AppError('not-found')
-    const user = await this.prisma.user.findUnique({ where: { email }, select: { id: true, sessionVersion: true } })
-    if (!user) throw new AppError('not-found')
+  async demoLogin(email: string, visitor: Visitor): Promise<Login> {
+    if (!isDemo() || isServer()) throw notFound()
+    const user = await this.prisma.user.findUnique({ where: { email }, select: { id: true } })
+    if (!user) throw notFound()
     // Nothing to protect: the people and their money are invented.
-    return this.seal(user, true)
+    return this.sessions.open(user.id, visitor, { stay: true })
   }
 
   async speak(viewer: Viewer, language: Language) {
     await this.prisma.user.update({ where: { id: viewer.userId }, data: { language } })
   }
 
-  async logout(viewer: Viewer) {
-    await this.prisma.user.update({ where: { id: viewer.userId }, data: { sessionVersion: { increment: 1 } } })
+  async logout(viewer: Viewer, visitor: Visitor) {
+    await this.sessions.endAll(viewer.userId)
+    await this.log.write(viewer.userId, 'logged-out', visitor)
   }
 
-  async me(viewer: Viewer, cookies: string | undefined): Promise<MeDto> {
+  async endSession(viewer: Viewer, id: string) {
+    if (!(await this.sessions.end(id, viewer.userId))) throw notFound()
+  }
+
+  async safety(session: SessionRow): Promise<SafetyDto> {
+    const [sessions, events, codesLeft] = await Promise.all([this.sessions.list(session.userId), this.log.latest(session.userId), this.prisma.recoveryCode.count({ where: { userId: session.userId } })])
+    const rows = sessions.map(({ createdAt, activeAt, ...s }) => ({ ...s, since: createdAt.toISOString(), activeAt: activeAt.toISOString(), here: s.id === session.id }))
+    return {
+      secondStep: !!session.user.totpKey,
+      codesLeft,
+      sessions: rows.sort((a, b) => Number(b.here) - Number(a.here)),
+      events: events.map(({ at, kind, ...e }) => ({ ...e, at: at.toISOString(), kind: kind as LoginEventKind })),
+    }
+  }
+
+  async me(viewer: Viewer, session: SessionRow): Promise<MeDto> {
     const users = await this.prisma.user.findMany({ where: { householdId: viewer.householdId }, select: { id: true, name: true, passwordHash: true, setupStep: true } })
     const [mine, partner] = [users.find((u) => u.id === viewer.userId)!, users.find((u) => u.id !== viewer.userId)]
     const today = this.clock.today()
@@ -112,7 +132,9 @@ export class AuthService {
       partnerName: partner?.name ?? '',
       partnerJoined: !!partner?.passwordHash,
       setup: mine.setupStep as SetupStep | null,
-      idleMinutes: this.sessionOf(cookies)?.stay ? null : IDLE_MINUTES,
+      idleMinutes: session.stay ? null : IDLE_MINUTES,
+      secondStep: !!session.user.totpKey,
+      server: isServer(),
       today,
       lastCompleteMonth: lastCompleteMonth(today),
     }

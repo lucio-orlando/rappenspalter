@@ -3,7 +3,11 @@ import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core'
 import { AuthController } from './auth/auth.controller.js'
 import { AuthGuard } from './auth/auth.guard.js'
 import { AuthService } from './auth/auth.service.js'
+import { LoginLog } from './auth/login-log.js'
+import { PasswordResets } from './auth/password-reset.service.js'
 import { LoginRateLimit } from './auth/rate-limit.js'
+import { SecondStep } from './auth/second-step.service.js'
+import { Sessions } from './auth/sessions.js'
 import { BillsController } from './bills/bills.controller.js'
 import { BillsService } from './bills/bills.service.js'
 import { CheckInController } from './checkins/checkin.controller.js'
@@ -29,6 +33,7 @@ import { LedgerWriter } from './ledger/ledger.writer.js'
 import { Relinker } from './ledger/relink.js'
 import { SortAgain } from './ledger/sort-again.js'
 import { TransferMarks } from './ledger/transfer-marks.js'
+import { Mailer } from './mail/mailer.js'
 import { OverviewController } from './overview/overview.controller.js'
 import { OverviewService } from './overview/overview.service.js'
 import { TrendsController } from './overview/trends.controller.js'
@@ -55,7 +60,7 @@ import { TagsService } from './tags/tags.service.js'
 })
 export class CommonModule {}
 
-@Module({ imports: [CommonModule], controllers: [AuthController, SetupController], providers: [AuthService, SetupService, LoginRateLimit], exports: [AuthService] })
+@Module({ imports: [CommonModule], controllers: [AuthController, SetupController], providers: [AuthService, SetupService, LoginRateLimit, Sessions, SecondStep, PasswordResets, LoginLog, Mailer], exports: [Sessions] })
 export class AuthModule {}
 
 @Module({

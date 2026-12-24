@@ -1,9 +1,10 @@
-import { Body, Controller, HttpCode, Post, Put, Req, Res } from '@nestjs/common'
+import { Body, Controller, HttpCode, Post, Put, Res } from '@nestjs/common'
 import { PASSWORD_MINIMUM, SETUP_STEPS } from '@rappen/core'
-import type { Request, Response } from 'express'
+import type { Response } from 'express'
 import { z } from 'zod'
-import { remember } from '../auth/auth.controller.js'
 import { Public } from '../auth/auth.guard.js'
+import { remember } from '../auth/cookies.js'
+import { FromVisitor, type Visitor } from '../auth/visitor.js'
 import { CurrentViewer, type Viewer } from '../common/viewer.js'
 import { ZodPipe } from '../common/zod.pipe.js'
 import { SetupService } from './setup.service.js'
@@ -11,7 +12,7 @@ import { SetupService } from './setup.service.js'
 const zName = z.string().trim().min(1).max(40)
 const zEmail = z.string().trim().toLowerCase().max(200).pipe(z.email())
 const zPassword = z.string().min(PASSWORD_MINIMUM).max(200)
-const NewHousehold = z.object({ name: zName, email: zEmail, password: zPassword, partnerName: zName })
+const NewHousehold = z.object({ name: zName, email: zEmail, password: zPassword, partnerName: zName, setupCode: z.string().max(200).default('') })
 const Join = z.object({ code: z.string().max(40), email: zEmail, password: zPassword })
 const Step = z.object({ step: z.enum(SETUP_STEPS).nullable() })
 
@@ -22,15 +23,15 @@ export class SetupController {
   @Public()
   @HttpCode(204)
   @Post()
-  async create(@Body(new ZodPipe(NewHousehold)) body: z.infer<typeof NewHousehold>, @Res({ passthrough: true }) response: Response) {
-    remember(response, await this.setup.create(body))
+  async create(@Body(new ZodPipe(NewHousehold)) body: z.infer<typeof NewHousehold>, @FromVisitor() visitor: Visitor, @Res({ passthrough: true }) response: Response) {
+    remember(response, await this.setup.create(body, visitor))
   }
 
   @Public()
   @HttpCode(204)
   @Post('join')
-  async join(@Body(new ZodPipe(Join)) { code, email, password }: z.infer<typeof Join>, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
-    remember(response, await this.setup.join(code, email, password, request.ip ?? ''))
+  async join(@Body(new ZodPipe(Join)) { code, email, password }: z.infer<typeof Join>, @FromVisitor() visitor: Visitor, @Res({ passthrough: true }) response: Response) {
+    remember(response, await this.setup.join(code, email, password, visitor))
   }
 
   @Post('invite')

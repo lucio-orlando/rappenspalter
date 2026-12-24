@@ -1,32 +1,35 @@
-import { Body, Controller, Get, HttpCode, Post, Put, Req, Res } from '@nestjs/common'
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Res } from '@nestjs/common'
 import { LANGUAGES, PASSWORD_MINIMUM } from '@rappen/core'
-import type { Request, Response } from 'express'
+import type { Response } from 'express'
 import { z } from 'zod'
 import { CurrentViewer, type Viewer } from '../common/viewer.js'
 import { ZodPipe } from '../common/zod.pipe.js'
-import { Public } from './auth.guard.js'
-import { AuthService, type Login as SealedLogin } from './auth.service.js'
-import { COOKIE, SESSION_DAYS } from './session.js'
+import { CurrentSession, Halfway, Public } from './auth.guard.js'
+import { AuthService } from './auth.service.js'
+import { forget, remember, tokenIn } from './cookies.js'
+import { PasswordResets } from './password-reset.service.js'
+import { SecondStep } from './second-step.service.js'
+import { type SessionRow, Sessions } from './sessions.js'
+import { FromVisitor, type Visitor } from './visitor.js'
 
-const Login = z.object({ email: z.string().min(1).max(200), password: z.string().min(1).max(200), stay: z.boolean().default(false) })
-const NewPassword = z.object({ current: z.string().min(1).max(200), next: z.string().min(PASSWORD_MINIMUM).max(200) })
+const zPassword = z.string().min(1).max(200)
+const zNewPassword = z.string().min(PASSWORD_MINIMUM).max(200)
+const Login = z.object({ email: z.string().min(1).max(200), password: zPassword, stay: z.boolean().default(false) })
+const NewPassword = z.object({ current: zPassword, next: zNewPassword })
 const Speak = z.object({ language: z.enum(LANGUAGES.map(([code]) => code)) })
-const DemoLogin = z.object({ email: z.string().max(200) })
-
-const cookieOptions = () => ({
-  httpOnly: true,
-  sameSite: 'strict' as const,
-  secure: process.env['COOKIE_SECURE'] === 'true',
-  path: '/',
-})
-
-/** Without a lifetime, the browser forgets the cookie when it closes. */
-export const remember = (response: Response, { cookie, stay }: SealedLogin) =>
-  void response.cookie(COOKIE, cookie, { ...cookieOptions(), ...(stay ? { maxAge: SESSION_DAYS * 86_400_000 } : {}) })
+const Email = z.object({ email: z.string().max(200) })
+const Reset = z.object({ token: z.string().max(100), password: zNewPassword })
+const Code = z.object({ code: z.string().max(40) })
+const Proof = z.object({ password: z.string().max(200).default(''), code: z.string().max(40).default('') })
 
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly auth: AuthService) {}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly sessions: Sessions,
+    private readonly secondStep: SecondStep,
+    private readonly resets: PasswordResets,
+  ) {}
 
   @Public()
   @Get('options')
@@ -37,60 +40,103 @@ export class AuthController {
   /** Asked before anything else, so that being signed out is an answer and not an error. */
   @Public()
   @Get('session')
-  async session(@Req() request: Request) {
-    return { signedIn: (await this.auth.viewerOf(request.headers.cookie)) !== null }
+  session(@FromVisitor() visitor: Visitor) {
+    return this.auth.state(visitor.cookies)
   }
 
   @Public()
   @HttpCode(204)
   @Post('login')
-  async login(
-    @Body(new ZodPipe(Login)) body: z.infer<typeof Login>,
-    @Req() request: Request,
-    @Res({ passthrough: true }) response: Response,
-  ) {
-    remember(response, await this.auth.login(body.email, body.password, body.stay, request.ip ?? ''))
+  async login(@Body(new ZodPipe(Login)) body: z.infer<typeof Login>, @FromVisitor() visitor: Visitor, @Res({ passthrough: true }) response: Response) {
+    remember(response, await this.auth.login(body.email, body.password, body.stay, visitor))
+  }
+
+  /** The other half of a login: from the authenticator app, or one of the recovery codes. */
+  @Halfway('code', true)
+  @HttpCode(204)
+  @Post('code')
+  async code(@CurrentSession() session: SessionRow, @Body(new ZodPipe(Code)) { code }: z.infer<typeof Code>, @FromVisitor() visitor: Visitor, @Res({ passthrough: true }) response: Response) {
+    remember(response, await this.secondStep.enter(session, code, visitor))
+  }
+
+  @Halfway('second-step')
+  @HttpCode(200)
+  @Post('second-step/start')
+  startSecondStep(@CurrentSession() session: SessionRow, @Body(new ZodPipe(Proof)) { password, code }: z.infer<typeof Proof>, @FromVisitor() visitor: Visitor) {
+    return this.secondStep.start(session, password, code, visitor)
+  }
+
+  @Halfway('second-step')
+  @HttpCode(200)
+  @Post('second-step/confirm')
+  async confirmSecondStep(@CurrentSession() session: SessionRow, @Body(new ZodPipe(Code)) { code }: z.infer<typeof Code>, @FromVisitor() visitor: Visitor, @Res({ passthrough: true }) response: Response) {
+    const { login, codes } = await this.secondStep.confirm(session, code, visitor)
+    remember(response, login)
+    return { codes }
+  }
+
+  @HttpCode(200)
+  @Post('second-step/codes')
+  async newCodes(@CurrentSession() session: SessionRow, @Body(new ZodPipe(Proof)) { password, code }: z.infer<typeof Proof>, @FromVisitor() visitor: Visitor) {
+    return { codes: await this.secondStep.newCodes(session, password, code, visitor) }
+  }
+
+  @HttpCode(204)
+  @Post('second-step/off')
+  secondStepOff(@CurrentSession() session: SessionRow, @Body(new ZodPipe(Proof)) { password, code }: z.infer<typeof Proof>, @FromVisitor() visitor: Visitor) {
+    return this.secondStep.off(session, password, code, visitor)
+  }
+
+  @Public()
+  @HttpCode(204)
+  @Post('forgot')
+  forgot(@Body(new ZodPipe(Email)) { email }: z.infer<typeof Email>, @FromVisitor() visitor: Visitor) {
+    return this.resets.ask(email, visitor)
+  }
+
+  @Public()
+  @HttpCode(204)
+  @Post('reset')
+  reset(@Body(new ZodPipe(Reset)) { token, password }: z.infer<typeof Reset>, @FromVisitor() visitor: Visitor) {
+    return this.resets.use(token, password, visitor)
   }
 
   @Public()
   @HttpCode(204)
   @Post('demo')
-  async demo(@Body(new ZodPipe(DemoLogin)) body: z.infer<typeof DemoLogin>, @Res({ passthrough: true }) response: Response) {
-    remember(response, await this.auth.demoLogin(body.email))
+  async demo(@Body(new ZodPipe(Email)) { email }: z.infer<typeof Email>, @FromVisitor() visitor: Visitor, @Res({ passthrough: true }) response: Response) {
+    remember(response, await this.auth.demoLogin(email, visitor))
   }
 
   @HttpCode(204)
   @Post('logout')
-  async logout(@CurrentViewer() viewer: Viewer, @Res({ passthrough: true }) response: Response) {
-    await this.auth.logout(viewer)
-    response.clearCookie(COOKIE, cookieOptions())
+  async logout(@CurrentViewer() viewer: Viewer, @FromVisitor() visitor: Visitor, @Res({ passthrough: true }) response: Response) {
+    await this.auth.logout(viewer, visitor)
+    forget(response)
   }
 
   /** For this browser only, after a time without activity. Logging out ends the sessions everywhere. */
   @Public()
   @HttpCode(204)
   @Post('leave')
-  leave(@Res({ passthrough: true }) response: Response) {
-    response.clearCookie(COOKIE, cookieOptions())
+  async leave(@FromVisitor() visitor: Visitor, @Res({ passthrough: true }) response: Response) {
+    await this.auth.leave(visitor.cookies)
+    forget(response)
   }
 
   /** Sent by the page when somebody touches it. Loading data does not count, a page does that alone. */
   @HttpCode(204)
   @Post('active')
-  active(@Req() request: Request, @Res({ passthrough: true }) response: Response) {
-    const renewed = this.auth.renew(request.headers.cookie)
-    if (renewed) remember(response, renewed)
+  async active(@CurrentSession() session: SessionRow, @FromVisitor() visitor: Visitor, @Res({ passthrough: true }) response: Response) {
+    if (session.stay) return
+    await this.sessions.touch(session.id)
+    remember(response, { token: tokenIn(visitor.cookies)!, stay: false })
   }
 
   @HttpCode(204)
   @Put('password')
-  async changePassword(
-    @CurrentViewer() viewer: Viewer,
-    @Body(new ZodPipe(NewPassword)) { current, next }: z.infer<typeof NewPassword>,
-    @Req() request: Request,
-    @Res({ passthrough: true }) response: Response,
-  ) {
-    remember(response, await this.auth.changePassword(viewer, request.headers.cookie, current, next, request.ip ?? ''))
+  async changePassword(@CurrentSession() session: SessionRow, @Body(new ZodPipe(NewPassword)) { current, next }: z.infer<typeof NewPassword>, @FromVisitor() visitor: Visitor, @Res({ passthrough: true }) response: Response) {
+    remember(response, await this.auth.changePassword(session, current, next, visitor))
   }
 
   @HttpCode(204)
@@ -99,8 +145,20 @@ export class AuthController {
     return this.auth.speak(viewer, language)
   }
 
+  /** Where somebody is logged in, and what happened to their login. */
+  @Get('safety')
+  safety(@CurrentSession() session: SessionRow) {
+    return this.auth.safety(session)
+  }
+
+  @HttpCode(204)
+  @Delete('sessions/:id')
+  endSession(@CurrentViewer() viewer: Viewer, @Param('id', ParseUUIDPipe) id: string) {
+    return this.auth.endSession(viewer, id)
+  }
+
   @Get('me')
-  me(@CurrentViewer() viewer: Viewer, @Req() request: Request) {
-    return this.auth.me(viewer, request.headers.cookie)
+  me(@CurrentViewer() viewer: Viewer, @CurrentSession() session: SessionRow) {
+    return this.auth.me(viewer, session)
   }
 }

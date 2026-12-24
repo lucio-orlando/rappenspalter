@@ -29,6 +29,8 @@ export interface MeDto {
   setup: SetupStep | null
   /** After this long without activity the session ends. Null for those who asked to stay logged in. */
   idleMinutes: number | null
+  secondStep: boolean
+  server: boolean
   today: string
   lastCompleteMonth: string
 }
@@ -39,11 +41,43 @@ export interface LoginOptionsDto {
   fresh: boolean
   /** Somebody has been named but has not joined yet. */
   invited: boolean
+  /** Reachable from the internet: more is asked for. */
+  server: boolean
+  /** Can send mail, so a forgotten password can be replaced. */
+  mail: boolean
+  passwordMinimum: number
+}
+
+/** What a login still needs after the password: a code, or a second step that does not exist yet. */
+export type LoginNext = 'code' | 'second-step'
+export interface SessionStateDto {
+  signedIn: boolean
+  next: LoginNext | null
+}
+
+export const LOGIN_EVENTS = ['login', 'wrong-password', 'wrong-code', 'recovery-code', 'password-changed', 'reset-asked', 'password-reset', 'second-step-on', 'second-step-off', 'new-codes', 'logged-out'] as const
+export type LoginEventKind = (typeof LOGIN_EVENTS)[number]
+
+/** Everything about the own login on one page. */
+export interface SafetyDto {
+  secondStep: boolean
+  /** Recovery codes that were not used yet. */
+  codesLeft: number
+  sessions: { id: string; device: string; address: string; since: string; activeAt: string; stay: boolean; here: boolean }[]
+  events: { id: string; at: string; kind: LoginEventKind; device: string; address: string }[]
+}
+
+/** The key for an authenticator app, to type or as the address in the picture. */
+export interface NewSecondStepDto {
+  key: string
+  address: string
 }
 
 export const SETUP_STEPS = ['accounts', 'settings', 'import', 'salary', 'ready'] as const
 export type SetupStep = (typeof SETUP_STEPS)[number]
 export const PASSWORD_MINIMUM = 10
+/** On a server, strangers can try too. */
+export const PASSWORD_MINIMUM_SERVER = 12
 
 export interface InviteDto {
   code: string
@@ -485,4 +519,4 @@ export type CategoriesDto = CategoryDto[]
 /** Everything that can go wrong in a way a person can act on. */
 export type ErrorCode =
   | 'login-failed' | 'too-many-attempts' | 'signed-out' | 'not-found' | 'invalid' | 'file-too-large' | 'splits-do-not-balance'
-  | 'transfer-is-shared' | 'import-not-ready' | 'already-running' | 'baseline-too-short' | 'not-ready' | 'code-wrong' | 'password-wrong' | 'email-taken' | 'name-taken' | 'balance-changed' | 'too-late-to-undo' | 'unexpected'
+  | 'transfer-is-shared' | 'import-not-ready' | 'already-running' | 'baseline-too-short' | 'not-ready' | 'code-wrong' | 'password-wrong' | 'password-weak' | 'password-outdated' | 'link-wrong' | 'email-taken' | 'name-taken' | 'balance-changed' | 'too-late-to-undo' | 'unexpected'

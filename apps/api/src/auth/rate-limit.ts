@@ -1,20 +1,31 @@
-import { createHmac } from 'node:crypto'
+import { isIPv6 } from 'node:net'
 import { Injectable } from '@nestjs/common'
 import { PrismaService } from '../common/prisma.service.js'
-import { secret } from './session.js'
+import { stamp } from './secrets.js'
 
-/** Tries are forgotten after this long without a new one. */
-const MEMORY = 15 * 60_000
-/** So many are free. Then there is a wait before each one: 15 seconds, 30, and never more than 60. */
-const FREE_BY_EMAIL = 5
-const FREE_BY_ADDRESS = 30
-const FIRST_WAIT = 15
-const LONGEST_WAIT = 60
+/** So many tries are free. Then there is a wait before each one, twice as long every time. In seconds. */
+interface Pace { free: number; first: number; longest: number; forget: number }
+/** Wrong passwords: 15 seconds, 30, and never more than 60, or one person could lock the other out on purpose. */
+const LOGIN: Pace = { free: 5, first: 15, longest: 60, forget: 15 * 60 }
+const ADDRESS: Pace = { ...LOGIN, free: 30 }
+/** A code has only six digits. Whoever types one knows the password already, so longer waits hurt no strangers. */
+export const CODE: Pace = { free: 5, first: 60, longest: 3600, forget: 86_400 }
+export const RESET: Pace = { free: 3, first: 300, longest: 3600, forget: 86_400 }
 
 /** Nobody can read in the database what was typed. */
-const keyOf = (kind: 'email' | 'address', value: string) => createHmac('sha256', secret()).update(`${kind}:${value}`).digest('base64url')
+const keyOf = (kind: 'email' | 'address', value: string) => stamp(kind, value)
 
-/** Slows guessing down. It never locks anybody out, or one person could do that to the other on purpose. */
+/** With IPv6, one home has more addresses than anybody could count. The first half names the home. */
+export function networkOf(address: string): string {
+  const plain = address.replace(/^::ffff:(?=\d+\.)/i, '')
+  if (!isIPv6(plain)) return plain
+  const [head = '', tail] = plain.toLowerCase().split('%')[0]!.split('::')
+  const [front, back] = [head.split(':').filter(Boolean), (tail ?? '').split(':').filter(Boolean)]
+  const groups = tail === undefined ? front : [...front, ...Array<string>(Math.max(0, 8 - front.length - back.length)).fill('0'), ...back]
+  return groups.slice(0, 4).map((group) => Number.parseInt(group, 16).toString(16)).join(':')
+}
+
+/** Slows guessing down. */
 @Injectable()
 export class LoginRateLimit {
   constructor(private readonly prisma: PrismaService) {}
@@ -23,24 +34,24 @@ export class LoginRateLimit {
    * Takes a place before the password is checked, and only a correct password gives it back.
    * Counting afterwards would let any number of guesses through that arrive together.
    */
-  async attempt(email: string, address: string, now = Date.now()): Promise<boolean> {
+  async attempt(who: string, address: string, now = Date.now(), pace = LOGIN): Promise<boolean> {
     // Rows somebody else is using right now can wait for the next time.
     await this.prisma.$executeRaw`
       delete from "LoginTries" where "key" in (
-        select "key" from "LoginTries" where "last" <= ${new Date(now - MEMORY)} for update skip locked)`
+        select "key" from "LoginTries" where "forget" <= ${new Date(now)} for update skip locked)`
     return this.prisma
       .$transaction(async (tx) => {
-        const take = async (key: string, free: number) => {
+        const take = async (key: string, { free, first, longest, forget }: Pace) => {
           // One statement, so that tries arriving together line up behind each other. No row means: too early.
           const taken = await tx.$executeRaw`
-            insert into "LoginTries" as t ("key", "count", "last") values (${key}, 1, ${new Date(now)})
-            on conflict ("key") do update set "count" = t."count" + 1, "last" = excluded."last"
+            insert into "LoginTries" as t ("key", "count", "last", "forget") values (${key}, 1, ${new Date(now)}, ${new Date(now + forget * 1000)})
+            on conflict ("key") do update set "count" = t."count" + 1, "last" = excluded."last", "forget" = excluded."forget"
             where t."count" < ${free}
-              or t."last" + make_interval(secs => least(${LONGEST_WAIT}::int, ${FIRST_WAIT}::int * power(2, least(t."count" - ${free}::int, 10)))) <= excluded."last"`
+              or t."last" + make_interval(secs => least(${longest}::int, ${first}::int * power(2, least(t."count" - ${free}::int, 10)))) <= excluded."last"`
           if (!taken) throw new TooEarly()
         }
-        await take(keyOf('email', email), FREE_BY_EMAIL)
-        await take(keyOf('address', address), FREE_BY_ADDRESS)
+        await take(keyOf('email', who), pace)
+        await take(keyOf('address', networkOf(address)), ADDRESS)
         return true
       })
       .catch((error: unknown) => {
@@ -49,9 +60,9 @@ export class LoginRateLimit {
       })
   }
 
-  async succeeded(email: string, address: string): Promise<void> {
-    await this.prisma.loginTries.deleteMany({ where: { key: keyOf('email', email) } })
-    await this.prisma.loginTries.updateMany({ where: { key: keyOf('address', address), count: { gt: 0 } }, data: { count: { decrement: 1 } } })
+  async succeeded(who: string, address: string): Promise<void> {
+    await this.prisma.loginTries.deleteMany({ where: { key: keyOf('email', who) } })
+    await this.prisma.loginTries.updateMany({ where: { key: keyOf('address', networkOf(address)), count: { gt: 0 } }, data: { count: { decrement: 1 } } })
   }
 }
 

@@ -53,6 +53,7 @@ async function urls(viewer: Person): Promise<string[]> {
     '/auth/options': ['/auth/options'],
     '/auth/me': ['/auth/me'],
     '/auth/session': ['/auth/session'],
+    '/auth/safety': ['/auth/safety'],
     '/categories': ['/categories'],
     '/months': ['/months'],
     '/accounts': ['/accounts'],

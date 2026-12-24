@@ -111,8 +111,13 @@ model User {
   inviteExpires  DateTime?
   /// Where the setup goes on. Null when it is finished.
   setupStep      String?
-  /// Raised on logout, so old cookies stop working.
-  sessionVersion Int           @default(1)
+  /// The key of the authenticator app, encrypted. Empty without a second step.
+  totpKey        String?
+  /// The half minute of the last code that was used. Each one opens the door once.
+  totpLast       Int?
+  /// A new key that has not shown yet that it works.
+  totpNext       String?
+  totpNextUntil  DateTime?     @db.Timestamptz(3)
   /// What this person reads. See `language.ts` in the core.
   language       String        @default("en")
   /// Net per payment, entered to look ahead. 12 or 13 payments a year.
@@ -125,6 +130,10 @@ model User {
   checkIns       CheckIn[]
   shareRules     ShareRule[]
   settlements    Settlement[]
+  sessions       Session[]
+  recoveryCodes  RecoveryCode[]
+  passwordReset  PasswordReset?
+  loginEvents    LoginEvent[]
 }
 
 model Account {
@@ -460,7 +469,61 @@ model Scenario {
 
 /// Wrong logins, to slow guessing down. The key is a scrambled email or address.
 model LoginTries {
-  key   String   @id
-  count Int
-  last  DateTime @db.Timestamptz(3)
+  key    String   @id
+  count  Int
+  last   DateTime @db.Timestamptz(3)
+  forget DateTime @db.Timestamptz(3)
+
+  @@index([forget])
+}
+
+/// A browser that is logged in, or halfway there. Its cookie holds a secret, this only its fingerprint.
+model Session {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  /// What is still missing: "code" or "second-step". Null for a complete login.
+  next      String?
+  stay      Boolean
+  device    String
+  address   String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  activeAt  DateTime @db.Timestamptz(3)
+  /// The end, whatever happens.
+  expires   DateTime @db.Timestamptz(3)
+
+  @@index([userId])
+  @@index([expires])
+}
+
+/// For the day the phone is gone. A used one is deleted.
+model RecoveryCode {
+  codeHash String @id
+  userId   String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// One for each person, so a newer link replaces the one before.
+model PasswordReset {
+  userId    String   @id
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  expires   DateTime @db.Timestamptz(3)
+}
+
+/// What happened to a login. For its owner only, and for 90 days.
+model LoginEvent {
+  id      String   @id @default(uuid())
+  userId  String
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  at      DateTime @db.Timestamptz(3)
+  kind    String
+  device  String
+  address String
+
+  @@index([userId, at])
+  @@index([at])
 }
