@@ -75,8 +75,10 @@ describe('what the api refuses', () => {
     await home.importCamt([row('2026-11-01', -5000, 'COOP CITY')])
     const [{ id }] = await all()
     const categoryId = await home.categoryId('gifts')
-    const undo = async (amounts: number[]) =>
-      (await home.lea.send('post', '/transactions/undo', { kind: 'rows', ruleId: null, rows: [{ id, visibility: null, splits: amounts.map((amount) => ({ amount, categoryId, source: 'MANUAL' })) }] })).status
+    const undo = async (amounts: number[]) => {
+      const after = (await all())[0].splits.map((s: any) => `${s.amount}:${s.categoryId ?? ''}`).join(' ')
+      return (await home.lea.send('post', '/transactions/undo', { kind: 'rows', ruleId: null, rows: [{ id, visibility: null, after, splits: amounts.map((amount) => ({ amount, categoryId, source: 'MANUAL' })) }] })).status
+    }
     expect([await undo([-205000, 200000]), await undo([-5000, 0])]).toEqual([422, 422])
     expect(await undo([-2000, -3000])).toBe(204)
     await home.lea.send('post', '/transactions/transfer', { ids: [id] })

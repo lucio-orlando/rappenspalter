@@ -138,7 +138,7 @@ describe.each(pairs)('$viewer looking at $partner', ({ viewer, partner }) => {
       ['visibility', 'post', '/transactions/visibility', { ids: [id], visibility: 'SHARED' }],
       ['transfer', 'post', '/transactions/transfer', { ids: [id] }],
       ['not transfer', 'post', '/transactions/not-transfer', { ids: [id] }],
-      ['undo', 'post', '/transactions/undo', { kind: 'rows', ruleId: null, rows: [{ id, visibility: 'SHARED', splits: [{ ...split, source: 'MANUAL' }] }] }],
+      ['undo', 'post', '/transactions/undo', { kind: 'rows', ruleId: null, rows: [{ id, visibility: 'SHARED', splits: [{ ...split, source: 'MANUAL' }], after: 'SHARED' }] }],
       ['undo sorting', 'post', '/transactions/undo', { kind: 'moves', moves: [{ from: null, source: 'NONE', to: categoryId, ids: [id] }] }],
       ['paid for', 'post', '/transactions/paid-for', { ids: [id], paidFor: 'partner' }],
       ['paid for mixed', 'post', '/transactions/paid-for', { ids: [own.id, id], paidFor: null }],

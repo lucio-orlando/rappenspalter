@@ -2,7 +2,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import type { InviteDto } from '@rappen/core'
 import { api } from '../../lib/api.ts'
 import { meQuery } from '../../lib/queries.ts'
-import { passCode, useLogout } from '../../lib/session.ts'
+import { carryCode, useLogout } from '../../lib/session.ts'
 import { t } from '../../strings.ts'
 import { Button, messageFor, Section } from '../../ui/basics.tsx'
 
@@ -15,7 +15,7 @@ export function Invite({ partner, beforeLeaving }: { partner: string; beforeLeav
   const { data: me } = useQuery(meQuery)
   const handOver = async (code: string) => {
     await beforeLeaving?.()
-    passCode(code)
+    carryCode(code)
     logout.mutate()
   }
   return (

@@ -77,8 +77,9 @@ describe('what the app has learned', () => {
     await home.lea.send('post', '/transactions/visibility', { ids: [own.id], visibility: 'HIDDEN' })
     await always(home.lea, own.id, 'gifts')
     const secret = (await rules())[0].id
-    undo.rows[0].splits[0].ruleId = secret
-    expect((await home.marco.send('post', '/transactions/undo', undo)).status).toBe(204)
+    const again = (await home.marco.send('post', '/transactions/category', { ids: [one.id], categoryId: await home.categoryId('gifts'), scope: 'one' })).body.undo
+    again.rows[0].splits[0] = { ...again.rows[0].splits[0], source: 'RULE', ruleId: secret }
+    expect((await home.marco.send('post', '/transactions/undo', again)).status).toBe(204)
     expect(await world.prisma.split.count({ where: { ruleId: secret } })).toBe(0)
   })
   it('belongs to the one who taught it', async () => {

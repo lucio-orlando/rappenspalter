@@ -88,7 +88,7 @@ const Undo = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('moves'), moves: z.array(zMove).max(2000) }),
 ])
 const Affected = z.object({ categoryId: zId, min: z.coerce.number().int().optional(), max: z.coerce.number().int().optional() })
-const Ids = z.object({ ids: zIds })
+const MarkTransfer = z.object({ ids: zIds, paysCard: z.boolean().default(false) })
 const NotTransfer = z.object({ ids: zIds, askAgain: z.boolean().default(false) })
 const Peer = z.object({ peerId: zId })
 
@@ -163,8 +163,8 @@ export class LedgerController {
 
   @HttpCode(204)
   @Post('transfer')
-  markTransfer(@CurrentViewer() viewer: Viewer, @Body(new ZodPipe(Ids)) body: z.infer<typeof Ids>) {
-    return this.transfers.mark(viewer, body.ids)
+  markTransfer(@CurrentViewer() viewer: Viewer, @Body(new ZodPipe(MarkTransfer)) body: z.infer<typeof MarkTransfer>) {
+    return this.transfers.mark(viewer, body.ids, body.paysCard)
   }
 
   @HttpCode(204)

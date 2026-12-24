@@ -319,6 +319,7 @@ export const t: Words = {
     affected: (n) => (n === 0 ? 'I movimenti passati non cambiano. Quelli nuovi si assegnano da soli.' : `${count(n, 'movimento passato cambierà', 'movimenti passati cambieranno')} pure. Quelli nuovi si assegnano da soli.`),
     amounts: 'Solo per importi simili', amountsHint: (from, to) => `da ${chf(from)} a ${chf(to)}`,
     changed: (n, category) => (n === 1 ? `Spostato in ${category}.` : `${n} movimenti spostati in ${category}.`),
+    notCardBill: 'Non è la fattura della carta', paysCard: 'Paga una carta di credito', paysCardDone: 'Segnato come fattura della carta. Ora lo vedi solo tu.',
     markTransfer: 'È un trasferimento', notTransfer: 'Non è un trasferimento',
     transferNote: 'Soldi tra i vostri conti. Non contano né come entrata né come spesa.',
     cardNote: 'Questa fattura paga acquisti già elencati uno per uno, quindi non viene contata di nuovo.',

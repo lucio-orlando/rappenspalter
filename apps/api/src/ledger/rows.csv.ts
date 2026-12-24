@@ -50,7 +50,7 @@ export function toCsv(rows: readonly RowDto[], categories: readonly CategoryDto[
     row.splits.map((part) =>
       [
         row.date, words(row.merchantName), words(names.get(part.categoryId ?? '') ?? ''), francs(part.amount), row.currency,
-        words(row.accountName), kind[row.type], visible[row.visibility], words(row.text.replace(/\s+/g, ' ')),
+        words(row.accountName ?? ''), kind[row.type], visible[row.visibility], words(row.text.replace(/\s+/g, ' ')),
       ].join(';'),
     ),
   )

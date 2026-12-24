@@ -109,10 +109,15 @@ export interface RowDto {
   merchantId: string | null
   merchantName: string
   text: string
-  accountName: string
+  /** Null for rows of the partner. */
+  accountName: string | null
   /** Whose account it is on. */
   owner: 'me' | 'partner' | 'both'
   type: 'normal' | 'transfer' | 'card-bill' | 'missing-card'
+  /** Somebody said what kind it is. */
+  byHand: boolean
+  /** Only its owner can say that a payment pays a card: the partner no longer sees it then. */
+  canPayCard: boolean
   visibility: Visibility
   /** Only the account's owner can make a row private. Joint accounts are always shared. */
   canHide: boolean

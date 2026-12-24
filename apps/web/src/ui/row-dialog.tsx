@@ -136,15 +136,17 @@ function RowDetails({ row, onClose }: { row: RowDto; onClose: () => void }) {
             counted && <p className="text-small text-quiet">{row.owner === 'partner' ? t.row.theirs(partner) : t.row.shared}</p>
           )}
           <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-1 border-t border-rule pt-4 text-small">
-            <dt className="text-quiet">{t.row.account}</dt>
-            <dd>{row.accountName}</dd>
+            {row.accountName && <><dt className="text-quiet">{t.row.account}</dt><dd>{row.accountName}</dd></>}
             <dt className="text-quiet">{t.row.bankText}</dt>
             <dd className="break-words">{row.text}</dd>
           </dl>
-          {row.visibility === 'SHARED' && (row.type === 'normal' || row.type === 'transfer') && (
+          {row.visibility === 'SHARED' && (row.type === 'normal' || row.type === 'transfer' || (row.type === 'card-bill' && row.byHand && row.owner === 'me')) && (
+            <div className="grid justify-items-start">
             <Button kind="quiet" className={cx('justify-self-start')} disabled={act.isPending} onClick={() => run(() => api.post(`/transactions/${row.type === 'normal' ? 'transfer' : 'not-transfer'}`, { ids: [row.id] }), () => (row.type === 'normal' ? t.row.marked : t.row.unmarked))}>
-              {row.type === 'normal' ? t.row.markTransfer : t.row.notTransfer}
+              {row.type === 'normal' ? t.row.markTransfer : row.type === 'transfer' ? t.row.notTransfer : t.row.notCardBill}
             </Button>
+            {row.canPayCard && <Button kind="quiet" disabled={act.isPending} onClick={() => run(() => api.post('/transactions/transfer', { ids: [row.id], paysCard: true }), () => t.row.paysCardDone)}>{t.row.paysCard}</Button>}
+            </div>
           )}
         </>
       )}

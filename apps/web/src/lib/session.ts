@@ -1,4 +1,4 @@
-import { type QueryClient, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import type { MeDto, SessionStateDto, SetupStep } from '@rappen/core'
 import { useToast } from '../ui/toast.tsx'
@@ -8,38 +8,59 @@ import { meQuery } from './queries.ts'
 
 /** What "Not now" put off, for each person. The number counts hidden rows too, so it does not outlive the session. */
 export const PUT_OFF = 'sort-again-'
-/** Nothing of what one person saw is left for the next. */
-export function forget(client: QueryClient) {
-  client.clear()
+/** Written when somebody logs in or out. The other windows of this browser hear it and start again as well. */
+const CHANGED = 'rappen-session'
+let isLeaving = false
+
+/**
+ * Loads the page again, because that is the only way to be sure: everything one person saw is gone from the memory, whatever
+ * is still on its way, and the back button finds nothing either.
+ */
+function startAgain(to: string) {
+  if (isLeaving) return
+  isLeaving = true
   for (const key of Object.keys(localStorage)) if (key.startsWith(PUT_OFF)) localStorage.removeItem(key)
+  location.replace(to)
+}
+/** The session changed hands or ended. */
+export function changeSession(to: string) {
+  localStorage.setItem(CHANGED, String(Date.now()))
+  startAgain(to)
+}
+/** Screens without a login show nothing that could be left over. */
+const isOutside = () => /^\/(login|join|second-step|forgot|reset)(\/|$)/.test(location.pathname)
+/** The server does not know this session any more. */
+export function signedOut() {
+  if (!isOutside()) startAgain('/login')
+}
+export function followOtherWindows() {
+  window.addEventListener('storage', (event) => {
+    if (event.key === CHANGED && !isOutside()) startAgain('/')
+  })
+  // Back after a logout can bring the old page as it was, without loading it.
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) location.reload()
+  })
 }
 
 /** After a password or a code was right: in, or on to what is still missing. */
 export function useEnter() {
-  const client = useQueryClient()
   const navigate = useNavigate()
   return async (isNew = false) => {
     if (isNew) pickedNow()
     const { signedIn } = await api.get<SessionStateDto>('/auth/session')
     if (!signedIn) return navigate({ to: '/second-step' })
     await keepPicked()
-    forget(client)
-    await navigate({ to: '/' })
+    changeSession('/')
   }
 }
 
 /** Ends the session, forgets everything that was loaded, and shows what the next person needs. */
 export function useLogout(to: '/login' | '/join' = '/login') {
-  const client = useQueryClient()
-  const navigate = useNavigate()
   const toast = useToast()
   return useMutation({
     mutationFn: () => api.post('/auth/logout'),
-    onSuccess: async () => {
-      // Leave first: a screen that is still open would ask again for what is being forgotten.
-      await navigate({ to })
-      forget(client)
-    },
+    onSuccess: () => changeSession(to),
     onError: toast.fail,
   })
 }

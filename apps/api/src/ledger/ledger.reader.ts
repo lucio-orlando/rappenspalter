@@ -3,7 +3,7 @@ import { monthOf, type LedgerRow, type Month, type PlainDate, type RowsDto, shop
 import { dayOf } from '../common/clock.js'
 import { notFound } from '../common/errors.js'
 import { PrismaService, type Tx } from '../common/prisma.service.js'
-import type { Viewer } from '../common/viewer.js'
+import { accountsOf, type Viewer } from '../common/viewer.js'
 import type { Prisma } from '../generated/prisma/client.js'
 
 export const rowSelect = {
@@ -17,6 +17,7 @@ export const rowSelect = {
   accountId: true,
   account: { select: { name: true, ownerId: true, kind: true } },
   kind: true,
+  kindIsManual: true,
   isCardBill: true,
   visibility: true,
   doubleAnswer: true,
@@ -79,6 +80,19 @@ function wantedParts({ categoryId, type }: RowFilter): Prisma.SplitWhereInput | 
   return wanted.length ? { AND: wanted } : null
 }
 
+/**
+ * What both people can see. A card bill stays with its owner: its total minus the shared purchases would give away the
+ * private ones. That goes for both halves of the payment, also when they were matched like any transfer.
+ */
+const SHOWN_TO_BOTH = {
+  visibility: 'SHARED',
+  OR: [
+    { account: { ownerId: null } },
+    { kind: 'NORMAL' },
+    { kind: 'TRANSFER', account: { kind: { not: 'CARD' } }, OR: [{ transferPeerId: null }, { transferPeer: { is: { account: { kind: { not: 'CARD' } } } } }] },
+  ],
+} as const satisfies Prisma.TransactionWhereInput
+
 /** Rows a person still has to sort. A card bill without details explains itself. */
 const NEEDS_LOOK = { kind: 'NORMAL', isCardBill: false, splits: { some: { categoryId: null } } } as const satisfies Prisma.TransactionWhereInput
 
@@ -91,17 +105,14 @@ export class LedgerReader {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * Own and joint accounts completely, plus what the partner shares. A partner's card bill stays
-   * out: its total minus the shared purchases would give away the private ones.
+   * Own accounts completely, plus what both can see.
    */
   private visibleTo(viewer: Viewer): Prisma.TransactionWhereInput {
     return {
       householdId: viewer.householdId,
       OR: [
         { account: { ownerId: viewer.userId } },
-        { account: { ownerId: null }, visibility: 'SHARED' },
-        { visibility: 'SHARED', kind: 'NORMAL' },
-        { visibility: 'SHARED', kind: 'TRANSFER', account: { kind: { not: 'CARD' } } },
+        SHOWN_TO_BOTH,
       ],
     }
   }
@@ -124,7 +135,7 @@ export class LedgerReader {
     if (filter.max !== undefined) where.push({ amount: { gte: -filter.max, lte: filter.max } })
     if (filter.accountId === 'partner') where.push({ account: { AND: [{ ownerId: { not: null } }, { ownerId: { not: viewer.userId } }] } })
     // Which of the partner's accounts a row is on is not for the viewer to find out.
-    else if (filter.accountId) where.push({ accountId: filter.accountId, account: { OR: [{ ownerId: viewer.userId }, { ownerId: null }] } })
+    else if (filter.accountId) where.push({ accountId: filter.accountId, account: accountsOf(viewer) })
     if (filter.text) {
       const contains = { contains: filter.text, mode: 'insensitive' } as const
       where.push({ OR: [{ rawText: contains }, { merchant: { name: contains } }] })
@@ -284,10 +295,9 @@ export class LedgerReader {
    * reads along, only what both can see counts, or the name of a shop would tell of a hidden row.
    */
   async knownMerchantIds(tx: Tx, viewer: Viewer, ids: string[], withPartner: boolean): Promise<Set<string>> {
-    const both: Prisma.TransactionWhereInput = { visibility: 'SHARED', OR: [{ account: { ownerId: null } }, { kind: 'NORMAL' }, { kind: 'TRANSFER', account: { kind: { not: 'CARD' } } }] }
     const of = { merchantId: { in: ids } }
     const [rows, rules] = await Promise.all([
-      tx.transaction.findMany({ where: { AND: [this.visibleTo(viewer), of, withPartner ? both : {}] }, select: { merchantId: true }, distinct: ['merchantId'] }),
+      tx.transaction.findMany({ where: { AND: [this.visibleTo(viewer), of, withPartner ? SHOWN_TO_BOTH : {}] }, select: { merchantId: true }, distinct: ['merchantId'] }),
       tx.rule.findMany({ where: { ...of, userId: viewer.userId, ...(withPartner ? { isPrivate: false } : {}) }, select: { merchantId: true } }),
     ])
     return new Set([...rows, ...rules].map((r) => r.merchantId!))
@@ -339,7 +349,7 @@ export class LedgerReader {
   async lastDates(viewer: Viewer): Promise<Map<string, PlainDate>> {
     const rows = await this.prisma.transaction.groupBy({
       by: ['accountId'],
-      where: { AND: [this.visibleTo(viewer), { account: { OR: [{ ownerId: viewer.userId }, { ownerId: null }] } }] },
+      where: { AND: [this.visibleTo(viewer), { account: accountsOf(viewer) }] },
       _max: { date: true },
     })
     return new Map(rows.map((r) => [r.accountId, r._max.date!]))

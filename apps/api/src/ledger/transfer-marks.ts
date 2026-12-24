@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common'
-import { AppError } from '../common/errors.js'
+import { AppError, notFound } from '../common/errors.js'
 import { PrismaService } from '../common/prisma.service.js'
 import type { Viewer } from '../common/viewer.js'
 import { LedgerReader } from './ledger.reader.js'
@@ -27,17 +27,21 @@ export class TransferMarks {
   }
 
   /** Money that moved to or from an account of yours that is not imported here. */
-  async mark(viewer: Viewer, ids: string[]): Promise<void> {
+  async mark(viewer: Viewer, ids: string[], paysCard = false): Promise<void> {
     const rows = await this.reader.known(viewer, ids)
     if (rows.some((r) => r.kind !== 'NORMAL' || r.visibility !== 'SHARED')) throw new AppError('invalid')
-    await this.prisma.transaction.updateMany({ where: { id: { in: ids } }, data: { kind: 'TRANSFER', kindIsManual: true } })
+    // Then the partner no longer sees it, so only its owner can say so.
+    if (paysCard && rows.some((r) => r.account.ownerId !== viewer.userId)) throw notFound()
+    if (paysCard && rows.some((r) => r.amount > 0 || r.account.kind === 'CARD')) throw new AppError('invalid')
+    await this.prisma.transaction.updateMany({ where: { id: { in: ids } }, data: { kind: paysCard ? 'CARD_BILL' : 'TRANSFER', kindIsManual: true } })
   }
 
   /** Back to an ordinary row. Matching leaves it alone from now on, unless this only undoes a link. */
   async unmark(viewer: Viewer, ids: string[], askAgain = false): Promise<void> {
     const rows = await this.reader.known(viewer, ids)
-    if (rows.some((r) => r.kind === 'CARD_BILL')) throw new AppError('invalid')
+    if (rows.some((r) => r.kind === 'CARD_BILL' && !r.kindIsManual)) throw new AppError('invalid')
     const peers = await this.reader.peerIds(ids)
+    if (peers.length && !(await this.reader.canSee(viewer, peers))) throw notFound()
     await this.prisma.$transaction(async (tx) => {
       const where = { id: { in: [...ids, ...peers] } }
       await tx.transaction.updateMany({ where, data: { kind: 'NORMAL', kindIsManual: !askAgain, transferPeerId: null } })

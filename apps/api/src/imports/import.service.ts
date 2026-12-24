@@ -7,12 +7,14 @@ import {
 } from '@rappen/core'
 import { AppError, notFound } from '../common/errors.js'
 import { PrismaService, type Tx } from '../common/prisma.service.js'
-import { rulesFor, type Viewer } from '../common/viewer.js'
+import { accountsOf, rulesFor, type Viewer } from '../common/viewer.js'
 import type { Prisma } from '../generated/prisma/client.js'
 import { OFFERED } from '../household/categories.service.js'
 import { LedgerReader } from '../ledger/ledger.reader.js'
 import { Relinker } from '../ledger/relink.js'
 
+/** Decades of bookings. Everybody waits while a file is read. */
+const MAX_ROWS = 30_000
 export const MAX_FILE_BYTES = 10 * 1024 * 1024
 
 export interface UploadedFile {
@@ -75,7 +77,7 @@ export class ImportService {
     try {
       return await this.prisma.exclusively(viewer.householdId, async (tx) => {
         const accounts = await tx.account.findMany({
-          where: { householdId: viewer.householdId, OR: [{ ownerId: viewer.userId }, { ownerId: null }] },
+          where: accountsOf(viewer),
           select: accountSelect,
         })
         for (const item of plan) {
@@ -163,6 +165,7 @@ export class ImportService {
     if (!mapping) return [{ file: { ...known, accountId: account.id, status: 'needs-mapping' } }]
 
     const parsed = parseCsv(text, mapping, account.currency)
+    if (parsed.rows.length > MAX_ROWS) return [{ file: { ...known, accountId: account.id, status: 'problem', problem: 'too-large' } }]
     if (parsed.rows.length === 0) return [{ file: { ...known, accountId: account.id, status: 'problem', problem: 'no-rows' } }]
     const saved: SavedMapping = { mapping, header: readCsv(text, mapping.delimiter)[mapping.headerRow] ?? [] }
     await tx.account.update({ where: { id: account.id }, data: { csvMapping: saved as unknown as Prisma.InputJsonValue } })

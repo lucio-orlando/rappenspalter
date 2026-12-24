@@ -90,9 +90,16 @@ restore() {
     printf 'do $$ begin if to_regclass($q$"Session"$q$) is not null then update "User" set "totpKey" = null, "totpLast" = null, "totpNext" = null; delete from "RecoveryCode"; end if; end $$;\n' | sql "restore_$stamp" ;;
   esac
   compose stop web api backup
-  { printf 'alter database rappenspalter rename to "before_%s";\n' "$stamp"; printf 'alter database "restore_%s" rename to rappenspalter;\n' "$stamp"; } | sql postgres
+  # Both names change, or neither. Somebody may still look into the database with another program.
+  if ! printf '%s\n' \
+    "select pg_terminate_backend(pid) from pg_stat_activity where datname in ('rappenspalter', 'restore_$stamp') and pid <> pg_backend_pid();" \
+    "begin;" "alter database rappenspalter rename to \"before_$stamp\";" "alter database \"restore_$stamp\" rename to rappenspalter;" "commit;" | sql postgres >/dev/null; then
+    start
+    fail "The backup could not be put in place. Nothing was changed, and the app runs as before."
+  fi
   start
   say "" "Restored. What was there before is kept as the database before_$stamp." "When all is well, delete it: ./server/rappen forget-before"
+  case $file in *.age) say "Now take the key away from this server again: rm $key" ;; esac
 }
 real() { (cd "$(dirname "$1")" && printf '%s/%s' "$(pwd)" "$(basename "$1")"); }
 start() { compose up -d --build --wait --remove-orphans; say "Running: $(setting PUBLIC_URL)"; }
@@ -110,7 +117,9 @@ case $command in
   backup) compose run --rm --no-deps -T backup once ;;
   restore) from=${OLDPWD:-.}; f=${1:-} k=${2:-}; case $f in /* | '') ;; *) f=$from/$f ;; esac; case $k in /* | '') ;; *) k=$from/$k ;; esac; restore "$f" "$k" ;;
   forget-before)
-    compose exec -T db psql -U rappen -d postgres -Atc "select format('drop database %I;', datname) from pg_database where datname like 'before\_%'" | sql postgres
+    # Asked first, on its own: a failure in the middle of a pipe would go unnoticed.
+    old=$(compose exec -T db psql -U rappen -d postgres -Atc "select format('drop database %I with (force);', datname) from pg_database where datname like 'before\_%'") || fail "The database does not answer. Nothing was deleted."
+    printf '%s\n' "$old" | sql postgres || fail "Not everything could be deleted."
     say "Only the current database is left." ;;
   reset-link | remove-second-step) compose exec -T api node dist/auth/cli.js "$command" "$@" ;;
   *) cat <<'HELP'

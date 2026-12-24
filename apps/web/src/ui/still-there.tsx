@@ -1,10 +1,10 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useNavigate, useRouterState } from '@tanstack/react-router'
+import { useQuery } from '@tanstack/react-query'
+import { useRouterState } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { lastActivity, noteActivity, reportActivity } from '../lib/activity.ts'
 import { api, ApiError } from '../lib/api.ts'
 import { meQuery } from '../lib/queries.ts'
-import { forget } from '../lib/session.ts'
+import { changeSession } from '../lib/session.ts'
 import { t } from '../strings.ts'
 import { Button } from './basics.tsx'
 import { Dialog } from './dialog.tsx'
@@ -20,8 +20,6 @@ export function StillThere() {
 }
 
 function Watch({ minutes }: { minutes: number }) {
-  const client = useQueryClient()
-  const navigate = useNavigate()
   const [asking, setAsking] = useState(false)
   useEffect(() => {
     let isOver = false
@@ -30,8 +28,7 @@ function Watch({ minutes }: { minutes: number }) {
       isOver = true
       // The server ends the session by itself, so this may fail.
       await api.post('/auth/leave').catch(() => null)
-      await navigate({ to: '/login', search: { idle: true } })
-      forget(client)
+      changeSession('/login?idle=true')
     }
     const report = () =>
       void reportActivity().catch((error: unknown) => {
@@ -62,7 +59,7 @@ function Watch({ minutes }: { minutes: number }) {
       for (const name of events) window.removeEventListener(name, active)
       document.removeEventListener('visibilitychange', look)
     }
-  }, [client, navigate, minutes])
+  }, [minutes])
   const stay = () => {
     noteActivity()
     setAsking(false)

@@ -315,6 +315,7 @@ export const t: Words = {
     affected: (n) => (n === 0 ? 'Frühere Buchungen ändern sich nicht. Neue ordnen sich von selbst ein.' : `${count(n, 'frühere Buchung ändert', 'frühere Buchungen ändern')} sich auch. Neue ordnen sich von selbst ein.`),
     amounts: 'Nur bei ähnlichen Beträgen', amountsHint: (from, to) => `${chf(from)} bis ${chf(to)}`,
     changed: (n, category) => (n === 1 ? `Zu ${category} verschoben.` : `${n} Buchungen zu ${category} verschoben.`),
+    notCardBill: 'Das ist keine Kartenrechnung', paysCard: 'Damit bezahle ich eine Kreditkarte', paysCardDone: 'Als Kartenrechnung markiert. Nur du siehst sie jetzt.',
     markTransfer: 'Das ist ein Übertrag', notTransfer: 'Das ist kein Übertrag',
     transferNote: 'Geld zwischen euren eigenen Konten. Es zählt weder als Einkommen noch als Ausgabe.',
     cardNote: 'Diese Rechnung bezahlt Einkäufe, die schon einzeln aufgeführt sind. Darum zählt sie nicht nochmals.',

@@ -73,10 +73,10 @@ function FirstTime() {
 }
 
 /** The picture for the app, a code as proof that it works, and then the codes for the day the phone is gone. */
-export function SetUp({ start, first, onDone }: { start: () => Promise<NewSecondStepDto>; first?: NewSecondStepDto; onDone: () => void }) {
+export function SetUp({ start, first, onCodes, onDone }: { start: () => Promise<NewSecondStepDto>; first?: NewSecondStepDto; onCodes?: () => void; onDone: () => void }) {
   const begin = useMutation({ mutationFn: start })
   const [code, setCode] = useState('')
-  const confirm = useMutation({ mutationFn: () => withoutReports(() => api.post<{ codes: string[] }>('/auth/second-step/confirm', { code })) })
+  const confirm = useMutation({ mutationFn: () => withoutReports(() => api.post<{ codes: string[] }>('/auth/second-step/confirm', { code })), onSuccess: onCodes })
   const secret = first ?? begin.data
   if (confirm.data) return <RecoveryCodes codes={confirm.data.codes} onDone={onDone} />
   if (!secret) {
@@ -108,6 +108,8 @@ export function SetUp({ start, first, onDone }: { start: () => Promise<NewSecond
   )
 }
 
+const focusOnce = (element: HTMLElement | null) => element?.focus()
+
 export function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void }) {
   const [kept, setKept] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -115,7 +117,8 @@ export function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () =
   return (
     <div className="grid grid-cols-1 gap-5">
       <div role="status">
-        <h2 className="text-lead font-semibold">{s.codesTitle}</h2>
+        {/* What was in focus is gone. */}
+        <h2 ref={focusOnce} tabIndex={-1} className="text-lead font-semibold outline-none">{s.codesTitle}</h2>
         <p className="mt-1 text-quiet">{s.codesBody}</p>
       </div>
       <ul data-testid="codes" className="squares grid grid-cols-2 gap-x-6 gap-y-2 p-5 font-semibold tracking-wide tabular-nums">

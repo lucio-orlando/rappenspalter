@@ -39,9 +39,12 @@ export function SafetyScreen() {
 type Task = 'phone' | 'codes' | 'off'
 function SecondStep({ data, isServer }: { data: SafetyDto; isServer: boolean }) {
   const [task, setTask] = useState<Task | null>(null)
+  // These codes are shown once. A click beside the window must not take them away.
+  const [hasCodes, setHasCodes] = useState(false)
   const client = useQueryClient()
   const done = () => {
     setTask(null)
+    setHasCodes(false)
     void client.invalidateQueries({ queryKey: safetyQuery.queryKey })
     void client.invalidateQueries({ queryKey: meQuery.queryKey })
   }
@@ -54,15 +57,15 @@ function SecondStep({ data, isServer }: { data: SafetyDto; isServer: boolean }) 
         {data.secondStep && <Button onClick={() => setTask('codes')}>{s.newCodes}</Button>}
         {data.secondStep && !isServer && <Button kind="quiet" className="mx-0" onClick={() => setTask('off')}>{s.turnOff}</Button>}
       </div>
-      <Dialog open={task !== null} onClose={done} title={task === 'codes' ? s.newCodes : task === 'off' ? s.turnOff : data.secondStep ? s.newPhone : s.setUp}>
-        {task && <Change key={task} task={task} needsCode={data.secondStep} onDone={done} />}
+      <Dialog open={task !== null} onClose={hasCodes ? null : done} title={task === 'codes' ? s.newCodes : task === 'off' ? s.turnOff : data.secondStep ? s.newPhone : s.setUp}>
+        {task && <Change key={task} task={task} needsCode={data.secondStep} onCodes={() => setHasCodes(true)} onDone={done} />}
       </Dialog>
     </Section>
   )
 }
 
 /** First the proof that it is really them, then what they came for. */
-function Change({ task, needsCode, onDone }: { task: Task; needsCode: boolean; onDone: () => void }) {
+function Change({ task, needsCode, onCodes, onDone }: { task: Task; needsCode: boolean; onCodes: () => void; onDone: () => void }) {
   const [password, setPassword] = useState('')
   const [code, setCode] = useState('')
   const prove = useMutation({
@@ -71,10 +74,11 @@ function Change({ task, needsCode, onDone }: { task: Task; needsCode: boolean; o
       if (task === 'off') return void (await api.post('/auth/second-step/off', proof))
       if (task === 'codes') return <RecoveryCodes codes={(await api.post<{ codes: string[] }>('/auth/second-step/codes', proof)).codes} onDone={onDone} />
       const secret = await api.post<NewSecondStepDto>('/auth/second-step/start', proof)
-      return <SetUp first={secret} start={() => Promise.resolve(secret)} onDone={onDone} />
+      return <SetUp first={secret} start={() => Promise.resolve(secret)} onCodes={onCodes} onDone={onDone} />
     },
     onSuccess: (next) => {
       if (!next) onDone()
+      else if (task === 'codes') onCodes()
     },
   })
   if (prove.data) return prove.data

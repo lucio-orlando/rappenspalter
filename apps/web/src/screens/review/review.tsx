@@ -311,6 +311,7 @@ function Group({ item, review }: { item: GroupItem; review: ReturnType<typeof us
 
 function TransferQuestion({ item, review }: { item: Item & { type: 'transfer' }; review: ReturnType<typeof useReview> }) {
   const { row, candidates } = item.question
+  const { data: me } = useQuery(meQuery)
   useKeys({
     ...Object.fromEntries(candidates.map((c, i) => [String(i + 1), () => review.answerTransfer(item, c.id)])),
     ArrowLeft: () => review.move(-1),
@@ -319,7 +320,7 @@ function TransferQuestion({ item, review }: { item: Item & { type: 'transfer' };
   const line = (x: RowDto) => (
     <span className="grid w-full grid-cols-[4rem_1fr_auto] gap-x-3 text-left">
       <span className="text-quiet">{dayShort(x.date)}</span>
-      <span className="min-w-0"><span className="block font-medium">{x.accountName}</span><span className="block text-small break-words text-quiet">{x.text}</span></span>
+      <span className="min-w-0"><span className="block font-medium">{x.accountName ?? me?.partnerName}</span><span className="block text-small break-words text-quiet">{x.text}</span></span>
       <Money amount={x.amount} exact />
     </span>
   )

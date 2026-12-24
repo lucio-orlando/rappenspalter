@@ -317,6 +317,7 @@ export const t = {
     affected: (n: number) => (n === 0 ? 'No earlier rows change. New ones will sort themselves.' : `${count(n, 'earlier row')} will change too. New ones will sort themselves.`),
     amounts: 'Only for similar amounts', amountsHint: (from: number, to: number) => `${chf(from)} to ${chf(to)}`,
     changed: (n: number, category: string) => (n === 1 ? `Moved to ${category}.` : `${n} rows moved to ${category}.`),
+    notCardBill: 'This is not a card bill', paysCard: 'It pays a credit card', paysCardDone: 'Marked as a card bill. Only you see it now.',
     markTransfer: 'This is a transfer', notTransfer: 'This is not a transfer',
     transferNote: 'Money between your own accounts. It counts neither as income nor as spending.',
     cardNote: 'This bill pays for purchases that are already listed one by one, so it is not counted again.',

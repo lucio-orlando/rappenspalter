@@ -1,7 +1,7 @@
 // pnpm check:server: puts the server package together in a folder of its own, with Docker, and treats it like the internet would.
 // Invented data only. Everything it starts has the project name below, and is removed at the end.
 import assert from 'node:assert/strict'
-import { execFileSync, spawnSync } from 'node:child_process'
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { appendFileSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import http from 'node:http'
 import https from 'node:https'
@@ -145,7 +145,11 @@ try {
     writeFileSync(path.join(folder, 'broken.age'), bytes.subarray(0, bytes.length - 200))
     assert.equal(rappen('restore', 'broken.age', 'key.txt').ok, false)
     assert.deepEqual(await accounts(), ['After', 'Before'])
-    must('restore', `server/backups/${file}`, 'key.txt')
+    // Somebody looks into the database with another program while it is replaced.
+    const other = spawn('docker', ['exec', `${PROJECT}-db-1`, 'psql', '-U', 'rappen', '-d', 'rappenspalter', '-c', 'select pg_sleep(120)'], { stdio: 'ignore' })
+    await new Promise((r) => setTimeout(r, 1000))
+    assert.match(must('restore', `server/backups/${file}`, 'key.txt'), /take the key away/)
+    other.kill()
     assert.equal((await api('GET', '/accounts')).status, 401)
     await login()
     assert.deepEqual(await accounts(), ['Before'])
@@ -153,6 +157,11 @@ try {
     assert.equal((await api('POST', '/accounts', { name: 'Again', kind: 'BANK', owner: 'me', iban: null })).status, 201)
     assert.match(psql('drop table "User"', 'rappen_app').stderr, /must be owner/)
     assert.equal(psql("select count(*) from pg_database where datname like 'before%'").stdout.trim(), '1')
+    docker('stop', `${PROJECT}-db-1`)
+    const failed = rappen('forget-before')
+    docker('start', `${PROJECT}-db-1`)
+    assert.deepEqual([failed.ok, /Nothing was deleted/.test(failed.out)], [false, true])
+    for (let i = 0; i < 60 && psql('select 1').status !== 0; i++) await new Promise((r) => setTimeout(r, 500))
     must('forget-before')
     assert.equal(psql("select count(*) from pg_database where datname like 'before%'").stdout.trim(), '0')
   })

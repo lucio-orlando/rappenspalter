@@ -13,6 +13,9 @@ export interface Viewer {
 /** Rules this person may know about and use. */
 export const rulesFor = ({ householdId, userId }: Viewer) => ({ householdId, OR: [{ isPrivate: false }, { userId }] })
 
+/** Accounts this person may know about: their own and the joint ones. */
+export const accountsOf = ({ householdId, userId }: Viewer) => ({ householdId, OR: [{ ownerId: userId }, { ownerId: null }] })
+
 export type ViewerRequest = Request & { viewer?: Viewer }
 
 export const CurrentViewer = createParamDecorator((_: unknown, context: ExecutionContext): Viewer => {

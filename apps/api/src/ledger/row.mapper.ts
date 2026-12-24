@@ -16,9 +16,12 @@ export const toRowDto = (row: RowRecord, viewer: Viewer): RowDto => ({
   merchantId: row.merchantId,
   merchantName: shopName(row.merchant?.name ?? 'Unknown', viewer.language),
   text: row.rawText,
-  accountName: row.account.name,
+  // Which of their accounts it is on stays with the partner.
+  accountName: row.account.ownerId === null || row.account.ownerId === viewer.userId ? row.account.name : null,
   owner: row.account.ownerId === null ? 'both' : row.account.ownerId === viewer.userId ? 'me' : 'partner',
   type: typeOf(row),
+  byHand: row.kindIsManual,
+  canPayCard: row.account.ownerId === viewer.userId && row.account.kind !== 'CARD' && row.kind === 'NORMAL' && !row.isCardBill && row.visibility === 'SHARED' && row.amount < 0,
   visibility: row.visibility,
   paidFor: row.account.ownerId === null || !row.paidFor ? null : (row.paidFor.toLowerCase() as Lowercase<typeof row.paidFor>),
   canHide: row.account.ownerId === viewer.userId && row.kind === 'NORMAL',

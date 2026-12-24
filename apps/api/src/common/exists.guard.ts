@@ -2,13 +2,13 @@ import { type CanActivate, type ExecutionContext, Injectable, mixin, type Type }
 import { z } from 'zod'
 import { notFound } from './errors.js'
 import { PrismaService } from './prisma.service.js'
-import type { Viewer, ViewerRequest } from './viewer.js'
+import { accountsOf, type Viewer, type ViewerRequest } from './viewer.js'
 import { LedgerReader } from '../ledger/ledger.reader.js'
 
 const LOOKUPS = {
   transaction: (_: PrismaService, reader: LedgerReader, viewer: Viewer, id: string) => reader.canSee(viewer, [id]),
   account: (prisma: PrismaService, _: LedgerReader, viewer: Viewer, id: string) =>
-    prisma.account.count({ where: { id, householdId: viewer.householdId, OR: [{ ownerId: viewer.userId }, { ownerId: null }] } }),
+    prisma.account.count({ where: { id, ...accountsOf(viewer) } }),
   batch: (prisma: PrismaService, _: LedgerReader, viewer: Viewer, id: string) =>
     prisma.importBatch.count({ where: { id, userId: viewer.userId, undoneAt: null } }),
   contract: (prisma: PrismaService, _: LedgerReader, viewer: Viewer, id: string) =>

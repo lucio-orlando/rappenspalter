@@ -50,11 +50,20 @@ function describe(details: unknown, entry: unknown, isDebit: boolean): string {
   return (found || extra || 'Booking without text').replace(/\s+/g, ' ')
 }
 
+/** The parser refuses more than the check before it: names that belong to the language, and nesting without end. */
+function parsed(xml: string): unknown {
+  try {
+    return parser.parse(xml)
+  } catch {
+    throw new ParseError('broken-xml')
+  }
+}
+
 export function parseCamt053(xml: string): ParsedStatement[] {
   // No bank statement needs a DTD. Refusing it closes external entities and entity bombs for good.
   if (/<!(DOCTYPE|ENTITY)/i.test(xml)) throw new ParseError('unsafe-xml')
   if (XMLValidator.validate(xml) !== true) throw new ParseError('broken-xml')
-  const statements = list(child(parser.parse(xml), 'Document', 'BkToCstmrStmt', 'Stmt'))
+  const statements = list(child(parsed(xml), 'Document', 'BkToCstmrStmt', 'Stmt'))
   if (statements.length === 0) throw new ParseError('not-camt053')
 
   return statements.map((statement) => {

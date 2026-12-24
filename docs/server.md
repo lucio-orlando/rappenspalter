@@ -70,7 +70,7 @@ Keep the recovery codes with your important papers. They are for the day the pho
 | | |
 |---|---|
 | **Backups** | One a day, encrypted, 30 days, in `server/backups`. They are on the same server, so fetch them now and then: `scp 'you@server:rappenspalter/server/backups/*' .` |
-| **Restore** | `./server/rappen restore server/backups/NAME.dump.age backup-key.txt`. What was there before is kept until `./server/rappen forget-before`. |
+| **Restore** | `./server/rappen restore server/backups/NAME.dump.age backup-key.txt`. What was there before is kept until `./server/rappen forget-before`. Copy the key here for this only, and delete it afterwards. |
 | **A new version** | `./server/rappen backup`, then step 1 again and `./server/rappen update` |
 | **Security updates** | `./server/rappen update` once a month, also without a new version. Keep the server itself up to date too. |
 | **Forgotten password, no mail** | `./server/rappen reset-link anna@example.ch` |

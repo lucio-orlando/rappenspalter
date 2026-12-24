@@ -328,6 +328,7 @@ export const written: Words = {
     affected: (n) => (n === 0 ? 'Les écritures passées ne changent pas. Les nouvelles se classeront toutes seules.' : `${count(n, 'écriture passée changera', 'écritures passées changeront')} aussi. Les nouvelles se classeront toutes seules.`),
     amounts: 'Seulement pour des montants semblables', amountsHint: (from, to) => `${chf(from)} à ${chf(to)}`,
     changed: (n, category) => (n === 1 ? `Déplacée dans ${category}.` : `${n} écritures déplacées dans ${category}.`),
+    notCardBill: 'Ce n’est pas une facture de carte', paysCard: 'Elle paie une carte de crédit', paysCardDone: 'Marquée comme facture de carte. Elle n’est plus visible que pour toi.',
     markTransfer: 'C’est un transfert', notTransfer: 'Ce n’est pas un transfert',
     transferNote: 'De l’argent entre vos propres comptes. Il ne compte ni comme revenu ni comme dépense.',
     cardNote: 'Cette facture paie des achats qui figurent déjà un par un, elle n’est donc pas comptée une deuxième fois.',

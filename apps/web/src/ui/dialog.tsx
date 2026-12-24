@@ -18,14 +18,14 @@ export const Actions = ({ onCancel, disabled, describedBy, children }: { onCance
   </DialogFooter>
 )
 
-/** A sheet from below on a phone, a panel in the middle on larger screens. `tall` keeps its height whatever is in it, so that it does not jump. */
-export function Dialog({ open, onClose, title, lead, tall, children, onOpenAutoFocus, onCloseAutoFocus }: { open: boolean; onClose: () => void; title: string; lead?: ReactNode; tall?: boolean; children: ReactNode; onOpenAutoFocus?: (event: Event) => void; onCloseAutoFocus?: (event: Event) => void }) {
+/** A sheet from below on a phone, a panel in the middle on larger screens. Without `onClose` only what is in it leads on. `tall` keeps its height whatever is in it, so that it does not jump. */
+export function Dialog({ open, onClose, title, lead, tall, children, onOpenAutoFocus, onCloseAutoFocus }: { open: boolean; onClose: (() => void) | null; title: string; lead?: ReactNode; tall?: boolean; children: ReactNode; onOpenAutoFocus?: (event: Event) => void; onCloseAutoFocus?: (event: Event) => void }) {
   const before = useRef<Element | null>(null)
   return (
-    <Radix.Root open={open} onOpenChange={(next) => !next && onClose()}>
+    <Radix.Root open={open} onOpenChange={(next) => !next && onClose?.()}>
       <Radix.Portal>
         {/* As high as the window, so that a second one also covers the first. */}
-        <Radix.Overlay className="fixed inset-0 z-50 animate-fade bg-veil" onMouseDown={(event) => event.preventDefault()} onClick={onClose} />
+        <Radix.Overlay className="fixed inset-0 z-50 animate-fade bg-veil" onMouseDown={(event) => event.preventDefault()} {...(onClose && { onClick: onClose })} />
         <Radix.Content
           {...(lead ? {} : { 'aria-describedby': undefined })}
           // With one window on top of another, Radix let the lower one answer. Here Escape closes the one with the focus,
@@ -35,7 +35,7 @@ export function Dialog({ open, onClose, title, lead, tall, children, onOpenAutoF
           onKeyDown={(event) => {
             if (event.key !== 'Escape' || event.nativeEvent.isComposing) return
             event.stopPropagation()
-            onClose()
+            onClose?.()
           }}
           onOpenAutoFocus={(event) => {
             before.current = document.activeElement
@@ -52,11 +52,11 @@ export function Dialog({ open, onClose, title, lead, tall, children, onOpenAutoF
         >
           <div className="flex items-start justify-between gap-4">
             <Radix.Title className="text-title font-semibold tracking-tight">{title}</Radix.Title>
-            <Radix.Close className="-mt-2 -mr-3 grid size-11 shrink-0 place-items-center text-quiet hover:text-ink" aria-label={t.common.close}>
+            {onClose && <Radix.Close className="-mt-2 -mr-3 grid size-11 shrink-0 place-items-center text-quiet hover:text-ink" aria-label={t.common.close}>
               <svg aria-hidden viewBox="0 0 16 16" className="size-4 stroke-current stroke-2">
                 <path d="m2 2 12 12M14 2 2 14" />
               </svg>
-            </Radix.Close>
+            </Radix.Close>}
           </div>
           {lead && <Radix.Description className="mt-1 text-quiet">{lead}</Radix.Description>}
           <div className="mt-6">{children}</div>
