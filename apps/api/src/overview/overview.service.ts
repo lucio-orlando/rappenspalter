@@ -7,7 +7,7 @@ import { BillsService } from '../bills/bills.service.js'
 import { notFound } from '../common/errors.js'
 import { PrismaService } from '../common/prisma.service.js'
 import type { Viewer } from '../common/viewer.js'
-import { HouseholdService, type HouseholdView } from '../household/household.service.js'
+import { HouseholdService, type HouseholdView, monthsWithData } from '../household/household.service.js'
 import { LedgerReader } from '../ledger/ledger.reader.js'
 import { ReviewService } from '../review/review.service.js'
 import { SavingsService } from '../savings/savings.service.js'
@@ -25,7 +25,8 @@ export class OverviewService {
 
   async overview(viewer: Viewer, month: Month): Promise<OverviewDto> {
     const view = await this.household.view(viewer)
-    if (!view.rows.some((r) => monthOf(r.date) === month)) throw notFound()
+    // A month with nothing but a card bill is there for whoever can see that one.
+    if (!monthsWithData(view).includes(month) && !(await this.reader.rows(viewer, { period: month, limit: 1 })).length) throw notFound()
     const [history, privates, action, series, goal] = await Promise.all([
       this.household.history(viewer, view, month, 12),
       this.reader.privateTotals(viewer),

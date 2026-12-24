@@ -140,13 +140,30 @@ describe('the two of them', () => {
     expect(await summary()).toEqual(hers)
   })
 
-  it('a private rule counts for the one who made it, and the other learns nothing of it', async () => {
-    await before([['STARBUCKS BERN', null]])
+  it('a private rule says nothing about shared rows: both get the same number, and what one has sorted is done for the other', async () => {
+    const teach = async (text: string, name: string) => {
+      const { merchantId } = await world.prisma.transaction.findFirstOrThrow({ where: { rawText: text } })
+      const { id: userId } = await world.prisma.user.findFirstOrThrow({ where: { name } })
+      await world.prisma.rule.create({ data: { householdId: home.householdId, userId, merchantId: merchantId!, categoryId: ids.get('gifts')!, isPrivate: true } })
+    }
+    await before([['STARBUCKS BERN', null], ['SHELL SEON', 'transport']])
+    await before([['COOP AARAU', null]], 'marco', marco)
+    for (const text of ['STARBUCKS BERN', 'COOP AARAU']) await teach(text, 'marco')
+    const his = await summary(marco)
+    expect(his.rows).toBe(3)
+    expect(await summary()).toEqual(his)
+    expect((await sort(marco)).changed).toBe(3)
+    expect(await summary()).toEqual(NOTHING)
+  })
+
+  it('a private rule still keeps the private rows of the one who made it', async () => {
+    await before([['STARBUCKS BERN', null]], 'marco', marco)
+    await marco.send('post', '/transactions/visibility', { ids: [await rowId('STARBUCKS BERN')], visibility: 'HIDDEN' })
+    expect((await summary(marco)).rows).toBe(1)
     const { merchantId } = await world.prisma.transaction.findFirstOrThrow()
     const { id: userId } = await world.prisma.user.findFirstOrThrow({ where: { name: 'marco' } })
     await world.prisma.rule.create({ data: { householdId: home.householdId, userId, merchantId: merchantId!, categoryId: ids.get('gifts')!, isPrivate: true } })
     expect(await summary(marco)).toEqual(NOTHING)
-    expect(await summary()).toMatchObject({ rows: 1 })
   })
 })
 

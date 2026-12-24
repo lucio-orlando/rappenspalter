@@ -130,6 +130,22 @@ test('"Not now" is remembered here, for this person, until there is more to do',
   await expect(line(lea)).toContainText('18 rows')
 })
 
+test('nothing of it stays on this device after leaving', async ({ lea }) => {
+  takeAway.push(await fromBefore(lea, SHOPS.slice(0, 2), '2026-11-15'))
+  await lea.goto('/categories')
+  await look(lea).click()
+  await dialog(lea).getByRole('button', { name: 'Not now' }).click()
+  await expect(line(lea)).toHaveCount(0)
+  const kept = () => lea.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('sort-again')))
+  expect(await kept()).toHaveLength(1)
+  await lea.goto('/household')
+  await lea.getByRole('button', { name: 'Log out' }).click()
+  await expect(lea).toHaveURL(/login/)
+  await expect.poll(kept).toEqual([])
+  // To take the rows away again.
+  await signIn(lea, 'lea')
+})
+
 test('"Not now" does not count for rows that are no longer there', async ({ lea }) => {
   const away = await fromBefore(lea, SHOPS.slice(0, 2), '2026-11-15')
   takeAway.push(away)

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { lastActivity, noteActivity, reportActivity } from '../lib/activity.ts'
 import { api, ApiError } from '../lib/api.ts'
 import { meQuery } from '../lib/queries.ts'
+import { forget } from '../lib/session.ts'
 import { t } from '../strings.ts'
 import { Button } from './basics.tsx'
 import { Dialog } from './dialog.tsx'
@@ -30,7 +31,7 @@ function Watch({ minutes }: { minutes: number }) {
       // The server ends the session by itself, so this may fail.
       await api.post('/auth/leave').catch(() => null)
       await navigate({ to: '/login', search: { idle: true } })
-      client.clear()
+      forget(client)
     }
     const report = () =>
       void reportActivity().catch((error: unknown) => {

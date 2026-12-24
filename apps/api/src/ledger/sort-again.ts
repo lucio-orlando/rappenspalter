@@ -62,7 +62,7 @@ export class SortAgain {
     const [rows, categories, rules, transfers, sharing, people] = await Promise.all([
       this.reader.sortedByTheApp(viewer),
       this.prisma.category.findMany({ where: { householdId }, select: { id: true, key: true, parentId: true, hidden: true, position: true, kind: true, eachOwn: true } }),
-      this.prisma.rule.findMany({ where: rulesFor(viewer), select: { id: true, merchantId: true, categoryId: true, minAmount: true, maxAmount: true } }),
+      this.prisma.rule.findMany({ where: rulesFor(viewer), select: { id: true, merchantId: true, categoryId: true, minAmount: true, maxAmount: true, isPrivate: true } }),
       this.relinker.matches(this.prisma, householdId),
       this.prisma.shareRule.findFirst({ where: { householdId }, orderBy: { from: 'asc' }, select: { from: true } }),
       this.prisma.user.count({ where: { householdId } }),
@@ -78,7 +78,9 @@ export class SortAgain {
     const moves = new Map<string, Moves[number]>()
     let changesBetween = false
     for (const { id, date, rawText: text, amount, merchantId, account, visibility, paidFor, categoryId: from, source } of rows) {
-      if (asked.has(id) || rulesOf.get(merchantId ?? '')?.some((r) => ruleMatches(r, merchantId, amount))) continue
+      // On a shared row a private rule must not count: the partner would get another number, and learn of the rule.
+      const isTaught = rulesOf.get(merchantId ?? '')?.some((r) => (visibility !== 'SHARED' || !r.isPrivate) && ruleMatches(r, merchantId, amount))
+      if (asked.has(id) || isTaught) continue
       const found = recognise(text, amount)
       const category = found?.trust === 'sure' ? found.category : null
       const to = offeredId(category, offered)

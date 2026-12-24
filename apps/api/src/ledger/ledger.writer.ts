@@ -17,6 +17,11 @@ export interface CategoryCommand {
   range?: { min: number | null; max: number | null } | undefined
 }
 
+/** Parts of a purchase are purchases. A part of zero, or one the other way, is a slip of the finger. */
+function checkParts(amount: number, splits: { amount: number }[]) {
+  if (!splits.every((s) => Math.sign(s.amount) === Math.sign(amount)) || !splitsBalance(amount, splits)) throw new AppError('splits-do-not-balance')
+}
+
 /** Every change a person makes to rows. Each one returns what is needed to take it back. */
 @Injectable()
 export class LedgerWriter {
@@ -137,9 +142,7 @@ export class LedgerWriter {
   async setSplits(viewer: Viewer, id: string, splits: { amount: number; categoryId: string }[]): Promise<ChangedDto> {
     const [row] = await this.visibleRows(viewer, [id])
     if (row!.kind !== 'NORMAL') throw new AppError('invalid')
-    // Parts of a purchase are purchases. A part of zero, or one the other way, is a slip of the finger.
-    const sameWay = splits.every((s) => Math.sign(s.amount) === Math.sign(row!.amount))
-    if (!sameWay || !splitsBalance(row!.amount, splits)) throw new AppError('splits-do-not-balance')
+    checkParts(row!.amount, splits)
     await this.checkCategories(viewer, splits.map((s) => s.categoryId))
     await this.prisma.$transaction(async (tx) => {
       await this.lock(tx, [row!])
@@ -185,15 +188,14 @@ export class LedgerWriter {
     const rows = await this.visibleRows(viewer, undo.rows.map((r) => r.id))
     await this.checkCategories(viewer, undo.rows.flatMap((r) => r.splits.map((s) => s.categoryId)))
     const before = new Map(undo.rows.map((r) => [r.id, r]))
-    for (const row of rows) {
-      if (!splitsBalance(row.amount, before.get(row.id)!.splits)) throw new AppError('splits-do-not-balance')
-    }
+    if (rows.some((r) => r.kind !== 'NORMAL')) throw new AppError('invalid')
+    for (const row of rows) checkParts(row.amount, before.get(row.id)!.splits)
     await this.prisma.$transaction(async (tx) => {
       await this.lock(tx, rows)
       if (undo.ruleId) await tx.rule.deleteMany({ where: { id: undo.ruleId, userId: viewer.userId } })
       for (const row of rows) {
         const { visibility, splits } = before.get(row.id)!
-        if (visibility && visibility !== row.visibility && row.account.ownerId === viewer.userId && row.kind === 'NORMAL') {
+        if (visibility && visibility !== row.visibility && row.account.ownerId === viewer.userId) {
           await tx.transaction.update({ where: { id: row.id }, data: { visibility } })
           if (visibility !== 'SHARED') await this.keepRulesPrivate(tx, viewer, [row])
         }

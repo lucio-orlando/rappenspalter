@@ -81,6 +81,35 @@ describe('a household from before the catalogue', () => {
   })
 })
 
+describe('the old name of a shop, when only a hidden row still has it', () => {
+  beforeEach(importedBefore)
+  const nameAfter = async (who: typeof home.lea, account: string) => {
+    await home.importCsv(who, account, [row('2026-11-02', -2100, 'KITAG KINO AARAU')])
+    return (await who.get('/transactions?from=2026-11-02&to=2026-11-02')).body.rows[0].merchantName
+  }
+  const hideOld = async (visibility: string) =>
+    home.lea.send('post', '/transactions/visibility', { ids: (await rows()).filter((r) => r.text.includes('KITAG')).map((r) => r.id), visibility })
+
+  it.each(['HIDDEN', 'TOTAL_ONLY'])('says nothing to the partner: %s', async (visibility) => {
+    expect((await hideOld(visibility)).status).toBe(200)
+    expect(await nameAfter(home.marco, 'marco')).toBe('Kitag')
+  })
+  it('stays for the one whose row it is, but not where the partner reads it too', async () => {
+    await hideOld('HIDDEN')
+    expect(await nameAfter(home.lea, 'joint')).toBe('Kitag')
+    await world.prisma.transaction.deleteMany({ where: { date: '2026-11-02' } })
+    expect(await nameAfter(home.lea, 'lea')).toBe('Kino')
+  })
+  it('stays for both while a row is shared, and for the one who taught it when its rows are gone', async () => {
+    expect(await nameAfter(home.marco, 'marco')).toBe('Kino')
+    const { id } = (await rows()).find((r) => r.text.includes('MANOR'))
+    await home.lea.send('post', '/transactions/category', { ids: [id], categoryId: await home.categoryId('gifts'), scope: 'always' })
+    await world.prisma.transaction.deleteMany({ where: { date: '2026-10-11' } })
+    await send([row('2026-12-03', -6100, 'MANOR AARAU')])
+    expect(await keyOf('MANOR')).toBe('gifts')
+  })
+})
+
 describe('one shop is one merchant', () => {
   it('after money was sent to it, and what was taught still counts', async () => {
     const all = await shopThatWasTaught(row('2026-11-03', -5400, 'MANOR AARAU'))

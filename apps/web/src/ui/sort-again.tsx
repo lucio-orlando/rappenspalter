@@ -3,6 +3,7 @@ import type { ChangedDto, SortAgainDto, UndoDto } from '@rappen/core'
 import { useEffect, useState } from 'react'
 import { api } from '../lib/api.ts'
 import { meQuery, sortAgainQuery, useCategories } from '../lib/queries.ts'
+import { PUT_OFF } from '../lib/session.ts'
 import { t } from '../strings.ts'
 import { Button, cx } from './basics.tsx'
 import { Dialog } from './dialog.tsx'
@@ -23,7 +24,7 @@ export function SortAgain({ className, reload }: { className?: string; reload?: 
   const [shown, setShown] = useState<SortAgainDto | null>(null)
   const [, setPutOff] = useState(0)
   // On this device and for this person: with more to do than back then it asks again.
-  const key = `sort-again-${me?.id}`
+  const key = PUT_OFF + me?.id
   const rows = data?.rows
   useEffect(() => {
     // Rows that are gone no longer count, or as many new ones would stay unmentioned.

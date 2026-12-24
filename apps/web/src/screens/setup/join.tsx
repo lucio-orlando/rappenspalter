@@ -3,7 +3,7 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { type FormEvent, useState } from 'react'
 import { api } from '../../lib/api.ts'
 import { keepPicked } from '../../lib/language.ts'
-import { carryCode, passCode, passedCode } from '../../lib/session.ts'
+import { carryCode, forget, passCode, passedCode } from '../../lib/session.ts'
 import { t } from '../../strings.ts'
 import { Button, Coin, Field, Input, messageFor, ScreenTitle } from '../../ui/basics.tsx'
 import { PickLanguage } from '../../ui/language.tsx'
@@ -25,7 +25,7 @@ export function JoinScreen() {
     onSuccess: async () => {
       await keepPicked(true)
       passCode('')
-      client.clear()
+      forget(client)
       await navigate({ to: '/setup' })
     },
   })

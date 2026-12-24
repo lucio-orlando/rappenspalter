@@ -71,6 +71,18 @@ describe('what the api refuses', () => {
     expect((await home.lea.send('post', '/transactions/category', { ids: [id], categoryId, scope: 'always', range: { min: 500, max: 100 } })).status).toBe(400)
   })
 
+  it('an Undo with parts that no split could have, or for a row that is a transfer by now', async () => {
+    await home.importCamt([row('2026-11-01', -5000, 'COOP CITY')])
+    const [{ id }] = await all()
+    const categoryId = await home.categoryId('gifts')
+    const undo = async (amounts: number[]) =>
+      (await home.lea.send('post', '/transactions/undo', { ruleId: null, rows: [{ id, visibility: null, splits: amounts.map((amount) => ({ amount, categoryId, source: 'MANUAL' })) }] })).status
+    expect([await undo([-205000, 200000]), await undo([-5000, 0])]).toEqual([422, 422])
+    expect(await undo([-2000, -3000])).toBe(204)
+    await home.lea.send('post', '/transactions/transfer', { ids: [id] })
+    expect(await undo([-5000])).toBe(400)
+  })
+
   it('an opinion on a bill that is no subscription', async () => {
     await home.importCamt(['08', '09', '10', '11'].flatMap((m) => [row(`2026-${m}-01`, -258000, 'LIVIA IMMOBILIEN MIETE'), row(`2026-${m}-03`, -2090, 'NETFLIX.COM')]))
     const { series } = (await home.lea.get('/bills')).body
@@ -97,6 +109,20 @@ it('works with an account that has no rows at all', async () => {
     // Without a single row there is no month to show, and the web app says what to do first.
     expect([path, (await home.lea.get(path)).status]).toEqual([path, path.startsWith('/overview') ? 404 : 200])
   }
+})
+
+it('offers no month and no year that only has a bill the partner cannot see', async () => {
+  await home.importCsv(home.lea, 'visa', [row('2026-06-20', -9000, 'ZALANDO SE')])
+  await home.importCsv(home.lea, 'lea', [row('2026-07-05', -9000, 'VISECA PAYMENT SERVICES')])
+  expect((await all('?month=2026-07')).map((r) => r.type)).toEqual(['card-bill'])
+  const { months, years } = (await home.marco.get('/months')).body
+  expect([months.map((m: { month: string }) => m.month), years]).toEqual([['2026-06'], ['2026']])
+  expect((await home.marco.get('/overview/2026-07')).status).toBe(404)
+  // A bill of January for December.
+  await world.prisma.transaction.updateMany({ where: { date: '2026-06-20' }, data: { date: '2025-12-20' } })
+  await world.prisma.transaction.updateMany({ where: { date: '2026-07-05' }, data: { date: '2026-01-05' } })
+  expect((await home.marco.get('/months')).body.years).toEqual(['2025'])
+  expect([(await home.marco.get('/years/2026')).status, (await home.marco.get('/years/2025')).status]).toEqual([404, 200])
 })
 
 it('stays quick with many rows and contracts', async () => {

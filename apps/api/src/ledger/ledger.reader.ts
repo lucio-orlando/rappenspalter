@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common'
 import { monthOf, type LedgerRow, type Month, type PlainDate, type RowsDto, shopName } from '@rappen/core'
-import { PrismaService } from '../common/prisma.service.js'
+import { PrismaService, type Tx } from '../common/prisma.service.js'
 import type { Viewer } from '../common/viewer.js'
 import type { Prisma } from '../generated/prisma/client.js'
 
@@ -247,6 +247,20 @@ export class LedgerReader {
       distinct: ['merchantId'],
     })
     return new Set(rows.map((r) => r.merchantId!))
+  }
+
+  /**
+   * Which of these shops the viewer may take for known: by a row they can see, or because they taught it. Where the partner
+   * reads along, only what both can see counts, or the name of a shop would tell of a hidden row.
+   */
+  async knownMerchantIds(tx: Tx, viewer: Viewer, ids: string[], withPartner: boolean): Promise<Set<string>> {
+    const both: Prisma.TransactionWhereInput = { visibility: 'SHARED', OR: [{ account: { ownerId: null } }, { kind: 'NORMAL' }, { kind: 'TRANSFER', account: { kind: { not: 'CARD' } } }] }
+    const of = { merchantId: { in: ids } }
+    const [rows, rules] = await Promise.all([
+      tx.transaction.findMany({ where: { AND: [this.visibleTo(viewer), of, withPartner ? both : {}] }, select: { merchantId: true }, distinct: ['merchantId'] }),
+      tx.rule.findMany({ where: { ...of, userId: viewer.userId, ...(withPartner ? { isPrivate: false } : {}) }, select: { merchantId: true } }),
+    ])
+    return new Set([...rows, ...rules].map((r) => r.merchantId!))
   }
 
   /** How many rows each rule has sorted. */

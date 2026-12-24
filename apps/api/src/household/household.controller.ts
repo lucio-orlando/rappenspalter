@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, UseGuards } from '@nestjs/common'
-import { type CategoriesDto, type CategoryDto, monthOf, type MonthsDto } from '@rappen/core'
+import { type CategoriesDto, type CategoryDto, type MonthsDto } from '@rappen/core'
 import { z } from 'zod'
 import { Exists } from '../common/exists.guard.js'
 import { CurrentViewer, type Viewer } from '../common/viewer.js'
@@ -8,7 +8,7 @@ import { LedgerReader } from '../ledger/ledger.reader.js'
 import { LedgerWriter } from '../ledger/ledger.writer.js'
 import { CategoriesService } from './categories.service.js'
 import { AccountsService } from './accounts.service.js'
-import { HouseholdService, yearsWithData } from './household.service.js'
+import { HouseholdService, monthsWithData, yearsWithData } from './household.service.js'
 
 const NewAccount = z.object({
   name: z.string().trim().min(1).max(60),
@@ -63,7 +63,7 @@ export class HouseholdController {
   @Get('months')
   async months(@CurrentViewer() viewer: Viewer): Promise<MonthsDto> {
     const [view, closed] = await Promise.all([this.household.view(viewer), this.reader.closedMonths(viewer)])
-    const months = [...new Set(view.rows.map((r) => monthOf(r.date)))]
+    const months = monthsWithData(view)
     return {
       months: months.map((month) => ({ month, closed: closed.has(month) })),
       latest: months.includes(view.lastCompleteMonth) ? view.lastCompleteMonth : (months.at(-1) ?? null),

@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common'
 import { counts, isSpending, lastDay, monthOf, sum, type YearDto, yearChanges } from '@rappen/core'
 import { notFound } from '../common/errors.js'
 import type { Viewer } from '../common/viewer.js'
-import { HouseholdService, type HouseholdView, yearsWithData } from '../household/household.service.js'
+import { HouseholdService, type HouseholdView, monthsWithData, yearsWithData } from '../household/household.service.js'
 import { SavingsService } from '../savings/savings.service.js'
 import { TagsService } from '../tags/tags.service.js'
 
@@ -22,7 +22,7 @@ export class YearService {
     const years = yearsWithData(view)
     if (!years.includes(year)) throw notFound()
     // Finished months with rows of their own. These are the ones Month has a page for.
-    const own = [...new Set(view.rows.map((r) => monthOf(r.date)))].filter((m) => m.startsWith(year) && m <= view.lastCompleteMonth)
+    const own = monthsWithData(view).filter((m) => m.startsWith(year) && m <= view.lastCompleteMonth)
     const [history, verdicts, tags, { experiments }] = await Promise.all([
       this.household.history(viewer, view, own.at(-1)!, 12),
       this.household.verdicts(viewer, year),

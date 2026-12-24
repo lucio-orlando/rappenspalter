@@ -4,6 +4,7 @@ import { type FormEvent, useState } from 'react'
 import { api } from '../lib/api.ts'
 import { keepPicked } from '../lib/language.ts'
 import { loginOptionsQuery } from '../lib/queries.ts'
+import { forget } from '../lib/session.ts'
 import { t } from '../strings.ts'
 import { PickLanguage } from '../ui/language.tsx'
 import { Button, Coin, Field, Input, messageFor, ScreenTitle } from '../ui/basics.tsx'
@@ -21,7 +22,7 @@ export function LoginScreen() {
       how === 'password' ? api.post('/auth/login', { email, password, stay }) : api.post('/auth/demo', { email: how.demo }),
     onSuccess: async () => {
       await keepPicked()
-      client.clear()
+      forget(client)
       await navigate({ to: '/' })
     },
   })

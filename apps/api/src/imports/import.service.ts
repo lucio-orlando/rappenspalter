@@ -10,6 +10,7 @@ import { PrismaService, type Tx } from '../common/prisma.service.js'
 import { rulesFor, type Viewer } from '../common/viewer.js'
 import type { Prisma } from '../generated/prisma/client.js'
 import { OFFERED } from '../household/categories.service.js'
+import { LedgerReader } from '../ledger/ledger.reader.js'
 import { Relinker } from '../ledger/relink.js'
 
 export const MAX_FILE_BYTES = 10 * 1024 * 1024
@@ -63,6 +64,7 @@ export class ImportService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly relinker: Relinker,
+    private readonly reader: LedgerReader,
   ) {}
 
   /**
@@ -214,12 +216,16 @@ export class ImportService {
       const shop = cleanMerchant(row.text, row.amount)
       return { row, id: randomUUID(), shop, oldKeys: oldMerchantKeys(row.text, shop) }
     })
-    const known = await tx.merchant.findMany({
+    const found = await tx.merchant.findMany({
       where: { householdId, OR: [{ key: { in: cleaned.map((c) => c.shop.key) } }, { beforeCatalogue: true, key: { in: cleaned.flatMap((c) => c.oldKeys) } }] },
       select: { id: true, key: true, beforeCatalogue: true },
     })
+    const old = found.filter((m) => m.beforeCatalogue).map((m) => m.id)
+    const mayKnow = old.length ? await this.reader.knownMerchantIds(tx, viewer, old, !account.ownerId) : new Set<string>()
+    const newKeys = new Set(cleaned.map((c) => c.shop.key))
+    const known = found.filter((m) => mayKnow.has(m.id) || newKeys.has(m.key))
     const knownKeys = new Set(known.map((m) => m.key))
-    const fromBefore = new Set(known.filter((m) => m.beforeCatalogue).map((m) => m.key))
+    const fromBefore = new Set(known.filter((m) => mayKnow.has(m.id)).map((m) => m.key))
     const keyOf = ({ shop, oldKeys }: (typeof cleaned)[number]) => oldKeys.find((key) => fromBefore.has(key)) ?? shop.key
     const names = new Map(cleaned.filter((c) => !knownKeys.has(keyOf(c))).map(({ shop }) => [shop.key, shop.name]))
     await tx.merchant.createMany({ data: [...names].map(([key, name]) => ({ householdId, key, name })), skipDuplicates: true })

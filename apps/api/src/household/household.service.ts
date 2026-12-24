@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common'
 import {
-  type CategoryDto, detectSeries, isSpending, lastCompleteMonth, type LedgerRow, type Month, monthOf, monthTotals, type MonthTotals,
+  type CategoryDto, counts, detectSeries, isSpending, lastCompleteMonth, type LedgerRow, type Month, monthOf, monthTotals, type MonthTotals,
   type PlainDate, type Series, shiftMonth, verdict, type Verdict,
 } from '@rappen/core'
 import { Clock } from '../common/clock.js'
@@ -28,8 +28,10 @@ export interface HouseholdView {
   hasData: boolean
 }
 
+/** Oldest first. Card bills and transfers do not make a month: the partner's are among them, and nobody may learn of those. */
+export const monthsWithData = ({ rows }: HouseholdView): Month[] => [...new Set(rows.filter(counts).map((r) => monthOf(r.date)))]
 /** Those with a finished month, oldest first. */
-export const yearsWithData = ({ rows, lastCompleteMonth: last }: HouseholdView): string[] => [...new Set(rows.filter((r) => monthOf(r.date) <= last).map((r) => r.date.slice(0, 4)))]
+export const yearsWithData = (view: HouseholdView): string[] => [...new Set(monthsWithData(view).filter((m) => m <= view.lastCompleteMonth).map((m) => m.slice(0, 4)))]
 
 /** Which main category each category counts into. A main one counts into itself. */
 const mainCategories = (all: CategoryDto[]) => new Map(all.map((c) => [c.id, c.parentId ?? c.id]))
