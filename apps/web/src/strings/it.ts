@@ -75,7 +75,7 @@ export const t: Words = {
     accountsTitle: 'Quali conti usate?', accountsBody: (partner) => `Aggiungi quelli che vuoi importare: il conto comune, il tuo, la tua carta di credito. ${partner} aggiungerà i propri.`,
     iban: 'IBAN (facoltativo)', ibanHint: 'Così l’app riconosce da sola i file di questo conto.', ibanWrong: 'Questo IBAN è incompleto o contiene un errore di battitura.',
     another: 'Aggiungi un altro conto', removeOne: (name) => `Rimuovi ${name}`, removed: (name) => `${name}: conto rimosso.`,
-    settingsTitle: (partner) => `Cosa vede ${partner}`, settingsBody: (partner) => `I conti comuni li vedete sempre entrambi. Anche i movimenti dei tuoi conti all’inizio sono condivisi, e per ognuno decidi tu cosa vede ${partner}.`,
+    settingsTitle: (partner) => `Cosa vede ${partner}`, settingsBody: (partner) => `I conti comuni li vedete sempre sia tu sia ${partner}. Anche i movimenti dei tuoi conti all’inizio sono condivisi, e per ognuno decidi tu cosa vede ${partner}.`,
     settingsHow: 'Per cambiarlo, apri un movimento e scegli un livello. Puoi farlo in ogni momento.',
     importTitle: 'Il tuo primo file della banca',
     importHow: ['Accedi al tuo e-banking e cerca «Esporta» o «Scarica» vicino ai movimenti.', 'Scegli camt.053 se la tua banca lo offre, altrimenti CSV.', 'Prendi se puoi gli ultimi dodici mesi. Tre bastano per iniziare, e con di più l’app trova anche le fatture annuali.'],
@@ -99,7 +99,7 @@ export const t: Words = {
     unsorted: (amount) => `${chf(amount)} dei mesi confrontati non sono ancora in nessuna categoria, quindi questo può ancora cambiare.`,
     nothingChanged: (before) => `Rispetto al ${before} è cambiato poco.`,
     was: (actual, before, prior) => `${chf(actual)}, nel ${before} erano ${chf(prior)}`,
-    worth: 'Cosa è valso la pena', worthAside: 'Negozi che avete valutato entrambi', worthNone: 'Nei bilanci di quest’anno nessun negozio ha abbastanza risposte da entrambi.',
+    worth: 'Cosa è valso la pena', worthAside: 'Negozi che avete valutato in due', worthNone: 'Nei bilanci di quest’anno nessun negozio ha abbastanza risposte da voi due.',
     saved: 'Cosa avete risparmiato', cameIn: 'Entrate', wentOut: 'Spese', stayed: 'Rimasto', missing: 'Mancato',
     proven: (amount, year) => `Gli esperimenti conclusi nel ${year} hanno dimostrato un risparmio di ${chf(amount)}. È quanto si è speso in meno, non sono soldi in più.`,
     provenNone: (year) => `Nessun esperimento concluso nel ${year} ha dimostrato un risparmio.`,
@@ -139,8 +139,8 @@ export const t: Words = {
     more: (n) => `Mostra ${n} più piccole`, fewer: 'Mostra meno',
     privateOpen: (mine, partner) =>
       mine === 0
-        ? `Quando avrete finito entrambi il bilancio, forse a questo mese si aggiungerà un totale privato di ${partner}.`
-        : `Le tue spese private sono ${chf(mine)}. ${partner} vedrà solo questa cifra quando avrete finito entrambi il bilancio.`,
+        ? `Quando avrete finito il bilancio in due, forse a questo mese si aggiungerà un totale privato di ${partner}.`
+        : `Le tue spese private sono ${chf(mine)}. ${partner} vedrà solo questa cifra quando avrete finito il bilancio in due.`,
     privateClosed: (mine, partner, name) =>
       mine === 0 && partner === 0
         ? 'Nessuno di voi ha avuto spese private.'
@@ -249,8 +249,8 @@ export const t: Words = {
     from: 'Da quale giorno', fromFirst: 'Ciò che è stato pagato prima di questo giorno non conta.', fromLater: 'Ciò che è stato pagato prima di questo giorno resta contato com’è.',
     raise: (old, now, day) => old === null ? `Salvando, la tua parte è del ${now} % a partire dal ${day}.` : `Salvando, la tua parte passa da ${old} % a ${now} % a partire dal ${day}.`,
     again: (day) => `Dal ${day} si riconta tutto in questo modo.`, badDay: 'Scegli un giorno fino a oggi.', saved: 'Salvato.',
-    settleLead: 'Quando i soldi sono passati di mano, annotalo qui. L’app non paga nulla.',
     changedMeanwhile: 'Quello che c’è tra voi è cambiato da quando questa finestra è aperta. Chiudila e riaprila per vedere il nuovo importo.',
+    settleLead: 'Quando i soldi sono passati di mano, annotalo qui. L’app non paga nulla.',
     amountFrom: (name) => `Quanto ti ha pagato ${name}`, amountTo: (name) => `Quanto hai pagato a ${name}`, day: 'In quale giorno',
     badAmount: 'Inserisci un importo, per esempio 240.', badSettled: (day) => `Scegli un giorno dal ${day} a oggi.`,
     stop: 'Non dividere più le spese', stopAsk: 'Non dividere più le spese?', stopBody: 'Per voi due si cancellano il modo di dividere, ciò che ognuno paga per sé e ciò che è stato saldato. I vostri movimenti restano, e anche per chi erano.',
@@ -270,7 +270,7 @@ export const t: Words = {
     transferNote: 'Soldi tra i vostri conti. Non contano né come entrata né come spesa.',
     cardNote: 'Questa fattura paga acquisti già elencati uno per uno, quindi non viene contata di nuovo.',
     missingCardNote: 'La carta di questa fattura non è mai stata importata. Fino ad allora la fattura conta come spesa.',
-    shared: 'È su un conto comune, quindi lo vedete entrambi.',
+    shared: 'È su un conto comune, quindi lo vedete in due.',
     theirs: (name) => `Solo ${name} può cambiare chi vede questo movimento.`,
     marked: 'Segnato come trasferimento.', unmarked: 'Di nuovo un movimento normale.',
   },
@@ -298,7 +298,7 @@ export const t: Words = {
     foreign: (n) => `${count(n, 'movimento in un’altra valuta tralasciato', 'movimenti in un’altra valuta tralasciati')}. Qui non c’è un cambio per sommarli.`,
     seen: 'Hai già importato proprio questo file.',
     whichAccount: 'Di quale conto è questo file?', newAccount: 'Un conto nuovo', accountName: 'Nome', accountKind: 'Tipo', accountOwner: 'Di chi è?',
-    kinds: { BANK: 'Conto bancario', CARD: 'Carta di credito', SAVINGS: 'Conto di risparmio' }, owners: { me: 'Solo mio', both: 'Di entrambi' }, createAccount: 'Aggiungi il conto',
+    kinds: { BANK: 'Conto bancario', CARD: 'Carta di credito', SAVINGS: 'Conto di risparmio' }, owners: { me: 'Solo mio', both: 'In comune' }, createAccount: 'Aggiungi il conto',
     accountExists: 'Non è stato possibile aggiungere questo conto. Controlla il nome e riprova.',
     removeFile: (name) => `Tralascia ${name}`,
     problems: {
@@ -367,7 +367,7 @@ export const t: Words = {
     aYear: 'all’anno', each: (amount, i) => `${chfExact(amount)} ${PER[i]}`, about: (amount, i) => `circa ${chf(amount)} ${PER[i]}`,
     increase: (from, to, date) => `Da ${chfExact(from)} a ${chfExact(to)} a ${monthName(date)}`,
     ended: (date) => `Forse finito. Visto l’ultima volta ${the(date)}${day(date)}`, next: (date) => `Prossima:\u00a0${day(date)}`,
-    worth: 'Ne vale ancora la pena?', answers: ['No', 'Così così', 'Sì'], worthMine: (a) => `Hai detto ${a.toLowerCase()}`, worthBoth: (a, partner, b) => (a === b ? `Avete detto entrambi ${a.toLowerCase()}` : `Hai detto ${a.toLowerCase()}, ${partner} ha detto ${b.toLowerCase()}`), changeAnswer: 'Cambia',
+    worth: 'Ne vale ancora la pena?', answers: ['No', 'Così così', 'Sì'], worthMine: (a) => `Hai detto ${a.toLowerCase()}`, worthBoth: (a, partner, b) => (a === b ? `Tu e ${partner} avete detto ${a.toLowerCase()}` : `Hai detto ${a.toLowerCase()}, ${partner} ha detto ${b.toLowerCase()}`), changeAnswer: 'Cambia',
     notABill: 'Non è una fattura', tidy: 'Qui qualcosa non è una fattura', tidyDone: 'Fatto',
     contracts: 'Contratti', addContract: 'Aggiungi un contratto', noContracts: 'Aggiungi un contratto, e l’app ti ricorda la scadenza 60, 30 e 7 giorni prima.',
     cancelBy: (date, end) => `Disdici ${by(date)}${day(date)} per uscire a ${monthName(end)}`, renews: 'Finisce o si rinnova il', daysLeft: (n) => (n === 0 ? 'Ultimo giorno' : `Ancora ${count(n, 'giorno', 'giorni')}`),
@@ -396,7 +396,7 @@ export const t: Words = {
     ideas: 'Idee', noIdeas: 'Nessuna idea al momento. È un buon segno.', ideasLater: 'Le idee nascono dai vostri movimenti, appena ci sono tre mesi completi.', tryIt: 'Provala', notForUs: 'Non fa per noi', declined: 'Via per sei mesi.', yearly: (amount) => `${chf(amount)} all’anno`,
     suggestion: (s: Suggestion) => {
       switch (s.type) {
-        case 'unloved-subscription': return { title: `Lasciate perdere ${s.merchantName}`, reason: `Avete detto entrambi che non vale ${chfExact(s.perPayment)} ${PER[s.interval]}.` }
+        case 'unloved-subscription': return { title: `Lasciate perdere ${s.merchantName}`, reason: `Siete d’accordo: non vale ${chfExact(s.perPayment)} ${PER[s.interval]}.` }
         case 'price-increase': return { title: `Chiedetevi se ${s.merchantName} vale ancora la pena`, reason: `A ${monthName(s.date)} è passato da ${chfExact(s.from)} a ${chfExact(s.to)}.` }
         case 'category-up': return { title: `Riportate ${s.categoryName} al solito`, reason: `${chf(s.actual)} a ${monthName(s.month)}, di solito ${chf(s.usual)}. È la differenza se ogni mese fosse così.` }
         case 'small-purchases': return { title: `Saltate più spesso ${s.merchantName}`, reason: `Circa ${s.perMonth} visite al mese da ${chfExact(s.average)}, e per nessuno di voi ne è valsa la pena.` }
@@ -411,9 +411,9 @@ export const t: Words = {
     importTitle: (month) => `C’è tutto ${monthName(month)}?`, through: (d) => (d ? `${until(d)}${day(d)}` : 'ancora niente'), complete: 'Completo', incomplete: 'Mancano alcuni giorni', addFiles: 'Aggiungi file', importDone: 'C’è tutto', importAnyway: 'Continua senza',
     reviewTitle: (n) => (n ? `${rows(n)} ${n === 1 ? 'richiede' : 'richiedono'} un’occhiata` : 'Tutto è assegnato'), reviewStart: 'Ordinali ora', reviewWhy: 'Così le cifre del mese sono giuste.', reviewNothing: 'Qui non c’è niente da fare.', reviewLater: 'Più tardi', next: 'Avanti',
     rateTitle: 'Ne è valsa la pena?', rateOf: (n, total) => `${n} di ${total}`, answers: [['Sì', 'Lo ricomprerei'], ['Così così', 'Andava bene'], ['No', 'Potevo farne a meno']], rateSecret: (partner) => `${partner} vede le tue risposte solo dopo aver valutato gli stessi acquisti.`, rateFinish: 'Concludi la valutazione', rateFinishBody: 'Puoi ancora tornare indietro e cambiare una risposta. Dopo sono definitive.', rateDone: 'Era l’ultimo.', rateNone: 'Questo mese non c’è niente da valutare.',
-    waitingTitle: (partner) => `Ora tocca a ${partner}.`, waitingBody: (partner, started) => (started ? `${partner} ha iniziato. Appena avrete finito entrambi, il risultato si apre qui.` : `Appena anche ${partner} avrà valutato, il risultato si apre qui. Fino ad allora le tue risposte restano a te.`), waitingAction: 'Torna al tuo mese', waitingCheck: 'Guarda di nuovo', resultsKept: (kept, month) => (kept >= 0 ? `A ${monthName(month)} vi sono rimasti ${chf(kept)}.` : `A ${monthName(month)} vi sono mancati ${abs(kept)}.`),
-    agreeYes: 'Ne è valsa la pena per entrambi', agreeNo: 'Non ne è valsa la pena per nessuno', agreeMeh: 'Andava bene per entrambi', differ: (names) => `La pensate diversamente su ${list(names)}.`, talk: 'Parlatene', answer: ['No', 'Così così', 'Sì'], you: 'Tu', agreement: (same, all) => `Siete d’accordo su ${same} di ${all}.`,
-    verdict: { cut: 'Nessuno di voi ci tiene. Un buon punto dove tagliare.', keep: 'Piace a entrambi. Lasciatelo stare.', talk: 'La vedete diversamente.' }, verdictsTitle: 'In tutti i vostri bilanci',
+    waitingTitle: (partner) => `Ora tocca a ${partner}.`, waitingBody: (partner, started) => (started ? `${partner} ha iniziato. Appena avrà finito, il risultato si apre qui.` : `Appena anche ${partner} avrà valutato, il risultato si apre qui. Fino ad allora le tue risposte restano a te.`), waitingAction: 'Torna al tuo mese', waitingCheck: 'Guarda di nuovo', resultsKept: (kept, month) => (kept >= 0 ? `A ${monthName(month)} vi sono rimasti ${chf(kept)}.` : `A ${monthName(month)} vi sono mancati ${abs(kept)}.`),
+    agreeYes: 'Ne è valsa la pena per voi due', agreeNo: 'Non ne è valsa la pena per nessuno', agreeMeh: 'Andava bene per voi due', differ: (names) => `La pensate diversamente su ${list(names)}.`, talk: 'Parlatene', answer: ['No', 'Così così', 'Sì'], you: 'Tu', agreement: (same, all) => `Siete d’accordo su ${same} di ${all}.`,
+    verdict: { cut: 'Nessuno di voi ci tiene. Un buon punto dove tagliare.', keep: 'Piace a voi due. Lasciatelo stare.', talk: 'La vedete diversamente.' }, verdictsTitle: 'In tutti i vostri bilanci',
     toGoal: 'Scegli un obiettivo', seeResults: 'Rivedi il risultato', goalTitle: 'Una cosa per il mese prossimo', goalLead: 'Sceglietene una. Più di una riesce raramente.', goalOwn: 'Qualcosa di vostro', goalAgain: 'Tenete quello del mese scorso', goalOwnHint: 'Per esempio: cucinare la domenica', goalSave: 'È il nostro obiettivo', goalSaved: (partner, mine) => (mine ? 'Il tuo obiettivo' : `${partner} ha scelto questo obiettivo`), goalKeep: 'Bene, facciamo così', goalChange: 'Scegli un altro', goalNone: 'Finisci senza obiettivo',
     doneTitle: (month) => `${Month(month)} è fatto.`, doneBody: (goal) => (goal ? `Il vostro obiettivo: ${goal}.` : 'Al mese prossimo.'), doneAction: 'Torna al tuo mese',
   },
@@ -425,7 +425,7 @@ export const t: Words = {
     spendingUsual: (amount, months) => `Vuoto conta come al solito: ${chf(amount)}, ${months === 1 ? 'come il vostro ultimo mese' : `il valore mediano dei vostri ultimi ${months} mesi`}, senza fatture annuali.`,
     spendingNeeded: 'Basta una cifra approssimativa. Dopo la prima importazione l’app la conosce.',
     balance: 'Sui vostri conti oggi', balanceHint: 'Tutti i conti insieme, se volete con gli investimenti.', balanceDate: (d) => `Aggiornato al ${dayYear(d)}. Inseritelo di nuovo ogni tanto.`,
-    shared: 'Vedete e cambiate entrambi queste cifre.', saved: 'Salvato per entrambi.', unreadable: 'Inserisci un importo come 5400.',
+    shared: 'Queste cifre le vedete e le cambiate in due.', saved: 'Salvato per voi due.', unreadable: 'Inserisci un importo come 5400.',
     keep: 'In un anno vi restano', lose: 'In un anno vi mancano', have: 'Tra un anno avete',
     more: (kept) => (kept === 0 ? 'come oggi.' : `${abs(kept)} in ${kept > 0 ? 'più' : 'meno'} di oggi.`),
     fromImports: 'Con le entrate abituali delle vostre importazioni. Inserite i vostri stipendi per essere precisi, anche per una tredicesima.', missing: (name) => `Per ${name} non è inserito niente, quindi non conta nessuna entrata.`,
@@ -477,7 +477,7 @@ export const t: Words = {
   },
 
   categories: {
-    title: 'Categorie', lead: (partner) => `Tu e ${partner} usate le stesse, e ne vedete entrambi i nomi. Aprine una per rinominarla, nasconderla o aggiungere sottocategorie.`,
+    title: 'Categorie', lead: (partner) => `Tu e ${partner} usate le stesse, e vedete gli stessi nomi. Aprine una per rinominarla, nasconderla o aggiungere sottocategorie.`,
     invested: 'Investimenti', income: 'Entrate', add: 'Aggiungi una categoria', addIt: 'Aggiungi', addPart: 'Aggiungi una sottocategoria', newIn: (name) => `Nuova in ${name}`,
     about: {
       FLEXIBLE: 'Diverse ogni mese, e decidete voi.', FIXED: 'Tornano da sole, come l’affitto o l’assicurazione.',
@@ -488,7 +488,7 @@ export const t: Words = {
     hide: 'Nascondi', show: 'Mostra di nuovo', hidden: 'Nascosta', wasHidden: (name) => `${name}: categoria nascosta.`, shown: (name) => `${name} è tornata.`,
     hideHint: 'Non viene più proposta, e i movimenti nuovi non ci vanno più. Quelli che contiene restano e contano ancora.',
     partCount: (n) => count(n, 'sottocategoria', 'sottocategorie'), someOf: (n, all) => `${n} di ${all}`, edit: 'Rinomina o nascondi', rename: 'Rinomina',
-    parts: 'Sottocategorie', rest: 'Senza sottocategoria', change: 'Cambia le categorie', count: (n) => `${n} categorie, le stesse per entrambi.`,
+    parts: 'Sottocategorie', rest: 'Senza sottocategoria', change: 'Cambia le categorie', count: (n) => `${n} categorie, le stesse per voi due.`,
   },
 
   sortAgain: {
@@ -517,7 +517,7 @@ export const t: Words = {
   },
 
   household: {
-    title: 'Famiglia', titleFor: (a, b) => `${a} e ${b}`, accounts: 'Conti', yours: 'tuo', ours: 'di entrambi', through: (d) => (d ? `${until(d)}${dayYear(d)}` : 'ancora niente di importato'), partnerNote: (partner) => `I conti personali di ${partner} non sono elencati qui. Vedi solo i movimenti che ${partner} condivide.`,
+    title: 'Famiglia', titleFor: (a, b) => `${a} e ${b}`, accounts: 'Conti', yours: 'tuo', ours: 'in comune', through: (d) => (d ? `${until(d)}${dayYear(d)}` : 'ancora niente di importato'), partnerNote: (partner) => `I conti personali di ${partner} non sono elencati qui. Vedi solo i movimenti che ${partner} condivide.`,
     rules: 'Cosa ha imparato l’app', noAccounts: 'Ancora nessun conto. Il primo file che importi ne apre uno.', noRules: 'Ancora niente. Scegli «Sempre» quando assegni un movimento.', ruleRange: (min, max) => (min !== null && max !== null ? `da ${chf(min)} a ${chf(max)}` : max !== null ? `fino a ${chf(max)}` : `da ${chf(min ?? 0)}`), forget: 'Dimentica', ruleBy: (partner) => `di ${partner}`, forgotten: 'Dimenticata. I movimenti già assegnati restano come sono.',
     look: 'Aspetto', themes: { system: 'Come il dispositivo', light: 'Chiaro', dark: 'Scuro' }, privacy: 'Chi vede cosa',
     changePassword: 'Cambia la password', changePasswordBody: 'In tutti gli altri posti la sessione verrà chiusa.', currentPassword: 'Password attuale', newPassword: 'Nuova password', savePassword: 'Salva la nuova password', passwordChanged: 'La tua password è cambiata. In tutti gli altri posti la sessione è chiusa.',
