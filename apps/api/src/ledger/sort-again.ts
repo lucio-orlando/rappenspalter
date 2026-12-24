@@ -1,11 +1,19 @@
 import { Injectable } from '@nestjs/common'
-import { cardPayment, type ChangedDto, countsBetween, offeredId, recognise, ruleMatches, type SortAgainDto, sum, type UndoDto } from '@rappen/core'
+import {
+  cardPayment, type ChangedDto, countsBetween, lastCompleteMonth, monthOf, offeredId, type PlainDate, recognise, ruleMatches, RUN_MONTHS, runMonths, type SortAgainDto, sum, type UndoDto, type WaitingRow,
+} from '@rappen/core'
+import { Clock } from '../common/clock.js'
 import { PrismaService, type Tx } from '../common/prisma.service.js'
 import { rulesFor, type Viewer } from '../common/viewer.js'
+import type { Prisma } from '../generated/prisma/client.js'
 import { LedgerReader } from './ledger.reader.js'
 import { Relinker } from './relink.js'
 
 type Moves = NonNullable<UndoDto['moves']>
+const categorySelect = { id: true, key: true, parentId: true, hidden: true, position: true, kind: true, eachOwn: true, limit: true } satisfies Prisma.CategorySelect
+type Category = Prisma.CategoryGetPayload<{ select: typeof categorySelect }>
+interface Better { row: Awaited<ReturnType<LedgerReader['sortedByTheApp']>>[number]; to: string }
+type MainOf = (id: string | null) => string | null
 interface Place { categoryId: string | null; source: 'SHOP' | 'NONE' }
 
 /** Two changes to the same rows wait for each other. Always in the same order, so they cannot block each other. */
@@ -29,17 +37,29 @@ export class SortAgain {
     private readonly prisma: PrismaService,
     private readonly reader: LedgerReader,
     private readonly relinker: Relinker,
+    private readonly clock: Clock,
   ) {}
 
   async summary(viewer: Viewer): Promise<SortAgainDto> {
-    const { moves, positions, changesBetween } = await this.look(viewer)
-    const byCategory = [...Map.groupBy(moves, (m) => m.to)].map(([categoryId, own]) => ({ categoryId, rows: count(own) }))
+    const { found, categories, mainOf } = await this.better(viewer)
+    const byCategory = [...Map.groupBy(found, (f) => f.to)].map(([categoryId, own]) => ({ categoryId, rows: own.length }))
+    const positions = new Map(categories.map((c) => [c.id, c.position]))
+    // Limits, experiments and what is between the two are made of shared rows only.
+    const moved = found.filter((f) => f.row.visibility === 'SHARED' && mainOf(f.row.categoryId) !== mainOf(f.to))
+    const [changesBetween, watched] = moved.length ? await Promise.all([this.changesBetween(viewer, moved, categories, mainOf), this.watched(viewer, categories)]) : [false, []]
     return {
-      rows: count(moves),
-      unsorted: count(moves.filter((m) => m.from === null)),
+      rows: found.length,
+      unsorted: found.filter((f) => f.row.categoryId === null).length,
       moves: byCategory.sort((a, b) => b.rows - a.rows || positions.get(a.categoryId)! - positions.get(b.categoryId)!),
       changesBetween,
+      leaves: watched.filter((id) => moved.some((f) => mainOf(f.row.categoryId) === id)),
     }
+  }
+
+  /** Shared rows since that day that wait for another main category. The same for both people. */
+  async waiting(viewer: Viewer, since: PlainDate): Promise<WaitingRow[]> {
+    const { found, mainOf } = await this.better(viewer, since)
+    return found.map(({ row, to }) => ({ month: monthOf(row.date), from: mainOf(row.categoryId), to: mainOf(to)! })).filter((w) => w.from !== w.to)
   }
 
   async sort(viewer: Viewer): Promise<ChangedDto> {
@@ -57,47 +77,65 @@ export class SortAgain {
     return { changed: count(moved), undo: { ruleId: null, rows: [], moves: moved } }
   }
 
-  private async look(viewer: Viewer): Promise<{ moves: Moves; positions: Map<string, number>; changesBetween: boolean }> {
+  private async look(viewer: Viewer): Promise<{ moves: Moves }> {
+    const { found } = await this.better(viewer)
+    const moves = Map.groupBy(found, ({ row, to }) => `${row.categoryId} ${row.source} ${to}`)
+    return { moves: [...moves.values()].map((own) => ({ from: own[0]!.row.categoryId, source: own[0]!.row.source, to: own[0]!.to, ids: own.map((f) => f.row.id) })) }
+  }
+
+  /** The rows with a better place, and that place. */
+  private async better(viewer: Viewer, sharedSince?: PlainDate): Promise<{ found: Better[]; categories: Category[]; mainOf: MainOf }> {
     const { householdId } = viewer
-    const [rows, categories, rules, transfers, sharing, people] = await Promise.all([
-      this.reader.sortedByTheApp(viewer),
-      this.prisma.category.findMany({ where: { householdId }, select: { id: true, key: true, parentId: true, hidden: true, position: true, kind: true, eachOwn: true } }),
+    const [rows, categories, rules] = await Promise.all([
+      this.reader.sortedByTheApp(viewer, sharedSince),
+      this.prisma.category.findMany({ where: { householdId }, select: categorySelect }),
       this.prisma.rule.findMany({ where: rulesFor(viewer), select: { id: true, merchantId: true, categoryId: true, minAmount: true, maxAmount: true, isPrivate: true } }),
-      this.relinker.matches(this.prisma, householdId),
-      this.prisma.shareRule.findFirst({ where: { householdId }, orderBy: { from: 'asc' }, select: { from: true } }),
-      this.prisma.user.count({ where: { householdId } }),
     ])
     const hidden = new Set(categories.filter((c) => c.hidden).map((c) => c.id))
     const offered = new Map(categories.filter((c) => !c.hidden && !hidden.has(c.parentId ?? '')).map((c) => [c.key, c.id]))
-    const mainOf = new Map(categories.map((c) => [c.id, c.parentId ?? c.id]))
-    const byId = new Map(categories.map((c) => [c.id, c]))
+    const mains = new Map(categories.map((c) => [c.id, c.parentId ?? c.id]))
+    const mainOf: MainOf = (id) => (id === null ? null : mains.get(id)!)
     const rulesOf = Map.groupBy(rules, (r) => r.merchantId)
-    // Review asks about these: they may only have changed the account.
-    const asked = new Set([...transfers.links.flatMap((l) => [l.outId, l.inId]), ...transfers.unclear.flatMap((u) => [u.id, ...u.candidateIds])])
-
-    const moves = new Map<string, Moves[number]>()
-    let changesBetween = false
-    for (const { id, date, rawText: text, amount, merchantId, account, visibility, paidFor, categoryId: from, source } of rows) {
+    const found = rows.flatMap((row): Better[] => {
+      const { rawText: text, amount, merchantId, account, visibility, categoryId: from } = row
       // On a shared row a private rule must not count: the partner would get another number, and learn of the rule.
-      const isTaught = rulesOf.get(merchantId ?? '')?.some((r) => (visibility !== 'SHARED' || !r.isPrivate) && ruleMatches(r, merchantId, amount))
-      if (asked.has(id) || isTaught) continue
-      const found = recognise(text, amount)
-      const category = found?.trust === 'sure' ? found.category : null
-      const to = offeredId(category, offered)
-      if (!to || cardPayment({ text, amount, onCard: account.kind === 'CARD' })) continue
+      if (rulesOf.get(merchantId ?? '')?.some((r) => (visibility !== 'SHARED' || !r.isPrivate) && ruleMatches(r, merchantId, amount))) return []
+      const recognised = recognise(text, amount)
+      const to = offeredId(recognised?.trust === 'sure' ? recognised.category : null, offered)
+      if (!to || cardPayment({ text, amount, onCard: account.kind === 'CARD' })) return []
       // Within a category only from the category itself to a part of it: everything else would say less than now.
-      const isBetter = from === null || mainOf.get(from) !== mainOf.get(to) || (from === mainOf.get(to) && from !== to)
-      if (!isBetter) continue
-      const key = `${from} ${source} ${to}`
-      const move = moves.get(key) ?? { from, source, to, ids: [] }
-      move.ids.push(id)
-      moves.set(key, move)
-      if (sharing && people > 1 && date >= sharing.from && visibility === 'SHARED' && account.ownerId !== null) {
-        const [before, after] = [from, to].map((place) => countsBetween(amount, paidFor, byId.get(mainOf.get(place ?? '') ?? '')))
-        changesBetween ||= before !== after
-      }
-    }
-    return { moves: [...moves.values()], positions: new Map(categories.map((c) => [c.id, c.position])), changesBetween }
+      const isBetter = from === null || mainOf(from) !== mainOf(to) || (from === mainOf(to) && from !== to)
+      return isBetter ? [{ row, to }] : []
+    })
+    if (!found.length) return { found, categories, mainOf }
+    // Review asks about these: they may only have changed the account.
+    const { links, unclear } = await this.relinker.matches(this.prisma, householdId)
+    const asked = new Set([...links.flatMap((l) => [l.outId, l.inId]), ...unclear.flatMap((u) => [u.id, ...u.candidateIds])])
+    return { found: found.filter((f) => !asked.has(f.row.id)), categories, mainOf }
+  }
+
+  private async changesBetween({ householdId }: Viewer, moved: Better[], categories: Category[], mainOf: MainOf): Promise<boolean> {
+    const [sharing, people] = await Promise.all([
+      this.prisma.shareRule.findFirst({ where: { householdId }, orderBy: { from: 'asc' }, select: { from: true } }),
+      this.prisma.user.count({ where: { householdId } }),
+    ])
+    if (!sharing || people < 2) return false
+    const byId = new Map(categories.map((c) => [c.id, c]))
+    return moved.some(({ row: { date, amount, account, paidFor, categoryId }, to }) => {
+      const [before, after] = [categoryId, to].map((place) => countsBetween(amount, paidFor, byId.get(mainOf(place) ?? '')))
+      return date >= sharing.from && account.ownerId !== null && before !== after
+    })
+  }
+
+  /** Main categories with a limit or a running experiment. */
+  private async watched(viewer: Viewer, categories: Category[]): Promise<string[]> {
+    const [experiments, lastDate] = await Promise.all([
+      this.prisma.experiment.findMany({ where: { householdId: viewer.householdId, status: 'RUNNING' }, select: { categoryId: true, startMonth: true, excludedMonths: true } }),
+      this.reader.lastSharedDate(viewer),
+    ])
+    const last = [lastCompleteMonth(this.clock.today()), monthOf(lastDate!)].sort()[0]!
+    const running = new Set(experiments.filter((e) => runMonths(e.startMonth!, e.excludedMonths, last).length < RUN_MONTHS).map((e) => e.categoryId))
+    return categories.filter((c) => running.has(c.id) || (c.limit !== null && !c.hidden)).map((c) => c.id)
   }
 }
 

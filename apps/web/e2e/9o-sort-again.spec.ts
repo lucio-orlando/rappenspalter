@@ -184,6 +184,67 @@ test('the window says when it changes what is counted between the two', async ({
   await expect(dialog(lea).getByRole('button', { name: 'Sort them' })).toHaveAccessibleDescription('This also changes what is counted between you.')
 })
 
+test('no result of an experiment while rows wait that would change it: first they are sorted', async ({ lea, marco }) => {
+  // The demo has an experiment with restaurants that is over, and one that did not work.
+  await lea.goto('/savings')
+  const story = lea.getByRole('article').filter({ hasText: 'It worked.' }).first()
+  const name = (await story.getAttribute('aria-label'))!
+  const first = 'Some rows could go to a better category.'
+  await expect(lea.getByText(first)).toHaveCount(0)
+  const { experiments } = await get<{ experiments: { title: string; result: { points: { month: string; phase: string }[] } }[] }>(lea, 'savings')
+  const month = experiments.find((e) => e.title === name)!.result.points.find((p) => p.phase === 'run')!.month
+  takeAway.push(await fromBefore(lea, SHOPS, `${month}-15`))
+  // Put off here before, and still there when it is needed.
+  await lea.goto('/review')
+  await look(lea).click()
+  await dialog(lea).getByRole('button', { name: 'Not now' }).click()
+  await expect(line(lea)).toHaveCount(0)
+
+  for (const page of [lea, marco]) {
+    await page.goto('/savings')
+    const waiting = page.getByRole('article', { name })
+    await expect(waiting).toContainText(first)
+    await expect(waiting).not.toContainText('It worked.')
+    await expect(waiting).not.toContainText('Really saved')
+    await page.goto(`/year/${month.slice(0, 4)}`)
+    await expect(page.getByRole('region', { name: 'What you saved' })).toContainText(first)
+  }
+  for (const path of ['/savings', `/year/${month.slice(0, 4)}`]) {
+    await lea.goto(path)
+    await expect(lea.getByText(first).first()).toBeVisible()
+    for (const [width, height] of [[360, 740], [1440, 900]] as const) {
+      await lea.setViewportSize({ width, height })
+      await inspect(lea, `${path} while rows wait at ${width}`)
+    }
+  }
+  await lea.getByRole('link', { name: 'Go to Review' }).click()
+  await look(lea).click()
+  await dialog(lea).getByRole('button', { name: 'Sort them' }).click()
+  await expect(lea.getByText('The rows are sorted.')).toBeVisible()
+  await lea.goto('/savings')
+  await expect(lea.getByRole('article', { name })).toBeVisible()
+  await expect(lea.getByText(first)).toHaveCount(0)
+})
+
+test('the window names the categories with a limit or an experiment that rows would leave', async ({ lea }) => {
+  takeAway.push(await fromBefore(lea, SHOPS.slice(0, 2), '2026-11-15'))
+  const all = await get<Category[]>(lea, 'categories')
+  const leaves = ['transport', 'leisure'].map((key) => all.find((c) => c.key === key)!.id)
+  await lea.route('**/api/transactions/sort-again', async (route) => {
+    if (route.request().method() !== 'GET') return route.continue()
+    await route.fulfill({ json: { ...((await (await route.fetch()).json()) as object), leaves, changesBetween: true } })
+  })
+  await lea.goto('/categories')
+  await look(lea).click()
+  const note = 'Rows leave Transport and Leisure, where you have a limit or a running experiment.'
+  for (const [width, height] of [[360, 740], [1440, 900]] as const) {
+    await lea.setViewportSize({ width, height })
+    await expect(dialog(lea).getByText(note)).toBeInViewport({ ratio: 1 })
+    await inspect(lea, `what rows would leave at ${width}`)
+  }
+  await expect(dialog(lea).getByRole('button', { name: 'Sort them' })).toHaveAccessibleDescription(`${note} This also changes what is counted between you.`)
+})
+
 test('in Review the questions it answers are gone, and the number is not asked for after every answer', async ({ lea }) => {
   // Nobody knows the last one, so there is always a question left, whatever the specs before this one answered.
   takeAway.push(await fromBefore(lea, [...SHOPS.slice(0, 3), ['WERKHOF THALHEIM', 1]], '2026-11-17'))

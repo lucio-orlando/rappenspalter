@@ -16,7 +16,7 @@ beforeEach(async () => {
   ids = new Map((await lea.get('/categories')).body.map((c: CategoryDto) => [c.key, c.id]))
 })
 
-const NOTHING = { rows: 0, unsorted: 0, moves: [], changesBetween: false }
+const NOTHING = { rows: 0, unsorted: 0, moves: [], changesBetween: false, leaves: [] }
 const day = (i: number) => `2026-11-${String((i % 28) + 1).padStart(2, '0')}`
 type Old = [text: string, was: string | null]
 /** Imports the rows and puts them back to where the old list had them. */
@@ -47,7 +47,7 @@ describe('sorting again', () => {
     const untouched = await allSplits()
     const found = await summary()
     expect(found).toEqual({
-      rows: 4, unsorted: 1, changesBetween: false,
+      rows: 4, unsorted: 1, changesBetween: false, leaves: [],
       moves: [{ categoryId: ids.get('car.fuel'), rows: 2 }, { categoryId: ids.get('groceries.supermarket'), rows: 1 }, { categoryId: ids.get('restaurants.coffee'), rows: 1 }],
     })
     expect(await allSplits()).toEqual(untouched)

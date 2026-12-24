@@ -99,8 +99,8 @@ export class OverviewService {
     const urgent = contracts.find((c) => c.state.state === 'open' && daysBetween(view.today, c.state.cancelBy) <= 30)
     if (urgent?.state.state === 'open') return { type: 'contract', name: urgent.name, cancelBy: urgent.state.cancelBy }
     if (mine?.ratedAt && !partnerDone) return { type: 'waiting', month }
-    const { suggestions } = await this.savings.savings(viewer, view)
-    if (suggestions[0]) return { type: 'suggestion', yearly: suggestions[0].yearly }
+    const [idea] = await this.savings.ideas(viewer, view)
+    if (idea) return { type: 'suggestion', yearly: idea.yearly }
     return { type: 'none' }
   }
 }

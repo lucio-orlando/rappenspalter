@@ -497,6 +497,8 @@ export const t: Words = {
     lead: (n, open) => `${open === 0 ? 'È stata l’app a metterli dove sono ora.' : open === n ? `${n === 1 ? 'Non ha' : 'Non hanno'} ancora una categoria.` : `${open} di questi non ${open === 1 ? 'ha' : 'hanno'} ancora una categoria. Gli altri li ha assegnati l’app.`} Quello che avete scelto voi resta.`,
     rows, more: (n) => `Altre ${n} categorie`,
     between: 'Cambia anche quello che si conta tra voi.',
+    leaves: (names) => `Alcuni movimenti lasciano ${list(names)}, dove avete un limite o un esperimento in corso.`,
+    first: 'Alcuni movimenti possono andare in una categoria migliore. Assegnateli prima, poi si può misurare.', toReview: 'Vai a Ordina',
     sort: 'Assegnali', later: 'Non ora', done: 'I movimenti sono assegnati.',
   },
 

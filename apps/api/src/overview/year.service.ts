@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common'
-import { counts, isSpending, lastDay, monthOf, sum, type YearDto, yearChanges } from '@rappen/core'
+import { counts, isSpending, lastDay, monthOf, RUN_MONTHS, sum, type YearDto, yearChanges } from '@rappen/core'
 import { notFound } from '../common/errors.js'
 import type { Viewer } from '../common/viewer.js'
 import { HouseholdService, type HouseholdView, monthsWithData, yearsWithData } from '../household/household.service.js'
@@ -30,6 +30,7 @@ export class YearService {
       this.savings.savings(viewer, view),
     ])
     const months = history.filter((m) => own.includes(m.month))
+    const finished = experiments.filter((e) => e.result.monthsDone === RUN_MONTHS && e.result.points.findLast((p) => p.phase === 'run')?.month.startsWith(year))
     const total = (of: (m: (typeof months)[number]) => number) => sum(months.map(of))
     return {
       year,
@@ -44,11 +45,8 @@ export class YearService {
       },
       changes: yearChanges(view.rows, view.categories, year, view.firstMonth, view.lastCompleteMonth),
       worth: worthIt(view, new Set(own), verdicts.merchants),
-      proven: sum(
-        experiments
-          .filter((e) => e.result.outcome === 'proven' && e.result.points.findLast((p) => p.phase === 'run')?.month.startsWith(year))
-          .map((e) => e.result.net),
-      ),
+      proven: sum(finished.filter((e) => e.result.outcome === 'proven').map((e) => e.result.net)),
+      sortFirst: finished.some((e) => e.result.outcome === 'sort-first'),
       tags,
       years,
     }

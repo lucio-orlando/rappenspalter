@@ -158,6 +158,8 @@ export interface YearDto {
   worth: { merchantName: string; verdict: Verdict; spent: number }[]
   /** Net of experiments whose last measured month is in this year. */
   proven: number
+  /** One of those experiments has no verdict until rows are sorted again. */
+  sortFirst: boolean
   tags: { id: string; name: string; total: number }[]
   years: string[]
 }
@@ -226,6 +228,8 @@ export interface SortAgainDto {
   moves: { categoryId: string; rows: number }[]
   /** Whether it changes who owes whom: some would enter or leave what the two share. */
   changesBetween: boolean
+  /** Main categories with a running experiment or a limit that some of them would leave. */
+  leaves: string[]
 }
 export interface ChangedDto {
   changed: number

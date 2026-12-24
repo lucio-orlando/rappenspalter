@@ -59,7 +59,7 @@ export class AuthModule {}
   imports: [CommonModule],
   controllers: [LedgerController, HouseholdController, TagsController],
   providers: [LedgerWriter, Relinker, SortAgain, HouseholdService, AccountsService, CategoriesService, TagsService],
-  exports: [LedgerWriter, Relinker, HouseholdService, AccountsService, CategoriesService, TagsService],
+  exports: [LedgerWriter, Relinker, SortAgain, HouseholdService, AccountsService, CategoriesService, TagsService],
 })
 export class LedgerModule {}
 

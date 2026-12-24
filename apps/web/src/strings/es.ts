@@ -496,6 +496,8 @@ export const t: Words = {
     lead: (n, open) => `${open === 0 ? 'Fue la app la que los puso donde están ahora.' : open === n ? `Aún no ${n === 1 ? 'tiene' : 'tienen'} categoría.` : `${open} de ellos aún no ${open === 1 ? 'tiene' : 'tienen'} categoría. Los demás los clasificó la app.`} Lo que elegisteis vosotros se queda.`,
     rows, more: (n) => `${n} categorías más`,
     between: 'También cambia lo que se cuenta entre vosotros.',
+    leaves: (names) => `Hay movimientos que salen de ${list(names)}, donde tenéis un límite o un experimento en marcha.`,
+    first: 'Hay movimientos que pueden ir a una categoría mejor. Clasificadlos primero y después se podrá medir.', toReview: 'Ir a Ordenar',
     sort: 'Clasificarlos', later: 'Ahora no', done: 'Los movimientos están clasificados.',
   },
 

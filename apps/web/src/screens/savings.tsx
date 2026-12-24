@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { type MainKey, type ExperimentDto, LIKELY_SHIFTS, type SavingsDto, type Suggestion } from '@rappen/core'
+import { type MainKey, type ExperimentDto, isRunning, LIKELY_SHIFTS, RUN_MONTHS, type SavingsDto, type Suggestion } from '@rappen/core'
 import { type FormEvent, useState } from 'react'
 import { api } from '../lib/api.ts'
 import { monthsQuery, savingsQuery, useCategories } from '../lib/queries.ts'
@@ -8,6 +8,7 @@ import { Button, cx, ErrorNote, Field, Hero, ImportFile, Input, Loading, message
 import { CategoryField } from '../ui/category-picker.tsx'
 import { Dialog } from '../ui/dialog.tsx'
 import { ExperimentChart } from '../ui/line-chart.tsx'
+import { SortFirst } from '../ui/sort-again.tsx'
 import { useAction } from '../ui/use-action.ts'
 
 const s = t.savings
@@ -17,7 +18,7 @@ export function SavingsScreen() {
   const [starting, setStarting] = useState<{ suggestion: Suggestion | null } | null>(null)
   if (error) return <ErrorNote error={error} onRetry={() => void refetch()} />
   if (!data) return <SavingsLoading />
-  const running = data.experiments.filter((e) => !e.stopped && (e.result.outcome === 'running' || e.result.outcome === 'too-early'))
+  const running = data.experiments.filter(isRunning)
   const past = data.experiments.filter((e) => !running.includes(e))
   const proven = data.experiments.filter((e) => e.result.outcome === 'proven')
   return (
@@ -51,7 +52,8 @@ function Story({ experiment, past }: { experiment: ExperimentDto; past?: boolean
   const [choosing, setChoosing] = useState(false)
   const { result, title } = experiment
   const Heading = past ? 'h3' : 'h2'
-  const finished = result.outcome === 'proven' || result.outcome === 'not-proven'
+  const finished = result.monthsDone === RUN_MONTHS && result.outcome !== 'too-early'
+  const mustSort = result.outcome === 'sort-first'
   const run = result.points.filter((p) => p.phase === 'run')
   const top = [...result.shiftedBy].sort((a, b) => b.amount - a.amount).find((m) => m.amount > 0)
   const verdict = s.verdict(result.outcome, result.gross, result.shifted, top ? name(top.categoryId) : null, result.monthsBelow)
@@ -63,14 +65,15 @@ function Story({ experiment, past }: { experiment: ExperimentDto; past?: boolean
         {experiment.stopped ? s.stopped : finished ? s.period(run[0]?.month ?? experiment.startMonth, run.at(-1)?.month ?? experiment.startMonth) : `${s.running(result.monthsDone)}, ${s.since(experiment.startMonth)}`}
       </p>
       {verdict && <p className={cx('mt-2', result.outcome === 'proven' ? 'text-green' : 'text-ink')}>{verdict}</p>}
-      <div className="mt-5 grid gap-x-10 gap-y-6 md:grid-cols-[minmax(0,1fr)_16rem] md:items-end">
+      {mustSort && <SortFirst className="mt-3" />}
+      {!mustSort && <div className="mt-5 grid gap-x-10 gap-y-6 md:grid-cols-[minmax(0,1fr)_16rem] md:items-end">
         <div className="min-w-0">
           {result.outcome === 'too-early' ? <p className="text-quiet">{s.tooEarly}</p> : (
             <ExperimentChart points={result.points} baseline={result.baseline} baselineLabel={result.baseline === null ? '' : s.baseline(result.baseline)} text={s.chartText(result.points, result.baseline)} months={Math.max(9, result.points.length)} />
           )}
         </div>
         {run.length > 0 && result.baseline !== null && <Sum experiment={experiment} />}
-      </div>
+      </div>}
       <p className="mt-3 text-small text-quiet">{s.watched(experiment.watchedCategoryIds.map(name))}</p>
       <div className="flex flex-wrap gap-x-7">
         {result.points.length > 0 && <Button kind="quiet" aria-expanded={choosing} onClick={() => setChoosing(!choosing)}>{s.monthsMenu}</Button>}

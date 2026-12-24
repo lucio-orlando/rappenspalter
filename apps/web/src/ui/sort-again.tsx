@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import type { ChangedDto, SortAgainDto, UndoDto } from '@rappen/core'
 import { useEffect, useState } from 'react'
 import { api } from '../lib/api.ts'
@@ -13,7 +14,7 @@ const s = t.sortAgain
 /** What fits on a phone without scrolling. */
 const FIRST = 6
 const LINE = 'sort-again'
-const BETWEEN = 'sort-again-between'
+const NOTES = 'sort-again-notes'
 
 /** One line when the app knows a better place for rows from before. Without any, or after "Not now", nothing at all. */
 export function SortAgain({ className, reload }: { className?: string; reload?: () => Promise<unknown> }) {
@@ -76,9 +77,21 @@ export function SortAgain({ className, reload }: { className?: string; reload?: 
   )
 }
 
+/** In place of a result that these rows would change. The way there also brings back what was put off. */
+export function SortFirst({ className }: { className?: string }) {
+  const { data: me } = useQuery(meQuery)
+  return (
+    <div className={cx('max-w-2xl border-l-4 border-green pl-4', className)}>
+      <p>{s.first}</p>
+      <Button asChild kind="quiet"><Link to="/review" onClick={() => localStorage.removeItem(PUT_OFF + me?.id)}>{s.toReview}</Link></Button>
+    </div>
+  )
+}
+
 function Places({ found, busy, onSort, onLater }: { found: SortAgainDto; busy: boolean; onSort: () => void; onLater: () => void }) {
   const { name } = useCategories()
   const [all, setAll] = useState(false)
+  const notes = [...(found.leaves.length > 0 ? [s.leaves(found.leaves.map(name))] : []), ...(found.changesBetween ? [s.between] : [])]
   // One more line is shorter than a button that says so.
   const isLong = found.moves.length > FIRST + 1
   const moves = isLong && !all ? found.moves.slice(0, FIRST) : found.moves
@@ -95,8 +108,8 @@ function Places({ found, busy, onSort, onLater }: { found: SortAgainDto; busy: b
       {isLong && !all && <Button kind="quiet" className="mt-1" onClick={() => setAll(true)}>{s.more(found.moves.length - FIRST)}</Button>}
       {/* Stays at the bottom of the window while the list scrolls. */}
       <div className="sticky -bottom-6 z-10 -mx-5 mt-4 -mb-6 flex flex-wrap gap-3 border-t border-ink bg-sheet px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:-mx-8 md:px-8">
-        {found.changesBetween && <p id={BETWEEN} className="w-full text-balance">{s.between}</p>}
-        <Button kind="primary" disabled={busy} aria-describedby={found.changesBetween ? BETWEEN : undefined} onClick={onSort}>{s.sort}</Button>
+        {notes.length > 0 && <div id={NOTES} className="grid w-full gap-1">{notes.map((note) => <p key={note} className="text-balance break-words">{note}</p>)}</div>}
+        <Button kind="primary" disabled={busy} aria-describedby={notes.length > 0 ? NOTES : undefined} onClick={onSort}>{s.sort}</Button>
         <Button disabled={busy} onClick={onLater}>{s.later}</Button>
       </div>
     </>

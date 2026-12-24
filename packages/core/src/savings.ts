@@ -34,7 +34,15 @@ export interface ExperimentResult {
   shifted: number
   shiftedBy: { categoryId: string; amount: number }[]
   net: number
-  outcome: 'too-early' | 'running' | 'proven' | 'not-proven'
+  /** 'sort-first': rows wait that would change it, see `unlessWaiting`. */
+  outcome: 'too-early' | 'running' | 'proven' | 'not-proven' | 'sort-first'
+}
+
+/** A row that would move from one main category to another when it is sorted again. Null: from none. */
+export interface WaitingRow {
+  month: Month
+  from: string | null
+  to: string
 }
 
 function baselineOf(spend: MonthlySpend, input: ExperimentInput): number | null {
@@ -92,3 +100,18 @@ export function measureExperiment(input: ExperimentInput): ExperimentResult {
     outcome: !finished ? 'running' : net > 0 && monthsBelow >= 2 ? 'proven' : 'not-proven',
   }
 }
+
+/**
+ * While rows wait to be sorted again, the same shop can be in one category before the start and in another after it. Then
+ * there is no verdict and no amount. Only months that are measured count.
+ */
+export function unlessWaiting(result: ExperimentResult, categoryIds: readonly string[], waiting: readonly WaitingRow[]): ExperimentResult {
+  if (result.outcome === 'too-early') return result
+  const months = new Set(result.points.filter((p) => !p.excluded).map((p) => p.month))
+  const isWaiting = waiting.some((w) => months.has(w.month) && categoryIds.some((id) => id === w.from || id === w.to))
+  return isWaiting ? { ...result, baseline: null, monthsBelow: 0, gross: 0, shifted: 0, shiftedBy: [], net: 0, outcome: 'sort-first' } : result
+}
+
+/** Whether months are still to come. */
+export const isRunning = ({ stopped, result }: { stopped: boolean; result: ExperimentResult }): boolean =>
+  !stopped && (result.outcome === 'too-early' || result.monthsDone < RUN_MONTHS)

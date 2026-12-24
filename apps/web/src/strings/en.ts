@@ -495,6 +495,8 @@ export const t = {
     lead: (n: number, open: number) => `${open === 0 ? 'The app itself put them where they are now.' : open === n ? `${n === 1 ? 'It has' : 'They have'} no category yet.` : `${open} of them ${open === 1 ? 'has' : 'have'} no category yet. The app itself put the others where they are now.`} What one of you chose stays.`,
     rows: (n: number) => count(n, 'row'), more: (n: number) => `${n} more categories`,
     between: 'This also changes what is counted between you.',
+    leaves: (names: string[]) => `Rows leave ${list(names)}, where you have a limit or a running experiment.`,
+    first: 'Some rows could go to a better category. Sort them first, then this can be measured.', toReview: 'Go to Review',
     sort: 'Sort them', later: 'Not now', done: 'The rows are sorted.',
   },
 

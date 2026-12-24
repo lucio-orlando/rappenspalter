@@ -1,10 +1,11 @@
 import { Injectable } from '@nestjs/common'
 import {
-  type ExperimentDto, isSpending, measureExperiment, monthOf, monthsBetween, type SavingsDto, spendByCategory, suggest, type Suggestion, sum,
+  type ExperimentDto, isRunning, isSpending, measureExperiment, monthOf, monthsBetween, type SavingsDto, spendByCategory, suggest, type Suggestion, sum, unlessWaiting,
 } from '@rappen/core'
 import { AppError, notFound } from '../common/errors.js'
 import { PrismaService } from '../common/prisma.service.js'
 import type { Viewer } from '../common/viewer.js'
+import { SortAgain } from '../ledger/sort-again.js'
 import { HouseholdService, type HouseholdView } from '../household/household.service.js'
 
 export interface ExperimentInput {
@@ -19,17 +20,32 @@ export class SavingsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly household: HouseholdService,
+    private readonly sortAgain: SortAgain,
   ) {}
 
   async savings(viewer: Viewer, loaded?: HouseholdView): Promise<SavingsDto> {
     const view = loaded ?? (await this.household.view(viewer))
-    const experiments = await this.experiments(viewer, view)
+    const measured = await this.experiments(viewer, view)
+    const experiments = await this.withoutWaiting(viewer, measured)
     return {
       measured: sum(experiments.filter((e) => e.result.outcome === 'proven').map((e) => e.result.net)),
       experiments,
       suggestions: await this.suggestions(viewer, view, experiments),
       nextStartMonth: monthOf(view.today),
     }
+  }
+
+  /** Only the ideas. They do not depend on whether an experiment has a verdict. */
+  async ideas(viewer: Viewer, view: HouseholdView): Promise<Suggestion[]> {
+    return this.suggestions(viewer, view, await this.experiments(viewer, view))
+  }
+
+  /** Looks at the rows that wait to be sorted again, as far back as the experiments look. */
+  private async withoutWaiting(viewer: Viewer, experiments: ExperimentDto[]): Promise<ExperimentDto[]> {
+    const [first] = experiments.filter((e) => e.result.outcome !== 'too-early').flatMap((e) => e.result.points.map((p) => p.month)).sort()
+    if (!first) return experiments
+    const waiting = await this.sortAgain.waiting(viewer, `${first}-01`)
+    return experiments.map((e) => ({ ...e, result: unlessWaiting(e.result, [e.categoryId, ...e.watchedCategoryIds], waiting) }))
   }
 
   private async experiments(viewer: Viewer, view: HouseholdView): Promise<ExperimentDto[]> {
@@ -110,8 +126,7 @@ export class SavingsService {
 
   async decline(viewer: Viewer, key: string) {
     const view = await this.household.view(viewer)
-    const { suggestions } = await this.savings(viewer, view)
-    const suggestion = suggestions.find((s) => s.key === key)
+    const suggestion = (await this.ideas(viewer, view)).find((s) => s.key === key)
     if (!suggestion) throw notFound()
     await this.prisma.experiment.create({
       data: {
@@ -121,5 +136,3 @@ export class SavingsService {
     })
   }
 }
-
-const isRunning = (e: ExperimentDto) => !e.stopped && (e.result.outcome === 'running' || e.result.outcome === 'too-early')

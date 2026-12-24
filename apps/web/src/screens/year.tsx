@@ -6,6 +6,7 @@ import { monthsQuery, useCategories, yearQuery } from '../lib/queries.ts'
 import { useKeys } from '../lib/use-keys.ts'
 import { monthName, t } from '../strings.ts'
 import { cx, Empty, ErrorNote, Hero, ImportFile, Loading, Money, Placeholder, ScreenTitle, Section } from '../ui/basics.tsx'
+import { SortFirst } from '../ui/sort-again.tsx'
 import { squares, squareValue } from '../ui/square-chart.tsx'
 import { PeriodSwitch } from './overview.tsx'
 
@@ -165,7 +166,7 @@ function Worth({ data: { worth } }: { data: YearDto }) {
 }
 
 /** What was kept, and what experiments have proven. The second is never added to the first. */
-function Saved({ data: { year, totals, proven } }: { data: YearDto }) {
+function Saved({ data: { year, totals, proven, sortFirst } }: { data: YearDto }) {
   const y = t.year
   const line = 'flex flex-wrap justify-between gap-x-6 border-b border-rule py-2.5'
   return (
@@ -176,7 +177,8 @@ function Saved({ data: { year, totals, proven } }: { data: YearDto }) {
         <div className={cx(line, 'text-lead font-semibold')}><dt>{totals.kept < 0 ? y.missing : y.stayed}</dt><dd><Money amount={Math.abs(totals.kept)} /></dd></div>
       </dl>
       {totals.invested !== 0 && <p className="mt-3 text-quiet">{t.overview.invested(totals.invested, totals.kept)}</p>}
-      <p className={cx('mt-4 max-w-2xl', proven > 0 ? 'border-l-4 border-green pl-4' : 'text-quiet')}>{proven > 0 ? y.proven(proven, year) : y.provenNone(year)}</p>
+      {(proven > 0 || !sortFirst) && <p className={cx('mt-4 max-w-2xl', proven > 0 ? 'border-l-4 border-green pl-4' : 'text-quiet')}>{proven > 0 ? y.proven(proven, year) : y.provenNone(year)}</p>}
+      {sortFirst && <SortFirst className="mt-4" />}
     </Section>
   )
 }
