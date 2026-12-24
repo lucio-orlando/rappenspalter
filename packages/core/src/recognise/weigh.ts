@@ -1,9 +1,10 @@
 import { type CategoryKey, mainOf } from '../categories.js'
 import type { Trust } from './catalogue/lines.js'
-import { setOf } from './fold.js'
+import { fold, setOf } from './fold.js'
 import type { CatalogueEntry, Match } from './matcher.js'
+import { SWISS_PLACES } from './places.js'
 import type { Reading } from './reading.js'
-import { ARTICLES, BANK_WORDS, COMPANY_WORDS, FIRST_NAMES, SHOP_ENDINGS, SHOP_WORDS, SMALL_WORDS, STREETS, TITLES, TOWNS, TOWNS_ABROAD } from './words.js'
+import { ARTICLES, BANK_WORDS, BILL_WORDS, COMPANY_WORDS, FIRST_NAMES, PLACES_ABROAD, SHOP_ENDINGS, SHOP_WORDS, SMALL_WORDS, STREETS, TITLES } from './words.js'
 
 /** A match that counts, with what it is worth in this text. */
 export interface Candidate extends Match {
@@ -22,13 +23,17 @@ const TITLE = setOf(TITLES)
 const ARTICLE = setOf(ARTICLES)
 const SMALL = setOf([...ARTICLES, ...SMALL_WORDS])
 const BANK = setOf(BANK_WORDS)
-const SAYS_SHOP = setOf([...ARTICLES, ...COMPANY_WORDS, ...SHOP_WORDS, ...TOWNS, ...TOWNS_ABROAD, ...BANK_WORDS])
+const SWISS_PLACE = setOf(fold(SWISS_PLACES).split(' '))
+const PLACE_ABROAD = setOf(PLACES_ABROAD)
+const PLACE = new Set([...SWISS_PLACE, ...PLACE_ABROAD])
+const SHOP = setOf(SHOP_WORDS)
+const EXPLAINED = setOf([...ARTICLES, ...COMPANY_WORDS, ...BILL_WORDS, ...BANK_WORDS])
 
 /** What can still be meant when the text names an own account. */
 const OWN_MONEY = new Set(['invested', 'fees', 'cash'])
 /** Whoever works in one of these gives it a name of their own: "Restaurant Sunrise", "Hotel Allianz". */
 const TRADES = new Set([
-  'restaurants', 'personal-care', 'health', 'groceries.bakery', 'groceries.butcher', 'groceries.kiosk', 'car.parking', 'travel.hotel', 'car.service', 'gifts.flowers', 'household.repairs', 'housing.repairs', 'shopping.clothes', 'leisure.gym',
+  'restaurants', 'personal-care', 'health', 'groceries.bakery', 'groceries.butcher', 'groceries.kiosk', 'car.parking', 'travel.hotel', 'car.service', 'gifts.flowers', 'household.repairs', 'housing.repairs', 'shopping.clothes', 'leisure.gym', 'leisure.cinema', 'transport.taxi',
 ])
 const isTrade = (category: CategoryKey) => TRADES.has(category) || TRADES.has(mainOf(category))
 
@@ -60,10 +65,21 @@ class Rules {
     return isSure ? 'sure' : 'ask'
   }
 
-  /** On a transfer "Shell" is likely the shop, but it could be a surname. "Shell AG" is not. */
+  /** "Shell" on a transfer and "Denner" wherever a person can be paid are likely the shop. "Shell AG" and "Denner Aarau" surely are. */
   private isSureName(match: Candidate): boolean {
-    if (match.entry.trust === 'purchase') return this.isFirst(match) && (!this.text.isTransfer || this.text.isCompany)
-    return this.person === Infinity || !isOneWord(match)
+    const { isTransfer, isBetweenPeople } = this.text
+    if (this.person < Infinity && isOneWord(match)) return false
+    if (match.entry.trust === 'sure') return true
+    if (match.entry.trust === 'surname' && !isOneWord(match)) return true
+    return this.isFirst(match) && (!(match.entry.trust === 'surname' ? isBetweenPeople : isTransfer) || this.hasSignOfAShop(match))
+  }
+  /** What stands behind the name of a shop, and never behind that of a person: a company, a branch number, a place. Florence and Paris are also given names. */
+  private hasSignOfAShop({ end, entry }: Candidate): boolean {
+    const next = this.text.tokens[end]
+    if (this.text.isCompany) return true
+    if (!next) return false
+    return /^\d{3,}$/.test(next) || SWISS_PLACE.has(next) || SHOP.has(next) || SHOP_ENDINGS.test(next) || STREETS.test(next)
+      || this.matches.some((m) => m.start === end && m.entry.name === null && mainOf(m.entry.category) === mainOf(entry.category))
   }
 
   /** "Physiotherapie Anna Muster" is one, "Anna Muster Physiotherapie" can be a note. */
@@ -71,13 +87,16 @@ class Rules {
     const { isTransfer, isTwint, isTo, isCompany, isBetweenPeople } = this.text
     if (match.start >= this.person) return false
     if (match.entry.trust === 'purchase' && (isTransfer || this.person < Infinity)) return false
+    if (match.entry.trust === 'surname' && (this.isInFrontOfAComma(match) || (isBetweenPeople && !(this.isFirst(match) && this.hasSignOfAShop(match))))) return false
+    // "Xhevahire Taxi"
+    if (isBetweenPeople && !isCompany && isOneWord(match) && isTrade(match.entry.category) && this.isPlainWord(match.start - 1)) return false
     if (mainOf(match.entry.category) === 'income' && (isTwint || (isBetweenPeople && !isCompany && !this.isNameOfAShop(match.start - 1) && this.isPlainWord(match.start - 1)))) return false
     return !isTo || isCompany || this.isFirst(match)
   }
 
-  /** Whose name the row gets. A shop that is only proposed is still that shop, unless the name says something else too. */
+  /** Whose name the row gets. A shop that is only proposed is still that shop, unless its name is a word that says something else here. */
   private isTheShop(match: Candidate): boolean {
-    return match.trust === 'sure' || (this.person === Infinity && this.isFirst(match) && !this.hasPlainWordBeside(match))
+    return match.trust === 'sure' || (this.person === Infinity && this.isFirst(match) && !(match.entry.trust === 'ask' && this.hasPlainWordBeside(match)))
   }
 
   // Who is paid
@@ -98,25 +117,36 @@ class Rules {
   private belongsToThePerson({ start }: Candidate): boolean {
     return start >= this.person
   }
+  /** Jona is also a town, so "Coop Jona" is a shop. */
   private isFirstName(i: number): boolean {
-    return NAMES.has(this.text.tokens[i]!) && !this.isPartOfAPhrase(i)
+    const word = this.text.tokens[i]!
+    if (!NAMES.has(word) || this.isPartOfAPhrase(i)) return false
+    return !(PLACE.has(word) && this.matches.some((m) => m.end === i && m.entry.name !== null && m.entry.trust !== 'surname'))
   }
 
-  /**
-   * "Sprüngli, Corsin" and "Livio Sprüngli": no list has every given name, so any word beside the name of a shop that says
-   * nothing about a shop is taken for one. Only where a person can be paid, and at a till when there is a comma.
-   */
+  /** A given name beside it makes any shop a surname. For names people really have, a comma or an initial is enough. */
   private isSurname(match: Candidate): boolean {
     const { text } = this
     if (!isOneWord(match) || text.isCompany) return false
-    if (this.isFirstName(match.start - 1) && match.start > text.first) return true
-    if (this.isHalfOfADoubleName(match)) return true
-    const isNameAndGivenName = text.tokens.length === text.first + 2 && text.gaps.at(-1)!.includes(',')
-    return (text.isBetweenPeople || isNameAndGivenName) && this.hasPlainWordBeside(match)
+    if (match.start > text.first && this.isFirstName(match.start - 1)) return true
+    if (this.isFirstName(match.end) && (text.isBetweenPeople || (match.entry.trust === 'surname' && !SWISS_PLACE.has(text.tokens[match.end]!)))) return true
+    if (text.isBetweenPeople && this.isHalfOfADoubleName(match)) return true
+    return (match.entry.trust === 'surname' || match.entry.trust === 'ask') && (this.isInFrontOfAComma(match) || (text.isBetweenPeople && this.hasInitialBeside(match)))
   }
+  /** "Sprüngli, Corsin Andri", also "Denner, Verona" */
+  private isInFrontOfAComma({ start, end }: Candidate): boolean {
+    const { first, gaps, tokens } = this.text
+    return start === first && (gaps[end]?.includes(',') ?? false) && (this.isPlainWord(end) || PLACE_ABROAD.has(tokens[end]!))
+  }
+  /** "Landi X." and "A. Denner" */
+  private hasInitialBeside({ start, end }: Candidate): boolean {
+    const { tokens, gaps, first } = this.text
+    return /^[A-Z]$/.test(tokens[end] ?? '') || (/^[A-Z]$/.test(tokens[start - 1] ?? '') && (start > first || gaps[start]!.startsWith('.')))
+  }
+  /** "Visana-Roth" */
   private isHalfOfADoubleName({ start, end }: Candidate): boolean {
-    const { tokens, gaps, isBetweenPeople } = this.text
-    return isBetweenPeople && ((gaps[start] === '-' && isLongWord(tokens[start - 1])) || (gaps[end] === '-' && isLongWord(tokens[end])))
+    const { gaps } = this.text
+    return (gaps[start] === '-' && this.isPlainWord(start - 1)) || (gaps[end] === '-' && this.isPlainWord(end))
   }
   private hasPlainWordBeside(match: Candidate): boolean {
     return this.isPlainWord(match.start - 1, match) || this.isPlainWord(match.end, match)
@@ -124,7 +154,7 @@ class Rules {
   /** Nothing but a word: no town, no company, nothing the catalogue can explain. */
   private isPlainWord(i: number, beside?: Candidate): boolean {
     const word = this.text.tokens[i]
-    if (i < this.text.first || !word || !/^[A-Z]{2,}$/.test(word) || SAYS_SHOP.has(word) || SHOP_ENDINGS.test(word) || STREETS.test(word)) return false
+    if (i < this.text.first || !word || !/^[A-Z]{2,}$/.test(word) || EXPLAINED.has(word) || PLACE.has(word) || SHOP.has(word) || SHOP_ENDINGS.test(word) || STREETS.test(word)) return false
     const explains = (m: Candidate) => !isOneWord(m) || (m.entry.name === null && (m.entry.trust === 'sure' || (beside && mainOf(m.entry.category) === mainOf(beside.entry.category))))
     return !this.matches.some((m) => m.start <= i && i < m.end && explains(m))
   }
@@ -168,11 +198,12 @@ class Rules {
 }
 
 const isOneWord = ({ start, end }: Match) => end - start === 1
-const isLongWord = (token: string | undefined) => token !== undefined && /^[A-Z]{3,}$/.test(token)
 
 export const weigh = (text: Reading, matches: readonly Candidate[]): Weighed => new Rules(text, matches).weigh()
 
-const rank = ({ entry, trust, isPlace }: Candidate) => (trust === 'ask' ? 0 : isPlace ? 2 : 4) + (entry.name === null ? 0 : 1)
+/** What these words name is what was bought, whoever sold it: "Zalando Geschenkkarte", "Caritas Brocki". */
+const BEATS_NAMES = new Set<CategoryKey>(['gifts.gift-cards', 'shopping.second-hand'])
+const rank = ({ entry, trust, isPlace }: Candidate) => (trust === 'ask' ? 0 : isPlace ? 2 : 4) + (entry.name !== null ? 1 : trust === 'sure' && BEATS_NAMES.has(entry.category) ? 2 : 0)
 /** Sure before proposed, a name before a word, and the longest of them. */
 export const better = (a: Candidate, b: Candidate) =>
   rank(b) - rank(a) || b.words.length + b.later.length - a.words.length - a.later.length || b.letters - a.letters || a.start - b.start

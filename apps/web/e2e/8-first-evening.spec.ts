@@ -5,7 +5,7 @@ test('two people with nothing yet: first file, first month, first shop taught, a
   await guest.setViewportSize(PHONE)
   await guest.goto('/')
   await guest.getByRole('link', { name: 'Import a file' }).click()
-  await guest.getByTestId('files').setInputFiles(sample('household-account-overlap.camt053.xml'))
+  await guest.getByTestId('files').setInputFiles(sample('household-account.camt053.xml'))
   await guest.getByLabel(/name/i).fill('Our account')
   await inspect(guest, 'the first account')
   await guest.getByRole('button', { name: /^(Add|Create|Save)/ }).first().click()

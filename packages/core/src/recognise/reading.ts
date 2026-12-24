@@ -1,6 +1,6 @@
 import { canonical, fold, setOf, spellOut, unaccent } from './fold.js'
 import { LONGEST, namePart } from './noise.js'
-import { AT_A_TILL, COMPANY_WORDS, INNER_WORDS, LEAD_WORDS, MOVED_WORDS, OWN_ACCOUNT, PAID_IN, PURPOSE_LABELS, SENT_WORDS, TO_AND_FROM, TO_IN_FRONT, TRANSFER_WORDS } from './words.js'
+import { AT_A_TILL, COMPANY_WORDS, INCOMING_WORDS, INNER_WORDS, KINDS_OF_PAYMENT, LEAD_WORDS, MOVED_WORDS, OWN_ACCOUNT, PAID_IN, PURPOSE_LABELS, SENT_WORDS, TO_AND_FROM, TO_IN_FRONT, TRANSFER_WORDS } from './words.js'
 
 /** A text, cut into words, and what it says about the kind of payment. Nothing here knows the catalogue. */
 export interface Reading {
@@ -41,6 +41,8 @@ const COMPANY = setOf(COMPANY_WORDS)
 const MOVED = setOf(MOVED_WORDS)
 const TILL = setOf(AT_A_TILL)
 const IN = setOf(PAID_IN)
+const INCOMING = setOf(INCOMING_WORDS)
+const KINDS = setOf(KINDS_OF_PAYMENT)
 const OWN = OWN_ACCOUNT.map((phrase) => ` ${canonical(phrase)} `)
 const PURPOSE = new RegExp(`\\b(?:${PURPOSE_LABELS.join('|')}) ?:`, 'i')
 const MOBILE = /(\+41|\b0041) ?\(?0?\)?7[\d ]|\b07[5-9] ?[\dX*]{3} ?[\dX*]{2}|\+\d{10,}/
@@ -66,13 +68,15 @@ export function readText(raw: string): Reading | null {
   const says = (words: ReadonlySet<string>) => lead.some((t) => words.has(t)) || behind.some((t) => words.has(t))
 
   const isTwint = lead.includes('TWINT') || behind.includes('TWINT')
-  const isTransfer = isTo || says(TRANSFER) || (first === 1 && lead[0] === 'GUTSCHRIFT')
+  const isTransfer = isTo || says(TRANSFER) || (first === 1 && INCOMING.has(lead[0]!))
   const isAtATill = lead.some((t) => TILL.has(t))
+  const kind = raw.includes(';') ? wordsOf(raw.slice(raw.indexOf(';')).split(PURPOSE, 1)[0]!) : []
+  const isKindForPeople = kind.some((t) => KINDS.has(t)) && !kind.some((t) => TILL.has(t))
   const line = ` ${tokens.join(' ')} `
   return {
     letters: part.trim().length, tokens, gaps, initials, first, isTo, isTransfer, isTwint,
     isMoved: lead.some((t) => MOVED.has(t)),
-    isBetweenPeople: isTransfer || (first > 0 && !isAtATill && !lead.every((t) => isNoise(t) || PROVIDERS.has(t))) || (isTwint && !isAtATill),
+    isBetweenPeople: isTransfer || (first > 0 && !isAtATill && !lead.every((t) => isNoise(t) || PROVIDERS.has(t))) || ((isTwint || isKindForPeople) && !isAtATill),
     isSent: says(SENT) || SENT.has(tokens.at(-1)!) || ((isTransfer || isTwint) && MOBILE.test(raw)),
     isOwn: tokens.some((t) => t.endsWith('KONTO')) || OWN.some((phrase) => line.includes(phrase)),
     isCompany: tokens.some((t, i) => i >= first && COMPANY.has(t)),

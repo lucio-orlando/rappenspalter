@@ -1,16 +1,17 @@
 import { type CategoryKey, mainOf } from '../categories.js'
 import type { Trust } from './catalogue/lines.js'
-import { canonical, setOf } from './fold.js'
+import { canonical, fold, setOf } from './fold.js'
+import { SWISS_PLACES } from './places.js'
 import { readText, type Reading, wordsOf } from './reading.js'
 import { better, type Candidate, weigh } from './weigh.js'
-import { ABROAD, FOREIGN_MONEY, NOT_THE_SHOP, PAID_BACK, SAYS_MORE, STREETS, TOWNS } from './words.js'
+import { ABROAD, FOREIGN_MONEY, NOT_THE_SHOP, PAID_BACK, PLACES_ABROAD, SAYS_MORE, STREETS } from './words.js'
 
 export interface CatalogueEntry {
   /** Null: a general word, such as RESTAURANT. */
   name: string | null
   category: CategoryKey
   words: readonly string[]
-  trust: Trust | 'purchase'
+  trust: Trust | 'purchase' | 'surname'
 }
 export interface Recognised {
   name: string | null
@@ -182,10 +183,20 @@ const ALSO_BILLS = new Set<CategoryKey>(['income.pension', 'income.benefits', 'i
 const NEVER_REFUNDED = new Set(['loans', 'cash'])
 
 const BACK = setOf(PAID_BACK)
-const AWAY = setOf(ABROAD)
+const AWAY = setOf([...ABROAD, ...PLACES_ABROAD])
 const EUROS = setOf(FOREIGN_MONEY)
-const HERE = setOf(TOWNS)
-const MORE = SAYS_MORE.map(([main, words, category]) => ({ main, words: setOf(words.split(' ')), category }))
+const HERE = setOf(fold(SWISS_PLACES).split(' '))
+const MORE = SAYS_MORE.map(([of, words, category]) => ({ of, words: setOf(words.split(' ')), category }))
+
+/** "Swisscom SIM" is mobile, "SBB Halbtax" a pass. A category that already says it, or a table line without one, stays. */
+function partOfTheShop({ entry, start, end }: Candidate, tokens: readonly string[], comesIn: boolean): CategoryKey | null {
+  const main = mainOf(entry.category)
+  const line = MORE.find(({ of, words, category }) => {
+    const isMeant = of === entry.category || (of === main && (category === null || mainOf(category) !== main))
+    return isMeant && (comesIn || category === null || mainOf(category) !== 'income') && tokens.some((t, i) => (i < start || i >= end) && words.has(t))
+  })
+  return line?.category ?? null
+}
 
 function decide(candidates: Candidate[], { tokens }: Reading, shop: string | null, amount?: number): Recognised | null {
   const comesIn = amount === undefined ? candidates.some((c) => isIncome(c) && c.trust === 'sure') : amount > 0
@@ -203,8 +214,8 @@ function decide(candidates: Candidate[], { tokens }: Reading, shop: string | nul
     if (entry.category === 'housing.rent') return is('income.rent', 'ask')
     if (NEVER_REFUNDED.has(main)) return is(entry.category, 'ask')
   }
-  const more = MORE.find((m) => m.main === main && entry.category !== m.category && tokens.some((t) => m.words.has(t)) && (comesIn || mainOf(m.category) !== 'income'))
-  if (more && entry.name !== null) return is(more.category)
+  const part = entry.name === null ? null : partOfTheShop(best, tokens, comesIn)
+  if (part) return is(part)
   if (entry.category === 'cash.withdrawal' && (tokens.some((t) => AWAY.has(t)) || (tokens.some((t) => EUROS.has(t)) && !tokens.some((t) => HERE.has(t))))) return is('cash.abroad')
   // "BKW Stromrechnung": the shop gives the category, the word says which part of it. Two parts leave it at the main one.
   if (trust === 'sure' && entry.category === main) {

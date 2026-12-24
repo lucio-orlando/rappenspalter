@@ -4,6 +4,7 @@ import type { Lines } from './lines.js'
 export const MOBILITY: Lines = {
   // Transport
   'transport.train': [
+    ['SBB', 'SBB VELOPASS | VELO TAGESPASS'],
     ['BLS', 'BLS', 'purchase'],
     ['Glacier Express', 'GLACIER EXPRESS'],
     ['SBB', 'SBB | CFF FFS | SBB EASYRIDE | EASYRIDE'],
@@ -31,6 +32,7 @@ export const MOBILITY: Lines = {
     ['Trenord', 'TRENORD'],
   ],
   'transport.bus-tram': [
+    ['BVB', 'BVB', 'purchase'],
     ['TfL', 'TFL TRAVEL* | TRANSPORT FOR LONDON'],
     ['RATP', 'RATP'],
     ['ATM Milano', 'ATM MILANO'],
@@ -85,6 +87,7 @@ export const MOBILITY: Lines = {
     [null, 'VERKEHRSBETRIEBE | STADTBUS | TRANSPORTS PUBLICS | TRASPORTI PUBBLICI | BILLETTAUTOMAT | TARIFVERBUND | BUSBETRIEB*'],
   ],
   'transport.taxi': [
+    ['Grab', 'GRAB | GRABTAXI | GRAB RIDE*', 'purchase'],
     ['Uber', 'UBER TRIP | UBER BV TRIP'],
     ['Uber', 'UBER | UBR', 'ask'],
     ['Bolt', 'BOLT.EU | BOLT OPERATIONS | BOLT RIDE*'],
@@ -130,6 +133,7 @@ export const MOBILITY: Lines = {
     ['SBB travelcard', 'SBB GA | SBB + GA | SWISSPASS + GA | GA TRAVELCARD | GENERALABONNEMENT | GENERAL ABONNEMENT | ABONNEMENT GENERAL | ABBONAMENTO GENERALE | AG TRAVELCARD | GA MONATSRATE | CFF ABONNEMENT GENERAL | SWISSPASS GA'],
   ],
   'transport-pass.half-fare': [
+    ['SBB travelcard', 'ABBONAMENTO META PREZZO | META PREZZO | ABONNEMENT DEMI TARIF CFF | HALF FARE CARD'],
     ['SBB travelcard', 'HALBTAX | HALBTAXABO* | HALBTAX ABO* | DEMI TARIF | METAPREZZO | HALF FARE TRAVELCARD | HALF FARE | SBB HALBTAX | ABONNEMENT DEMI TARIF | ABO DEMI TARIF | ABBONAMENTO METAPREZZO'],
   ],
   'transport-pass.regional': [
@@ -222,6 +226,7 @@ export const MOBILITY: Lines = {
     [null, '*PARKHAUS | PARKHAUS* | PARKGARAGE | TIEFGARAGE | PARKUHR* | PARKGEBUEHR* | PARKTICKET | PARKSCHEIN | AUTOSILO | AUTORIMESSA | PARCHEGGIO | PARCOMETRO | PARCOMETRE | HORODATEUR | PARKING | PARKINGS | PARKINGMETER | PARKINGAUTOMAT | PARKIEREN'],
     [null, 'EINSTELLHALLE', 'ask'],
     [null, 'PARKPLATZ', 'purchase'],
+    [null, 'PARKPLATZGEBUEHR* | PARKPLATZ GEBUEHR* | TAXE DE PARC | TASSA DI PARCHEGGIO | PARCHEGGI'],
   ],
   'car.service': [
     ['AMAG', 'AMAG'],
@@ -229,10 +234,10 @@ export const MOBILITY: Lines = {
     ['Auto Kunz', 'AUTO KUNZ'],
     ["Kenny's Auto-Center", 'KENNY S AUTO* | KENNYS AUTO*'],
     ['Merbag', 'MERBAG | MERCEDES BENZ AUTOMOBIL'],
-    ['Binelli Group', 'BINELLI', 'purchase'],
+    ['Binelli Group', 'BINELLI', 'surname'],
     ['Carglass', 'CARGLASS'],
     ['Bosch Car Service', 'BOSCH CAR SERVICE'],
-    ['Midas', 'MIDAS', 'purchase'],
+    ['Midas', 'MIDAS', 'surname'],
     ['Feu Vert', 'FEU VERT'],
     ['stop+go', 'STOP GO WERKSTATT | STOP AND GO WERKSTATT'],
     ['Hostettler', 'HOSTETTLER MOTO* | HOSTETTLER AUTOTECHNIK'],
@@ -301,8 +306,8 @@ export const MOBILITY: Lines = {
     ['ibis', 'IBIS', 'purchase'],
     ['Accor', 'ACCOR | NOVOTEL | MERCURE HOTEL | HOTEL MERCURE'],
     ['Marriott', 'SHERATON | COURTYARD BY MARRIOTT | MOXY'],
-    ['Marriott', 'MARRIOTT', 'purchase'],
-    ['Hilton', 'HILTON', 'purchase'],
+    ['Marriott', 'MARRIOTT', 'surname'],
+    ['Hilton', 'HILTON', 'surname'],
     ['Hilton', 'HAMPTON BY HILTON'],
     ['Hyatt', 'HYATT'],
     ['Radisson', 'RADISSON'],
@@ -314,7 +319,7 @@ export const MOBILITY: Lines = {
     ['25hours', '25HOURS'],
     ['citizenM', 'CITIZENM'],
     ['easyHotel', 'EASYHOTEL'],
-    ['Sorell Hotels', 'SORELL', 'purchase'],
+    ['Sorell Hotels', 'SORELL', 'surname'],
     ['Sunstar', 'SUNSTAR HOTEL* | HOTEL SUNSTAR'],
     ['Swissôtel', 'SWISSOTEL'],
     ['Mövenpick Hotel', 'MOEVENPICK HOTEL | HOTEL MOEVENPICK'],
@@ -385,7 +390,7 @@ export const MOBILITY: Lines = {
   'travel.package': [
     ['Globus Reisen', 'GLOBUS REISEN'],
     ['Hotelplan', 'HOTELPLAN'],
-    ['Kuoni', 'KUONI', 'purchase'],
+    ['Kuoni', 'KUONI', 'surname'],
     ['Helvetic Tours', 'HELVETIC TOURS'],
     ['TUI', 'TUI SUISSE | TUI REISECENTER | TUI SCHWEIZ'],
     ['TUI', 'TUI', 'purchase'],
@@ -408,12 +413,12 @@ export const MOBILITY: Lines = {
   'travel.rental-car': [
     ['Booking.com', 'BOOKING COM CAR* | RENTALCARS'],
     ['Hertz', 'HERTZ RENT* | HERTZ AUTOVERMIETUNG | HERTZ LOCATION'],
-    ['Hertz', 'HERTZ', 'purchase'],
+    ['Hertz', 'HERTZ', 'surname'],
     ['Avis', 'AVIS RENT* | AVIS BUDGET | AVIS AUTOVERMIETUNG'],
     ['Avis', 'AVIS', 'ask'],
     ['Budget', 'BUDGET RENT*'],
     ['Europcar', 'EUROPCAR'],
-    ['Sixt', 'SIXT', 'purchase'],
+    ['Sixt', 'SIXT', 'surname'],
     ['Enterprise', 'ENTERPRISE RENT*'],
     ['Alamo', 'ALAMO RENT*'],
     ['National', 'NATIONAL CAR RENTAL'],

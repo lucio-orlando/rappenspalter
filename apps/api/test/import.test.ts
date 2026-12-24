@@ -53,7 +53,7 @@ it('recognises rows across formats', async () => {
 
 it('previews exactly what the import then does, without saving anything', async () => {
   const preview = await importCamt(november, '/imports/preview')
-  expect(preview.body).toMatchObject({ committed: false, total: { fresh: 7, sorted: 4, review: 3 } })
+  expect(preview.body).toMatchObject({ committed: false, total: { fresh: 7, sorted: 5, review: 2 } })
   expect(await ledger()).toEqual([])
   expect((await lea.get('/imports')).body).toEqual([])
   expect((await importCamt(november)).body.total).toEqual(preview.body.total)

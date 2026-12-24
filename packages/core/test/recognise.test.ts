@@ -107,10 +107,53 @@ describe('a word that says more than the name', () => {
   it('leaves other passes to whoever sells them', () => expect(sorted('NETFLIX ABO')).toBe('subscriptions.streaming'))
 })
 
+describe('general words in the languages of the country', () => {
+  // A plus is money that came in, a question mark is a proposal, a dash is nothing.
+  it.each([
+    ['Fiorista Bellinzona', 'gifts.flowers'], ['Idraulico Rossetti Lugano', 'housing.repairs?'], ['Plombier Dupuis', 'housing.repairs?'], ['Elettricista', 'housing.repairs?'],
+    ['Salumeria Locarno', 'groceries.butcher'], ['Panetteria-Pasticceria Biasca', 'groceries.bakery'], ['Boulangerie Pâtisserie Nyon', 'groceries.bakery'],
+    ['Mercato contadino Bellinzona', 'groceries.market'], ['Marché paysan', 'groceries.market'], ['Olio da riscaldamento', 'energy.heating'], ['Nafta riscaldamento', 'energy.heating'],
+    ['Mazout chauffage', 'energy.heating'], ['Impresa di pulizie', 'housing.cleaning-help?'], ['Entreprise de nettoyage', 'housing.cleaning-help?'], ['Reinigungsfirma', 'housing.cleaning-help?'],
+    ['Notaio Bianchi Lugano', 'other.legal?'], ['Studio legale', 'other.legal'], ['Funivia Orselina', 'leisure.skiing'], ['Téléphérique Champéry', 'leisure.skiing'],
+    ['Télécabine Verbier', 'leisure.skiing'], ['Télésiège', 'leisure.skiing'], ['Régie Duboux loyer', 'housing.rent'], ['Pigione appartamento Immobiliare SA', 'housing.rent'],
+    ['Loyer décembre Gérance SA', 'housing.rent'], ['École de cirque Lausanne', 'children.activities'], ['Ecole de musique Morges', 'children.activities'],
+    ['Scuola di musica', 'children.activities'], ['Cantine scolaire Renens', 'childcare.after-school'], ['Mensa scolastica Chiasso', 'childcare.after-school'],
+    ["Musée d'art billetterie", 'leisure.museums'], ['Zoo Zürich Billetterie', 'leisure.museums'], ['Abbonamento metà-prezzo FFS', 'transport-pass.half-fare'],
+    ['Abonnement demi-tarif CFF', 'transport-pass.half-fare'], ['+Interessi conto risparmio', 'income.interest'], ['+Interessi', 'income.interest'], ['+Zinsgutschrift 2026', 'income.interest'],
+    ['+Intérêts 2026', 'income.interest'], ['+Interest earned', 'income.interest'], ['Spese gestione conto', 'fees.account'], ['Kontoführung Dezember', 'fees.account'],
+    ['Frais de gestion', 'fees.account'], ['Kartenversand', 'fees.card'], ['Kartengebühr', 'fees.card'], ['Bezug Bancomat UBS', 'cash.withdrawal'], ['Revolut Premium plan fee', 'fees.account'],
+    ['Neon metal plan', 'fees.account'], ['Trade Kauf Aktien Nestlé', 'invested.shares'], ['Kauf Aktien', 'invested.shares'], ['Achat actions', 'invested.shares'],
+    ['Acquisto azioni', 'invested.shares'], ['Buy BTC', 'invested.crypto'], ['Achat Bitcoin', 'invested.crypto?'], ['+Rimborso prestazioni Helsana', 'income.insurance-refund'],
+    ['+Leistungsabrechnung CSS', 'income.insurance-refund'], ['+Assura remboursement prestations', 'income.insurance-refund'], ['+Muster AG Bonus Auszahlung', 'income.bonus'],
+    ['+Affitto ricevuto appartamento', 'income.rent?'], ['+Miete Wohnung Untermieter', 'income.rent?'], ['+Loyer reçu', 'income.rent?'], ['+Unterstützung Eltern', 'income.family?'],
+    ['+Aide parents', 'income.family?'], ['+Aiuto genitori', 'income.family?'], ['+Ricardo Zahlung Verkauf Auszahlung', 'income.sales'], ['+Tutti.ch Verkauf', 'income.sales'],
+    ['Zalando Geschenkkarte', 'gifts.gift-cards'], ['Galaxus gift card', 'gifts.gift-cards'], ['Manor bon cadeau', 'gifts.gift-cards'], ['Coop City Gutscheinkarte', 'gifts.gift-cards'],
+    ['Buono regalo Migros', 'gifts.gift-cards'], ['Heilsarmee Brockenhaus', 'shopping.second-hand'], ['Caritas Brocki', 'shopping.second-hand'],
+    ['Blaues Kreuz Brockenstube', 'shopping.second-hand'], ['CSP brocante', 'shopping.second-hand'], ['AXA Motorfahrzeugprämie', 'other-insurance.car'],
+    ['Allianz assurance auto', 'other-insurance.car'], ['Die Mobiliar Autoprämie', 'other-insurance.car'], ['AXA assicurazione auto', 'other-insurance.car'],
+    ['Klubschule Migros Englisch', 'education.languages'], ['Ecole-club allemand', 'education.languages'], ['Volkshochschule Italienisch', 'education.languages'],
+    ['Swisscom SIM', 'phone-internet.mobile'], ['Sunrise data roaming', 'phone-internet.mobile'], ['Salt Mobile daten', 'phone-internet.mobile'], ['Swisscom Internet', 'phone-internet.internet'],
+    ['Bancomat Milano', 'cash.abroad'], ['Prelievo Bancomat Italia', 'cash.abroad'], ['ATM Bangkok THB 2000', 'cash.abroad'], ['Retrait bancomat Lyon France', 'cash.abroad'],
+    ['Bancomat UBS Aarau', 'cash.withdrawal'], ['E-Banking Auftrag an Migros Klubschule', 'education.courses'], ['Orchestra Conthey', 'children.clothes'], ['Depot Deko Zürich', 'household.decoration'], ['Depot Dekoration', 'household.decoration'],
+    ['7-Eleven Bangkok', 'groceries.kiosk'], ['7-Eleven 4123', 'groceries.kiosk'], ['Grab Singapore', 'transport.taxi'], ['Grab* Ride', 'transport.taxi'], ['Aquatis Lausanne', 'leisure.museums'],
+    ['FART Locarno', 'transport.train'], ['Interdiscount Baden', 'shopping.electronics'], ['Musée du Louvre', 'leisure.museums'], ['Musei Vaticani', 'leisure.museums'],
+    ['Colosseo Roma', 'leisure.museums'], ['Sagrada Familia', 'leisure.museums'], ['Alhambra Granada', 'leisure.museums'], ['Rijksmuseum', 'leisure.museums'], ['Tour Eiffel', 'leisure.museums'],
+    ['Schloss Neuschwanstein', 'leisure.museums'], ['British Museum', 'leisure.museums'], ['Uffizi Firenze', 'leisure.museums'], ['TWINT ZVV Ticket', 'transport.bus-tram'],
+    ['TWINT SBB Ticket', 'transport.train'], ['TWINT PubliBike Velo', 'transport.bike-scooter'], ['SBB VELO ABO', 'transport.train'], ['+AXA LEASING RUECKZAHLUNG', 'loans.leasing?'],
+    ['KINDERHORT', 'childcare.after-school'], ['TAGESHORT', 'childcare.after-school'], ['HOTEL GARNI SUNRISE', 'travel.hotel'], ['AUSLANDGEBUEHR', 'fees.exchange'],
+    ['CSS KUNDENSERVICE', 'health-insurance'], ['BVB ABO', 'transport-pass.regional'], ['Landi Seon Tankstelle', 'car.fuel'], ['+Migros Bank Zinsen', 'income.interest'],
+    ['BANCOMAT CHF 100 AARAU', 'cash.withdrawal'], ['BANCOMAT GBP 40 LONDON', 'cash.abroad'], ['VELOKLINIK', '-'], ['PARKPLATZGEBUEHR', 'car.parking'], ['VENENKLINIK', 'health.hospital'],
+    ['TWINT Xhevahire Taxi', 'transport.taxi?'], ['TWINT Xhevahire Kino', 'leisure.cinema?'],
+  ])('%s: %s', (text, expected) => {
+    const found = recognise(text.replace('+', ''), text.startsWith('+') ? 90000 : -9000)
+    expect(found ? found.category + (found.trust === 'ask' ? '?' : '') : '-').toBe(expected)
+  })
+})
+
 describe('pay', () => {
   it.each(['Gutschrift Lohn Musterfirma AG', 'SALAIRE 11/2026 ENTREPRISE FICTIVE SARL', 'Musterfirma AG; Zahlungsgrund: Lohn November', 'Arbeit AG; 8000 Zuerich; Salaerzahlung; Zahlungsgrund: Dezember', 'Kantonsspital Aarau AG; Gutschrift; Mitteilung: Salär 11.2026', 'Migros Aare; Mitteilung: Lohn', 'Stipendio Ditta Fittizia SA', 'LOHN SPITAL', 'Gutschrift Lohn Lea Brunner', 'Stadt Zürich Lohn November'])(
     '%s', (text) => expect(sorted(text, 500000)).toBe('income.salary'))
-  it.each(['Gutschrift Muster, Peter; Mitteilung: Lohn Babysitter', 'Gutschrift Peter Lohn', 'TWINT von Anna Lohn', 'Gutschrift Corsin Lohn', 'Gutschrift Anna Keller Lohn Putzfrau', 'Käser, Corsin; +41790000000; Gutschrift UBS TWINT; Mitteilung: Lohn'])(
+  it.each(['Gutschrift Muster, Peter; Mitteilung: Lohn Babysitter', 'Gutschrift Peter Lohn', 'Landi Corsin, Lohn', 'TWINT von Anna Lohn', 'Gutschrift Corsin Lohn', 'Gutschrift Anna Keller Lohn Putzfrau', 'Käser, Corsin; +41790000000; Gutschrift UBS TWINT; Mitteilung: Lohn'])(
     '%s is only proposed', (text) => { expect(sorted(text, 9000)).toBeNull(); expect(proposed(text, 9000)).toBe('income.salary') })
   it('is nothing one pays', () => expect(sorted('Musterfirma AG; Zahlungsgrund: Lohn November', -500000)).toBeNull())
 })

@@ -10,8 +10,9 @@ export type Trust = 'sure' | 'ask'
  * ("RESTAURANT*") or at the beginning ("*APOTHEKE"). "COOP + TANKSTELLE" has anything in between.
  * "RICARDO.CH" needs its dot, unless it stands in front.
  *
- * sure (when nothing is said) sorts by itself. purchase does so only in a purchase, because it is also a surname or an
- * everyday word: SHELL, HOTEL. ask is only proposed in Review.
+ * sure (when nothing is said) sorts by itself. purchase does not on a transfer, because it is also an everyday word: SHELL,
+ * HOTEL. surname is a name people have, DENNER, LANDI: wherever money can go to a person it needs a sign of the shop, such
+ * as AG, a branch number or a place behind it. ask is only proposed in Review.
  */
-export type Line = readonly [name: string | null, words: string, trust?: Trust | 'purchase']
+export type Line = readonly [name: string | null, words: string, trust?: Trust | 'purchase' | 'surname']
 export type Lines = Readonly<Partial<Record<CategoryKey, readonly Line[]>>>
