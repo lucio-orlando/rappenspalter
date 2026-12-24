@@ -155,7 +155,7 @@ export async function seedDemo(app: INestApplicationContext, options: SeedOption
   const since = `${months.at(-3)}-01`
   await shared.choose(lea, { way: 'half', from: since, eachOwn: [] })
   const present = (await reader.rows(lea, { text: 'ZALANDO', from: since })).find((r) => r.amount < 0)!
-  await writer.setPaidFor(lea, [present.id], 'PARTNER')
+  await shared.setPaidFor(lea, [present.id], 'PARTNER')
   const { balance } = await shared.get(lea)
   await shared.settle(lea, { amount: Math.max(1, Math.round(Math.abs(balance) / 200)) * 100, byMe: balance < 0, date: `${months.at(-1)}-03` })
 

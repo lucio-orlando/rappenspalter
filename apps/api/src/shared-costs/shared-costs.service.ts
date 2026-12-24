@@ -1,10 +1,11 @@
 import { Injectable } from '@nestjs/common'
-import { isSpending, sharedCosts, type SharedCostsDto } from '@rappen/core'
+import { isBetween, isSpending, isSpentPart, type PaidFor, sharedCosts, type SharedCostsDto } from '@rappen/core'
 import { Clock } from '../common/clock.js'
 import { AppError, notFound } from '../common/errors.js'
 import { PrismaService } from '../common/prisma.service.js'
 import type { Viewer } from '../common/viewer.js'
 import { HouseholdService } from '../household/household.service.js'
+import { LedgerReader, type RowRecord } from '../ledger/ledger.reader.js'
 
 interface Person {
   id: string
@@ -53,6 +54,7 @@ const OFF: SharedCostsDto = { rule: null, since: null, salaryPercent: null, bala
 export class SharedCostsService {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly reader: LedgerReader,
     private readonly household: HouseholdService,
     private readonly clock: Clock,
   ) {}
@@ -173,11 +175,32 @@ export class SharedCostsService {
     await this.switchOff(viewer)
   }
 
+  /** Who rows were for, between the two. Null leaves it to their category again. */
+  async setPaidFor(viewer: Viewer, ids: string[], paidFor: PaidFor | null): Promise<void> {
+    const rows = await this.reader.known(viewer, ids)
+    const { householdId } = viewer
+    const [categories, first, people] = await Promise.all([
+      this.prisma.category.findMany({ where: { householdId }, select: { id: true, kind: true } }),
+      this.firstDay(householdId),
+      this.people(viewer),
+    ])
+    const byId = new Map(categories.map((c) => [c.id, c]))
+    // Only where it changes something. An answer from before the first day was moved can still be taken back.
+    const counted = ({ visibility, account: { ownerId }, date, kind, splits, paidFor: answer }: RowRecord) =>
+      isBetween({ visibility, ownerId, date: answer && first ? first : date }, first) && kind === 'NORMAL' && splits.some((s) => isSpentPart(s, byId))
+    if (!people || !rows.every(counted)) throw new AppError('invalid')
+    await this.prisma.transaction.updateMany({ where: { id: { in: ids } }, data: { paidFor } })
+  }
+
+  private async firstDay(householdId: string): Promise<string | null> {
+    return (await this.prisma.shareRule.findFirst({ where: { householdId }, orderBy: { from: 'asc' }, select: { from: true } }))?.from ?? null
+  }
+
   async settle(viewer: Viewer, { amount, byMe, date, balance }: SettledBody): Promise<{ id: string }> {
     const { householdId } = viewer
     const [me, partner] = await this.two(viewer)
-    const first = await this.prisma.shareRule.findFirst({ where: { householdId }, orderBy: { from: 'asc' }, select: { from: true } })
-    if (!first || date < first.from || date > this.clock.today()) throw new AppError('invalid')
+    const first = await this.firstDay(householdId)
+    if (!first || date < first || date > this.clock.today()) throw new AppError('invalid')
     // Both may note the same payment, or one of them twice.
     if (balance !== undefined && (await this.get(viewer)).balance !== balance) throw new AppError('balance-changed')
     return this.prisma.settlement.create({ data: { householdId, date, amount, fromUserId: byMe ? me.id : partner.id }, select: { id: true } })

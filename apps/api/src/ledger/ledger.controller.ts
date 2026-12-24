@@ -6,6 +6,7 @@ import { Exists } from '../common/exists.guard.js'
 import { CurrentViewer, type Viewer } from '../common/viewer.js'
 import { zDate, zId, zPeriod, zRappen, ZodPipe } from '../common/zod.pipe.js'
 import { HouseholdService } from '../household/household.service.js'
+import { SharedCostsService } from '../shared-costs/shared-costs.service.js'
 import { LedgerReader, type RowFilter } from './ledger.reader.js'
 import { LedgerWriter } from './ledger.writer.js'
 import { toRowDto } from './row.mapper.js'
@@ -99,6 +100,7 @@ export class LedgerController {
     private readonly writer: LedgerWriter,
     private readonly household: HouseholdService,
     private readonly sorting: SortAgain,
+    private readonly shared: SharedCostsService,
   ) {}
 
   @Get()
@@ -150,7 +152,7 @@ export class LedgerController {
   @HttpCode(204)
   @Post('paid-for')
   setPaidFor(@CurrentViewer() viewer: Viewer, @Body(new ZodPipe(SetPaidFor)) { ids, paidFor }: z.infer<typeof SetPaidFor>) {
-    return this.writer.setPaidFor(viewer, ids, paidFor && PAID_FOR[paidFor])
+    return this.shared.setPaidFor(viewer, ids, paidFor && PAID_FOR[paidFor])
   }
 
   @HttpCode(204)

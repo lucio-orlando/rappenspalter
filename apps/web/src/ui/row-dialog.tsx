@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { type ChangedDto, type RowDto, spendingSplits, type UndoDto, type Visibility } from '@rappen/core'
+import { type ChangedDto, isBetween, type RowDto, spendingSplits, type UndoDto, type Visibility } from '@rappen/core'
 import { useRef, useState } from 'react'
 import { api } from '../lib/api.ts'
 import { meQuery, sharedCostsQuery, useCategories, useRefreshLedger } from '../lib/queries.ts'
@@ -165,7 +165,7 @@ function WhoFor({ row, partner, onDone }: { row: RowDto; partner: string; onDone
   const byArrow = useRef(false)
   const spending = spendingSplits(row, byId)
   // Before the first day nothing is counted, so there the answer would change nothing.
-  if (!data?.rule || row.date < (data.since ?? data.rule.from) || row.owner === 'both' || row.visibility !== 'SHARED' || spending.length === 0) return null
+  if (!data || !isBetween({ ...row, ownerId: row.owner === 'both' ? null : row.owner }, data.since) || spending.length === 0) return null
 
   const mine = row.owner === 'me'
   const seen = (paidFor: NonNullable<RowDto['paidFor']>): Who => (paidFor === 'both' ? 'both' : (paidFor === 'owner') === mine ? 'me' : 'partner')

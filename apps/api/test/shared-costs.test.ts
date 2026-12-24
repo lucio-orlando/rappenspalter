@@ -305,6 +305,20 @@ describe('between you', () => {
     expect((await rowOf(-90_000)).paidFor).toBeNull()
   })
 
+  it('says it only from the first day on, and an answer from before can still be taken back', async () => {
+    await spent()
+    await rule({ from: '2026-05-01' })
+    expect((await paidFor([await idOf(-10_000)], 'partner')).status).toBe(204)
+    await home.lea.send('delete', '/shared-costs/rule')
+    await rule({ from: '2026-06-01' })
+    // The Undo of the first and of a second answer, while the partner has moved the first day.
+    expect((await paidFor([await idOf(-10_000)], 'owner')).status).toBe(204)
+    expect((await paidFor([await idOf(-10_000)], null)).status).toBe(204)
+    expect(await paidFor([await idOf(-10_000)], 'partner')).toMatchObject(invalid)
+    expect((await rowOf(-10_000)).paidFor).toBeNull()
+    expect((await paidFor([await idOf(-4_000)], 'partner', home.marco)).status).toBe(204)
+  })
+
   it('private rows count nowhere, and the choice on them comes back with them', async () => {
     await spent()
     await home.importCsv(home.lea, 'lea', [row('2026-07-01', -3_000, 'UHREN')])

@@ -58,8 +58,8 @@ export class AuthModule {}
 @Module({
   imports: [CommonModule],
   controllers: [LedgerController, HouseholdController, TagsController],
-  providers: [LedgerWriter, Relinker, SortAgain, HouseholdService, AccountsService, CategoriesService, TagsService],
-  exports: [LedgerWriter, Relinker, SortAgain, HouseholdService, AccountsService, CategoriesService, TagsService],
+  providers: [LedgerWriter, Relinker, SortAgain, SharedCostsService, HouseholdService, AccountsService, CategoriesService, TagsService],
+  exports: [LedgerWriter, Relinker, SortAgain, SharedCostsService, HouseholdService, AccountsService, CategoriesService, TagsService],
 })
 export class LedgerModule {}
 
@@ -74,7 +74,7 @@ export class ImportModule {}
 @Module({
   imports: [LedgerModule],
   controllers: [BillsController, SavingsController, SimulatorController, ForecastController, GoalsController, SharedCostsController],
-  providers: [BillsService, SavingsService, SimulatorService, ForecastService, GoalsService, SharedCostsService],
+  providers: [BillsService, SavingsService, SimulatorService, ForecastService, GoalsService],
   exports: [BillsService, SavingsService],
 })
 export class PlanningModule {}

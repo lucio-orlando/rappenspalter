@@ -1,11 +1,10 @@
 import { Injectable } from '@nestjs/common'
-import { type ChangedDto, type PaidFor, spendingSplits, splitsBalance, type UndoDto, type Visibility } from '@rappen/core'
+import { type ChangedDto, splitsBalance, type UndoDto, type Visibility } from '@rappen/core'
 import { AppError, notFound } from '../common/errors.js'
 import { PrismaService, type Tx } from '../common/prisma.service.js'
 import type { Viewer } from '../common/viewer.js'
 import { LedgerReader, type RowRecord } from './ledger.reader.js'
 import { Relinker } from './relink.js'
-import { toRowDto } from './row.mapper.js'
 import { lockRows, moveRows } from './sort-again.js'
 
 export interface CategoryCommand {
@@ -30,12 +29,6 @@ export class LedgerWriter {
     private readonly reader: LedgerReader,
     private readonly relinker: Relinker,
   ) {}
-
-  private async visibleRows(viewer: Viewer, ids: string[]): Promise<RowRecord[]> {
-    const rows = await this.reader.rows(viewer, { ids })
-    if (rows.length !== new Set(ids).size || rows.length === 0) throw notFound()
-    return rows
-  }
 
   private async checkCategories(viewer: Viewer, ids: (string | null)[]) {
     const wanted = [...new Set(ids.filter((id) => id !== null))]
@@ -77,13 +70,13 @@ export class LedgerWriter {
   }
 
   async countAffected(viewer: Viewer, id: string, categoryId: string, range?: CategoryCommand['range']): Promise<number> {
-    const [row] = await this.visibleRows(viewer, [id])
+    const [row] = await this.reader.known(viewer, [id])
     if (!row!.merchantId) return 0
     return (await this.ruleTargets(viewer, [row!], categoryId, range)).length
   }
 
   async setCategory(viewer: Viewer, command: CategoryCommand): Promise<ChangedDto> {
-    const rows = await this.visibleRows(viewer, command.ids)
+    const rows = await this.reader.known(viewer, command.ids)
     await this.checkCategories(viewer, [command.categoryId])
     if (rows.some((r) => r.kind !== 'NORMAL')) throw new AppError('invalid')
     const merchantId = rows[0]!.merchantId
@@ -140,7 +133,7 @@ export class LedgerWriter {
   }
 
   async setSplits(viewer: Viewer, id: string, splits: { amount: number; categoryId: string }[]): Promise<ChangedDto> {
-    const [row] = await this.visibleRows(viewer, [id])
+    const [row] = await this.reader.known(viewer, [id])
     if (row!.kind !== 'NORMAL') throw new AppError('invalid')
     checkParts(row!.amount, splits)
     await this.checkCategories(viewer, splits.map((s) => s.categoryId))
@@ -152,7 +145,7 @@ export class LedgerWriter {
   }
 
   async setVisibility(viewer: Viewer, ids: string[], visibility: Visibility): Promise<ChangedDto> {
-    const rows = await this.visibleRows(viewer, ids)
+    const rows = await this.reader.known(viewer, ids)
     // Somebody else's row, or one on the joint account: nothing here for you to change.
     if (rows.some((r) => r.account.ownerId !== viewer.userId)) throw notFound()
     if (rows.some((r) => r.kind !== 'NORMAL')) throw new AppError('transfer-is-shared')
@@ -185,7 +178,7 @@ export class LedgerWriter {
   async restore(viewer: Viewer, undo: UndoDto): Promise<void> {
     if (undo.moves?.length) await this.moveBack(viewer, undo.moves)
     if (!undo.rows.length) return
-    const rows = await this.visibleRows(viewer, undo.rows.map((r) => r.id))
+    const rows = await this.reader.known(viewer, undo.rows.map((r) => r.id))
     await this.checkCategories(viewer, undo.rows.flatMap((r) => r.splits.map((s) => s.categoryId)))
     const before = new Map(undo.rows.map((r) => [r.id, r]))
     if (rows.some((r) => r.kind !== 'NORMAL')) throw new AppError('invalid')
@@ -223,31 +216,15 @@ export class LedgerWriter {
     })
   }
 
-  /** Who rows were for, between the two. Null leaves it to their category again. */
-  async setPaidFor(viewer: Viewer, ids: string[], paidFor: PaidFor | null): Promise<void> {
-    const rows = await this.visibleRows(viewer, ids)
-    const { householdId } = viewer
-    const [categories, people, rules] = await Promise.all([
-      this.prisma.category.findMany({ where: { householdId }, select: { id: true, kind: true } }),
-      this.prisma.user.count({ where: { householdId } }),
-      this.prisma.shareRule.count({ where: { householdId } }),
-    ])
-    const byId = new Map(categories.map((c) => [c.id, c]))
-    // Only where it changes something: shared spending that one of the two paid, while they share.
-    const counted = (r: RowRecord) => r.visibility === 'SHARED' && r.account.ownerId !== null && spendingSplits(toRowDto(r, viewer), byId).length > 0
-    if (people < 2 || !rules || !rows.every(counted)) throw new AppError('invalid')
-    await this.prisma.transaction.updateMany({ where: { id: { in: ids } }, data: { paidFor } })
-  }
-
   /** The answer to "Was this charged twice?". Null asks again. */
   async answerDouble(viewer: Viewer, id: string, answer: 'FINE' | 'CLAIMED' | null): Promise<void> {
-    const [row] = await this.visibleRows(viewer, [id])
+    const [row] = await this.reader.known(viewer, [id])
     await this.prisma.transaction.update({ where: { id: row!.id }, data: { doubleAnswer: answer } })
   }
 
   /** Two rows, one movement between your accounts. */
   async linkTransfer(viewer: Viewer, id: string, peerId: string): Promise<void> {
-    const rows = await this.visibleRows(viewer, [id, peerId])
+    const rows = await this.reader.known(viewer, [id, peerId])
     const [a, b] = rows
     if (!b || a!.accountId === b.accountId || a!.amount !== -b.amount) throw new AppError('invalid')
     if (rows.some((r) => r.kind !== 'NORMAL' || r.visibility !== 'SHARED')) throw new AppError('invalid')
@@ -259,14 +236,14 @@ export class LedgerWriter {
 
   /** Money that moved to or from an account of yours that is not imported here. */
   async markTransfer(viewer: Viewer, ids: string[]): Promise<void> {
-    const rows = await this.visibleRows(viewer, ids)
+    const rows = await this.reader.known(viewer, ids)
     if (rows.some((r) => r.kind !== 'NORMAL' || r.visibility !== 'SHARED')) throw new AppError('invalid')
     await this.prisma.transaction.updateMany({ where: { id: { in: ids } }, data: { kind: 'TRANSFER', kindIsManual: true } })
   }
 
   /** Back to an ordinary row. Matching leaves it alone from now on, unless this only undoes a link. */
   async notTransfer(viewer: Viewer, ids: string[], askAgain = false): Promise<void> {
-    const rows = await this.visibleRows(viewer, ids)
+    const rows = await this.reader.known(viewer, ids)
     if (rows.some((r) => r.kind === 'CARD_BILL')) throw new AppError('invalid')
     const peers = await this.prisma.transaction.findMany({ where: { transferPeerId: { in: ids } }, select: { id: true } })
     await this.prisma.$transaction(async (tx) => {

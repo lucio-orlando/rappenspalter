@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common'
 import { monthOf, type LedgerRow, type Month, type PlainDate, type RowsDto, shopName } from '@rappen/core'
+import { notFound } from '../common/errors.js'
 import { PrismaService, type Tx } from '../common/prisma.service.js'
 import type { Viewer } from '../common/viewer.js'
 import type { Prisma } from '../generated/prisma/client.js'
@@ -197,6 +198,13 @@ export class LedgerReader {
       }
     }
     return totals
+  }
+
+  /** Rows somebody wants to change. One the viewer cannot see is as good as none. */
+  async known(viewer: Viewer, ids: string[]): Promise<RowRecord[]> {
+    const rows = await this.rows(viewer, { ids })
+    if (rows.length !== new Set(ids).size || rows.length === 0) throw notFound()
+    return rows
   }
 
   async canSee(viewer: Viewer, ids: readonly string[]): Promise<boolean> {
