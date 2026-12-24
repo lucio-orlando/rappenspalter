@@ -32,7 +32,11 @@ export function TagField({ row, onDone }: { row: RowDto; onDone: () => void }) {
       },
       say: t.tags.added(tag.name),
       taken: t.tags.taken,
-      undo: () => change(id!, 'remove'),
+      undo: async () => {
+        await change(id!, 'remove')
+        // Made for this row, so it goes too, unless something else has got it since.
+        if (!tag.id && (await api.get<TagDto[]>('/tags')).some((x) => x.id === id && x.count === 0)) await api.delete(`/tags/${id}`)
+      },
     }, { onSuccess: onDone })
   }
   const remove = (tag: TagDto) =>

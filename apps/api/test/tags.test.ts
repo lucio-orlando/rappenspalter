@@ -69,6 +69,27 @@ describe('a tag', () => {
     expect(body.more).toBe(false)
   })
 
+  it('ticks no part of a fixed cost either, nor a split with one', async () => {
+    await home.importCsv(home.lea, 'lea', [row('2026-07-01', -9_000, 'STROMWERK'), row('2026-07-02', -5_000, 'GEMISCHTES'), row('2026-07-03', -300, 'KIOSK')])
+    await sortAs('energy.electricity', -9_000)
+    const [housing, gifts] = [await home.categoryId('housing'), await home.categoryId('gifts')]
+    await home.lea.send('put', `/transactions/${await idOf(-5_000)}/splits`, [{ amount: -1_000, categoryId: housing }, { amount: -4_000, categoryId: gifts }])
+    const body = await candidates(await tag())
+    expect(amounts(body.rows)).toEqual([-9_000, -5_000, -300])
+    expect(body.suggested).toEqual([await idOf(-300)])
+  })
+
+  it('says that a tag is gone when the partner deleted it before this change had its turn', async () => {
+    await home.importCsv(home.lea, 'lea', [row('2026-07-02', -30000, 'ALBERGO ROMA')])
+    const id = await tag()
+    const { TagsService } = await import('../src/tags/tags.service.js')
+    const { id: userId } = await world.prisma.user.findUniqueOrThrow({ where: { email: 'lea@example.com' } })
+    await home.marco.send('delete', `/tags/${id}`)
+    // Past the guard, which saw it.
+    const late = world.app.get(TagsService).setRows({ userId, householdId: home.householdId, language: 'en' }, id, { add: [await idOf(-30000)], remove: [] })
+    await expect(late).rejects.toMatchObject({ code: 'not-found' })
+  })
+
   it('offers no more than 500 and says so', async () => {
     await home.importCsv(home.lea, 'lea', Array.from({ length: 501 }, (_, i) => row('2026-07-02', -(i + 1), `LADEN ${i}`)))
     const body = await candidates(await tag())

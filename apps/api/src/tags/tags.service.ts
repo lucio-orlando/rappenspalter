@@ -67,6 +67,8 @@ export class TagsService {
   /** All or nothing. A row the viewer cannot see is checked first, so that nothing else about the request tells them apart. */
   async setRows(viewer: Viewer, id: string, { add, remove }: { add: string[]; remove: string[] }): Promise<void> {
     if (!(await this.reader.canSee(viewer, [...add, ...remove]))) throw notFound()
+    // The guard looked before this change had its turn, and the partner may have deleted the tag since.
+    if (!(await this.prisma.tag.count({ where: { id, householdId: viewer.householdId } }))) throw notFound()
     const wanted = [...new Set(add)]
     // Only spending, so that a tag always adds up.
     if ((await this.reader.rows(viewer, { ids: wanted, type: 'spending' })).length !== wanted.length) throw new AppError('invalid')

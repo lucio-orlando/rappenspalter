@@ -3,6 +3,11 @@ import { type ReactNode, useRef } from 'react'
 import { t } from '../strings.ts'
 import { cx } from './basics.tsx'
 
+/** The way to finish, which stays at the bottom of the window while a long list scrolls. */
+export const DialogFooter = ({ className, children }: { className?: string; children: ReactNode }) => (
+  <div className={cx('sticky -bottom-6 z-10 -mx-5 -mb-6 border-t bg-sheet px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:-mx-8 md:px-8', className)}>{children}</div>
+)
+
 /** A sheet from below on a phone, a panel in the middle on larger screens. `tall` keeps its height whatever is in it, so that it does not jump. */
 export function Dialog({ open, onClose, title, lead, tall, children, onOpenAutoFocus, onCloseAutoFocus }: { open: boolean; onClose: () => void; title: string; lead?: ReactNode; tall?: boolean; children: ReactNode; onOpenAutoFocus?: (event: Event) => void; onCloseAutoFocus?: (event: Event) => void }) {
   const before = useRef<Element | null>(null)

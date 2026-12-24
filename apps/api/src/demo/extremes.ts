@@ -53,6 +53,7 @@ export async function seedExtremes(app: INestApplicationContext): Promise<void> 
   // Forty letters, the longest a tag can be.
   const tags = app.get(TagsService)
   const tagged = (await app.get(LedgerReader).rows(maxi, { type: 'spending', text: LONG_SHOP })).map((r) => r.id)
+  if (!tagged.length) throw new Error('No rows for the longest tag')
   await tags.setRows(maxi, (await tags.create(maxi, 'Familienferienwohnungsbesichtigungsreise')).id, { add: tagged, remove: [] })
 
   // Sixty letters without a space, the longest name and the largest amount a savings goal can have.

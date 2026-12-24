@@ -10,18 +10,23 @@ import { Dialog } from './dialog.tsx'
 import { SplitEditor } from './split-editor.tsx'
 import { TagField } from './tag-field.tsx'
 import { useToast } from './toast.tsx'
-import { useAction } from './use-action.ts'
+import { isBehind, useAction } from './use-action.ts'
 
 /** Every change to rows, each with its way back. */
 export function useRowActions() {
   const refresh = useRefreshLedger()
   const toast = useToast()
+  // Gone or private since, perhaps by the partner: then the screen is behind.
+  const failed = (error: unknown) => {
+    toast.fail(error)
+    if (isBehind(error)) void refresh()
+  }
   const restore = async (undo: UndoDto) => {
     try {
       await api.post('/transactions/undo', undo)
       await refresh()
     } catch (error) {
-      toast.fail(error)
+      failed(error)
     }
   }
   return useMutation({
@@ -30,7 +35,7 @@ export function useRowActions() {
       await refresh()
       toast.say(say(changed), changed ? () => void restore(changed.undo) : undefined)
     },
-    onError: toast.fail,
+    onError: failed,
   })
 }
 

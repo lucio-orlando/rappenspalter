@@ -2,7 +2,7 @@ import type { Locator, Page } from '@playwright/test'
 import { expect, inspect, layout, PHONE, settled, signIn, test } from './people.ts'
 
 interface Tag { id: string; name: string; count: number; total: number }
-interface Row { id: string; amount: number; canHide: boolean; owner: string }
+interface Row { id: string; amount: number; canHide: boolean; owner: string; type: string }
 const headers = { 'x-rappen': '1' }
 const tags = async (page: Page) => (await (await page.request.get('/api/tags')).json()) as Tag[]
 const tagged = async (page: Page, name: string) => (await tags(page)).find((tag) => tag.name === name)!
@@ -217,6 +217,12 @@ test('renaming and deleting', async ({ lea, problems }) => {
   await naming.getByLabel('Name').fill('Italy by train')
   await naming.getByRole('button', { name: 'Save' }).click()
   await expect(lea.getByRole('heading', { level: 1 })).toHaveText('Italy by train')
+  await lea.getByRole('button', { name: 'Undo' }).click()
+  await expect(lea.getByRole('heading', { level: 1 })).toHaveText('Italy 2026')
+  await lea.getByRole('button', { name: 'Rename' }).click()
+  await naming.getByLabel('Name').fill('Italy by train')
+  await naming.getByRole('button', { name: 'Save' }).click()
+  await expect(lea.getByRole('heading', { level: 1 })).toHaveText('Italy by train')
 
   await lea.getByRole('button', { name: 'Delete' }).click()
   const asking = lea.getByRole('dialog', { name: 'Delete Italy by train?' })
@@ -342,4 +348,70 @@ test('Enter takes the first tag shown, and makes one only when none fits', async
   await box.press('Enter')
   await expect(lea.getByText('Added to Rowing.')).toBeVisible()
   for (const gone of [id, (await tagged(lea, 'Rowing')).id]) await lea.request.delete(`/api/tags/${gone}`, { headers })
+})
+
+test('Undo takes a tag that was made for the row away again, but not one that something else has got', async ({ lea }) => {
+  await lea.goto('/rows?type=spending&month=2026-08')
+  const make = async (name: string) => {
+    await main(lea).locator('li button').first().click()
+    await lea.getByRole('dialog').getByRole('button', { name: 'Add a tag' }).click()
+    await lea.getByRole('dialog', { name: 'Add a tag' }).getByRole('searchbox').fill(name)
+    await lea.getByRole('button', { name: `Add “${name}”` }).click()
+    await expect(lea.getByText(`Added to ${name}.`)).toBeVisible()
+  }
+  await make('By mistake')
+  await lea.getByRole('button', { name: 'Undo' }).click()
+  await expect.poll(() => tagged(lea, 'By mistake')).toBeUndefined()
+  await make('Useful')
+  const { id } = await tagged(lea, 'Useful')
+  try {
+    const other = (await rowsOf(lea, 'type=spending&month=2026-09')).rows[0]!
+    expect((await lea.request.post(`/api/tags/${id}/rows`, { data: { add: [other.id], remove: [] }, headers })).ok()).toBe(true)
+    await lea.getByRole('button', { name: 'Undo' }).click()
+    await expect.poll(async () => (await tagged(lea, 'Useful')).count).toBe(1)
+  } finally {
+    await lea.request.delete(`/api/tags/${id}`, { headers })
+  }
+})
+
+test('a row that turns up while the window is open is ticked like the others', async ({ lea, marco, problems }) => {
+  const { id } = (await (await lea.request.post('/api/tags', { data: { name: 'Turned up' }, headers })).json()) as Tag
+  const [late, gone] = (await rowsOf(marco, 'type=spending&from=2026-08-01&to=2026-08-31')).rows.filter((row) => row.canHide && row.owner === 'me' && row.amount < 0)
+  await show(marco, late!.id, 'HIDDEN')
+  try {
+    await lea.goto(`/tags/${id}`)
+    await lea.getByRole('button', { name: 'Add spending' }).click()
+    const period = lea.getByRole('dialog', { name: 'Add spending' })
+    await pickDays(period, '2026-08-01', '2026-08-31')
+    await period.getByRole('button', { name: 'Tick all' }).click()
+    const all = await period.getByRole('checkbox').count()
+    await show(marco, late!.id, 'SHARED')
+    await show(marco, gone!.id, 'HIDDEN')
+    await period.getByRole('button', { name: 'Add', exact: true }).click()
+    await expect(lea.getByText('This is no longer here.')).toBeVisible()
+    expect(problems.splice(0).join()).toContain('404')
+    await expect(period.getByRole('status')).toContainText(`${all} rows`)
+    await expect(period.getByRole('checkbox', { checked: true })).toHaveCount(all)
+  } finally {
+    for (const row of [late!, gone!]) await show(marco, row.id, 'SHARED')
+    await lea.request.delete(`/api/tags/${id}`, { headers })
+  }
+})
+
+test('a row that the partner hid a moment ago leaves the list when its change is refused', async ({ lea, marco, problems }) => {
+  const theirs = (await rowsOf(marco, 'type=spending&month=2026-08')).rows.find((row) => row.canHide && row.owner === 'me' && row.type === 'normal')!
+  await lea.goto('/rows?type=spending&month=2026-08')
+  const row = main(lea).locator(`[data-amount="${theirs.amount}"]`)
+  await expect(row.first()).toBeVisible()
+  const before = await row.count()
+  await row.first().click()
+  await show(marco, theirs.id, 'HIDDEN')
+  try {
+    await lea.getByRole('dialog').getByRole('button', { name: 'This is a transfer' }).click()
+    await expect(lea.getByText('This is no longer here.')).toBeVisible()
+    expect(problems.splice(0).join()).toContain('404')
+    await expect(row).toHaveCount(before - 1)
+  } finally {
+    await show(marco, theirs.id, 'SHARED')
+  }
 })
