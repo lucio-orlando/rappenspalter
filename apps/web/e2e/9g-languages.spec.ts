@@ -120,3 +120,20 @@ for (const [language, { t }] of Object.entries(WORDS)) {
     })
   }
 }
+
+test('the end of a check-in fits in every language, with the longest names of months', async ({ guest }) => {
+  test.setTimeout(120_000)
+  await signIn(guest, 'maxi')
+  const data = await (await guest.request.get('/api/check-ins/2026-10')).json()
+  await guest.route('**/api/check-ins/*', (route) => route.fulfill({ json: { ...data, month: route.request().url().slice(-7), step: 'done' } }))
+  const found: string[] = []
+  for (const [language, { t }] of Object.entries(WORDS)) {
+    await speak(guest, language)
+    for (const month of ['2026-02', '2026-09', '2026-11', '2026-12']) {
+      await guest.goto(`/check-in/${month}`)
+      await expect(guest.getByRole('heading', { level: 1 })).toHaveText(t.checkIn.doneTitle(month))
+      found.push(...(await everySize(guest, `${language} ${month}`)))
+    }
+  }
+  expect(found).toEqual([])
+})

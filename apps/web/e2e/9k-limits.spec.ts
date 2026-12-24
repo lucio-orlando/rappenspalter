@@ -53,34 +53,34 @@ test('a limit is set and shows when it is tight', async ({ lea, marco }) => {
   await expect(line).toHaveCount(0)
   expect((await category(lea, 'shopping')).limit).toBeNull()
 
-  await put(lea, shopping.id, 10_000)
-  await lea.reload()
-  await line.click()
-  await expect(lea).toHaveURL(new RegExp(`/rows\\?.*month=2026-11.*category=${shopping.id}|/rows\\?.*category=${shopping.id}.*month=2026-11`))
+  // The month that runs has purchases of Lea's only with this file. The demo has an older one of the same name, and an earlier spec may have left Marco's rows in it.
+  const file = 'lea-visa.csv'
+  const imports = async () => ((await (await lea.request.get('/api/imports')).json()) as { id: string; fileName: string; lastDate: string | null; undone: boolean }[])
+    .filter((x) => x.fileName === file && !x.undone && (x.lastDate ?? '') >= '2026-12')
+  const imported = (await imports()).length === 0
+  try {
+    await put(lea, shopping.id, 10_000)
+    await lea.reload()
+    await line.click()
+    await expect(lea).toHaveURL(new RegExp(`/rows\\?.*month=2026-11.*category=${shopping.id}|/rows\\?.*category=${shopping.id}.*month=2026-11`))
 
-  // While the month runs, it says how close it is.
-  const months = ((await (await lea.request.get('/api/months')).json()) as { months: { month: string }[] }).months
-  const imported = !months.some((m) => m.month === '2026-12')
-  if (imported) {
-    await lea.goto('/import')
-    await lea.getByTestId('files').setInputFiles(sample('lea-visa.csv'))
-    await lea.getByRole('button', { name: /^Import \d+ transactions?$/ }).click()
-    await expect(lea.getByText(/rows? imported\./)).toBeVisible()
-  }
-  const running = await spentOn(lea, '2026-12', shopping.id)
-  expect(running).toBeGreaterThan(0)
-  const limit = Math.ceil(running / 90) * 100
-  await put(lea, shopping.id, limit)
-  await lea.goto('/month/2026-12')
-  await expect(lines(lea).getByRole('link', { name: `Shopping: ${francs(running)} of ${francs(limit)}` })).toBeVisible()
-  await look(lea, 'a running month close to a limit')
-
-  await put(lea, shopping.id, null)
-  if (imported) {
-    await lea.goto('/import')
-    await lea.getByRole('button', { name: 'Undo the import of lea-visa.csv' }).first().click()
-    await lea.getByRole('button', { name: 'Undo import' }).click()
-    await expect(lea.getByText('Import undone.')).toBeVisible()
+    // While the month runs, it says how close it is.
+    if (imported) {
+      await lea.goto('/import')
+      await lea.getByTestId('files').setInputFiles(sample(file))
+      await lea.getByRole('button', { name: /^Import \d+ transactions?$/ }).click()
+      await expect(lea.getByText(/rows? imported\./)).toBeVisible()
+    }
+    const running = await spentOn(lea, '2026-12', shopping.id)
+    expect(running).toBeGreaterThan(0)
+    const limit = Math.ceil(running / 90) * 100
+    await put(lea, shopping.id, limit)
+    await lea.goto('/month/2026-12')
+    await expect(lines(lea).getByRole('link', { name: `Shopping: ${francs(running)} of ${francs(limit)}` })).toBeVisible()
+    await look(lea, 'a running month close to a limit')
+  } finally {
+    await put(lea, shopping.id, null)
+    if (imported) for (const { id } of await imports()) await lea.request.delete(`/api/imports/${id}`, { headers })
   }
 })
 

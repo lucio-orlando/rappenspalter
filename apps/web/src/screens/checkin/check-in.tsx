@@ -144,7 +144,7 @@ function Waiting({ data, partner, onLook }: StepProps & { onLook: () => void }) 
 function Done({ data, go, busy }: StepProps) {
   return (
     <div className="squares max-w-3xl px-6 py-14 md:px-12 md:py-20">
-      <ScreenTitle className="!text-hero !tracking-[-0.045em]">{c.doneTitle(data.month)}</ScreenTitle>
+      <ScreenTitle className="!text-[length:min(13vw,var(--text-hero))] !leading-[0.95] !tracking-[-0.045em]">{c.doneTitle(data.month)}</ScreenTitle>
       <p className="mt-6 max-w-lg text-lead">{c.doneBody(data.goal?.text ?? null)}</p>
       <StepActions>
         <Button kind="primary" asChild><Link to="/month/$month" params={{ month: data.month }}>{c.doneAction}</Link></Button>

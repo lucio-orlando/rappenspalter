@@ -45,7 +45,9 @@ test('what the partner taught can be looked at, not changed', async ({ lea }) =>
 test('two hundred shops stay easy to look through', async ({ guest }) => {
   await signIn(guest, 'lea')
   const own = await rules(guest)
-  const kinds = ((await (await guest.request.get('/api/categories')).json()) as { id: string; parentId: string | null; kind: string }[]).filter((c) => !c.parentId && c.kind === 'FLEXIBLE')
+  const kinds = ((await (await guest.request.get('/api/categories')).json()) as { id: string; key: string; parentId: string | null; kind: string }[])
+    // Earlier evenings have added some of their own, and each would be one more line.
+    .filter((c) => !c.key.startsWith('own-') && !c.parentId && c.kind === 'FLEXIBLE')
   const many = Array.from({ length: 200 }, (_, i) => ({ ...own[0]!, id: `x${i}`, merchantName: `Shop ${i} Zürich`, categoryId: kinds[i % kinds.length]!.id, minAmount: null, maxAmount: null, mine: true }))
   await guest.route('**/api/rules', (route) => route.fulfill({ json: many }))
   await guest.goto('/learned')

@@ -20,4 +20,11 @@ test('two people with nothing yet: first file, first month, first shop taught, a
   await guest.getByRole('link', { name: 'Month', exact: true }).click()
   await expect(guest.getByRole('heading', { level: 1 })).toContainText(/CHF\s\S+/)
   await inspect(guest, 'the first month')
+
+  // The later files need this household as it was, with nothing in it.
+  const get = async (path: string) => (await (await guest.request.get(`/api/${path}`)).json()) as { id: string }[]
+  for (const what of ['rules', 'imports', 'accounts']) {
+    for (const { id } of await get(what)) expect((await guest.request.delete(`/api/${what}/${id}`, { headers: { 'x-rappen': '1' } })).ok(), what).toBe(true)
+  }
+  expect(((await (await guest.request.get('/api/months')).json()) as { months: unknown[] }).months).toEqual([])
 })
