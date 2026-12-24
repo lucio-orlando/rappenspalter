@@ -1,0 +1,209 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import type { CategoryDto, ParsedRow } from '@rappen/core'
+import { emptyHousehold, type EmptyHousehold, type Person, row, startWorld, type World } from './world.js'
+
+/** Rows from before the app knew this many shops: the text is known today, the category is from then. */
+let world: World
+let home: EmptyHousehold
+let lea: Person, marco: Person
+let ids: Map<string, string>
+beforeAll(async () => { world = await startWorld(false) })
+afterAll(() => world.stop())
+beforeEach(async () => {
+  home = await emptyHousehold(world)
+  ;({ lea, marco } = home)
+  ids = new Map((await lea.get('/categories')).body.map((c: CategoryDto) => [c.key, c.id]))
+})
+
+const NOTHING = { rows: 0, unsorted: 0, moves: [] }
+const day = (i: number) => `2026-11-${String((i % 28) + 1).padStart(2, '0')}`
+type Old = [text: string, was: string | null]
+/** Imports the rows and puts them back to where the old list had them. */
+async function before(rows: Old[], account = 'joint', who = lea) {
+  await home.importCsv(who, account, rows.map(([text], i): ParsedRow => row(day(i), -1000 - i, text)))
+  for (const [text, was] of rows) await putInto(text, was)
+}
+const putInto = (text: string, key: string | null, source: 'SHOP' | 'MANUAL' | 'RULE' = 'SHOP') =>
+  world.prisma.split.updateMany({ where: { transaction: { rawText: { contains: text } } }, data: { categoryId: key && ids.get(key)!, source: key ? source : 'NONE', ruleId: null } })
+const summary = async (who: Person = lea) => (await who.get('/transactions/sort-again')).body
+const sort = async (who: Person = lea) => (await who.send('post', '/transactions/sort-again')).body
+const undo = (body: object, who: Person = lea) => who.send('post', '/transactions/undo', body)
+const allSplits = () => world.prisma.split.findMany({ orderBy: { id: 'asc' } })
+const keyOf = (id: string | null) => [...ids].find(([, own]) => own === id)?.[0] ?? null
+/** Text, category and source of every row. */
+const state = async () =>
+  Object.fromEntries((await world.prisma.transaction.findMany({ select: { rawText: true, splits: { orderBy: { position: 'asc' } } } }))
+    .map((r) => [r.rawText, r.splits.map((s) => `${keyOf(s.categoryId)} ${s.source}`).join(', ')]))
+const rowId = async (text: string) => (await world.prisma.transaction.findFirstOrThrow({ where: { rawText: { contains: text } } })).id
+
+describe('sorting again', () => {
+  it('moves what is unsorted or was put there by the old list, says where to first, and is done after once', async () => {
+    await before([
+      ['SHELL SEON', 'transport'], ['MIGROSTANKSTELLE SUHR', 'transport'], ['MIGROS M AARAU', 'groceries'], ['STARBUCKS BERN', null],
+      // Nothing better is known about these.
+      ['WERKHOF THALHEIM', null], ['LABOR BASEL', null], ['TIBITS AARAU', 'restaurants.restaurant'],
+    ])
+    const untouched = await allSplits()
+    const found = await summary()
+    expect(found).toEqual({
+      rows: 4, unsorted: 1,
+      moves: [{ categoryId: ids.get('car.fuel'), rows: 2 }, { categoryId: ids.get('groceries.supermarket'), rows: 1 }, { categoryId: ids.get('restaurants.coffee'), rows: 1 }],
+    })
+    expect(await allSplits()).toEqual(untouched)
+
+    expect(await sort()).toMatchObject({ changed: 4 })
+    expect(await state()).toEqual({
+      'SHELL SEON': 'car.fuel SHOP', 'MIGROSTANKSTELLE SUHR': 'car.fuel SHOP', 'MIGROS M AARAU': 'groceries.supermarket SHOP', 'STARBUCKS BERN': 'restaurants.coffee SHOP',
+      'WERKHOF THALHEIM': 'null NONE', 'LABOR BASEL': 'null NONE', 'TIBITS AARAU': 'restaurants.restaurant SHOP',
+    })
+    expect(await summary()).toEqual(NOTHING)
+    const again = await sort()
+    expect(again.changed).toBe(0)
+    expect((await undo(again.undo)).status).toBe(204)
+  })
+
+  it('never touches what somebody chose, taught or split, nor transfers and card bills', async () => {
+    await before([['SHELL SEON', null], ['COOP AARAU', null], ['STARBUCKS BERN', null], ['LIDL SUHR', null], ['ALDI SUHR', null], ['DENNER SEON', null], ['VISECA PAYMENT SERVICES', null], ['TOPCARD SERVICE AG', null], ['VISECA KREDITKARTE JAHRESBEITRAG', null], ['OTTO\'S SUHR', null]])
+    await putInto('SHELL SEON', 'transport', 'MANUAL')
+    await putInto('COOP AARAU', 'gifts', 'RULE')
+    // Taught, but this row was missed.
+    const { merchantId } = await world.prisma.transaction.findFirstOrThrow({ where: { rawText: 'STARBUCKS BERN' } })
+    const people = await world.prisma.user.findMany({ orderBy: { name: 'asc' } })
+    await world.prisma.rule.create({ data: { householdId: home.householdId, userId: people[1]!.id, merchantId: merchantId!, categoryId: ids.get('gifts')! } })
+    const split = await lea.send('put', `/transactions/${await rowId('LIDL SUHR')}/splits`, [{ amount: -500, categoryId: ids.get('gifts') }, { amount: -503, categoryId: ids.get('household') }])
+    expect(split.status).toBe(200)
+    await lea.send('post', '/transactions/transfer', { ids: [await rowId('ALDI SUHR')] })
+    // Two parts that the app itself sorted do not exist today. If they ever do, they stay.
+    const denner = await rowId('DENNER SEON')
+    await world.prisma.$transaction([
+      world.prisma.split.updateMany({ where: { transactionId: denner }, data: { amount: -500 } }),
+      world.prisma.split.create({ data: { transactionId: denner, amount: -505, position: 1 } }),
+    ])
+    // From before the app knew that these pay the bill of a card.
+    await world.prisma.transaction.updateMany({ data: { isCardBill: false } })
+    const untouched = await allSplits()
+    expect(await summary()).toEqual({ rows: 1, unsorted: 1, moves: [{ categoryId: ids.get('shopping.department-store'), rows: 1 }] })
+    expect(await sort()).toMatchObject({ changed: 1 })
+    const changed = (await allSplits()).filter((s, i) => JSON.stringify(s) !== JSON.stringify(untouched[i]))
+    expect(changed).toHaveLength(1)
+  })
+
+  it('leaves a payment that came in on the card, and rows that Review asks about as a transfer', async () => {
+    await home.importCsv(lea, 'visa', [row('2026-11-02', -900, 'WERKHOF THALHEIM'), row('2026-11-03', -800, 'WERKHOF THALHEIM'), row('2026-11-06', 11000, 'PAYMENT RECEIVED COOP AARAU')])
+    await world.prisma.transaction.updateMany({ data: { kind: 'NORMAL' } })
+    await home.importCsv(marco, 'marco', [row('2026-11-11', -20000, 'VIAC VORSORGE 3A')])
+    await putInto('VIAC', null)
+    await home.importCamt([row('2026-11-11', 20000, 'FERIEN'), row('2026-11-13', 20000, 'FERIEN')])
+    expect(await summary()).toEqual(NOTHING)
+    expect((await sort()).changed).toBe(0)
+  })
+
+  it('goes from a category to its part and never back, also when the part is hidden', async () => {
+    await before([['AMAVITA AARAU', 'health.dentist'], ['MOBILIAR', 'other-insurance.car'], ['SHELL SEON', 'car.fuel'], ['MIGROS M AARAU', 'groceries'], ['STARBUCKS BERN', 'transport']])
+    await world.prisma.category.updateMany({ where: { key: { in: ['car.fuel', 'groceries.supermarket', 'restaurants.coffee'] } }, data: { hidden: true } })
+    // Another category altogether is worth it, even where its part is hidden.
+    expect(await summary()).toEqual({ rows: 1, unsorted: 0, moves: [{ categoryId: ids.get('restaurants'), rows: 1 }] })
+    await world.prisma.category.updateMany({ where: { key: 'restaurants' }, data: { hidden: true } })
+    expect(await summary()).toEqual(NOTHING)
+  })
+
+  it('names the largest first', async () => {
+    await before([['SHELL SEON', null], ...Array.from({ length: 3 }, (_, i): Old => [`COOP AARAU ${i}`, null]), ['STARBUCKS A', null], ['STARBUCKS B', null]])
+    expect((await summary()).moves.map((m: { categoryId: string; rows: number }) => [keyOf(m.categoryId), m.rows])).toEqual([['groceries.supermarket', 3], ['restaurants.coffee', 2], ['car.fuel', 1]])
+  })
+})
+
+describe('the two of them', () => {
+  it('each has a number of their own, and the hidden rows of the other are neither counted nor moved', async () => {
+    await before([['SHELL SEON', null]])
+    await before([['STARBUCKS BERN', null]], 'lea')
+    await before([['COOP AARAU', null], ['STEAM GAMES', null], ['AMAVITA SUHR', 'health']], 'marco', marco)
+    const seen = await summary()
+    await marco.send('post', '/transactions/visibility', { ids: [await rowId('STEAM GAMES')], visibility: 'HIDDEN' })
+    await marco.send('post', '/transactions/visibility', { ids: [await rowId('AMAVITA SUHR')], visibility: 'TOTAL_ONLY' })
+    expect(seen.rows).toBe(5)
+    const hers = await summary()
+    expect(hers).toMatchObject({ rows: 3, unsorted: 3 })
+    expect(await summary(marco)).toMatchObject({ rows: 5, unsorted: 4 })
+
+    // Exactly what it would be without them.
+    const { undo: back } = await sort()
+    expect(await state()).toMatchObject({ 'STEAM GAMES': 'null NONE', 'AMAVITA SUHR': 'health SHOP', 'COOP AARAU': 'groceries.supermarket SHOP' })
+    expect(await summary()).toEqual(NOTHING)
+    expect(await summary(marco)).toMatchObject({ rows: 2, unsorted: 1 })
+    expect((await sort(marco)).changed).toBe(2)
+    expect(await summary(marco)).toEqual(NOTHING)
+
+    await undo(back)
+    await world.prisma.transaction.deleteMany({ where: { visibility: { not: 'SHARED' } } })
+    expect(await summary()).toEqual(hers)
+  })
+
+  it('a private rule counts for the one who made it, and the other learns nothing of it', async () => {
+    await before([['STARBUCKS BERN', null]])
+    const { merchantId } = await world.prisma.transaction.findFirstOrThrow()
+    const { id: userId } = await world.prisma.user.findFirstOrThrow({ where: { name: 'marco' } })
+    await world.prisma.rule.create({ data: { householdId: home.householdId, userId, merchantId: merchantId!, categoryId: ids.get('gifts')!, isPrivate: true } })
+    expect(await summary(marco)).toEqual(NOTHING)
+    expect(await summary()).toMatchObject({ rows: 1 })
+  })
+})
+
+describe('Undo', () => {
+  it('puts every row back exactly, also twelve hundred of them', async () => {
+    const texts: Old[] = [['SHELL SEON', 'transport'], ['MIGROS M AARAU', 'groceries'], ['STARBUCKS BERN', null]]
+    await home.importCsv(lea, 'joint', Array.from({ length: 1200 }, (_, i) => row(day(i), -1000 - i, texts[i % 3]![0])))
+    for (const [text, was] of texts) await putInto(text, was)
+    const [was, sums] = [await allSplits(), (await lea.get('/overview/2026-11')).body]
+    const done = await sort()
+    expect(done.changed).toBe(1200)
+    expect(await allSplits()).not.toEqual(was)
+    expect((await undo(done.undo)).status).toBe(204)
+    expect(await allSplits()).toEqual(was)
+    expect((await lea.get('/overview/2026-11')).body).toEqual(sums)
+  })
+
+  it('leaves rows that somebody changed in between', async () => {
+    await before([['SHELL SEON', 'transport'], ['MIGROS M AARAU', 'groceries'], ['LIDL SUHR', null], ['ALDI SUHR', null]])
+    await before([['STARBUCKS BERN', null], ['COOP AARAU', null]], 'marco', marco)
+    const { undo: back } = await sort()
+    await lea.send('post', '/transactions/category', { ids: [await rowId('SHELL SEON')], categoryId: ids.get('car.fuel'), scope: 'one' })
+    await lea.send('put', `/transactions/${await rowId('LIDL SUHR')}/splits`, [{ amount: -1002, categoryId: ids.get('gifts') }])
+    await marco.send('post', '/transactions/visibility', { ids: [await rowId('STARBUCKS BERN')], visibility: 'HIDDEN' })
+    await lea.send('post', '/transactions/transfer', { ids: [await rowId('ALDI SUHR')] })
+    await world.prisma.transaction.deleteMany({ where: { rawText: 'COOP AARAU' } })
+    expect((await undo(back)).status).toBe(204)
+    expect(await state()).toEqual({
+      'SHELL SEON': 'car.fuel MANUAL', 'LIDL SUHR': 'gifts MANUAL', 'STARBUCKS BERN': 'restaurants.coffee SHOP', 'ALDI SUHR': 'groceries.supermarket SHOP', 'MIGROS M AARAU': 'groceries SHOP',
+    })
+  })
+
+  it('takes nothing but such moves', async () => {
+    await before([['SHELL SEON', null]])
+    const { undo: back } = await sort()
+    const [move] = back.moves
+    const with_ = (change: object) => undo({ ...back, moves: [{ ...move, ...change }] })
+    expect((await with_({ source: 'MANUAL' })).status).toBe(400)
+    expect((await with_({ ids: [] })).status).toBe(400)
+    // A category of nobody here.
+    expect((await with_({ from: '3b241101-e2bb-4255-8caf-4136c566a962', source: 'SHOP' })).status).toBe(404)
+    expect(await state()).toEqual({ 'SHELL SEON': 'car.fuel SHOP' })
+  })
+})
+
+it('changes finished months as any other choice of a category, and totals only between main categories', async () => {
+  await before([['MIGROS M AARAU', 'groceries'], ['SHELL SEON', 'transport']])
+  await world.prisma.category.updateMany({ where: { key: { in: ['groceries', 'transport', 'car'] } }, data: { limit: 500 } })
+  for (const { id: userId } of await world.prisma.user.findMany()) await world.prisma.checkIn.create({ data: { householdId: home.householdId, userId, month: '2026-11', seed: 1, ratedAt: new Date() } })
+  await world.prisma.experiment.create({ data: { householdId: home.householdId, title: 'Less', categoryId: ids.get('groceries')!, status: 'RUNNING', startMonth: '2026-11', watchedCategoryIds: [ids.get('transport')!], decidedOn: '2026-11-01' } })
+  const [month, savings] = [(await lea.get('/overview/2026-11')).body, (await lea.get('/savings')).body]
+  expect(month.closed).toBe(true)
+  const { undo: back } = await sort()
+  const after = (await lea.get('/overview/2026-11')).body
+  expect(after.totals).toEqual(month.totals)
+  expect((await lea.get('/savings')).status).toBe(200)
+  expect(await state()).toEqual({ 'MIGROS M AARAU': 'groceries.supermarket SHOP', 'SHELL SEON': 'car.fuel SHOP' })
+  await undo(back)
+  expect((await lea.get('/overview/2026-11')).body).toEqual(month)
+  expect((await lea.get('/savings')).body).toEqual(savings)
+})

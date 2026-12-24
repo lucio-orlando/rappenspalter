@@ -38,6 +38,10 @@ export function useReview() {
   const [seconds, setSeconds] = useState<number | null>(null)
   const line = useRef<Promise<unknown>>(Promise.resolve())
   const checking = useRef(false)
+  const putOff = useRef(skipped)
+  useEffect(() => {
+    putOff.current = skipped
+  })
 
   const changed = useCallback(() => client.invalidateQueries({ queryKey: ['ledger'], refetchType: 'none' }), [client])
 
@@ -169,6 +173,18 @@ export function useReview() {
       setQueue((all) => all!.filter((i) => i.key !== item.key))
       setPosition((p) => Math.min(p, Math.max(0, queue!.length - 2)))
       setSkipped((all) => [...all, item])
+    },
+    /** Many rows were sorted at once: only the questions that are left. What was put off stays put off. */
+    reload: async () => {
+      await line.current
+      const { data: fresh } = await refetch()
+      if (!fresh) return
+      const later = new Set(putOff.current.map((i) => i.key))
+      const items = toItems(fresh)
+      setQueue(items.filter((i) => !later.has(i.key)))
+      setSkipped(items.filter((i) => later.has(i.key)))
+      setPosition(0)
+      setSeconds(null)
     },
     comeBack: () => {
       setQueue(skipped)

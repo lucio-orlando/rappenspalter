@@ -12,8 +12,14 @@ const CARD_ISSUERS = /\b(?:VISECA|SWISSCARD|CEMBRA|CORNER ?CARD|KREDITKARTENRECH
 const CARD_OF_A_BANK = new RegExp(
   `\\b(?:(?:MIGROS BANK|BANQUE MIGROS|BANCA MIGROS|CUMULUS|${CARD_BANKS.join('|')})(?: SWITZERLAND)?(?: AG| SA)? (?:${CREDIT_CARD.join('|')}|KREDITKARTENABRECHNUNG)|BONUS ?CARD|TOP ?CARD)(?: (?:CH|AG|RECHNUNG|ABRECHNUNG|SALDO|CUMULUS|(?!20)\\d{4} [A-Z ]+$|\\d+))*$`,
 )
-export const CARD_PAYMENT_RECEIVED = /\bIHRE ZAHLUNG\b|\bZAHLUNGSEINGANG\b|\bPAYMENT RECEIVED\b|\bIHR ZAHLUNGSEINGANG\b|\bBESTEN DANK\b/
+const CARD_PAYMENT_RECEIVED = /\bIHRE ZAHLUNG\b|\bZAHLUNGSEINGANG\b|\bPAYMENT RECEIVED\b|\bIHR ZAHLUNGSEINGANG\b|\bBESTEN DANK\b/
 
-/** Whether money that goes out pays the bill of a credit card. The category is what the catalogue is sure of: some of them also give loans and take fees. */
-export const isCardBill = (raw: string, category: CategoryKey | null): boolean =>
+/** The category is what the catalogue is sure of: some of them also give loans and take fees. */
+const isCardBill = (raw: string, category: CategoryKey | null): boolean =>
   category === null ? CARD_ISSUERS.test(fold(raw)) || CARD_OF_A_BANK.test(fold(namePart(raw))) : mainOf(category) !== 'loans' && CARD_ISSUERS.test(fold(raw))
+
+/** Whether a row pays the bill of a credit card, or is that payment as it arrives on the card. Neither is spending or income of its own. */
+export function cardPayment(row: { text: string; amount: number; onCard: boolean; category: CategoryKey | null }): 'bill' | 'received' | null {
+  if (row.onCard) return row.amount > 0 && CARD_PAYMENT_RECEIVED.test(row.text.toUpperCase()) ? 'received' : null
+  return row.amount < 0 && isCardBill(row.text, row.category) ? 'bill' : null
+}

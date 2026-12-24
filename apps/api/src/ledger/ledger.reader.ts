@@ -204,6 +204,15 @@ export class LedgerReader {
     return (await this.prisma.transaction.count({ where: { AND: [this.visibleTo(viewer), { id: { in: unique } }] } })) === unique.length
   }
 
+  /** Whole rows that the app sorted by itself, or nobody yet, with the place they have now. */
+  async sortedByTheApp(viewer: Viewer) {
+    const rows = await this.prisma.transaction.findMany({
+      where: { AND: [this.visibleTo(viewer), { kind: 'NORMAL', isCardBill: false, splits: { every: { source: { in: ['SHOP', 'NONE'] }, ruleId: null } } }] },
+      select: { id: true, rawText: true, amount: true, merchantId: true, account: { select: { kind: true } }, splits: { select: { categoryId: true, source: true } } },
+    })
+    return rows.flatMap(({ splits: [split, ...more], ...row }) => (split && !more.length ? [{ ...row, categoryId: split.categoryId, source: split.source as 'SHOP' | 'NONE' }] : []))
+  }
+
   async countNeedingLook(viewer: Viewer): Promise<number> {
     return this.prisma.transaction.count({ where: { AND: [this.visibleTo(viewer), NEEDS_LOOK] } })
   }

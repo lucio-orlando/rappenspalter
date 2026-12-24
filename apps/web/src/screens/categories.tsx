@@ -6,6 +6,7 @@ import { categoriesQuery, meQuery, useCategories, useRefreshLedger } from '../li
 import { t } from '../strings.ts'
 import { Button, Choice, cx, ErrorNote, Field, Input, Loading, messageFor, Placeholder, ScreenTitle } from '../ui/basics.tsx'
 import { Dialog } from '../ui/dialog.tsx'
+import { SortAgain } from '../ui/sort-again.tsx'
 import { useToast } from '../ui/toast.tsx'
 
 const c = t.categories
@@ -73,6 +74,7 @@ export function CategoriesScreen() {
     <div className="max-w-2xl">
       <ScreenTitle>{c.title}</ScreenTitle>
       <p className="mt-2 max-w-xl text-quiet">{c.lead(me?.partnerName ?? '')}</p>
+      <SortAgain className="mt-6" />
       <div className="mt-6 flex flex-wrap gap-3">
         <div className="min-w-60 flex-1"><Input ref={searchField} type="search" aria-label={t.picker.search} placeholder={t.picker.hint} value={typed} onChange={(e) => search(e.target.value)} /></div>
         <Button kind="primary" onClick={() => openWindow({ what: 'new', parent: null })}>{c.add}</Button>

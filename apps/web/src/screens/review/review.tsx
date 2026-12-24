@@ -9,6 +9,7 @@ import { Button, cx, Empty, ErrorNote, ImportFile, Loading, Money, Placeholder, 
 import { CategoryPicker } from '../../ui/category-picker.tsx'
 import { Dialog } from '../../ui/dialog.tsx'
 import { Privacy } from '../../ui/row-dialog.tsx'
+import { SortAgain } from '../../ui/sort-again.tsx'
 import { SplitEditor } from '../../ui/split-editor.tsx'
 import { type Item, useReview } from './use-review.ts'
 
@@ -40,6 +41,8 @@ export function Reviewer({ onDone }: { onDone?: () => void }) {
           </div>
         )}
       </div>
+      {/* The check-in has its own way through. */}
+      {!onDone && <SortAgain className="mt-3 mb-5" reload={review.reload} />}
       {finished ? (
         <End review={review} {...(onDone ? { onDone } : {})} />
       ) : (

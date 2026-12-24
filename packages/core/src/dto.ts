@@ -215,6 +215,15 @@ export interface UndoDto {
   ruleId: string | null
   /** Visibility is null when it was not what changed. */
   rows: { id: string; visibility: Visibility | null; splits: SplitDto[] }[]
+  /** Whole rows that went from one category to another, many at once. Only those go back that are still where they went. */
+  moves?: { from: string | null; source: 'SHOP' | 'NONE'; to: string; ids: string[] }[] | undefined
+}
+/** Rows from before that the catalogue knows a better place for now, and where they would go, the largest first. */
+export interface SortAgainDto {
+  rows: number
+  /** How many of them have no category yet. */
+  unsorted: number
+  moves: { categoryId: string; rows: number }[]
 }
 export interface ChangedDto {
   changed: number

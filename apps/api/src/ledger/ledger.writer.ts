@@ -6,6 +6,7 @@ import type { Viewer } from '../common/viewer.js'
 import { LedgerReader, type RowRecord } from './ledger.reader.js'
 import { Relinker } from './relink.js'
 import { toRowDto } from './row.mapper.js'
+import { moveRows } from './sort-again.js'
 
 export interface CategoryCommand {
   ids: string[]
@@ -181,6 +182,8 @@ export class LedgerWriter {
   }
 
   async restore(viewer: Viewer, undo: UndoDto): Promise<void> {
+    if (undo.moves?.length) await this.moveBack(viewer, undo.moves)
+    if (!undo.rows.length) return
     const rows = await this.visibleRows(viewer, undo.rows.map((r) => r.id))
     await this.checkCategories(viewer, undo.rows.flatMap((r) => r.splits.map((s) => s.categoryId)))
     const before = new Map(undo.rows.map((r) => [r.id, r]))
@@ -197,6 +200,19 @@ export class LedgerWriter {
           if (visibility !== 'SHARED') await this.keepRulesPrivate(tx, viewer, [row])
         }
         await this.replaceSplits(tx, row.id, splits)
+      }
+    })
+  }
+
+  /** Rows that somebody changed since, or that are gone or private now, stay as they are. */
+  private async moveBack(viewer: Viewer, moves: NonNullable<UndoDto['moves']>) {
+    await this.checkCategories(viewer, moves.flatMap((m) => [m.from, m.to]))
+    const now = new Map((await this.reader.sortedByTheApp(viewer)).map((r) => [r.id, r]))
+    const ids = moves.flatMap((m) => m.ids)
+    if (!ids.some((id) => now.has(id)) && !(await this.reader.rows(viewer, { ids, limit: 1 })).length) throw notFound()
+    await this.prisma.$transaction(async (tx) => {
+      for (const { from, source, to, ids: moved } of moves) {
+        await moveRows(tx, moved.filter((id) => now.has(id)), { categoryId: to, source: 'SHOP' }, { categoryId: from, source })
       }
     })
   }

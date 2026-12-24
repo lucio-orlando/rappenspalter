@@ -27,6 +27,7 @@ import { LedgerController } from './ledger/ledger.controller.js'
 import { LedgerReader } from './ledger/ledger.reader.js'
 import { LedgerWriter } from './ledger/ledger.writer.js'
 import { Relinker } from './ledger/relink.js'
+import { SortAgain } from './ledger/sort-again.js'
 import { OverviewController } from './overview/overview.controller.js'
 import { OverviewService } from './overview/overview.service.js'
 import { YearController } from './overview/year.controller.js'
@@ -57,7 +58,7 @@ export class AuthModule {}
 @Module({
   imports: [CommonModule],
   controllers: [LedgerController, HouseholdController, TagsController],
-  providers: [LedgerWriter, Relinker, HouseholdService, AccountsService, CategoriesService, TagsService],
+  providers: [LedgerWriter, Relinker, SortAgain, HouseholdService, AccountsService, CategoriesService, TagsService],
   exports: [LedgerWriter, Relinker, HouseholdService, AccountsService, CategoriesService, TagsService],
 })
 export class LedgerModule {}

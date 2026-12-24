@@ -22,6 +22,9 @@ beforeAll(async () => {
   await lea.send('post', '/tags', { name: 'Still empty' })
   // And their private rows say who they were for, so that what is between the two has something to give away as well.
   await world.prisma.transaction.updateMany({ where: { visibility: { not: 'SHARED' } }, data: { paidFor: 'PARTNER' } })
+  // They are from before the app knew these shops, so that the number of rows to sort again would tell of them.
+  const known = { rawText: { contains: 'COOP' }, visibility: 'SHARED' } as const
+  await world.prisma.split.updateMany({ where: { source: 'SHOP', transaction: { OR: [known, { visibility: { not: 'SHARED' } }] } }, data: { categoryId: null, source: 'NONE' } })
 })
 afterAll(() => world.stop())
 
@@ -76,6 +79,7 @@ async function urls(viewer: Person): Promise<string[]> {
       ...tags.flatMap((t) => [`/transactions?tag=${t}`, `/transactions?tag=${t}&type=spending`]),
     ],
     '/transactions/export': ['/transactions/export', ...months.map((m) => `/transactions/export?month=${m}`), '/transactions/export?month=2026', '/transactions/export?q=steam', ...tags.map((t) => `/transactions/export?tag=${t}`)],
+    '/transactions/sort-again': ['/transactions/sort-again'],
     '/transactions/:id': [`/transactions/${row}`],
     '/transactions/:id/affected': categories.slice(0, 3).map((c) => `/transactions/${row}/affected?categoryId=${c}`),
   }
@@ -131,6 +135,7 @@ describe.each(pairs)('$viewer looking at $partner', ({ viewer, partner }) => {
       ['transfer', 'post', '/transactions/transfer', { ids: [id] }],
       ['not transfer', 'post', '/transactions/not-transfer', { ids: [id] }],
       ['undo', 'post', '/transactions/undo', { ruleId: null, rows: [{ id, visibility: 'SHARED', splits: [{ ...split, source: 'MANUAL' }] }] }],
+      ['undo sorting', 'post', '/transactions/undo', { ruleId: null, rows: [], moves: [{ from: null, source: 'NONE', to: categoryId, ids: [id] }] }],
       ['paid for', 'post', '/transactions/paid-for', { ids: [id], paidFor: 'partner' }],
       ['paid for mixed', 'post', '/transactions/paid-for', { ids: [own.id, id], paidFor: null }],
       ['rating', 'post', '/check-ins/2026-11/ratings', { transactionId: id, score: 1 }],
@@ -177,6 +182,18 @@ it('does not show the partner a card bill that would give away a hidden purchase
   expect(bills.length).toBeGreaterThan(10)
   expect((await lea.get(`/transactions/${bills[0]!.id}`)).status).toBe(200)
   expect((await marco.get(`/transactions/${bills[0]!.id}`)).status).toBe(404)
+})
+
+it('counts a private row to sort again only for the one it belongs to', async () => {
+  const count = async (who: Person) => (await who.get('/transactions/sort-again')).body.rows as number
+  const [hers, his] = [await count(lea), await count(marco)]
+  expect(hers).toBeGreaterThan(0)
+  // What Lea taught sorts her own private rows, so only his are open.
+  const own = { source: 'NONE', transaction: { rawText: { contains: 'STEAM' }, visibility: 'TOTAL_ONLY' } } as const
+  const { count: open } = await world.prisma.split.updateMany({ where: own, data: { source: 'MANUAL' } })
+  expect(open).toBeGreaterThan(0)
+  expect([await count(lea), await count(marco)]).toEqual([hers, his - open])
+  await world.prisma.split.updateMany({ where: { ...own, source: 'MANUAL' }, data: { source: 'NONE' } })
 })
 
 it('hides a shared bill series once its rows become private', async () => {

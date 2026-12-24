@@ -1,5 +1,5 @@
 import { Body, Controller, Get, HttpCode, Param, Post, Put, Query, Res, UseGuards } from '@nestjs/common'
-import { type CategoryDto, isSpending, type RowDto, type RowsDto } from '@rappen/core'
+import { type CategoryDto, isSpending, type RowDto, type RowsDto, type SortAgainDto } from '@rappen/core'
 import type { Response } from 'express'
 import { z } from 'zod'
 import { Exists } from '../common/exists.guard.js'
@@ -9,6 +9,7 @@ import { HouseholdService } from '../household/household.service.js'
 import { LedgerReader, type RowFilter } from './ledger.reader.js'
 import { LedgerWriter } from './ledger.writer.js'
 import { toRowDto } from './row.mapper.js'
+import { SortAgain } from './sort-again.js'
 import { toCsv } from './rows.csv.js'
 
 const PAGE = 100
@@ -77,8 +78,9 @@ const Undo = z.object({
           .max(20),
       }),
     )
-    .min(1)
     .max(5000),
+  // As many as the size of a request allows.
+  moves: z.array(z.object({ from: zId.nullable(), source: z.enum(['SHOP', 'NONE']), to: zId, ids: z.array(zId).min(1) })).max(2000).optional(),
 })
 const Affected = z.object({ categoryId: zId, min: z.coerce.number().int().optional(), max: z.coerce.number().int().optional() })
 const Ids = z.object({ ids: zIds })
@@ -91,6 +93,7 @@ export class LedgerController {
     private readonly reader: LedgerReader,
     private readonly writer: LedgerWriter,
     private readonly household: HouseholdService,
+    private readonly sorting: SortAgain,
   ) {}
 
   @Get()
@@ -114,6 +117,17 @@ export class LedgerController {
     const inOrder = f.sort ? rows : rows.reverse()
     const parts = inOrder.map((r) => toRowDto(r, viewer)).map((r) => (f.category || f.type ? { ...r, splits: r.splits.filter(wanted) } : r))
     response.send(toCsv(parts, categories, viewer.language))
+  }
+
+  @Get('sort-again')
+  toSortAgain(@CurrentViewer() viewer: Viewer): Promise<SortAgainDto> {
+    return this.sorting.summary(viewer)
+  }
+
+  @HttpCode(200)
+  @Post('sort-again')
+  sortAgain(@CurrentViewer() viewer: Viewer) {
+    return this.sorting.sort(viewer)
   }
 
   @HttpCode(200)

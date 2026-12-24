@@ -487,6 +487,14 @@ export const t = {
     parts: 'Subcategories', rest: 'Without a subcategory', change: 'Change categories', count: (n: number) => `${n} categories, the same for both of you.`,
   },
 
+  sortAgain: {
+    line: (n: number) => `The app knows more shops now. ${count(n, 'row')} can go to a better place.`,
+    look: 'See where', title: 'Where they would go',
+    lead: (n: number, open: number) => `${open === 0 ? 'The app itself put them where they are now.' : open === n ? `${n === 1 ? 'It has' : 'They have'} no category yet.` : `${open} of them ${open === 1 ? 'has' : 'have'} no category yet. The app itself put the others where they are now.`} What one of you chose stays.`,
+    rows: (n: number) => count(n, 'row'), more: (n: number) => `${n} more categories`,
+    sort: 'Sort them', later: 'Not now', done: 'The rows are sorted.',
+  },
+
   learned: {
     count: (n: number) => (n === 1 ? '1 shop sorts itself.' : `${n} shops sort themselves.`),
     open: 'See and change',

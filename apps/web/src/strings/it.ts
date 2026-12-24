@@ -489,6 +489,14 @@ export const t: Words = {
     parts: 'Sottocategorie', rest: 'Senza sottocategoria', change: 'Cambia le categorie', count: (n) => `${n} categorie, le stesse per entrambi.`,
   },
 
+  sortAgain: {
+    line: (n) => `Ora l’app conosce più negozi. ${rows(n)} ${n === 1 ? 'può' : 'possono'} andare in un posto migliore.`,
+    look: 'Vedi dove', title: 'Dove andrebbero',
+    lead: (n, open) => `${open === 0 ? 'È stata l’app a metterli dove sono ora.' : open === n ? `${n === 1 ? 'Non ha' : 'Non hanno'} ancora una categoria.` : `${open} di questi non ${open === 1 ? 'ha' : 'hanno'} ancora una categoria. Gli altri li ha assegnati l’app.`} Quello che avete scelto voi resta.`,
+    rows, more: (n) => `Altre ${n} categorie`,
+    sort: 'Assegnali', later: 'Non ora', done: 'I movimenti sono assegnati.',
+  },
+
   learned: {
     count: (n) => (n === 1 ? '1 negozio si assegna da solo.' : `${n} negozi si assegnano da soli.`),
     open: 'Guarda e modifica',

@@ -498,6 +498,14 @@ export const written: Words = {
     parts: 'Sous-catégories', rest: 'Sans sous-catégorie', change: 'Modifier les catégories', count: (n) => `${n} catégories, les mêmes pour vous deux.`,
   },
 
+  sortAgain: {
+    line: (n) => `L’app connaît maintenant plus de commerces. ${rows(n)} ${n === 1 ? 'peut' : 'peuvent'} aller à une meilleure place.`,
+    look: 'Voir où', title: 'Où elles iraient',
+    lead: (n, open) => `${open === 0 ? 'C’est l’app qui les a mises là où elles sont.' : open === n ? `${n === 1 ? 'Elle n’a' : 'Elles n’ont'} pas encore de catégorie.` : `${open} d’entre elles ${open === 1 ? 'n’a' : 'n’ont'} pas encore de catégorie. Les autres, c’est l’app qui les a classées.`} Ce que l’un de vous a choisi reste.`,
+    rows, more: (n) => `${n} autres catégories`,
+    sort: 'Les classer', later: 'Pas maintenant', done: 'Les écritures sont classées.',
+  },
+
   learned: {
     count: (n) => (n === 1 ? '1 commerce se classe tout seul.' : `${n} commerces se classent tout seuls.`),
     open: 'Voir et modifier',

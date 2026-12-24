@@ -1,7 +1,7 @@
 import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query'
 import type {
   AccountDto, BatchDto, BillsDto, CategoryDto, CheckInDto, ForecastDto, GoalDto, LoginOptionsDto, MeDto, MonthsDto, OverviewDto, ReviewDto, RowsDto, RuleDto,
-  SavingsDto, SharedCostsDto, SimulatorDto, TagDto, YearDto,
+  SavingsDto, SharedCostsDto, SimulatorDto, SortAgainDto, TagDto, YearDto,
 } from '@rappen/core'
 import { useMemo } from 'react'
 import { t } from '../strings.ts'
@@ -22,6 +22,8 @@ export const accountsQuery = queryOptions({ queryKey: ['ledger', 'accounts'], qu
 export const importsQuery = queryOptions({ queryKey: ['ledger', 'imports'], queryFn: () => api.get<BatchDto[]>('/imports') })
 export const rulesQuery = queryOptions({ queryKey: ['ledger', 'rules'], queryFn: () => api.get<RuleDto[]>('/rules') })
 export const reviewQuery = queryOptions({ queryKey: ['ledger', 'review'], queryFn: () => api.get<ReviewDto>('/review') })
+/** Asked when a page with it opens, not after every answer in Review. */
+export const sortAgainQuery = queryOptions({ queryKey: ['ledger', 'sort-again'], queryFn: () => api.get<SortAgainDto>('/transactions/sort-again'), staleTime: 0, refetchOnMount: 'always', refetchOnWindowFocus: false })
 export const billsQuery = queryOptions({ queryKey: ['ledger', 'bills'], queryFn: () => api.get<BillsDto>('/bills') })
 export const savingsQuery = queryOptions({ queryKey: ['ledger', 'savings'], queryFn: () => api.get<SavingsDto>('/savings') })
 export const simulatorQuery = queryOptions({ queryKey: ['ledger', 'simulator'], queryFn: () => api.get<SimulatorDto>('/simulator') })

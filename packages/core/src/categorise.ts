@@ -20,7 +20,7 @@ export interface CategoryChoice {
 
 const hasRange = (rule: CategoryRule) => rule.minAmount !== null || rule.maxAmount !== null
 
-export const ruleMatches = (rule: CategoryRule, merchantId: string | null, amount: number): boolean =>
+export const ruleMatches = (rule: Pick<CategoryRule, 'merchantId' | 'minAmount' | 'maxAmount'>, merchantId: string | null, amount: number): boolean =>
   rule.merchantId === merchantId &&
   (rule.minAmount === null || Math.abs(amount) >= rule.minAmount) &&
   (rule.maxAmount === null || Math.abs(amount) <= rule.maxAmount)
