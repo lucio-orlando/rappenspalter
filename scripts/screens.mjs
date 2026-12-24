@@ -156,6 +156,7 @@ try {
   await lea.getByRole('list', { name: 'Category by category' }).getByRole('link', { name: /^Groceries/ }).click()
   await lea.getByRole('heading', { level: 1, name: /Groceries/ }).waitFor()
   await shot(lea, 'trends-category')
+  await open(lea, '/tags')
   await lea.getByRole('link', { name: /Weekend in the mountains/ }).click()
   await lea.getByRole('heading', { level: 1, name: 'Weekend in the mountains' }).waitFor()
   await shot(lea, 'tag')
