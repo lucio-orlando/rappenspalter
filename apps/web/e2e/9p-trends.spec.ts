@@ -78,7 +78,11 @@ test('on a phone a tap on the picture of Month shows that month, and leads there
   await settled(guest)
   const chart = guest.getByRole('region', { name: 'Money left, month by month' })
   // Zero and one more number would be no scale.
-  expect(await chart.locator('svg text').filter({ hasText: /^[\d’]+$/ }).count()).toBeGreaterThanOrEqual(4)
+  for (const width of [360, PHONE.width]) {
+    await guest.setViewportSize({ ...PHONE, width })
+    await settled(guest)
+    expect(await chart.locator('svg text[text-anchor=end].fill-quiet').count(), `numbers on the scale at ${width}`).toBeGreaterThanOrEqual(3)
+  }
   const box = (await chart.getByRole('slider').boundingBox())!
   await chart.getByRole('slider').click({ position: { x: (box.width / 12) * 10.5, y: 60 } })
   await expect(chart).toContainText('October 2026')
