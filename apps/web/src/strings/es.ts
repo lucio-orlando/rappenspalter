@@ -94,7 +94,7 @@ export const t: Words = {
     codesLeft: (n) => (n === 1 ? 'Queda un código de emergencia.' : `Quedan ${n} códigos de emergencia.`),
     setUp: 'Configurar', newPhone: 'Usar otro móvil', newCodes: 'Crear códigos de emergencia nuevos', turnOff: 'Desactivar', offBody: 'Después bastará con tu contraseña para entrar.',
     prove: 'Primero demuestra que eres tú.', codeOrRecovery: 'Código de la app o código de emergencia',
-    devices: 'Dónde tienes la sesión abierta', here: 'aquí', since: (at, address) => `desde el ${at}, dirección ${address}`, at: (day, time) => `${day}, ${time}`,
+    devices: 'Dónde tienes la sesión abierta', here: 'aquí', since: (at, address) => `desde el ${at}, dirección ${address}`,
     end: 'Cerrar', endOne: (device) => `Cerrar la sesión en ${device}`, ended: 'Esa sesión se ha cerrado.', devicesNote: '«Salir» en el menú las cierra todas a la vez.',
     events: 'Qué ha pasado', noEvents: 'Aún nada.', more: (n) => `Mostrar ${n} más`, eventsNote: 'Solo lo ves tú. Se borra a más tardar a los 90 días. ¿Hay algo que no reconoces? Cambia tu contraseña.',
     kinds: { login: 'Entrada', 'wrong-password': 'Contraseña equivocada', 'wrong-code': 'Código equivocado', 'recovery-code': 'Código de emergencia usado', 'password-changed': 'Contraseña cambiada', 'reset-asked': 'Enlace para una contraseña nueva enviado', 'password-reset': 'Contraseña nueva elegida con el enlace', 'second-step-on': 'Móvil configurado como segunda llave', 'second-step-off': 'Segunda llave desactivada', 'new-codes': 'Códigos de emergencia nuevos', 'logged-out': 'Todas las sesiones cerradas' },

@@ -95,7 +95,7 @@ export const t: Words = {
     codesLeft: (n) => (n === 1 ? 'Resta un codice di emergenza.' : `Restano ${n} codici di emergenza.`),
     setUp: 'Imposta', newPhone: 'Usa un altro telefono', newCodes: 'Crea nuovi codici di emergenza', turnOff: 'Disattiva', offBody: 'Dopo, per entrare basta la password.',
     prove: 'Prima dimostra che sei tu.', codeOrRecovery: 'Codice dell’app o codice di emergenza',
-    devices: 'Dove hai una sessione aperta', here: 'qui', since: (at, address) => `da ${at}, indirizzo ${address}`, at: (day, time) => `${day}, ${time}`,
+    devices: 'Dove hai una sessione aperta', here: 'qui', since: (at, address) => `da ${at}, indirizzo ${address}`,
     end: 'Chiudi', endOne: (device) => `Chiudi la sessione su ${device}`, ended: 'Quella sessione è chiusa.', devicesNote: '«Esci» nel menu le chiude tutte insieme.',
     events: 'Che cosa è successo', noEvents: 'Ancora niente.', more: (n) => `Mostra altri ${n}`, eventsNote: 'Lo vedi solo tu. Viene cancellato al più tardi dopo 90 giorni. C’è qualcosa che non riconosci? Cambia la password.',
     kinds: { login: 'Accesso', 'wrong-password': 'Password sbagliata', 'wrong-code': 'Codice sbagliato', 'recovery-code': 'Codice di emergenza usato', 'password-changed': 'Password cambiata', 'reset-asked': 'Link per una nuova password inviato', 'password-reset': 'Nuova password scelta con il link', 'second-step-on': 'Telefono impostato come seconda chiave', 'second-step-off': 'Seconda chiave disattivata', 'new-codes': 'Nuovi codici di emergenza', 'logged-out': 'Tutte le sessioni chiuse' },

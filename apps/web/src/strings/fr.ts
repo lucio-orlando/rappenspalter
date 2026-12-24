@@ -104,7 +104,7 @@ export const written: Words = {
     codesLeft: (n) => (n === 1 ? 'Il reste un code de secours.' : `Il reste ${n} codes de secours.`),
     setUp: 'Configurer', newPhone: 'Utiliser un autre téléphone', newCodes: 'Créer de nouveaux codes de secours', turnOff: 'Désactiver', offBody: 'Ensuite, ton mot de passe suffira pour entrer.',
     prove: 'Montre d’abord que c’est bien toi.', codeOrRecovery: 'Code de l’app ou code de secours',
-    devices: 'Où ta session est ouverte', here: 'ici', since: (at, address) => `depuis le ${at}, adresse ${address}`, at: (day, time) => `${day}, ${time}`,
+    devices: 'Où ta session est ouverte', here: 'ici', since: (at, address) => `depuis le ${at}, adresse ${address}`,
     end: 'Fermer', endOne: (device) => `Fermer la session sur ${device}`, ended: 'Cette session est fermée.', devicesNote: '« Se déconnecter » dans le menu les ferme toutes à la fois.',
     events: 'Ce qui s’est passé', noEvents: 'Encore rien.', more: (n) => `En montrer ${n} de plus`, eventsNote: 'Personne d’autre ne le voit. C’est effacé après 90 jours au plus tard. Quelque chose ne vient pas de toi ? Change ton mot de passe.',
     kinds: { login: 'Connexion', 'wrong-password': 'Mauvais mot de passe', 'wrong-code': 'Mauvais code', 'recovery-code': 'Code de secours utilisé', 'password-changed': 'Mot de passe changé', 'reset-asked': 'Lien pour un nouveau mot de passe envoyé', 'password-reset': 'Nouveau mot de passe choisi par lien', 'second-step-on': 'Téléphone configuré comme deuxième clé', 'second-step-off': 'Deuxième clé désactivée', 'new-codes': 'Nouveaux codes de secours', 'logged-out': 'Toutes les sessions fermées' },

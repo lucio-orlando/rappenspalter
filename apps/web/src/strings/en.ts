@@ -93,7 +93,7 @@ export const t = {
     codesLeft: (n: number) => (n === 1 ? 'One recovery code is left.' : `${n} recovery codes are left.`),
     setUp: 'Set it up', newPhone: 'Use another phone', newCodes: 'Make new recovery codes', turnOff: 'Turn it off', offBody: 'After this, your password alone is enough to get in.',
     prove: 'First show that it is you.', codeOrRecovery: 'Code from the app, or a recovery code',
-    devices: 'Where you are logged in', here: 'here', since: (at: string, address: string) => `since ${at}, from ${address}`, at: (day: string, time: string) => `${day}, ${time}`,
+    devices: 'Where you are logged in', here: 'here', since: (at: string, address: string) => `since ${at}, from ${address}`,
     end: 'Log out', endOne: (device: string) => `Log out ${device}`, ended: 'That login has ended.', devicesNote: '“Log out” in the menu ends all of them at once.',
     events: 'What happened', noEvents: 'Nothing yet.', more: (n: number) => `Show ${n} more`, eventsNote: 'Only you see this. It is deleted after 90 days at the latest. Something was not you? Change your password.',
     kinds: { login: 'Logged in', 'wrong-password': 'Wrong password', 'wrong-code': 'Wrong code', 'recovery-code': 'Recovery code used', 'password-changed': 'Password changed', 'reset-asked': 'Link for a new password sent', 'password-reset': 'New password set by link', 'second-step-on': 'Phone set up as a second key', 'second-step-off': 'Second key turned off', 'new-codes': 'New recovery codes', 'logged-out': 'Logged out everywhere' },

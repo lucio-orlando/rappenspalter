@@ -91,7 +91,7 @@ export const t: Words = {
     codesLeft: (n) => (n === 1 ? 'Es ist noch ein Notfallcode übrig.' : `Es sind noch ${n} Notfallcodes übrig.`),
     setUp: 'Einrichten', newPhone: 'Anderes Handy benutzen', newCodes: 'Neue Notfallcodes erstellen', turnOff: 'Ausschalten', offBody: 'Danach genügt dein Passwort allein, um hineinzukommen.',
     prove: 'Zeig zuerst, dass du es bist.', codeOrRecovery: 'Code aus der App oder ein Notfallcode',
-    devices: 'Wo du angemeldet bist', here: 'hier', since: (at, address) => `seit ${at}, von ${address}`, at: (day, time) => `${day}, ${time}`,
+    devices: 'Wo du angemeldet bist', here: 'hier', since: (at, address) => `seit ${at}, von ${address}`,
     end: 'Abmelden', endOne: (device) => `${device} abmelden`, ended: 'Dieses Login ist beendet.', devicesNote: '«Abmelden» im Menü beendet alle auf einmal.',
     events: 'Was passiert ist', noEvents: 'Noch nichts.', more: (n) => `${n} weitere zeigen`, eventsNote: 'Nur du siehst das. Es wird spätestens nach 90 Tagen gelöscht. Etwas davon warst nicht du? Ändere dein Passwort.',
     kinds: { login: 'Angemeldet', 'wrong-password': 'Falsches Passwort', 'wrong-code': 'Falscher Code', 'recovery-code': 'Notfallcode benutzt', 'password-changed': 'Passwort geändert', 'reset-asked': 'Link für ein neues Passwort verschickt', 'password-reset': 'Neues Passwort per Link gesetzt', 'second-step-on': 'Handy als zweiter Schlüssel eingerichtet', 'second-step-off': 'Zweiter Schlüssel ausgeschaltet', 'new-codes': 'Neue Notfallcodes', 'logged-out': 'Überall abgemeldet' },

@@ -16,7 +16,8 @@ const FEW = 8
 /** In the time zone of the reader. */
 const when = (iso: string) => {
   const at = new Date(iso), two = (n: number) => String(n).padStart(2, '0')
-  return s.at(dayYear(`${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}`), `${two(at.getHours())}:${two(at.getMinutes())}`)
+  const day = dayYear(`${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}`)
+  return `${day}, ${two(at.getHours())}:${two(at.getMinutes())}`
 }
 
 export function SafetyScreen() {
