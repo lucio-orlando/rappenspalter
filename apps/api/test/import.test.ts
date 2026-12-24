@@ -166,6 +166,16 @@ describe('card bills', () => {
     expect(rows.filter((r) => r.isCardBill && r.splits[0]!.categoryId)).toEqual([])
   })
 
+  it.each([
+    'Swisscard AECS GmbH, Neugasse 18, 8810 Horgen', 'Swisscard AECS GmbH, Cashback American Express, Neugasse 18, 8810 Horgen', 'SWISSCARD AECS GMBH CASHBACK CARDS HORGEN', 'Cembra Money Bank AG, Migros Cumulus', 'Cembra Money Bank AG, Conforama',
+    'Cembra Money Bank AG, LIPO Friends Mastercard', 'Cembra Money Bank AG, Fnac', 'Viseca Payment Services SA, Visa Classic, Hagenholzstrasse 56, 8050 Zürich', 'BonusCard.ch AG Visa Bonus Card', 'E-Banking Auftrag an one Viseca Payment Services SA',
+    'Swisscard AECS GmbH, Vertrag 12345678', 'Viseca Payment Services SA; Spesen 0.30',
+  ])('count nothing twice: %s', async (text) => {
+    await importCsv(lea, 'visa', [row('2026-10-10', -50000, 'ZALANDO SE'), row('2026-10-14', -30000, 'HOTEL ADLER')])
+    await importCsv(lea, 'lea', [row('2026-10-28', -80000, text), row('2026-10-02', -1000, 'MIGROS AARAU'), row('2026-10-03', -1000, 'COOP AARAU')])
+    expect(await spending('2026-10')).toBe(82000)
+  })
+
   it('work in the other order too', async () => {
     await importCsv(lea, 'visa', purchases)
     await importCsv(lea, 'lea', bill)

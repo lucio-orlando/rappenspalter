@@ -60,7 +60,7 @@ class Rules {
 
   /** The text is about somebody or something else that only has the same name. */
   private isNotMeant(match: Candidate): boolean {
-    if (this.isOtherThanOwnMoney(match) || this.isPaidInAtThePost(match) || this.isBonusOfAShop(match) || this.isHotelAtASight(match) || this.meansSomethingElse(match)) return true
+    if (this.isOtherThanOwnMoney(match) || this.isBehindALender(match) || this.isPaidInAtThePost(match) || this.isBonusOfAShop(match) || this.isHotelAtASight(match) || this.meansSomethingElse(match)) return true
     return match.entry.name !== null && (this.belongsToThePerson(match) || this.isSurname(match) || this.isInANote(match) || this.isNameOfABank(match) || this.isNameOfATrade(match))
   }
 
@@ -189,6 +189,11 @@ class Rules {
   private isOtherThanOwnMoney({ entry }: Candidate): boolean {
     const main = mainOf(entry.category)
     return this.text.isOwn && entry.category !== 'income.interest' && (!OWN_MONEY.has(main) || (this.text.isOwnMove && main === 'cash'))
+  }
+  /** "Cembra, Möbel Pfister": the lender is paid, for a card or a loan. What was bought with it is another row, or none. */
+  private isBehindALender({ entry }: Candidate): boolean {
+    const main = mainOf(entry.category)
+    return main !== 'loans' && main !== 'income' && !OWN_MONEY.has(main) && this.matches.some((m) => m.entry.name === 'Cembra' && this.isFirst(m))
   }
   /** "Coop Bonus Auszahlung" is the points of a shop, "Muster AG Bonus" pay. */
   private isBonusOfAShop({ entry }: Candidate): boolean {

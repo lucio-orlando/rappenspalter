@@ -242,7 +242,7 @@ export class ImportService {
       const { row, id, shop } = one
       const merchantId = merchantIds.get(keyOf(one))!
       // Paying the card is never income, even when the paying account is not here.
-      const payment = cardPayment({ text: row.text, amount: row.amount, onCard: account.kind === 'CARD', category: shop.category })
+      const payment = cardPayment({ text: row.text, amount: row.amount, onCard: account.kind === 'CARD' })
       transactions.push({
         id, householdId, accountId: account.id, importBatchId, merchantId, date: row.date, amount: row.amount, currency: row.currency,
         rawText: maskCards(row.text), bankRef: row.bankRef, dedupeKey: row.dedupeKey, isCardBill: payment === 'bill', kind: payment === 'received' ? 'TRANSFER' : 'NORMAL',

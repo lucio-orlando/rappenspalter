@@ -243,6 +243,13 @@ describe('money of one\'s own', () => {
   })
 })
 
+describe('a bakery', () => {
+  it.each(['Cashback Gutschrift', 'CASHBACK', 'Playback Records', 'Feedback GmbH', 'Outback Tours', 'Payback Punkte', 'Paperback Laden'])('%s is none', (text) => {
+    for (const amount of [1000, -1000]) expect(recognise(text, amount)?.category).not.toBe('groceries.bakery')
+  })
+  it.each(['Dorfbäck Seon', 'DORFBAECK SEON', 'Quartierbäck'])('%s is one', (text) => expect(recognise(text, -1000)?.category).toBe('groceries.bakery'))
+})
+
 describe('names', () => {
   it.each([['COOP PRONTO SUHR 12', 'Coop Pronto'], ['LAEDERACH BERN', 'Läderach'], ['GALAXUS 1234', 'Digitec Galaxus'], ['STEUERAMT AARAU', 'Tax office'], ['BACHMANN PETER', 'Bachmann Peter'], ['DR. HOFER AARAU', 'Dr. Hofer'], ['GOLDSCHMIEDE HUBER LENZBURG', 'Goldschmiede Huber'], ['TWINT AN PETER MIGROS', 'Peter Migros']])(
     '%s is %s', (text, name) => expect(cleanMerchant(text).name).toBe(name))
@@ -324,8 +331,7 @@ describe('speed', () => {
 
 describe('bills of a credit card', () => {
   const kindOf = (text: string) => {
-    const found = recognise(text, -9000)
-    return cardPayment({ text, amount: -9000, onCard: false, category: found?.trust === 'sure' ? found.category : null })
+    return cardPayment({ text, amount: -9000, onCard: false })
   }
 
   it.each([
@@ -341,14 +347,20 @@ describe('bills of a credit card', () => {
     'Einzahlung Swisscard AECS GmbH', 'Einzahlung UBS Kreditkarte', 'Monatliche Zahlung Viseca', 'Addebito diretto Viseca', 'Zahlung Empfänger Viseca Payment Services SA', 'Begünstigter: Swisscard AECS GmbH',
     'CH93 0076 2011 6238 5295 7 Viseca Payment Services SA', 'CH9300762011623852957 UBS Kreditkarte', 'UBS Switzerland AG, Kreditkarten, Postfach, 8098 Zürich', 'Swisscard AECS GmbH Kreditkarte Postfach 227 8810 Horgen',
     'Viseca Payment Services SA Gebühren 0.00', 'Auftrag an Viseca Payment Services SA, Kosten 0.00', 'UBS Kreditkarte Gebühren CHF 0.00',
+    // Whoever only does cards is paid for the card, whatever else the bank writes behind the name.
+    'Zahlung Viseca Kreditkarte Sonnenhof Seon', 'Zahlung Viseca Kreditkarte Ikea', 'Zahlung Swisscard Mastercard Coop', 'Zahlung Viseca Ikea', 'Cembra Ikea Kreditkarte Sonnenhof Seon', 'E-Banking Auftrag an one Viseca Payment Services SA',
+    'Swisscard AECS GmbH, Vertrag 12345678', 'Viseca Payment Services SA; Spesen 0.30', 'Viseca Payment Services SA, Gebühren CHF 1.50', 'TopCard Services AG, 8152 Glattbrugg', 'UBS Switzerland AG, c/o UBS Card Center',
+    'Viseca Payment Services SA, 8050 Zürich, Ihre Rechnung vom 12. Dezember 2026, Kundennummer 123456', 'Cembra Money Bank AG, Bändliweg 20, Postfach, 8048 Zürich, Ihre Rechnung vom 12.12.2026',
+    // The address of a bank is no shop either.
+    'UBS Switzerland AG, Kreditkarten, Bahnhofstrasse 45, 8001 Zürich', 'PostFinance Kreditkarte, Mingerstrasse 20, 3030 Bern', 'Banque Migros Carte de crédit', 'BCV Carte de crédit, Rue du Lac 12, 1003 Lausanne', 'Raiffeisen Kreditkarte, Raiffeisenplatz 4, Postfach 1200, 9001 St. Gallen',
   ])('%s', (text) => expect(kindOf(text)).toBe('bill'))
 
   it.each([
     // Paid with the card, whoever got the money.
     'Sonnenhof Seon, Zahlung UBS Kreditkarte', 'SONNENHOF UBS KREDITKARTE 1234', 'Schreinerei Huber PostFinance Kreditkarte', 'Praxis Dr. Meier Zahlung mit PostFinance Kreditkarte', 'WERKHOF THALHEIM RAIFFEISEN KREDITKARTE 4521',
-    'Sonnenhof Seon Viseca Kreditkarte', 'Werkhof Thalheim, Zahlung Swisscard Mastercard', 'PIZZA24 UBS Kreditkarte', 'Einkauf UBS Kreditkarte 1234', 'Zahlung mit UBS Kreditkarte', 'UBS Kreditkarte 1234 Sonnenhof Seon', 'Zahlung Viseca Kreditkarte Sonnenhof Seon',
+    'Sonnenhof Seon Viseca Kreditkarte', 'Werkhof Thalheim, Zahlung Swisscard Mastercard', 'PIZZA24 UBS Kreditkarte', 'Einkauf UBS Kreditkarte 1234', 'Zahlung mit UBS Kreditkarte', 'UBS Kreditkarte 1234 Sonnenhof Seon',
     'Achat carte Viseca 12.08.2026 CONFORAMA VILLENEUVE', 'Sonnenhof Seon; UBS Kreditkarte; Zahlung',
-    'Zahlung Viseca Kreditkarte Ikea', 'Zahlung Swisscard Mastercard Coop', 'Ikea Spreitenbach Zahlung Cembra Mastercard', 'Cembra Ikea Kreditkarte Sonnenhof Seon', 'Kauf Swisscard American Express Ikea', 'Zahlung Viseca Ikea',
+    'Ikea Spreitenbach Zahlung Cembra Mastercard', 'Kauf Swisscard American Express Ikea',
     // A pass for skiing, and a card of a shop.
     'TopCard 7270 Davos', 'TopCard AG 7050 Arosa', 'TOPCARD', 'Einkauf TopCard 7270 Davos Platz', 'Bonus Card 5000 Aarau', 'Fitness Bonus Card', 'Kiosk Bonuscard',
     // The same banks give loans.
@@ -357,5 +369,39 @@ describe('bills of a credit card', () => {
     // And they take fees.
     'VISECA KREDITKARTE JAHRESBEITRAG', 'Viseca Jahresbeitrag', 'Swisscard Jahresgebühr', 'Viseca One Gebühr', 'Mahngebühr Swisscard', 'Cornèrcard cotisation annuelle', 'Swisscard Mahnspesen', 'Viseca Gebühren 20.00',
     'Cembra Money Bank Finanzierung', 'Cembra Abzahlung', 'Cembra Money Bank Vertrag 12345', 'Cembra Ikea Kreditkarte Rate 3',
+    // Cembra with something else: somebody has to look.
+    'Cembra Money Bank AG, Möbel Pfister', 'CEMBRA MONEY BANK AG RESTAURANT KRONE', 'Cembra Money Bank AG, Sonnenhof Seon',
+    'UBS Kreditkarte Sonnenhof, Bahnhofstrasse 4, 5000 Aarau', 'Migros Bank Kreditkarte Coop Aarau', 'Viseca Payment Services SA Gebühren 20.00',
   ])('%s is none', (text) => expect(kindOf(text)).toBeNull())
+
+  // What is printed on the bill: who sends it, which card it is, the address, and how the bank writes it.
+  const ISSUERS: [names: string[], products: string[], addresses: string[]][] = [
+    [['Swisscard AECS GmbH', 'SWISSCARD AECS GMBH'],
+      ['Cashback', 'Cashback Cards', 'Cashback American Express', 'Cashback Amex', 'American Express', 'SWISS Miles & More', 'Miles & More Classic', 'Supercard', 'Poinz', 'Credit Suisse', 'Bonviva', 'Visa', 'Mastercard', 'KKG', 'Coop Supercard', 'Vertrag 12345678'],
+      ['Neugasse 18, 8810 Horgen', 'Postfach 227, 8810 Horgen', '8810 Horgen', 'Horgen']],
+    [['Viseca Payment Services SA', 'Viseca Card Services SA'],
+      ['one', 'Visa Classic', 'Mastercard Gold', 'Manor World Mastercard', 'Flex', 'Kantonalbank Visa', 'Raiffeisen Visa', 'Migros Bank Visa', 'Bank Cler', 'Valiant'],
+      ['Hagenholzstrasse 56, 8050 Zürich', 'Postfach 7007, 8050 Zürich', '8050 Zürich', 'Zürich', 'Zuerich']],
+    [['Cembra Money Bank AG'],
+      ['Certo', 'Certo! One', 'Cumulus-Mastercard', 'Migros Cumulus', 'TCS Mastercard', 'TCS Card', 'Ikea Family Kreditkarte', 'Ikea', 'Fnac', 'Conforama', 'Lipo', 'SPAR Friends', 'LIPO Friends Mastercard', 'MoneyCard', 'GoldCard', 'PremiumCard', 'Mastercard Certo'],
+      ['Bändliweg 20, 8048 Zürich', '8048 Zürich', 'Zürich']],
+    [['Cornèr Bank AG Cornercard', 'Cornèrcard'], ['Visa', 'Mastercard', 'Miles & More', 'Reka'], ['Via Canova 16, 6900 Lugano', '6901 Lugano', 'Lugano']],
+    [['BonusCard.ch AG'], ['Visa Bonus Card', 'LibertyCard', 'Simply'], ['Postfach, 8021 Zürich', 'Hohlstrasse 535, 8048 Zürich', 'Zürich']],
+    [['TopCard Service AG'], ['UBS Visa'], ['Flughofstrasse 35, 8152 Glattbrugg', 'Glattbrugg']],
+    [['UBS Card Center AG'], ['UBS Visa Classic'], ['Flughofstrasse 35, 8152 Glattbrugg', 'Glattbrugg']],
+  ]
+  it('are bills with every card, address and layout', () => {
+    const texts = ISSUERS.flatMap(([names, products, addresses]) => names.flatMap((name) => ['', ...products].flatMap((product) => ['', ...addresses].flatMap((address) =>
+      [' ', ', ', '; '].flatMap((sign) => ['', 'E-Banking Auftrag ', 'LSV ', 'Belastung eBill ', 'Zahlung '].map((way) => way + [name, product, address].filter(Boolean).join(sign)))))))
+    expect(texts.length).toBeGreaterThan(6000)
+    expect(texts.filter((text) => kindOf(text) !== 'bill')).toEqual([])
+  })
+  it('never go to the shop whose name stands behind a lender', () => {
+    const texts = ['Cembra Money Bank AG, Möbel Pfister', 'CEMBRA MONEY BANK AG RESTAURANT KRONE', 'LSV Cembra Money Bank AG, Conforama', 'Cembra Fnac Rate 3']
+    expect(texts.filter((text) => sorted(text, -9000))).toEqual([])
+    expect(sorted('LSV Cembra Money Bank AG Leasingrate', -9000)).toBe('loans.leasing')
+  })
+  it('a fee as large as the row is the fee itself', () => {
+    expect(cardPayment({ text: 'Viseca Payment Services SA Gebühren 2.00', amount: -200, onCard: false })).toBeNull()
+  })
 })

@@ -82,7 +82,7 @@ export class SortAgain {
       const found = recognise(text, amount)
       const category = found?.trust === 'sure' ? found.category : null
       const to = offeredId(category, offered)
-      if (!to || cardPayment({ text, amount, onCard: account.kind === 'CARD', category })) continue
+      if (!to || cardPayment({ text, amount, onCard: account.kind === 'CARD' })) continue
       // Within a category only from the category itself to a part of it: everything else would say less than now.
       const isBetter = from === null || mainOf.get(from) !== mainOf.get(to) || (from === mainOf.get(to) && from !== to)
       if (!isBetter) continue
