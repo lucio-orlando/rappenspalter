@@ -81,6 +81,7 @@ export const t = {
   reset: {
     forgotTitle: 'Forgot your password?', forgotBody: 'We send you a link to choose a new one.', send: 'Send the link',
     sentTitle: 'Look into your mailbox', sentBody: 'If this email has a login here, a link is on its way. It works for 30 minutes. Nothing there? Look into the spam folder.',
+    tooMany: 'Too many requests for now. Look into your mailbox, also in the spam folder: a link may be there already. Otherwise try again in an hour.',
     noMail: 'This app cannot send mail. Whoever runs it can make a link for a new password. The README says how.',
     title: 'Choose a new password', body: 'Afterwards you are logged out everywhere.', another: 'Send me a new link',
     doneTitle: 'Your new password counts', doneBody: 'Log in with it now.',
@@ -94,7 +95,7 @@ export const t = {
     prove: 'First show that it is you.', codeOrRecovery: 'Code from the app, or a recovery code',
     devices: 'Where you are logged in', here: 'here', since: (at: string, address: string) => `since ${at}, from ${address}`, at: (day: string, time: string) => `${day}, ${time}`,
     end: 'Log out', endOne: (device: string) => `Log out ${device}`, ended: 'That login has ended.', devicesNote: '“Log out” in the menu ends all of them at once.',
-    events: 'What happened', noEvents: 'Nothing yet.', more: (n: number) => `Show ${n} more`, eventsNote: 'Only you see this. It is deleted after 90 days. Something was not you? Change your password.',
+    events: 'What happened', noEvents: 'Nothing yet.', more: (n: number) => `Show ${n} more`, eventsNote: 'Only you see this. It is deleted after 90 days at the latest. Something was not you? Change your password.',
     kinds: { login: 'Logged in', 'wrong-password': 'Wrong password', 'wrong-code': 'Wrong code', 'recovery-code': 'Recovery code used', 'password-changed': 'Password changed', 'reset-asked': 'Link for a new password sent', 'password-reset': 'New password set by link', 'second-step-on': 'Phone set up as a second key', 'second-step-off': 'Second key turned off', 'new-codes': 'New recovery codes', 'logged-out': 'Logged out everywhere' },
   },
 

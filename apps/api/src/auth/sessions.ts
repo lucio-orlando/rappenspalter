@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common'
 import type { LoginNext } from '@rappen/core'
+import { AppError } from '../common/errors.js'
 import { PrismaService } from '../common/prisma.service.js'
 import { type Login, SESSION_DAYS, tokenIn } from './cookies.js'
 import { fingerprint, newToken } from './secrets.js'
@@ -14,20 +15,28 @@ const LONGEST_HOURS = 12
 const HALFWAY_MINUTES = 10
 const MINUTE = 60_000
 
-const WITH_USER = { user: { select: { id: true, householdId: true, language: true, name: true, email: true, totpKey: true } } } as const
+const WITH_USER = { user: { select: { id: true, householdId: true, language: true, name: true, email: true, totpKey: true, passwordHash: true } } } as const
 
 /** Who is logged in where. The cookie holds a secret, the table only its fingerprint. */
 @Injectable()
 export class Sessions {
   constructor(private readonly prisma: PrismaService) {}
 
-  async open(userId: string, { address, device }: Visitor, { stay = false, next = null }: { stay?: boolean; next?: LoginNext | null } = {}): Promise<Login> {
+  /**
+   * Only while the password is still the one that was checked, and a second step has not appeared meanwhile.
+   * The lock makes a new password wait, and then it ends this session too.
+   */
+  async open({ id: userId, passwordHash }: { id: string; passwordHash: string | null }, { address, device }: Visitor, { stay = false, next = null }: { stay?: boolean; next?: LoginNext | null } = {}): Promise<Login> {
     const now = Date.now()
     await this.prisma.session.deleteMany({ where: { expires: { lte: new Date(now) } } })
     const token = newToken()
     const minutes = next ? HALFWAY_MINUTES : stay ? SESSION_DAYS * 1440 : LONGEST_HOURS * 60
-    await this.prisma.session.create({
-      data: { userId, tokenHash: fingerprint(token), next, stay, device, address, createdAt: new Date(now), activeAt: new Date(now), expires: new Date(now + minutes * MINUTE) },
+    await this.prisma.$transaction(async (tx) => {
+      const [user] = await tx.$queryRaw<{ passwordHash: string | null; totpKey: string | null }[]>`select "passwordHash", "totpKey" from "User" where id = ${userId} for share`
+      if (!user || user.passwordHash !== passwordHash || (next === 'second-step' && user.totpKey)) throw new AppError('signed-out')
+      await tx.session.create({
+        data: { userId, tokenHash: fingerprint(token), next, stay, device, address, createdAt: new Date(now), activeAt: new Date(now), expires: new Date(now + minutes * MINUTE) },
+      })
     })
     // Halfway in, nothing is kept when the browser closes.
     return { token, stay: stay && !next }

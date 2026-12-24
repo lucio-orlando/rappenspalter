@@ -5,7 +5,8 @@ import { canMail, settings } from '../common/settings.js'
 import { Mailer } from '../mail/mailer.js'
 import { LoginLog } from './login-log.js'
 import { hashPassword, refuseWeak } from './passwords.js'
-import { LoginRateLimit, networkOf, RESET } from './rate-limit.js'
+import { knownAs, markKnown } from './cookies.js'
+import { forgetTries, LoginRateLimit, RESET, tries } from './rate-limit.js'
 import { fingerprint, newToken } from './secrets.js'
 import type { Visitor } from './visitor.js'
 
@@ -33,20 +34,24 @@ export class PasswordResets {
   async ask(emailInput: string, visitor: Visitor): Promise<void> {
     if (!canMail()) throw notFound()
     const email = emailInput.trim().toLowerCase()
-    if (!(await this.limit.attempt(`reset of ${email}`, visitor.address, Date.now(), RESET))) throw new AppError('too-many-attempts')
-    void this.write(email, visitor).catch(() => this.logger.error('A link was not made'))
-  }
-  private async write(email: string, visitor: Visitor) {
     const user = await this.prisma.user.findUnique({ where: { email }, select: { id: true, email: true, language: true, passwordHash: true } })
-    if (!user?.passwordHash) return
+    // Strangers who ask all the time must not keep people from their link.
+    const known = user && knownAs(visitor.cookies, user)
+    if (!(await this.limit.attempt(tries.forgot(email, known), known ? null : visitor.address, Date.now(), RESET))) throw new AppError('too-many-attempts')
+    if (user?.passwordHash) void this.write(user, visitor).catch(() => this.logger.error('A link was not made'))
+  }
+  private async write(user: { id: string; email: string | null; language: string }, visitor: Visitor) {
     const link = await newResetLink(this.prisma, user.id)
     await this.log.write(user.id, 'reset-asked', visitor)
     this.mailer.sendLater(user, 'reset', link, MINUTES)
   }
 
-  /** Ends every login and opens none: the new password, and the second step, are asked for next. */
-  async use(token: string, password: string, visitor: Visitor): Promise<void> {
-    const who = `reset from ${networkOf(visitor.address)}`
+  /**
+   * Ends every login and opens none: the new password, and the second step, are asked for next.
+   * Gives back the mark of a known browser, so that nobody who is guessing meanwhile can keep this person out.
+   */
+  async use(token: string, password: string, visitor: Visitor): Promise<string> {
+    const who = tries.reset(visitor.address)
     if (!(await this.limit.attempt(who, visitor.address))) throw new AppError('too-many-attempts')
     const open = { tokenHash: fingerprint(token), expires: { gt: new Date() } }
     const found = await this.prisma.passwordReset.findFirst({ where: open, select: { user: { select: { id: true, name: true, email: true, language: true } } } })
@@ -60,7 +65,9 @@ export class PasswordResets {
       await tx.user.update({ where: { id: user.id }, data: { passwordHash } })
       await tx.session.deleteMany({ where: { userId: user.id } })
     })
+    await forgetTries(this.prisma, tries.secondStep(user.id, null))
     await this.log.write(user.id, 'password-reset', visitor)
     this.mailer.sendLater(user, 'passwordChanged')
+    return markKnown(visitor.cookies, { id: user.id, passwordHash })
   }
 }

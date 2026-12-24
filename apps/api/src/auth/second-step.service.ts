@@ -4,11 +4,11 @@ import { AppError, notFound } from '../common/errors.js'
 import { PrismaService, type Tx } from '../common/prisma.service.js'
 import { isServer } from '../common/settings.js'
 import { Mailer } from '../mail/mailer.js'
-import { isKnown, type Login, markKnown } from './cookies.js'
+import { knownAs, type Login, markKnown } from './cookies.js'
 import { LoginLog } from './login-log.js'
 import { isPassword } from './passwords.js'
-import { CODE, LoginRateLimit } from './rate-limit.js'
-import { fingerprint, newCode, plainCode, seal, unseal } from './secrets.js'
+import { CODE, forgetTries, LoginRateLimit, tries } from './rate-limit.js'
+import { codeStamp, newCode, seal, unseal } from './secrets.js'
 import { type SessionRow, Sessions } from './sessions.js'
 import { addressFor, newKey, stepOf } from './totp.js'
 import type { Visitor } from './visitor.js'
@@ -29,49 +29,51 @@ export class SecondStep {
 
   /** The other half of a login. */
   async enter(half: SessionRow, code: string, visitor: Visitor): Promise<Login> {
-    const how = await this.check(half.user, code, visitor)
+    await this.check(half.user, code, visitor)
     // Two answers to one half login: only the first gets in.
     if (!(await this.sessions.end(half.id, half.userId))) throw new AppError('signed-out')
-    if (how === 'recovery') {
-      await this.log.write(half.userId, 'recovery-code', visitor)
-      this.mailer.sendLater(half.user, 'recoveryCode', await this.prisma.recoveryCode.count({ where: { userId: half.userId } }))
-    }
     return this.complete(half, visitor, half.stay)
   }
 
   /** From here on the login is whole. */
   async complete({ user }: Pick<SessionRow, 'user'>, visitor: Visitor, stay = false): Promise<Login> {
+    const login = await this.whole(user, visitor, stay)
     await this.log.write(user.id, 'login', visitor)
-    if (isServer() && !isKnown(visitor.cookies, user.id)) this.mailer.sendLater(user, 'newDevice', visitor.device, visitor.address)
-    return this.whole(user.id, visitor, stay)
+    if (isServer() && !knownAs(visitor.cookies, user)) this.mailer.sendLater(user, 'newDevice', visitor.device, visitor.address)
+    return login
   }
-  private whole = async (userId: string, visitor: Visitor, stay: boolean): Promise<Login> => ({ ...(await this.sessions.open(userId, visitor, { stay })), known: markKnown(visitor.cookies, userId) })
+  private whole = async (user: { id: string; passwordHash: string | null }, visitor: Visitor, stay: boolean): Promise<Login> => ({ ...(await this.sessions.open(user, visitor, { stay })), known: markKnown(visitor.cookies, user) })
 
   /** A key for the app. The one in use stays until the new one has shown that it works. */
   async start(session: SessionRow, password: string, code: string, visitor: Visitor): Promise<NewSecondStepDto> {
     if (!session.next) await this.prove(session, password, code, visitor)
     const key = newKey()
-    await this.prisma.user.update({ where: { id: session.userId }, data: { totpNext: seal(key, session.userId), totpNextUntil: new Date(Date.now() + START_MINUTES * 60_000) } })
+    const { count } = await this.prisma.user.updateMany({ where: this.mayChange(session), data: { totpNext: seal(key, session.userId), totpNextUntil: new Date(Date.now() + START_MINUTES * 60_000) } })
+    if (!count) throw new AppError('signed-out')
     return { key, address: addressFor(key, session.user.email ?? '') }
   }
 
+  /** Half a login may only set up what is missing. It never replaces the phone of somebody who has one. */
+  private mayChange = ({ userId, next }: SessionRow) => ({ id: userId, ...(next ? { totpKey: null } : {}) })
+
   /** Ends every other login: whoever had the old phone is out. */
   async confirm(session: SessionRow, code: string, visitor: Visitor): Promise<{ login: Login; codes: string[] }> {
-    await this.count(session.userId, visitor)
+    if (session.next && session.user.totpKey) throw new AppError('signed-out')
+    const who = await this.count(session.user, visitor)
     const { totpNext, totpNextUntil } = await this.prisma.user.findUniqueOrThrow({ where: { id: session.userId }, select: { totpNext: true, totpNextUntil: true } })
     const key = totpNext && totpNextUntil && totpNextUntil.getTime() > Date.now() ? unseal(totpNext, session.userId) : null
     const step = key && stepOf(key, code.replace(/\s/g, ''), Date.now())
     if (!step) throw new AppError('code-wrong')
-    await this.limit.succeeded(this.who(session.userId), visitor.address)
+    await this.limit.succeeded(who.name, who.address)
     const codes = await this.prisma.$transaction(async (tx) => {
-      const { count } = await tx.user.updateMany({ where: { id: session.userId, totpNext }, data: { totpKey: totpNext, totpLast: step, totpNext: null, totpNextUntil: null } })
+      const { count } = await tx.user.updateMany({ where: { ...this.mayChange(session), totpNext }, data: { totpKey: totpNext, totpLast: step, totpNext: null, totpNextUntil: null } })
       if (!count) throw new AppError('code-wrong')
       await tx.session.deleteMany({ where: { userId: session.userId } })
       return this.replaceCodes(tx, session.userId)
     })
     await this.log.write(session.userId, 'second-step-on', visitor)
     this.mailer.sendLater(session.user, 'secondStepChanged')
-    return { login: await this.whole(session.userId, visitor, session.stay), codes }
+    return { login: await this.whole(session.user, visitor, session.stay), codes }
   }
 
   async newCodes(session: SessionRow, password: string, code: string, visitor: Visitor): Promise<string[]> {
@@ -79,6 +81,7 @@ export class SecondStep {
     await this.prove(session, password, code, visitor)
     const codes = await this.prisma.$transaction((tx) => this.replaceCodes(tx, session.userId))
     await this.log.write(session.userId, 'new-codes', visitor)
+    this.mailer.sendLater(session.user, 'newCodes')
     return codes
   }
 
@@ -92,7 +95,7 @@ export class SecondStep {
 
   /** An open screen is not enough to change how somebody gets in. */
   private async prove(session: SessionRow, password: string, code: string, visitor: Visitor) {
-    const who = `password of ${session.userId}`
+    const who = tries.password(session.userId)
     if (!(await this.limit.attempt(who, visitor.address))) throw new AppError('too-many-attempts')
     const { passwordHash } = await this.prisma.user.findUniqueOrThrow({ where: { id: session.userId }, select: { passwordHash: true } })
     if (!(await isPassword(passwordHash, password))) throw new AppError('password-wrong')
@@ -100,20 +103,27 @@ export class SecondStep {
     if (session.user.totpKey) await this.check(session.user, code, visitor)
   }
 
-  private who = (userId: string) => `second step of ${userId}`
-  private async count(userId: string, visitor: Visitor) {
-    if (!(await this.limit.attempt(this.who(userId), visitor.address, Date.now(), CODE))) throw new AppError('too-many-attempts')
+  /** A browser they have used before counts alone, so that somebody who knows the password cannot keep them out. */
+  private async count(user: { id: string; passwordHash: string | null }, { cookies, address }: Visitor) {
+    const known = knownAs(cookies, user)
+    const who = { name: tries.secondStep(user.id, known), address: known ? null : address }
+    if (!(await this.limit.attempt(who.name, who.address, Date.now(), CODE))) throw new AppError('too-many-attempts')
+    return who
   }
 
   /** A code from the app or a recovery code. Either works once. */
-  private async check(user: { id: string; totpKey: string | null }, typed: string, visitor: Visitor): Promise<'app' | 'recovery'> {
-    await this.count(user.id, visitor)
+  private async check(user: SessionRow['user'], typed: string, visitor: Visitor): Promise<void> {
+    const who = await this.count(user, visitor)
     const digits = typed.replace(/\s/g, '')
     const isApp = /^\d{6}$/.test(digits)
     if (isApp ? await this.useStep(user, digits) : await this.useRecovery(user.id, typed)) {
-      await this.limit.succeeded(this.who(user.id), visitor.address)
-      return isApp ? 'app' : 'recovery'
+      await this.limit.succeeded(who.name, who.address)
+      if (isApp) return
+      await this.log.write(user.id, 'recovery-code', visitor)
+      return this.mailer.sendLater(user, 'recoveryCode', await this.prisma.recoveryCode.count({ where: { userId: user.id } }))
     }
+    // Whoever gets this far had the right password.
+    if (await this.limit.isUsedUp(who.name, CODE)) this.mailer.sendLater(user, 'wrongCodes')
     await this.log.write(user.id, 'wrong-code', visitor)
     throw new AppError('code-wrong')
   }
@@ -125,13 +135,13 @@ export class SecondStep {
     return (await this.prisma.user.updateMany({ where: { id, totpKey, OR: [{ totpLast: null }, { totpLast: { lt: step } }] }, data: { totpLast: step } })).count > 0
   }
   private async useRecovery(userId: string, typed: string): Promise<boolean> {
-    return (await this.prisma.recoveryCode.deleteMany({ where: { userId, codeHash: fingerprint(plainCode(typed)) } })).count > 0
+    return (await this.prisma.recoveryCode.deleteMany({ where: { userId, codeHash: codeStamp('recovery', typed) } })).count > 0
   }
 
   private async replaceCodes(tx: Tx, userId: string): Promise<string[]> {
     const codes = Array.from({ length: RECOVERY_CODES }, newCode)
     await tx.recoveryCode.deleteMany({ where: { userId } })
-    await tx.recoveryCode.createMany({ data: codes.map((code) => ({ userId, codeHash: fingerprint(plainCode(code)) })) })
+    await tx.recoveryCode.createMany({ data: codes.map((code) => ({ userId, codeHash: codeStamp('recovery', code) })) })
     return codes
   }
 }
@@ -141,5 +151,6 @@ export async function removeSecondStep(prisma: PrismaService, userId: string) {
   await prisma.$transaction([
     prisma.user.update({ where: { id: userId }, data: { totpKey: null, totpLast: null, totpNext: null, totpNextUntil: null } }),
     prisma.recoveryCode.deleteMany({ where: { userId } }),
+    forgetTries(prisma, tries.secondStep(userId, null)),
   ])
 }

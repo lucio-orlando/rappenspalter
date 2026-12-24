@@ -82,6 +82,7 @@ export const t: Words = {
   reset: {
     forgotTitle: '¿Has olvidado tu contraseña?', forgotBody: 'Te enviamos un enlace para elegir una nueva.', send: 'Enviar el enlace',
     sentTitle: 'Mira en tu buzón', sentBody: 'Si este correo tiene un acceso aquí, el enlace está en camino. Funciona durante 30 minutos. ¿No hay nada? Mira en la carpeta de spam.',
+    tooMany: 'Demasiadas peticiones por ahora. Mira en tu buzón, también en el spam: quizá ya haya un enlace. Si no, inténtalo dentro de una hora.',
     noMail: 'Esta app no puede enviar correos. Quien la lleva puede crear un enlace para una contraseña nueva. El README explica cómo.',
     title: 'Elige una contraseña nueva', body: 'Después se cerrarán todas tus sesiones.', another: 'Envíame un enlace nuevo',
     doneTitle: 'Tu contraseña nueva ya vale', doneBody: 'Entra ahora con ella.',
@@ -95,7 +96,7 @@ export const t: Words = {
     prove: 'Primero demuestra que eres tú.', codeOrRecovery: 'Código de la app o código de emergencia',
     devices: 'Dónde tienes la sesión abierta', here: 'aquí', since: (at, address) => `desde el ${at}, dirección ${address}`, at: (day, time) => `${day}, ${time}`,
     end: 'Cerrar', endOne: (device) => `Cerrar la sesión en ${device}`, ended: 'Esa sesión se ha cerrado.', devicesNote: '«Salir» en el menú las cierra todas a la vez.',
-    events: 'Qué ha pasado', noEvents: 'Aún nada.', more: (n) => `Mostrar ${n} más`, eventsNote: 'Solo lo ves tú. Se borra a los 90 días. ¿Hay algo que no reconoces? Cambia tu contraseña.',
+    events: 'Qué ha pasado', noEvents: 'Aún nada.', more: (n) => `Mostrar ${n} más`, eventsNote: 'Solo lo ves tú. Se borra a más tardar a los 90 días. ¿Hay algo que no reconoces? Cambia tu contraseña.',
     kinds: { login: 'Entrada', 'wrong-password': 'Contraseña equivocada', 'wrong-code': 'Código equivocado', 'recovery-code': 'Código de emergencia usado', 'password-changed': 'Contraseña cambiada', 'reset-asked': 'Enlace para una contraseña nueva enviado', 'password-reset': 'Contraseña nueva elegida con el enlace', 'second-step-on': 'Móvil configurado como segunda llave', 'second-step-off': 'Segunda llave desactivada', 'new-codes': 'Códigos de emergencia nuevos', 'logged-out': 'Todas las sesiones cerradas' },
   },
 

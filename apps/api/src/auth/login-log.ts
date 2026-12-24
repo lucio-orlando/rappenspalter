@@ -6,6 +6,11 @@ import type { Visitor } from './visitor.js'
 const DAYS = 90
 /** Somebody who keeps guessing must not fill the disk. */
 const MOST = 300
+/** What strangers can cause. Counted apart, so that it does not push out the rest. */
+const NOISE: LoginEventKind[] = ['wrong-password', 'wrong-code']
+const MOST_NOISE = 100
+const SHOWN = 30, SHOWN_NOISE = 20
+const FIELDS = { id: true, at: true, kind: true, device: true, address: true } as const
 
 /** What happened to a login. Holds no passwords and no codes. */
 @Injectable()
@@ -31,8 +36,10 @@ export class LoginLog implements OnModuleInit, OnModuleDestroy {
     if (kind === 'wrong-password' || kind === 'wrong-code') this.log.warn(`${kind} from ${address}`)
     await this.prisma.loginEvent.create({ data: { userId, kind, device, address, at: new Date(now) } })
     await this.forgetOld()
-    const [oldest] = await this.prisma.loginEvent.findMany({ where: { userId }, orderBy: { at: 'desc' }, skip: MOST, take: 1, select: { at: true } })
-    if (oldest) await this.prisma.loginEvent.deleteMany({ where: { userId, at: { lte: oldest.at } } })
+    const isNoise = NOISE.includes(kind)
+    const same = { userId, kind: isNoise ? { in: NOISE } : { notIn: NOISE } }
+    const [oldest] = await this.prisma.loginEvent.findMany({ where: same, orderBy: { at: 'desc' }, skip: isNoise ? MOST_NOISE : MOST, take: 1, select: { at: true } })
+    if (oldest) await this.prisma.loginEvent.deleteMany({ where: { ...same, at: { lte: oldest.at } } })
   }
 
   /** Does not wait, so that nobody can tell from the time whether a person exists. */
@@ -40,5 +47,9 @@ export class LoginLog implements OnModuleInit, OnModuleDestroy {
     void this.write(userId, kind, visitor).catch(() => this.log.error('An event was not written down'))
   }
 
-  latest = (userId: string) => this.prisma.loginEvent.findMany({ where: { userId }, orderBy: { at: 'desc' }, take: 50, select: { id: true, at: true, kind: true, device: true, address: true } })
+  async latest(userId: string) {
+    const newest = (kind: { in: LoginEventKind[] } | { notIn: LoginEventKind[] }, take: number) => this.prisma.loginEvent.findMany({ where: { userId, kind }, orderBy: { at: 'desc' }, take, select: FIELDS })
+    const [events, noise] = await Promise.all([newest({ notIn: NOISE }, SHOWN), newest({ in: NOISE }, SHOWN_NOISE)])
+    return [...events, ...noise].sort((a, b) => b.at.getTime() - a.at.getTime())
+  }
 }

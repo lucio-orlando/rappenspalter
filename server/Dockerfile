@@ -30,6 +30,11 @@ FROM caddy:2-alpine AS web
 COPY server/Caddyfile /etc/caddy/Caddyfile
 COPY --from=build /app/apps/web/dist /srv
 
+# Its scripts are inside, because the rights of files on the server differ from place to place.
+FROM postgres:18-alpine AS db
+COPY --chmod=755 server/db/10-app-role.sh /docker-entrypoint-initdb.d/10-app-role.sh
+COPY --chmod=755 server/db/grants.sh /usr/local/bin/grants
+
 FROM postgres:18-alpine AS backup
 RUN apk add --no-cache age
 COPY server/backup.sh /usr/local/bin/backup

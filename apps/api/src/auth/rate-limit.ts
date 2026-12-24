@@ -33,8 +33,9 @@ export class LoginRateLimit {
   /**
    * Takes a place before the password is checked, and only a correct password gives it back.
    * Counting afterwards would let any number of guesses through that arrive together.
+   * Without an address only the person counts: for browsers they have used before.
    */
-  async attempt(who: string, address: string, now = Date.now(), pace = LOGIN): Promise<boolean> {
+  async attempt(who: string, address: string | null, now = Date.now(), pace = LOGIN): Promise<boolean> {
     // Rows somebody else is using right now can wait for the next time.
     await this.prisma.$executeRaw`
       delete from "LoginTries" where "key" in (
@@ -51,7 +52,7 @@ export class LoginRateLimit {
           if (!taken) throw new TooEarly()
         }
         await take(keyOf('email', who), pace)
-        await take(keyOf('address', networkOf(address)), ADDRESS)
+        if (address !== null) await take(keyOf('address', networkOf(address)), ADDRESS)
         return true
       })
       .catch((error: unknown) => {
@@ -60,11 +61,28 @@ export class LoginRateLimit {
       })
   }
 
-  async succeeded(who: string, address: string): Promise<void> {
+  /** Exactly the last free try was used now. */
+  async isUsedUp(who: string, { free } = LOGIN): Promise<boolean> {
+    return (await this.prisma.loginTries.findUnique({ where: { key: keyOf('email', who) }, select: { count: true } }))?.count === free
+  }
+
+  async succeeded(who: string, address: string | null): Promise<void> {
     await this.prisma.loginTries.deleteMany({ where: { key: keyOf('email', who) } })
+    if (address === null) return
     await this.prisma.loginTries.updateMany({ where: { key: keyOf('address', networkOf(address)), count: { gt: 0 } }, data: { count: { decrement: 1 } } })
   }
 }
 
 /** Takes back the place of the email when the address has to wait. */
 class TooEarly extends Error {}
+
+/** What is counted. Every kind has a beginning of its own, so that nobody can reach one through another. */
+export const tries = {
+  login: (email: string, known: string | null) => (known ? `login at ${known}` : `login of ${email}`),
+  password: (userId: string) => `password of ${userId}`,
+  secondStep: (userId: string, known: string | null) => `second step of ${userId}${known ? ` at ${known}` : ''}`,
+  forgot: (email: string, known: string | null) => (known ? `link at ${known}` : `link of ${email}`),
+  reset: (address: string) => `reset from ${networkOf(address)}`,
+  codes: (address: string) => `codes from ${networkOf(address)}`,
+}
+export const forgetTries = (prisma: PrismaService, who: string) => prisma.loginTries.deleteMany({ where: { key: keyOf('email', who) } })

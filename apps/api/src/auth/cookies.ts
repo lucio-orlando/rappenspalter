@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto'
 import type { CookieOptions, Response } from 'express'
 import { isServer } from '../common/settings.js'
 import { isSame, stamp } from './secrets.js'
@@ -12,6 +13,7 @@ const DAY = 86_400_000
 /** For those who ask to stay logged in. */
 export const SESSION_DAYS = 14
 const DEVICE_DAYS = 365
+const MOST_PEOPLE = 4
 
 function read(header: string | undefined, name: string): string | undefined {
   for (const part of header?.split(';') ?? []) {
@@ -26,20 +28,34 @@ export const tokenIn = (cookies: string | undefined) => read(cookies, sessionCoo
 export interface Login {
   token: string
   stay: boolean
-  /** Whom this browser has let in before, see `isKnown`. */
+  /** Whom this browser has let in before, see `knownAs`. */
   known?: string
 }
 
 /** Without a lifetime, the browser forgets the cookie when it closes. */
 export function remember(response: Response, { token, stay, known }: Login) {
   response.cookie(sessionCookie(), token, { ...options(), ...(stay ? { maxAge: SESSION_DAYS * DAY } : {}) })
-  if (known) response.cookie(deviceCookie(), known, { ...options(), maxAge: DEVICE_DAYS * DAY })
+  if (known) rememberBrowser(response, known)
 }
+export const rememberBrowser = (response: Response, known: string) => void response.cookie(deviceCookie(), known, { ...options(), maxAge: DEVICE_DAYS * DAY })
 export const forget = (response: Response) => void response.clearCookie(sessionCookie(), options())
 
 // A browser that somebody has logged in with gets a mark for that person. It opens nothing.
-// It gives them their own count of wrong tries, so strangers cannot keep them out, and it tells which browser is new.
-const markOf = (userId: string) => stamp('device', userId)
-const marksIn = (cookies: string | undefined) => (read(cookies, deviceCookie()) ?? '').split('.').filter(Boolean).slice(0, 4)
-export const isKnown = (cookies: string | undefined, userId: string) => marksIn(cookies).some((mark) => isSame(mark, markOf(userId)))
-export const markKnown = (cookies: string | undefined, userId: string) => [markOf(userId), ...marksIn(cookies).filter((mark) => mark !== markOf(userId))].slice(0, 4).join('.')
+// It gives this browser its own count of wrong tries, so strangers cannot keep people out, and it tells which browser is new.
+// The mark contains the password's hash, so a new password makes all the others worthless.
+interface Person { id: string; passwordHash: string | null }
+const sealOf = (mark: string, { id, passwordHash }: Person) => stamp('device', `${mark}:${id}:${passwordHash}`)
+const marksIn = (cookies: string | undefined) => (read(cookies, deviceCookie()) ?? '').split('.').filter(Boolean).slice(0, MOST_PEOPLE)
+const ownMark = (cookies: string | undefined, person: Person) =>
+  marksIn(cookies).find((entry) => {
+    const [mark = '', seal = ''] = entry.split('~')
+    return isSame(seal, sealOf(mark, person))
+  })
+/** The name of this browser for this person, or null when it is new to them. */
+export const knownAs = (cookies: string | undefined, person: Person) => ownMark(cookies, person)?.split('~')[0] ?? null
+/** Keeps the marks of others who use the same browser. */
+export function markKnown(cookies: string | undefined, person: Person): string {
+  const own = ownMark(cookies, person)
+  const mark = randomBytes(9).toString('hex')
+  return [own ?? `${mark}~${sealOf(mark, person)}`, ...marksIn(cookies).filter((entry) => entry !== own)].slice(0, MOST_PEOPLE).join('.')
+}

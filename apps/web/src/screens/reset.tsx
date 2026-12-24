@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { type FormEvent, useState } from 'react'
-import { api } from '../lib/api.ts'
+import { api, ApiError } from '../lib/api.ts'
 import { loginOptionsQuery } from '../lib/queries.ts'
 import { resetToken } from '../lib/session.ts'
 import { t } from '../strings.ts'
@@ -40,7 +40,7 @@ export function ForgotScreen() {
         <div className="mt-8 max-w-md">
           <Field label={t.login.email}>{(id) => <Input id={id} type="email" required maxLength={200} autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} />}</Field>
         </div>
-        {ask.isError && <p role="alert" className="mt-4 text-red">{messageFor(ask.error)}</p>}
+        {ask.isError && <p role="alert" className="mt-4 text-red">{ask.error instanceof ApiError && ask.error.code === 'too-many-attempts' ? r.tooMany : messageFor(ask.error)}</p>}
         <StepActions>
           <Button type="submit" kind="primary" disabled={ask.isPending}>{r.send}</Button>
           <ToLogin />

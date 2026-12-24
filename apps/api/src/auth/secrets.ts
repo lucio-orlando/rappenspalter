@@ -13,6 +13,8 @@ export const isSame = (a: string, b: string) => timingSafeEqual(Buffer.from(fing
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 /** Two groups of five, for people to write down. */
 export const newCode = () => Array.from({ length: 11 }, (_, i) => (i === 5 ? '-' : LETTERS[randomInt(LETTERS.length)])).join('')
+/** For codes that people can write down. They are short, so without the secret of this installation a fast computer could try them all. */
+export const codeStamp = (kind: 'recovery' | 'invitation', typed: string) => stamp(kind, plainCode(typed))
 export const plainCode = (typed: string) => typed.toUpperCase().replace(/[^A-Z0-9]/g, '')
 
 const keyFor = () => Buffer.from(hkdfSync('sha256', secret(), '', 'second step', 32))

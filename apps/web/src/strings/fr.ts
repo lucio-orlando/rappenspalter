@@ -92,6 +92,7 @@ export const written: Words = {
   reset: {
     forgotTitle: 'Mot de passe oublié ?', forgotBody: 'Nous t’envoyons un lien pour en choisir un nouveau.', send: 'Envoyer le lien',
     sentTitle: 'Regarde dans ta boîte', sentBody: 'Si cet e-mail a un accès ici, un lien est en route. Il fonctionne pendant 30 minutes. Rien ? Regarde dans le dossier spam.',
+    tooMany: 'Trop de demandes pour l’instant. Regarde dans ta boîte, aussi dans le spam : un lien y est peut-être déjà. Sinon, réessaie dans une heure.',
     noMail: 'Cette app ne peut pas envoyer d’e-mails. La personne qui la gère peut créer un lien pour un nouveau mot de passe. Le README explique comment.',
     title: 'Choisis un nouveau mot de passe', body: 'Ensuite, toutes tes sessions seront fermées.', another: 'Envoie-moi un nouveau lien',
     doneTitle: 'Ton nouveau mot de passe est actif', doneBody: 'Connecte-toi maintenant avec lui.',
@@ -105,7 +106,7 @@ export const written: Words = {
     prove: 'Montre d’abord que c’est bien toi.', codeOrRecovery: 'Code de l’app ou code de secours',
     devices: 'Où ta session est ouverte', here: 'ici', since: (at, address) => `depuis le ${at}, adresse ${address}`, at: (day, time) => `${day}, ${time}`,
     end: 'Fermer', endOne: (device) => `Fermer la session sur ${device}`, ended: 'Cette session est fermée.', devicesNote: '« Se déconnecter » dans le menu les ferme toutes à la fois.',
-    events: 'Ce qui s’est passé', noEvents: 'Encore rien.', more: (n) => `En montrer ${n} de plus`, eventsNote: 'Personne d’autre ne le voit. C’est effacé après 90 jours. Quelque chose ne vient pas de toi ? Change ton mot de passe.',
+    events: 'Ce qui s’est passé', noEvents: 'Encore rien.', more: (n) => `En montrer ${n} de plus`, eventsNote: 'Personne d’autre ne le voit. C’est effacé après 90 jours au plus tard. Quelque chose ne vient pas de toi ? Change ton mot de passe.',
     kinds: { login: 'Connexion', 'wrong-password': 'Mauvais mot de passe', 'wrong-code': 'Mauvais code', 'recovery-code': 'Code de secours utilisé', 'password-changed': 'Mot de passe changé', 'reset-asked': 'Lien pour un nouveau mot de passe envoyé', 'password-reset': 'Nouveau mot de passe choisi par lien', 'second-step-on': 'Téléphone configuré comme deuxième clé', 'second-step-off': 'Deuxième clé désactivée', 'new-codes': 'Nouveaux codes de secours', 'logged-out': 'Toutes les sessions fermées' },
   },
 

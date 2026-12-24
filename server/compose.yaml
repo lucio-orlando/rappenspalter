@@ -10,16 +10,14 @@ x-safe: &safe
 services:
   db:
     <<: *safe
-    image: postgres:18-alpine
+    build: { context: .., dockerfile: server/Dockerfile, target: db }
     cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
     environment:
       POSTGRES_USER: rappen
       POSTGRES_PASSWORD: ${DB_OWNER_PASSWORD:?run ./server/rappen setup first}
       POSTGRES_DB: rappenspalter
       APP_PASSWORD: ${DB_APP_PASSWORD:?run ./server/rappen setup first}
-    volumes:
-      - db:/var/lib/postgresql
-      - ./db:/docker-entrypoint-initdb.d:ro
+    volumes: ["db:/var/lib/postgresql"]
     # No port: only the containers below can reach it.
     networks: [inside]
     healthcheck:
@@ -106,7 +104,9 @@ services:
 networks:
   # No way out to the internet.
   inside: { internal: true }
-  outside: {}
+  # With IPv6, or everybody who comes that way would look like one and the same visitor.
+  outside:
+    enable_ipv6: ${IPV6:-true}
 volumes:
   db:
   caddy:

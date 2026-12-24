@@ -79,6 +79,7 @@ export const t: Words = {
   reset: {
     forgotTitle: 'Passwort vergessen?', forgotBody: 'Wir schicken dir einen Link, mit dem du ein neues wählst.', send: 'Link schicken',
     sentTitle: 'Schau in dein Postfach', sentBody: 'Wenn es zu dieser E-Mail hier ein Login gibt, ist ein Link unterwegs. Er gilt 30 Minuten. Nichts da? Schau im Spam-Ordner nach.',
+    tooMany: 'Zu viele Anfragen im Moment. Schau in dein Postfach, auch im Spam-Ordner: Vielleicht ist schon ein Link da. Sonst versuche es in einer Stunde nochmals.',
     noMail: 'Diese App kann keine Mails verschicken. Wer sie betreibt, kann einen Link für ein neues Passwort erstellen. Wie das geht, steht im README.',
     title: 'Wähle ein neues Passwort', body: 'Danach bist du überall abgemeldet.', another: 'Schick mir einen neuen Link',
     doneTitle: 'Dein neues Passwort gilt', doneBody: 'Melde dich jetzt damit an.',
@@ -92,7 +93,7 @@ export const t: Words = {
     prove: 'Zeig zuerst, dass du es bist.', codeOrRecovery: 'Code aus der App oder ein Notfallcode',
     devices: 'Wo du angemeldet bist', here: 'hier', since: (at, address) => `seit ${at}, von ${address}`, at: (day, time) => `${day}, ${time}`,
     end: 'Abmelden', endOne: (device) => `${device} abmelden`, ended: 'Dieses Login ist beendet.', devicesNote: '«Abmelden» im Menü beendet alle auf einmal.',
-    events: 'Was passiert ist', noEvents: 'Noch nichts.', more: (n) => `${n} weitere zeigen`, eventsNote: 'Nur du siehst das. Nach 90 Tagen wird es gelöscht. Etwas davon warst nicht du? Ändere dein Passwort.',
+    events: 'Was passiert ist', noEvents: 'Noch nichts.', more: (n) => `${n} weitere zeigen`, eventsNote: 'Nur du siehst das. Es wird spätestens nach 90 Tagen gelöscht. Etwas davon warst nicht du? Ändere dein Passwort.',
     kinds: { login: 'Angemeldet', 'wrong-password': 'Falsches Passwort', 'wrong-code': 'Falscher Code', 'recovery-code': 'Notfallcode benutzt', 'password-changed': 'Passwort geändert', 'reset-asked': 'Link für ein neues Passwort verschickt', 'password-reset': 'Neues Passwort per Link gesetzt', 'second-step-on': 'Handy als zweiter Schlüssel eingerichtet', 'second-step-off': 'Zweiter Schlüssel ausgeschaltet', 'new-codes': 'Neue Notfallcodes', 'logged-out': 'Überall abgemeldet' },
   },
 

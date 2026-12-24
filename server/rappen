@@ -82,7 +82,7 @@ restore() {
     printf 'drop database "restore_%s";\n' "$stamp" | sql postgres
     fail "The backup could not be read. Nothing was changed."
   fi
-  compose exec -T db sh /docker-entrypoint-initdb.d/grants.sh "restore_$stamp" >/dev/null
+  compose exec -T db grants "restore_$stamp" >/dev/null
   # Old logins and links must not come back to life.
   printf 'do $$ begin if to_regclass($q$"Session"$q$) is not null then delete from "Session"; delete from "PasswordReset"; end if; end $$;\n' | sql "restore_$stamp"
   case $file in *.age) ;; *)

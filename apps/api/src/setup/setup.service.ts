@@ -3,8 +3,8 @@ import type { InviteDto, SetupStep } from '@rappen/core'
 import { AuthService } from '../auth/auth.service.js'
 import type { Login } from '../auth/cookies.js'
 import { hashPassword, refuseWeak } from '../auth/passwords.js'
-import { LoginRateLimit, networkOf } from '../auth/rate-limit.js'
-import { fingerprint, isSame, newCode, plainCode } from '../auth/secrets.js'
+import { LoginRateLimit, tries } from '../auth/rate-limit.js'
+import { codeStamp, isSame, newCode } from '../auth/secrets.js'
 import type { Visitor } from '../auth/visitor.js'
 import { AppError, notFound } from '../common/errors.js'
 import { PrismaService } from '../common/prisma.service.js'
@@ -14,8 +14,6 @@ import { createStandardCategories } from '../household/categories.service.js'
 
 const INVITE_DAYS = 7
 const FIRST_HOUSEHOLD = 4710
-
-const codesFrom = ({ address }: Visitor) => `codes from ${networkOf(address)}`
 
 export interface NewHousehold {
   name: string
@@ -40,7 +38,7 @@ export class SetupService {
     if (isServer()) {
       await this.countCode(visitor)
       if (!isSame(setupCode.trim(), settings.setupCode())) throw new AppError('code-wrong')
-      await this.limit.succeeded(codesFrom(visitor), visitor.address)
+      await this.limit.succeeded(tries.codes(visitor.address), visitor.address)
     }
     await refuseWeak(password, name, email, partnerName)
     const passwordHash = await hashPassword(password)
@@ -52,7 +50,7 @@ export class SetupService {
       await tx.user.create({ data: { householdId, name: partnerName, setupStep: 'accounts' } })
       return tx.user.create({ data: { householdId, name, email, passwordHash, setupStep: 'accounts' }, select: { id: true } })
     })
-    return this.auth.enter(user.id, visitor)
+    return this.auth.enter({ id: user.id, passwordHash }, visitor)
   }
 
   /** A new code replaces the one before. Nobody can be invited into a place that is taken. */
@@ -61,7 +59,7 @@ export class SetupService {
     const expires = new Date(Date.now() + INVITE_DAYS * 86_400_000)
     const { count } = await this.prisma.user.updateMany({
       where: { householdId: viewer.householdId, id: { not: viewer.userId }, passwordHash: null },
-      data: { inviteHash: fingerprint(plainCode(code)), inviteExpires: expires },
+      data: { inviteHash: codeStamp('invitation', code), inviteExpires: expires },
     })
     if (!count) throw notFound()
     return { code, days: INVITE_DAYS }
@@ -69,24 +67,25 @@ export class SetupService {
 
   async join(code: string, email: string, password: string, visitor: Visitor): Promise<Login> {
     await this.countCode(visitor)
-    const open = { inviteHash: fingerprint(plainCode(code)), inviteExpires: { gt: new Date() }, passwordHash: null }
+    const open = { inviteHash: codeStamp('invitation', code), inviteExpires: { gt: new Date() }, passwordHash: null }
     const invited = await this.prisma.user.findFirst({ where: open, select: { id: true, name: true } })
     if (!invited) throw new AppError('code-wrong')
-    await this.limit.succeeded(codesFrom(visitor), visitor.address)
+    await this.limit.succeeded(tries.codes(visitor.address), visitor.address)
     // Only somebody with a valid code learns this.
     if (await this.prisma.user.count({ where: { email } })) throw new AppError('email-taken')
     await refuseWeak(password, invited.name, email)
+    const passwordHash = await hashPassword(password)
     const { count } = await this.prisma.user.updateMany({
       where: { id: invited.id, ...open },
-      data: { email, passwordHash: await hashPassword(password), inviteHash: null, inviteExpires: null },
+      data: { email, passwordHash, inviteHash: null, inviteExpires: null },
     })
     if (!count) throw new AppError('code-wrong')
-    return this.auth.enter(invited.id, visitor)
+    return this.auth.enter({ id: invited.id, passwordHash }, visitor)
   }
 
   /** By address only: these codes are too long to guess, and a stranger must not keep the partner waiting. */
   private async countCode(visitor: Visitor) {
-    if (!(await this.limit.attempt(codesFrom(visitor), visitor.address))) throw new AppError('too-many-attempts')
+    if (!(await this.limit.attempt(tries.codes(visitor.address), visitor.address))) throw new AppError('too-many-attempts')
   }
 
   async goTo(viewer: Viewer, step: SetupStep | null): Promise<void> {

@@ -31,7 +31,7 @@ describe('a forgotten password', () => {
     const done = await reset(token)
     expect(done.status).toBe(204)
     // It is no login by itself.
-    expect(done.headers['set-cookie']).toBeUndefined()
+    expect((done.headers['set-cookie'] as string[]).map((c) => c.split('=')[0])).toEqual(['__Host-rappen_device'])
     expect((await house.anna.get('/auth/me')).status).toBe(401)
     expect((await browser(world).login(GOOD)).status).toBe(401)
     const phone = browser(world)

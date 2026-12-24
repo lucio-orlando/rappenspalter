@@ -6,7 +6,7 @@ import { CurrentViewer, type Viewer } from '../common/viewer.js'
 import { ZodPipe } from '../common/zod.pipe.js'
 import { CurrentSession, Halfway, Public } from './auth.guard.js'
 import { AuthService } from './auth.service.js'
-import { forget, remember, tokenIn } from './cookies.js'
+import { forget, remember, rememberBrowser, tokenIn } from './cookies.js'
 import { PasswordResets } from './password-reset.service.js'
 import { SecondStep } from './second-step.service.js'
 import { type SessionRow, Sessions } from './sessions.js'
@@ -97,8 +97,8 @@ export class AuthController {
   @Public()
   @HttpCode(204)
   @Post('reset')
-  reset(@Body(new ZodPipe(Reset)) { token, password }: z.infer<typeof Reset>, @FromVisitor() visitor: Visitor) {
-    return this.resets.use(token, password, visitor)
+  async reset(@Body(new ZodPipe(Reset)) { token, password }: z.infer<typeof Reset>, @FromVisitor() visitor: Visitor, @Res({ passthrough: true }) response: Response) {
+    rememberBrowser(response, await this.resets.use(token, password, visitor))
   }
 
   @Public()

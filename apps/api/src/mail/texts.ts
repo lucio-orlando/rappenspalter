@@ -7,6 +7,8 @@ interface Texts {
   passwordChanged: () => Mail
   secondStepChanged: () => Mail
   recoveryCode: (left: number) => Mail
+  wrongCodes: () => Mail
+  newCodes: () => Mail
 }
 
 // Nothing about money, shops, or the other person: mail travels through many hands.
@@ -17,6 +19,8 @@ export const mails: Record<Language, Texts> = {
     passwordChanged: () => ({ subject: 'Your password was changed', text: 'Your Rappenspalter password was changed, and every other login has ended.\n\nIt was not you? Choose “Forgot your password?” on the login page now.' }),
     secondStepChanged: () => ({ subject: 'Your second step was changed', text: 'The second step of your Rappenspalter login was set up or changed.\n\nIt was not you? Change your password now, and tell whoever runs the server.' }),
     recoveryCode: (left) => ({ subject: 'A recovery code was used', text: `Somebody logged in to your Rappenspalter with one of your recovery codes. Codes left: ${left}.\n\nIt was not you? Change your password now, and make new recovery codes.` }),
+    wrongCodes: () => ({ subject: 'Somebody knows your password', text: 'Somebody typed your password correctly and then several wrong codes, from a browser that is not known here. They did not get in.\n\nIt was not you? Then somebody knows your password. Change it now.' }),
+    newCodes: () => ({ subject: 'New recovery codes', text: 'New recovery codes were made for your Rappenspalter login. The old ones do not work any more.\n\nIt was not you? Change your password now.' }),
   },
   de: {
     reset: (link, minutes) => ({ subject: 'Neues Passwort wählen', text: `Jemand möchte für dein Login bei Rappenspalter ein neues Passwort.\n\nWarst du das? Öffne diesen Link und wähle eines. Er gilt einmal und ${minutes} Minuten lang:\n${link}\n\nDu warst es nicht? Dann musst du nichts tun. Dein Passwort bleibt, wie es ist.` }),
@@ -24,6 +28,8 @@ export const mails: Record<Language, Texts> = {
     passwordChanged: () => ({ subject: 'Dein Passwort wurde geändert', text: 'Dein Passwort bei Rappenspalter wurde geändert, und alle anderen Logins sind beendet.\n\nDu warst es nicht? Wähle jetzt auf der Login-Seite «Passwort vergessen?».' }),
     secondStepChanged: () => ({ subject: 'Dein zweiter Schritt wurde geändert', text: 'Der zweite Schritt deines Logins bei Rappenspalter wurde eingerichtet oder geändert.\n\nDu warst es nicht? Ändere jetzt dein Passwort und melde dich bei der Person, die den Server betreibt.' }),
     recoveryCode: (left) => ({ subject: 'Ein Notfallcode wurde benutzt', text: `Jemand hat sich mit einem deiner Notfallcodes bei Rappenspalter angemeldet. Übrige Codes: ${left}.\n\nDu warst es nicht? Ändere jetzt dein Passwort und erstelle neue Notfallcodes.` }),
+    wrongCodes: () => ({ subject: 'Jemand kennt vielleicht dein Passwort', text: 'Jemand hat dein Passwort richtig eingegeben und danach mehrere falsche Codes, in einem Browser, der hier nicht bekannt ist. Hineingekommen ist niemand.\n\nDu warst es nicht? Dann kennt jemand dein Passwort. Ändere es jetzt.' }),
+    newCodes: () => ({ subject: 'Neue Notfallcodes', text: 'Für dein Login bei Rappenspalter wurden neue Notfallcodes erstellt. Die alten gelten nicht mehr.\n\nDu warst es nicht? Ändere jetzt dein Passwort.' }),
   },
   it: {
     reset: (link, minutes) => ({ subject: 'Scegli una nuova password', text: `Qualcuno ha chiesto una nuova password per il tuo accesso a Rappenspalter.\n\nEri tu? Apri questo link e scegline una. Funziona una volta sola, per ${minutes} minuti:\n${link}\n\nNon eri tu? Non devi fare nulla. La tua password resta com’è.` }),
@@ -31,6 +37,8 @@ export const mails: Record<Language, Texts> = {
     passwordChanged: () => ({ subject: 'La tua password è stata cambiata', text: 'La tua password di Rappenspalter è stata cambiata e tutti gli altri accessi sono terminati.\n\nNon eri tu? Scegli subito «Password dimenticata?» nella pagina di accesso.' }),
     secondStepChanged: () => ({ subject: 'Il tuo secondo passaggio è stato cambiato', text: 'Il secondo passaggio del tuo accesso a Rappenspalter è stato impostato o cambiato.\n\nNon eri tu? Cambia subito la password e avvisa chi gestisce il server.' }),
     recoveryCode: (left) => ({ subject: 'È stato usato un codice di emergenza', text: `Qualcuno è entrato nel tuo Rappenspalter con uno dei tuoi codici di emergenza. Codici rimasti: ${left}.\n\nNon eri tu? Cambia subito la password e crea nuovi codici.` }),
+    wrongCodes: () => ({ subject: 'Forse qualcuno conosce la tua password', text: 'Qualcuno ha inserito la tua password giusta e poi diversi codici sbagliati, con un browser che qui non è conosciuto. Non è entrato.\n\nNon eri tu? Allora qualcuno conosce la tua password. Cambiala subito.' }),
+    newCodes: () => ({ subject: 'Nuovi codici di emergenza', text: 'Per il tuo accesso a Rappenspalter sono stati creati nuovi codici di emergenza. Quelli vecchi non valgono più.\n\nNon eri tu? Cambia subito la password.' }),
   },
   es: {
     reset: (link, minutes) => ({ subject: 'Elige una contraseña nueva', text: `Alguien ha pedido una contraseña nueva para tu acceso a Rappenspalter.\n\n¿Has sido tú? Abre este enlace y elige una. Funciona una sola vez, durante ${minutes} minutos:\n${link}\n\n¿No has sido tú? No hagas nada. Tu contraseña sigue igual.` }),
@@ -38,6 +46,8 @@ export const mails: Record<Language, Texts> = {
     passwordChanged: () => ({ subject: 'Tu contraseña ha cambiado', text: 'La contraseña de tu Rappenspalter ha cambiado y todos los demás accesos han terminado.\n\n¿No has sido tú? Elige ahora «¿Has olvidado tu contraseña?» en la página de acceso.' }),
     secondStepChanged: () => ({ subject: 'Tu segundo paso ha cambiado', text: 'El segundo paso de tu acceso a Rappenspalter se ha configurado o cambiado.\n\n¿No has sido tú? Cambia ahora tu contraseña y avisa a quien lleva el servidor.' }),
     recoveryCode: (left) => ({ subject: 'Se ha usado un código de emergencia', text: `Alguien ha entrado en tu Rappenspalter con uno de tus códigos de emergencia. Códigos que quedan: ${left}.\n\n¿No has sido tú? Cambia ahora tu contraseña y crea códigos nuevos.` }),
+    wrongCodes: () => ({ subject: 'Puede que alguien sepa tu contraseña', text: 'Alguien ha escrito bien tu contraseña y después varios códigos equivocados, con un navegador que aquí no se conoce. No ha entrado.\n\n¿No has sido tú? Entonces alguien sabe tu contraseña. Cámbiala ahora.' }),
+    newCodes: () => ({ subject: 'Códigos de emergencia nuevos', text: 'Se han creado códigos de emergencia nuevos para tu acceso a Rappenspalter. Los antiguos ya no valen.\n\n¿No has sido tú? Cambia ahora tu contraseña.' }),
   },
   fr: {
     reset: (link, minutes) => ({ subject: 'Choisis un nouveau mot de passe', text: `Quelqu’un a demandé un nouveau mot de passe pour ton accès à Rappenspalter.\n\nC’était toi ? Ouvre ce lien et choisis-en un. Il fonctionne une seule fois, pendant ${minutes} minutes :\n${link}\n\nCe n’était pas toi ? Ne fais rien. Ton mot de passe reste le même.` }),
@@ -45,6 +55,8 @@ export const mails: Record<Language, Texts> = {
     passwordChanged: () => ({ subject: 'Ton mot de passe a été changé', text: 'Ton mot de passe Rappenspalter a été changé et toutes les autres connexions ont pris fin.\n\nCe n’était pas toi ? Choisis maintenant « Mot de passe oublié ? » sur la page de connexion.' }),
     secondStepChanged: () => ({ subject: 'Ta deuxième étape a été changée', text: 'La deuxième étape de ta connexion à Rappenspalter a été configurée ou changée.\n\nCe n’était pas toi ? Change ton mot de passe maintenant et préviens la personne qui gère le serveur.' }),
     recoveryCode: (left) => ({ subject: 'Un code de secours a été utilisé', text: `Quelqu’un s’est connecté à ton Rappenspalter avec un de tes codes de secours. Codes restants : ${left}.\n\nCe n’était pas toi ? Change ton mot de passe maintenant et crée de nouveaux codes.` }),
+    wrongCodes: () => ({ subject: 'Quelqu’un connaît peut-être ton mot de passe', text: 'Quelqu’un a saisi correctement ton mot de passe, puis plusieurs codes faux, avec un navigateur inconnu ici. Personne n’est entré.\n\nCe n’était pas toi ? Alors quelqu’un connaît ton mot de passe. Change-le maintenant.' }),
+    newCodes: () => ({ subject: 'Nouveaux codes de secours', text: 'De nouveaux codes de secours ont été créés pour ton accès à Rappenspalter. Les anciens ne sont plus valables.\n\nCe n’était pas toi ? Change ton mot de passe maintenant.' }),
   },
 }
 export type MailKind = keyof Texts
