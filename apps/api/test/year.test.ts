@@ -79,7 +79,7 @@ describe('the year', () => {
     const ids = (await home.lea.get('/transactions')).body.rows.map((r: any) => r.id)
     const travel = await home.categoryId('travel')
     await home.lea.send('post', '/transactions/category', { ids, categoryId: travel, scope: 'one' })
-    expect((await year()).changes).toEqual({ months: 3, changes: [{ categoryId: travel, actual: 90_030, before: 30_030, difference: 60_000 }] })
+    expect((await year()).changes).toEqual({ months: 3, changes: [{ categoryId: travel, actual: 90_030, before: 30_030, difference: 60_000 }], unsorted: 0 })
     expect((await year('2025')).changes).toBeNull()
   })
 
@@ -123,6 +123,25 @@ describe('the year', () => {
     expect((await year()).worth).toEqual([{ merchantName: 'Tibits', verdict: 'keep', spent: 14_510 }])
     expect((await year('2025')).worth).toEqual([{ merchantName: 'Starbucks', verdict: 'cut', spent: 4_010 }])
     expect((await year('2026', home.marco)).worth).toEqual((await year()).worth)
+  })
+
+  it('counts only the spending parts of a split row as worth it', async () => {
+    await home.importCsv(home.lea, 'lea', [1, 2, 3, 4].map((d) => row(`2026-10-0${d}`, -2_000 - d, 'TIBITS')))
+    const rows = (await home.lea.get('/transactions')).body.rows as { id: string; amount: number }[]
+    await checkIn('2026-10', rows.map((r): [string, number, number] => [r.id, 2, 2]))
+    const split = rows.find((r) => r.amount === -2_004)!
+    const parts = [{ amount: -1_500, categoryId: await home.categoryId('restaurants') }, { amount: -504, categoryId: await home.categoryId('invested') }]
+    expect((await home.lea.send('put', `/transactions/${split.id}/splits`, parts)).status).toBeLessThan(300)
+    expect((await year()).worth).toEqual([{ merchantName: 'Tibits', verdict: 'keep', spent: 7_506 }])
+  })
+
+  it('counts a check-in of December for its year, also when it was finished in January', async () => {
+    await home.importCsv(home.lea, 'lea', [...[1, 2, 3, 4].map((d) => row(`2025-12-0${d}`, -2_000 - d, 'TIBITS')), row('2026-02-01', -1_000, 'TIBITS')])
+    const rows = (await home.lea.get('/transactions')).body.rows as { id: string; date: string }[]
+    await checkIn('2025-12', rows.filter((r) => r.date.startsWith('2025')).map((r): [string, number, number] => [r.id, 0, 0]))
+    await world.prisma.checkIn.updateMany({ data: { ratedAt: new Date('2026-01-04T10:00:00Z') } })
+    expect((await year('2025')).worth).toEqual([{ merchantName: 'Tibits', verdict: 'cut', spent: 8_010 }])
+    expect((await year()).worth).toEqual([])
   })
 
   it('counts the whole run of a proven experiment in the year it ended', async () => {

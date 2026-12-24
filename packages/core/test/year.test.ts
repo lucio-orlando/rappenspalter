@@ -28,7 +28,13 @@ describe('what changed against the year before', () => {
     expect(changes([
       row('2025-09', 'travel', 100), row('2025-12', 'travel', 5000),
       row('2026-03', 'travel', 7000), row('2026-09', 'travel', 400),
-    ], '2025-09')).toEqual({ months: 3, changes: [{ categoryId: 'travel', actual: 40_000, before: 10_000, difference: 30_000 }] })
+    ], '2025-09')).toEqual({ months: 3, changes: [{ categoryId: 'travel', actual: 40_000, before: 10_000, difference: 30_000 }], unsorted: 0 })
+  })
+
+  it('says how much of the compared months is not sorted, in either year', () => {
+    const open = (month: string, francs: number) => ({ ...row(month, 'x', francs), splits: [{ categoryId: null, amount: -francs * 100 }] })
+    const rows = [open('2025-10', 30), open('2026-10', 50), open('2025-06', 700), open('2026-03', 900), open('2026-09', -20), { ...open('2026-11', 400), kind: 'TRANSFER' as const }]
+    expect(changes(rows, '2025-09')?.unsorted).toBe(8_000)
   })
 
   it('leaves out a month without any row in one of the years', () => {

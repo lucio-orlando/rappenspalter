@@ -48,13 +48,14 @@ test('it says when there is nothing to compare', async ({ guest }) => {
   const categories = await get<{ id: string; name: string; key: string }[]>(guest, 'categories')
   const [first, second] = ['travel', 'groceries'].map((key) => categories.find((c) => c.key === key)!)
   const year = await get<YearDto>(guest, 'years/2026')
-  const changes = { months: 5, changes: [{ categoryId: first!.id, actual: 320_000, before: 200_000, difference: 120_000 }, { categoryId: second!.id, actual: 400_000, before: 460_000, difference: -60_000 }] }
+  const changes = { months: 5, changes: [{ categoryId: first!.id, actual: 320_000, before: 200_000, difference: 120_000 }, { categoryId: second!.id, actual: 400_000, before: 460_000, difference: -60_000 }], unsorted: 34_000 }
   await guest.route('**/api/years/2026', (route) => route.fulfill({ json: { ...year, changes, totals: { ...year.totals, kept: -250_000 } } }))
   await guest.reload()
   await expect(section(guest, 'What changed')).toContainText('Compared with 2025, over the 5 months both years have')
   await expect(section(guest, 'What changed').getByRole('listitem').first()).toContainText(`${first!.name} CHF 1’200 more`)
   await expect(section(guest, 'What changed').getByRole('listitem').last()).toContainText(`${second!.name} CHF 600 less`)
   await expect(title(guest)).toContainText('You spent CHF 2’500 more than came in')
+  await expect(section(guest, 'What changed')).toContainText('CHF 340 from the compared months is in no category yet')
   await look(guest, 'year with changes and a minus')
 })
 

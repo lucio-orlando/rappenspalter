@@ -95,6 +95,7 @@ export const t: Words = {
     months: 'Mes a mes',
     compared: (months, before) => `Comparado con ${before}, en los ${months} meses que tienen los dos años`,
     nothingToCompare: 'Todavía no hay nada que comparar: hacen falta tres meses que tengan los dos años.',
+    unsorted: (amount) => `${chf(amount)} de los meses comparados aún no están en ninguna categoría, así que esto todavía puede cambiar.`,
     nothingChanged: (before) => `Comparado con ${before}, poco ha cambiado.`,
     was: (actual, before, prior) => `${chf(actual)}, en ${before} fueron ${chf(prior)}`,
     worth: 'Lo que mereció la pena', worthAside: 'Tiendas que habéis valorado los dos', worthNone: 'En los balances de este año ninguna tienda tiene suficientes respuestas de los dos.',

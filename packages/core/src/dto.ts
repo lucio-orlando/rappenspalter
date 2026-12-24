@@ -154,7 +154,7 @@ export interface YearDto {
   months: MonthTotals[]
   totals: { income: number; spending: number; kept: number; invested: number }
   /** Against the year before. Null when the two have fewer than 3 months in common. */
-  changes: { months: number; changes: YearChange[] } | null
+  changes: { months: number; changes: YearChange[]; unsorted: number } | null
   worth: { merchantName: string; verdict: Verdict; spent: number }[]
   /** Net of experiments whose last measured month is in this year. */
   proven: number

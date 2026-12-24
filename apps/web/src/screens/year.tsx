@@ -138,6 +138,7 @@ function Changes({ data: { year, changes } }: { data: YearDto }) {
           </ul>
         </>
       )}
+      {changes !== null && changes.unsorted > 0 && <p className="mt-4 text-quiet">{y.unsorted(changes.unsorted)}</p>}
     </Section>
   )
 }
@@ -150,8 +151,8 @@ function Worth({ data: { worth } }: { data: YearDto }) {
         <p className="text-quiet">{y.worthNone}</p>
       ) : (
         <ul className="border-t border-rule">
-          {worth.map((w) => (
-            <li key={w.merchantName} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 border-b border-rule py-3">
+          {worth.map((w, i) => (
+            <li key={i} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 border-b border-rule py-3">
               <span className="min-w-0 font-semibold break-words">{w.merchantName}</span>
               <Money amount={w.spent} className="text-right" />
               <span className={cx('col-span-2', w.verdict === 'cut' ? 'text-ochre' : w.verdict === 'keep' ? 'text-green' : 'text-quiet')}>{t.checkIn.verdict[w.verdict]}</span>

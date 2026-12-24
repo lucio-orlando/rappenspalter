@@ -94,6 +94,7 @@ export const t = {
     months: 'Month by month',
     compared: (months: number, before: string) => `Compared with ${before}, over the ${months} months both years have`,
     nothingToCompare: 'There is nothing to compare with yet: it takes three months that both years have.',
+    unsorted: (amount: number) => `${chf(amount)} from the compared months is in no category yet, so this can still change.`,
     nothingChanged: (before: string) => `Nothing changed much compared with ${before}.`,
     was: (actual: number, before: string, prior: number) => `${chf(actual)}, in ${before} ${chf(prior)}`,
     worth: 'What was worth it', worthAside: 'Shops you both rated', worthNone: 'No shop has enough answers from both of you in this year’s check-ins.',
