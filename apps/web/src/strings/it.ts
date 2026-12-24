@@ -224,7 +224,7 @@ export const t: Words = {
   },
 
   limits: {
-    set: 'Imposta limiti', title: 'Limiti', lead: 'Un importo al mese per le spese flessibili, uguale per tutti e due. Le spese private non contano. Un campo vuoto vuol dire nessun limite.',
+    set: 'Imposta limiti', title: 'Limiti', lead: 'Un importo al mese per le spese flessibili, uguale per voi due. Le spese private non contano. Un campo vuoto vuol dire nessun limite.',
     usual: (amount) => `Di solito ${chf(amount)}`, bad: 'Scrivi un importo o lascia vuoto.', saved: 'Limiti salvati.',
     of: (name, spent, limit) => `${name}: ${chf(spent)} di ${chf(limit)}`,
     over: (name, amount) => `${name}: ${amount} oltre il limite`,

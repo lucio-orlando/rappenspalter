@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, inspect, layout, PHONE, sample, test } from './people.ts'
+import { expect, inspect, layout, PHONE, sample, settled, test } from './people.ts'
 
 const headers = { 'x-rappen': '1' }
 interface Category { id: string; key: string; name: string; limit: number | null }
@@ -156,4 +156,47 @@ test('what was saved stays when a later one fails, and trying again finishes', a
   // Undo goes back to what was there when the window opened, for both.
   await lea.getByRole('button', { name: 'Undo' }).click()
   await expect.poll(async () => [(await category(lea, 'transport')).limit, (await category(lea, 'travel')).limit]).toEqual([null, null])
+})
+
+test('Undo leaves alone what this window never sent', async ({ lea, marco, problems }) => {
+  const [transport, travel] = [await category(lea, 'transport'), await category(lea, 'travel')]
+  await lea.goto('/month/2026-11')
+  const dialog = await open(lea)
+  await dialog.getByLabel(transport.name, { exact: true }).fill('300')
+  await dialog.getByLabel(travel.name, { exact: true }).fill('200')
+  await lea.route(`**/api/categories/${transport.id}/limit`, (route) => route.fulfill({ status: 500, json: { code: 'unexpected' } }))
+  try {
+    // Marco has the same idea for one of them, before anything of Lea's has arrived.
+    await put(marco, travel.id, 20_000)
+    await dialog.getByRole('button', { name: 'Save' }).click()
+    await expect(lea.getByText('Something broke on our side.')).toBeVisible()
+    expect(problems.splice(0).join()).toContain('500')
+    await lea.unroute(`**/api/categories/${transport.id}/limit`)
+    await dialog.getByRole('button', { name: 'Save' }).click()
+    await expect(dialog).toBeHidden()
+    await lea.getByRole('button', { name: 'Undo' }).click()
+    await expect.poll(async () => (await category(lea, 'transport')).limit).toBeNull()
+    await settled(lea)
+    expect((await category(lea, 'travel')).limit).toBe(20_000)
+  } finally {
+    for (const c of [transport, travel]) await put(lea, c.id, c.limit)
+  }
+})
+
+test('the month behind the window shows what was saved before one failed', async ({ lea, problems }) => {
+  const [shopping, travel] = [await category(lea, 'shopping'), await category(lea, 'travel')]
+  await lea.goto('/month/2026-11')
+  const dialog = await open(lea)
+  await dialog.getByLabel(shopping.name, { exact: true }).fill('100')
+  await dialog.getByLabel(travel.name, { exact: true }).fill('200')
+  await lea.route(`**/api/categories/${travel.id}/limit`, (route) => route.fulfill({ status: 500, json: { code: 'unexpected' } }))
+  try {
+    await dialog.getByRole('button', { name: 'Save' }).click()
+    await expect(lea.getByText('Something broke on our side.')).toBeVisible()
+    expect(problems.splice(0).join()).toContain('500')
+    await lea.keyboard.press('Escape')
+    await expect(lines(lea)).toContainText(shopping.name)
+  } finally {
+    await put(lea, shopping.id, shopping.limit)
+  }
 })

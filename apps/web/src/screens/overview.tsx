@@ -284,7 +284,7 @@ function TightLimits({ data: { limits, month } }: { data: OverviewDto }) {
         const over = x.spent - x.limit
         return (
           <li key={x.categoryId}>
-            <Link to="/rows" search={{ month, category: x.categoryId }} className={cx('inline-flex min-h-11 items-center underline decoration-edge underline-offset-4 hover:decoration-ink', x.state === 'over' && 'font-semibold text-ochre')}>
+            <Link to="/rows" search={{ month, category: x.categoryId }} className={cx('inline-flex min-h-11 items-center py-2 leading-snug underline decoration-edge underline-offset-4 hover:decoration-ink', x.state === 'over' && 'font-semibold text-ochre')}>
               {/* Less than a franc over must not read as nothing. */}
               <span>{x.state === 'over' ? l.over(name(x.categoryId), over < 100 ? chfExact(over) : chf(over)) : l.of(name(x.categoryId), x.spent, x.limit)}</span>
             </Link>

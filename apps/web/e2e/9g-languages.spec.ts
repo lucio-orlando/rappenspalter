@@ -108,6 +108,15 @@ for (const [language, { t }] of Object.entries(WORDS)) {
         await guest.goto('/month/2026-11')
         await guest.getByRole('button', { name: t.limits.set }).click()
         found.push(...(await everySize(guest, 'limits')))
+        // A month that is close to one limit and over the others, with the largest amounts.
+        await guest.keyboard.press('Escape')
+        const { breakdown, ...rest } = (await (await guest.request.get('/api/overview/2026-11')).json()) as { breakdown: { categoryId: string; amount: number }[] }
+        const limits = breakdown.filter((b) => b.amount > 0).map((b, i) => ({ categoryId: b.categoryId, spent: b.amount, limit: i % 2 ? 100 : b.amount + 100, state: i % 2 ? 'over' : 'tight' }))
+        await guest.route('**/api/overview/2026-11', (route) => route.fulfill({ json: { ...rest, breakdown, limits } }))
+        await guest.goto('/month/2026-11')
+        await expect(guest.getByRole('list', { name: t.limits.title }).getByRole('listitem')).toHaveCount(limits.length)
+        found.push(...(await everySize(guest, 'month close to limits')))
+        await guest.unroute('**/api/overview/2026-11')
         await guest.goto('/bills')
         await guest.getByRole('button', { name: new RegExp(`^${t.bills.letter}`) }).click()
         found.push(...(await everySize(guest, 'letter')))
