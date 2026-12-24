@@ -100,3 +100,40 @@ it('lets many households change something at the same moment', async () => {
   const work = (id: string) => world.prisma.exclusively(id, () => world.prisma.$transaction((tx) => tx.household.count({ where: { id } })))
   expect(await Promise.all(ids.map(work))).toEqual(ids.map(() => 1))
 }, 30_000)
+
+describe('one answer for a shop, with single rows that go elsewhere', () => {
+  const pay = (amount: number, day: string) => row(`2026-11-${day}`, amount, 'ZWIEBELFISCH HALDER')
+  const rows = async (who = home.lea) => (await who.get('/transactions')).body.rows as any[]
+  const placed = async () => Object.fromEntries((await rows()).map((r) => [r.amount, [r.splits[0].categoryId, r.splits[0].source]]))
+  const start = async () => {
+    await home.importCamt([pay(-1000, '01'), pay(-2000, '02'), pay(-3000, '03')])
+    const [group] = (await home.lea.get('/review')).body.groups
+    expect(group.rows).toHaveLength(3)
+    const idOf = (amount: number) => group.rows.find((r: any) => r.amount === amount).id as string
+    return { ids: [idOf(-1000), idOf(-2000)], odd: idOf(-3000), groceries: await home.categoryId('groceries'), gifts: await home.categoryId('gifts') }
+  }
+
+  it('saves both at once, learns only the answer for the shop, and takes both back together', async () => {
+    const { ids, odd, groceries, gifts } = await start()
+    const { status, body } = await home.lea.send('post', '/transactions/category', { ids, categoryId: groceries, scope: 'always', apart: [{ id: odd, categoryId: gifts }] })
+    expect([status, body.changed]).toEqual([200, 3])
+    expect(await placed()).toEqual({ [-1000]: [groceries, 'MANUAL'], [-2000]: [groceries, 'MANUAL'], [-3000]: [gifts, 'MANUAL'] })
+    await home.importCamt([pay(-3000, '20')])
+    expect((await rows()).filter((r) => r.amount === -3000).map((r) => r.splits[0].categoryId).sort()).toEqual([gifts, groceries].sort())
+    expect((await home.lea.send('post', '/transactions/undo', body.undo)).status).toBe(204)
+    expect((await rows()).filter((r) => [...ids, odd].includes(r.id)).map((r) => r.splits[0].categoryId)).toEqual([null, null, null])
+  })
+
+  it('refuses a row that is named twice, and does nothing at all when one of them cannot be seen', async () => {
+    const { ids, odd, groceries, gifts } = await start()
+    const send = async (apart: unknown) => (await home.lea.send('post', '/transactions/category', { ids, categoryId: groceries, scope: 'always', apart })).status
+    expect(await send([{ id: ids[0], categoryId: gifts }])).toBe(400)
+    expect(await send([{ id: odd, categoryId: gifts }, { id: odd, categoryId: groceries }])).toBe(400)
+    await home.importCsv(home.marco, 'marco', [row('2026-11-05', -7700, 'BIJOUTERIE HALDER')])
+    const hidden = (await rows(home.marco)).find((r) => r.amount === -7700).id
+    await home.marco.send('post', '/transactions/visibility', { ids: [hidden], visibility: 'HIDDEN' })
+    expect(await send([{ id: hidden, categoryId: gifts }])).toBe(404)
+    expect(await send([{ id: odd, categoryId: '00000000-0000-4000-8000-000000000000' }])).toBe(404)
+    expect((await rows()).map((r) => r.splits[0].categoryId)).toEqual([null, null, null])
+  })
+})

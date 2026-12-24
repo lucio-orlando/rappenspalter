@@ -343,6 +343,7 @@ export const t: Words = {
     title: 'Prüfen', left: (n) => `noch ${n}`, group: (n, total) => `${rows(n)}, ${chfExact(total)}`,
     question: 'Was war das?', accept: (category) => `${category} übernehmen`, pick: 'Kategorie wählen', otherLabel: 'Alle Kategorien', more: 'Genauer', parts: 'Genauer, wenn du magst',
     always: (name) => `Für ${name} merken`, alwaysHint: (past) => (past ? `Ändert auch ${count(past, 'frühere Buchung', 'frühere Buchungen')}.` : 'Nächstes Mal ordnet es sich von selbst ein.'),
+    apartHint: 'Ist eine davon etwas anderes? Wähl sie aus.', apart: (n) => `${rows(n)} mit eigener Kategorie.`, acceptApart: 'Übernehmen', onlyRow: (date, amount) => `Nur für ${day(date)}, ${chfExact(amount)}`, withOthers: 'Gleich wie die anderen',
     split: 'Aufteilen', privacy: 'Privatsphäre', transfer: 'Es ist ein Übertrag', undo: 'Rückgängig', help: 'Tasten', skip: 'Später', actions: 'Mehr für diese Gruppe',
     progress: (done, total) => `${done} von ${total} Buchungen erledigt`,
     transferQuestion: 'Welche ist die andere Hälfte?', transferLead: (amount) => `${chfExact(amount)} gingen von einem Konto weg und kamen auf einem anderen an. Zwei Eingänge passen.`, noneOfThese: 'Keine davon',

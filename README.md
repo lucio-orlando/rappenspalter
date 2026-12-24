@@ -40,7 +40,7 @@ The app knows many more shops now. For bookings from before, open Review or Cate
 ## What it does
 
 - **Month:** what you kept, where it went, and what changed.
-- **Import and Review:** files from the bank, most shops sorted by themselves, the rest asked once.
+- **Import and Review:** files from the bank, most shops sorted by themselves, the rest asked once per shop. A single row can get another category.
 - **Check-in:** what was worth it, and one goal for next month.
 - **Tags** (under Spending): what a holiday cost in all, across categories, also tagged afterwards.
 - **Limits** (on Month): a monthly amount for flexible costs, mentioned only when it gets tight.

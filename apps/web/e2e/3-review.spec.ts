@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
-import type { ReviewDto } from '@rappen/core'
-import { expect, headers, inspect, mainOption, PHONE, pickCategory, settled, test } from './people.ts'
+import type { ReviewDto, RowDto } from '@rappen/core'
+import { expect, get, headers, inspect, mainOption, PHONE, pickCategory, settled, test } from './people.ts'
 
 test('a hidden row is gone for the partner and comes back when shared', async ({ lea, marco }) => {
   await lea.goto('/rows?q=Kitag')
@@ -86,6 +86,70 @@ test('review offers every category, and then its subcategories, but asks for nei
   await expect(heading).not.toHaveText(name)
   await lea.getByRole('button', { name: 'Undo' }).first().click()
   await expect(heading).toHaveText(name)
+})
+
+/** The first shop with several rows, reached with the arrow. */
+async function toSeveral(page: Page) {
+  await page.goto('/review')
+  await settled(page)
+  const { groups } = await get<ReviewDto>(page, 'review')
+  const at = groups.findIndex((g) => g.rows.length > 1)
+  expect(at).toBeGreaterThanOrEqual(0)
+  for (let i = 0; i < at; i++) await page.keyboard.press('ArrowRight')
+  const group = groups[at]!
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText(group.merchantName)
+  return { group, list: page.getByRole('region', { name: group.merchantName }).getByRole('button') }
+}
+
+test('one answer for all rows of a shop, and another one for a single row', async ({ lea }) => {
+  const { group, list } = await toSeveral(lea)
+  const heading = lea.getByRole('heading', { level: 2 })
+  await expect(list).toHaveCount(group.rows.length)
+  await expect(lea.getByText('Is one of them something else? Select it.')).toBeVisible()
+  await pickCategory(list.first(), 'Gifts')
+  await expect(list.first()).toContainText('Gifts')
+  await expect(list.first()).toBeFocused()
+  await expect(list.nth(1)).not.toContainText('Gifts')
+  await expect(lea.getByText('1 row has its own category.')).toBeVisible()
+  // Gone with the others again, and once more elsewhere.
+  await list.first().click()
+  await expect(lea.getByRole('dialog')).toContainText('Only for')
+  await inspect(lea, 'a category for one row')
+  await lea.getByRole('button', { name: 'Same as the others' }).click()
+  await expect(list.first()).not.toContainText('Gifts')
+  await pickCategory(list.first(), 'Gifts')
+  for (const width of [360, 1440]) {
+    await lea.setViewportSize({ width, height: 800 })
+    await inspect(lea, `review with a row that goes elsewhere, at ${width}`)
+  }
+  await lea.getByRole('button', { name: 'All categories' }).click()
+  await mainOption(lea.getByRole('dialog'), 'Travel').click()
+  await lea.getByRole('dialog').getByRole('option').first().click()
+  const sent = lea.waitForRequest('**/api/transactions/category')
+  await lea.getByRole('button', { name: 'Accept Travel', exact: true }).click()
+  const ids = group.rows.map((r) => r.id)
+  expect((await sent).postDataJSON()).toMatchObject({ ids: ids.slice(1), scope: 'always', apart: [{ id: ids[0] }] })
+  await expect(heading).not.toHaveText(group.merchantName)
+  const keys = new Map((await get<{ id: string; key: string }[]>(lea, 'categories')).map((c) => [c.id, c.key]))
+  const categoryOf = async (id: string) => (await get<RowDto>(lea, `transactions/${id}`)).splits[0]!.categoryId
+  await expect.poll(async () => Promise.all(ids.map(async (id) => keys.get((await categoryOf(id)) ?? '')))).toEqual(['gifts', ...ids.slice(1).map(() => 'travel')])
+  // One Undo takes back both, and what was chosen for the single row is still there.
+  await lea.getByRole('button', { name: 'Undo' }).first().click()
+  await expect(heading).toHaveText(group.merchantName)
+  await expect(list.first()).toContainText('Gifts')
+  await expect.poll(() => categoryOf(ids[0]!)).toBeNull()
+})
+
+test('a category for every single row needs no answer for the shop, and teaches nothing', async ({ lea }) => {
+  const { group, list } = await toSeveral(lea)
+  for (let i = 0; i < group.rows.length; i++) await pickCategory(list.nth(i), i % 2 ? 'Gifts' : 'Travel')
+  await expect(lea.getByRole('checkbox', { name: /^Remember for/ })).toHaveCount(0)
+  const sent = lea.waitForRequest('**/api/transactions/category')
+  await lea.getByRole('button', { name: 'Accept', exact: true }).click()
+  expect((await sent).postDataJSON()).toMatchObject({ ids: [group.rows[0]!.id], scope: 'one' })
+  await expect(lea.getByRole('heading', { level: 2 })).not.toHaveText(group.merchantName)
+  await lea.getByRole('button', { name: 'Undo' }).first().click()
+  await expect(lea.getByRole('heading', { level: 2 })).toHaveText(group.merchantName)
 })
 
 /** The first question comes with this proposal. */

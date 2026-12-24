@@ -36,6 +36,8 @@ export function useReview() {
   const [skipped, setSkipped] = useState<Item[]>([])
   const [started] = useState(() => Date.now())
   const [seconds, setSeconds] = useState<number | null>(null)
+  /** Rows that go somewhere else than the rest of their group. Kept here, so that Later and Undo bring them back. */
+  const [apart, setApart] = useState<ReadonlyMap<string, string>>(new Map())
   const line = useRef<Promise<unknown>>(Promise.resolve())
   const checking = useRef(false)
   const putOff = useRef(skipped)
@@ -114,9 +116,23 @@ export function useReview() {
     /** Every question is answered, and the server is asked whether that left a new one. */
     checking: empty && steps.length > 0 && seconds === null,
 
-    accept: (item: Item & { type: 'group' }, categoryId: string, always: boolean) => {
-      const learned = always && item.group.merchantId !== null
-      finish(item, learned, undoable(() => api.post<ChangedDto>('/transactions/category', { ids: item.group.rows.map((r) => r.id), categoryId, scope: learned ? 'always' : 'one' })))
+    apart,
+    /** Null goes with the others again. */
+    setApart: (rowId: string, categoryId: string | null) =>
+      setApart((all) => {
+        const next = new Map(all)
+        if (categoryId) next.set(rowId, categoryId)
+        else next.delete(rowId)
+        return next
+      }),
+    /** Null when every row has a category of its own: then there is nothing to remember for the shop. */
+    accept: (item: Item & { type: 'group' }, categoryId: string | null, always: boolean) => {
+      const own = item.group.rows.flatMap(({ id }) => (apart.has(id) ? [{ id, categoryId: apart.get(id)! }] : []))
+      const rest = item.group.rows.filter(({ id }) => !apart.has(id)).map(({ id }) => id)
+      const [first, ...others] = own
+      const learned = always && rest.length > 0 && item.group.merchantId !== null
+      const command = rest.length ? { ids: rest, categoryId, apart: own } : { ids: [first!.id], categoryId: first!.categoryId, apart: others }
+      finish(item, learned, undoable(() => api.post<ChangedDto>('/transactions/category', { ...command, scope: learned ? 'always' : 'one' })))
     },
     split: (item: Item & { type: 'group' }, row: RowDto, splits: { amount: number; categoryId: string }[]) => {
       const rest = item.group.rows.filter((r) => r.id !== row.id)

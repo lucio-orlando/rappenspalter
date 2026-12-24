@@ -356,6 +356,7 @@ export const written: Words = {
     title: 'Trier', left: (n) => `encore ${n}`, group: (n, total) => `${rows(n)}, ${chfExact(total)}`,
     question: 'C’était quoi ?', accept: (category) => `Accepter ${category}`, pick: 'Choisir une catégorie', otherLabel: 'Toutes les catégories', more: 'Plus précis', parts: 'Plus précisément, si tu veux',
     always: (name) => `Retenir pour ${name}`, alwaysHint: (past) => (past ? `Change aussi ${count(past, 'écriture passée', 'écritures passées')}.` : 'La prochaine fois, cela se classe tout seul.'),
+    apartHint: 'L’une d’elles est autre chose ? Choisis-la.', apart: (n) => `${rows(n)} avec une catégorie à part.`, acceptApart: 'Accepter', onlyRow: (date, amount) => `Seulement pour ${day(date)}, ${chfExact(amount)}`, withOthers: 'Comme les autres',
     split: 'Diviser', privacy: 'Confidentialité', transfer: 'C’est un transfert', undo: 'Annuler', help: 'Touches', skip: 'Plus tard', actions: 'Plus pour ce groupe',
     progress: (done, total) => `${done} écritures sur ${total} terminées`,
     transferQuestion: 'Laquelle est l’autre moitié ?', transferLead: (amount) => `${chfExact(amount)} ont quitté un compte et sont arrivés sur un autre. Deux entrées correspondent.`, noneOfThese: 'Aucune des deux',

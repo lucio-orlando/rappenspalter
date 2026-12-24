@@ -93,7 +93,8 @@ function Group({ item, review }: { item: GroupItem; review: ReturnType<typeof us
   // Up to thirteen subcategories only come when somebody asks for them: a proposal is accepted as it is.
   const [exact, setExact] = useState(false)
   const [always, setAlways] = useState(true)
-  const [dialog, setDialog] = useState<'split' | 'privacy' | 'categories' | null>(null)
+  const [dialog, setDialog] = useState<'split' | 'privacy' | 'categories' | 'row' | null>(null)
+  const [openRow, setOpenRow] = useState<RowDto>(group.rows[0]!)
   const [splitRow, setSplitRow] = useState<RowDto>(group.rows[0]!)
   const canHide = group.rows.every((row) => row.canHide)
   const visibility = group.rows[0]!.visibility
@@ -119,7 +120,12 @@ function Group({ item, review }: { item: GroupItem; review: ReturnType<typeof us
     // So that the next Enter accepts, as after the picker.
     if (id !== picked) acceptButton.current?.focus({ preventScroll: true })
   }
-  const accept = () => picked && review.accept(item, picked, always)
+  // Mostly a shop is one thing. A single row can still go elsewhere.
+  const several = group.rows.length > 1
+  const away = group.rows.filter((row) => review.apart.has(row.id)).length
+  const allApart = away === group.rows.length
+  const ready = allApart || picked !== null
+  const accept = () => ready && review.accept(item, picked, always)
   const moreButton = useRef<HTMLButtonElement>(null)
   /** The marked one keeps its subcategory. What goes away with the old choice hands the focus on. */
   const choose = (id: string) => {
@@ -151,18 +157,36 @@ function Group({ item, review }: { item: GroupItem; review: ReturnType<typeof us
       <section aria-label={group.merchantName}>
         <h2 ref={top} className={cx('scroll-mt-6 font-semibold text-balance', shopSize(group.merchantName, 'text-[clamp(2.250rem,1.6rem+2.6vw,3.500rem)] leading-[1.02] tracking-[-0.03em]'))}>{group.merchantName}</h2>
         <p className="mt-2 text-lead text-quiet">{r.group(group.rows.length, group.total)}</p>
-        <ul className="mt-4 max-h-[8.400rem] overflow-y-auto md:mt-5 md:max-h-72 border-t border-rule" tabIndex={group.rows.length > 1 ? 0 : undefined}>
-          {group.rows.map((row) => (
-            <li key={row.id} className="grid grid-cols-[4rem_1fr_auto] gap-x-3 border-b border-rule py-2.5">
-              <span className="text-quiet">{dayShort(row.date)}</span>
-              <span className="min-w-0">
-                <span className="block text-small text-quiet">{row.text}</span>
-                <span className="hidden text-small text-quiet md:block">{row.accountName}{row.visibility !== 'SHARED' && <span className="text-ink">{` (${t.privacy.mark[row.visibility]})`}</span>}</span>
-              </span>
-              <Money amount={row.amount} exact />
-            </li>
-          ))}
+        <ul className="mt-4 max-h-[10rem] overflow-y-auto md:mt-5 md:max-h-72 border-t border-rule">
+          {group.rows.map((row) => {
+            const own = review.apart.get(row.id)
+            const line = (
+              <>
+                <span className="text-quiet">{dayShort(row.date)}</span>
+                <span className="min-w-0">
+                  <span className="block text-small text-quiet">{row.text}</span>
+                  <span className="hidden text-small text-quiet md:block">{row.accountName}{row.visibility !== 'SHARED' && <span className="text-ink">{` (${t.privacy.mark[row.visibility]})`}</span>}</span>
+                  {own && <span className="block font-semibold text-green">{name(own)}</span>}
+                </span>
+                <Money amount={row.amount} exact />
+              </>
+            )
+            return (
+              <li key={row.id} className="border-b border-rule">
+                {several ? (
+                  <button type="button" aria-haspopup="dialog" onClick={() => { setOpenRow(row); setDialog('row') }}
+                    // Enter that picked something and is still held down must not open the window again.
+                    onKeyDown={(event) => event.repeat && event.key === 'Enter' && event.preventDefault()}
+                    className="grid min-h-11 w-full grid-cols-[4rem_1fr_auto_auto] items-start gap-x-3 py-2.5 text-left transition-colors duration-150 hover:bg-rule/50 focus-visible:-outline-offset-2">
+                    {line}
+                    <svg aria-hidden viewBox="0 0 8 12" className="mt-1.5 h-3 shrink-0 fill-none stroke-quiet stroke-2"><path d="m1.500 1 5 5-5 5" /></svg>
+                  </button>
+                ) : <div className="grid grid-cols-[4rem_1fr_auto] gap-x-3 py-2.5">{line}</div>}
+              </li>
+            )
+          })}
         </ul>
+        {several && <p role="status" className="mt-2 text-small text-quiet">{away ? r.apart(away) : r.apartHint}</p>}
       </section>
 
       <section aria-label={r.question} className="mt-5 md:mt-0">
@@ -210,15 +234,18 @@ function Group({ item, review }: { item: GroupItem; review: ReturnType<typeof us
           event.preventDefault()
           acceptButton.current?.focus()
         }} />
-        <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-3 leading-tight">
-          <input type="checkbox" className="size-5 shrink-0 accent-green" checked={always} onChange={(e) => setAlways(e.target.checked)} />
-          <span>{r.always(group.merchantName)} <span className="block text-small text-quiet">{r.alwaysHint(group.pastRows)}</span></span>
-        </label>
+        {/* With a category for every single row there is nothing to remember. */}
+        {!allApart && (
+          <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-3 leading-tight">
+            <input type="checkbox" className="size-5 shrink-0 accent-green" checked={always} onChange={(e) => setAlways(e.target.checked)} />
+            <span>{r.always(group.merchantName)} <span className="block text-small text-quiet">{r.alwaysHint(group.pastRows)}</span></span>
+          </label>
+        )}
         {/* On a phone the way forward stays under the thumb. */}
         <div className="sticky short:static bottom-[calc(3.550rem+env(safe-area-inset-bottom))] z-10 -mx-5 mt-2 border-t border-rule bg-paper px-5 pt-3 pb-3 md:static md:mx-0 md:mt-3 md:border-0 md:p-0">
           <div className="flex gap-3">
-            <Button ref={acceptButton} kind="primary" className={cx('min-h-14 flex-1 py-2 leading-tight md:min-h-12', name(picked).length < 16 && 'text-lead md:text-body')} disabled={!picked} onClick={accept}>
-              {picked ? r.accept(name(picked)) : r.pick}
+            <Button ref={acceptButton} kind="primary" className={cx('min-h-14 flex-1 py-2 leading-tight md:min-h-12', (allApart || name(picked).length < 16) && 'text-lead md:text-body')} disabled={!ready} onClick={accept}>
+              {allApart ? r.acceptApart : picked ? r.accept(name(picked)) : r.pick}
             </Button>
             <Button className="min-h-14 md:min-h-12" onClick={() => review.skip(item)}>{r.skip}</Button>
           </div>
@@ -230,6 +257,10 @@ function Group({ item, review }: { item: GroupItem; review: ReturnType<typeof us
         </div>
       </section>
 
+      <CategoryPicker open={dialog === 'row'} lead={r.onlyRow(openRow.date, openRow.amount)} value={review.apart.get(openRow.id) ?? picked ?? ''} onClose={() => setDialog(null)}
+        // The choice of the others is no choice of its own.
+        onPick={(id) => review.setApart(openRow.id, id === picked ? null : id)}
+        above={review.apart.has(openRow.id) && <Button className="mb-5 w-full" onClick={() => { review.setApart(openRow.id, null); setDialog(null) }}>{r.withOthers}</Button>} />
       <Dialog open={dialog === 'split'} onClose={() => setDialog(null)} title={t.split.title(group.merchantName)} lead={t.split.of(splitRow.amount)}>
         {group.rows.length > 1 && (
           <div className="mb-5 flex flex-wrap gap-2" role="group" aria-label={t.row.date}>

@@ -64,7 +64,14 @@ const PAID_FOR = { both: 'BOTH', owner: 'OWNER', partner: 'PARTNER' } as const
 const SetPaidFor = z.object({ ids: zIds, paidFor: z.enum(['both', 'owner', 'partner']).nullable() })
 const zVisibility = z.enum(['SHARED', 'TOTAL_ONLY', 'HIDDEN'])
 const zRange = z.object({ min: zRappen.nullable(), max: zRappen.nullable() }).refine(({ min, max }) => min === null || max === null || min <= max)
-const SetCategory = z.object({ ids: zIds, categoryId: zId, scope: z.enum(['one', 'always']), range: zRange.optional() })
+const SetCategory = z.object({
+  ids: zIds,
+  categoryId: zId,
+  scope: z.enum(['one', 'always']),
+  range: zRange.optional(),
+  apart: z.array(z.object({ id: zId, categoryId: zId })).max(500).optional(),
+  // One answer for each row.
+}).refine(({ ids, apart = [] }) => new Set([...ids, ...apart.map((a) => a.id)]).size === new Set(ids).size + apart.length)
 const SetSplits = z.array(z.object({ amount: zRappen, categoryId: zId })).min(1).max(20)
 const SetVisibility = z.object({ ids: zIds, visibility: zVisibility })
 const zMove = z.object({ from: zId.nullable(), source: z.enum(['SHOP', 'NONE']), to: zId, ids: z.array(zId).min(1) })

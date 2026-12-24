@@ -345,6 +345,7 @@ export const t = {
     title: 'Review', left: (n: number) => `${n} to go`, group: (n: number, total: number) => `${count(n, 'row')}, ${chfExact(total)}`,
     question: 'What was this?', accept: (category: string) => `Accept ${category}`, pick: 'Pick a category', otherLabel: 'All categories', more: 'More exactly', parts: 'More exactly, if you like',
     always: (name: string) => `Remember for ${name}`, alwaysHint: (past: number) => (past ? `Also changes ${count(past, 'earlier row')}.` : 'Next time it sorts itself.'),
+    apartHint: 'Is one of them something else? Select it.', apart: (n: number) => `${count(n, 'row')} ${n === 1 ? 'has its' : 'have their'} own category.`, acceptApart: 'Accept', onlyRow: (date: string, amount: number) => `Only for ${day(date)}, ${chfExact(amount)}`, withOthers: 'Same as the others',
     split: 'Split', privacy: 'Privacy', transfer: 'It’s a transfer', undo: 'Undo', help: 'Keys', skip: 'Later', actions: 'More for this group',
     progress: (done: number, total: number) => `${done} of ${total} rows done`,
     transferQuestion: 'Which one is the other half?', transferLead: (amount: number) => `${chfExact(amount)} left one account and arrived in another. Two arrivals fit.`, noneOfThese: 'None of these',

@@ -347,6 +347,7 @@ export const t: Words = {
     title: 'Ordina', left: (n) => `ancora ${n}`, group: (n, total) => `${rows(n)}, ${chfExact(total)}`,
     question: 'Che cos’era?', accept: (category) => `Conferma ${category}`, pick: 'Scegli una categoria', otherLabel: 'Tutte le categorie', more: 'Più preciso', parts: 'Più preciso, se vuoi',
     always: (name) => `Ricorda per ${name}`, alwaysHint: (past) => (past ? `Cambia anche ${count(past, 'movimento passato', 'movimenti passati')}.` : 'La prossima volta si assegna da solo.'),
+    apartHint: 'Uno di questi è qualcos’altro? Selezionalo.', apart: (n) => `${rows(n)} con una categoria a parte.`, acceptApart: 'Conferma', onlyRow: (date, amount) => `Solo per ${day(date)}, ${chfExact(amount)}`, withOthers: 'Come gli altri',
     split: 'Dividi', privacy: 'Privacy', transfer: 'È un trasferimento', undo: 'Annulla', help: 'Tasti', skip: 'Più tardi', actions: 'Altro per questo gruppo',
     progress: (done, total) => `${done} movimenti su ${total} fatti`,
     transferQuestion: 'Qual è l’altra metà?', transferLead: (amount) => `${chfExact(amount)} sono usciti da un conto e arrivati su un altro. Due entrate corrispondono.`, noneOfThese: 'Nessuna di queste',

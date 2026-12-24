@@ -346,6 +346,7 @@ export const t: Words = {
     title: 'Ordenar', left: (n) => `quedan ${n}`, group: (n, total) => `${rows(n)}, ${chfExact(total)}`,
     question: '¿Qué era esto?', accept: (category) => `Aceptar ${category}`, pick: 'Elegir una categoría', otherLabel: 'Todas las categorías', more: 'Más exacto', parts: 'Más exacto, si quieres',
     always: (name) => `Recordar para ${name}`, alwaysHint: (past) => (past ? `También ${past === 1 ? 'cambia' : 'cambian'} ${count(past, 'movimiento anterior', 'movimientos anteriores')}.` : 'La próxima vez se clasifica solo.'),
+    apartHint: '¿Alguno es otra cosa? Selecciónalo.', apart: (n) => `${rows(n)} con categoría propia.`, acceptApart: 'Aceptar', onlyRow: (date, amount) => `Solo para ${day(date)}, ${chfExact(amount)}`, withOthers: 'Como los demás',
     split: 'Dividir', privacy: 'Privacidad', transfer: 'Es un traspaso', undo: 'Deshacer', help: 'Teclas', skip: 'Más tarde', actions: 'Más para este grupo',
     progress: (done, total) => `${done} de ${total} movimientos hechos`,
     transferQuestion: '¿Cuál es la otra mitad?', transferLead: (amount) => `${chfExact(amount)} salieron de una cuenta y llegaron a otra. Encajan dos entradas.`, noneOfThese: 'Ninguna de estas',

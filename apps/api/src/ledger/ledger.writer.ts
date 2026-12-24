@@ -14,6 +14,8 @@ export interface CategoryCommand {
   scope: 'one' | 'always'
   /** Limits the rule to similar amounts, in absolute Rappen. */
   range?: { min: number | null; max: number | null } | undefined
+  /** Rows answered together with these that belong elsewhere. They teach nothing. */
+  apart?: { id: string; categoryId: string }[] | undefined
 }
 
 /** Parts of a purchase are purchases. A part of zero, or one the other way, is a slip of the finger. */
@@ -70,16 +72,19 @@ export class LedgerWriter {
   }
 
   async setCategory(viewer: Viewer, command: CategoryCommand): Promise<ChangedDto> {
+    const elsewhere = new Map(command.apart?.map((a) => [a.id, a.categoryId]))
     const rows = await this.reader.known(viewer, command.ids)
-    await this.categories.check(viewer, [command.categoryId])
-    if (rows.some((r) => r.kind !== 'NORMAL')) throw new AppError('invalid')
+    const apart = elsewhere.size ? await this.reader.known(viewer, [...elsewhere.keys()]) : []
+    await this.categories.check(viewer, [command.categoryId, ...elsewhere.values()])
+    if ([...rows, ...apart].some((r) => r.kind !== 'NORMAL')) throw new AppError('invalid')
     const merchantId = rows[0]!.merchantId
     const always = command.scope === 'always' && merchantId !== null
     if (always && rows.some((r) => r.merchantId !== merchantId)) throw new AppError('invalid')
 
-    const others = always ? await this.ruleTargets(viewer, rows, command.categoryId, command.range) : []
+    const others = always ? (await this.ruleTargets(viewer, rows, command.categoryId, command.range)).filter((r) => !elsewhere.has(r.id)) : []
+    const all = [...rows, ...apart, ...others]
     const ruleId = await this.prisma.$transaction(async (tx) => {
-      await this.lock(tx, [...rows, ...others])
+      await this.lock(tx, all)
       const rule = always
         ? await tx.rule.create({
             data: {
@@ -96,7 +101,7 @@ export class LedgerWriter {
         : null
       const { categoryId } = command
       // What somebody picked is a manual choice, even when it also becomes a rule.
-      for (const row of rows) await this.replaceSplits(tx, row.id, [{ amount: row.amount, categoryId, source: 'MANUAL' }])
+      for (const row of [...rows, ...apart]) await this.replaceSplits(tx, row.id, [{ amount: row.amount, categoryId: elsewhere.get(row.id) ?? categoryId, source: 'MANUAL' }])
       for (const row of others) {
         await this.replaceSplits(tx, row.id, [
           { amount: row.amount, categoryId, source: command.range ? 'RULE_RANGE' : 'RULE', ...(rule ? { ruleId: rule.id } : {}) },
@@ -104,7 +109,7 @@ export class LedgerWriter {
       }
       return rule?.id ?? null
     })
-    return { changed: rows.length + others.length, undo: this.snapshot([...rows, ...others], { ruleId }) }
+    return { changed: all.length, undo: this.snapshot(all, { ruleId }) }
   }
 
   /**
