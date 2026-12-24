@@ -9,7 +9,7 @@ await serve({
   port: 4700,
   pidsKey: 'homePids',
   // Browsers share cookies between ports, so the demo must not log you out here.
-  env: { DEMO_MODE: 'false', COOKIE_NAME: 'rappen_home' },
+  env: { COOKIE_NAME: 'rappen_home' },
   // From now on `pnpm clean` leaves this database alone.
   prepare: () => writeState({ home: true }),
   ready: (address) => `

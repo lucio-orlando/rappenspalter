@@ -1,4 +1,5 @@
 import { type CategoryKey, mainOf } from './categories.js'
+import { cardPayment } from './recognise/card-payment.js'
 
 export type SplitSource = 'MANUAL' | 'RULE_RANGE' | 'RULE' | 'SHOP' | 'NONE'
 
@@ -22,7 +23,7 @@ export interface CategoryChoice {
 
 const hasRange = (rule: CategoryRule) => rule.minAmount !== null || rule.maxAmount !== null
 
-export const ruleMatches = (rule: Pick<CategoryRule, 'merchantId' | 'minAmount' | 'maxAmount' | 'isIncome'>, merchantId: string | null, amount: number): boolean =>
+const ruleMatches = (rule: Pick<CategoryRule, 'merchantId' | 'minAmount' | 'maxAmount' | 'isIncome'>, merchantId: string | null, amount: number): boolean =>
   rule.merchantId === merchantId &&
   (!rule.isIncome || amount > 0) &&
   (rule.minAmount === null || Math.abs(amount) >= rule.minAmount) &&
@@ -46,6 +47,13 @@ export function chooseCategory(
   if (categoryId) return { categoryId, source: 'SHOP', ruleId: null }
   return { categoryId: null, source: 'NONE', ruleId: null }
 }
+
+/** Where the app itself puts a row, for a new one and when old ones are sorted again. Paying the card is neither income nor spending. */
+export const placeOf = (
+  row: { text: string; onCard: boolean } & Parameters<typeof chooseCategory>[0],
+  rules: readonly CategoryRule[],
+  categoryIds: ReadonlyMap<string, string>,
+): CategoryChoice => (cardPayment(row) ? { categoryId: null, source: 'NONE', ruleId: null } : chooseCategory(row, rules, categoryIds))
 
 export const splitsBalance = (amount: number, splits: readonly { amount: number }[]): boolean =>
   splits.length > 0 && splits.every((s) => Number.isSafeInteger(s.amount)) && splits.reduce((n, s) => n + s.amount, 0) === amount

@@ -52,20 +52,20 @@ export const Balance = ({ data, plan, set, mark }: PartProps) => (
 )
 
 /** An amount that may stay empty. What cannot be read counts as empty, and the field says so. */
-export function Amount({ label, hint, amount, onAmount, onUnreadable, mayBeNegative = false, children }: { label: string; hint?: string; amount: number | null; onAmount: (amount: number | null) => void; onUnreadable: (isBad: boolean) => void; mayBeNegative?: boolean; children?: (put: (amount: number) => void) => ReactNode }) {
+export function Amount({ label, hint, amount, onAmount, onUnreadable, mayBeNegative = false, children }: { label: string; hint?: string; amount: number | null; onAmount: (amount: number | null) => void; onUnreadable?: (isBad: boolean) => void; mayBeNegative?: boolean; children?: (put: (amount: number) => void) => ReactNode }) {
   const [isBad, setIsBad] = useState(false)
   const [version, setVersion] = useState(0)
   const report = (next: boolean) => {
     setIsBad(next)
-    onUnreadable(next)
+    onUnreadable?.(next)
   }
   return (
     <>
       <Field label={label} hint={hint} error={isBad ? a.unreadable : null}>
         {(id, note) => (
-          <MoneyInput key={version} id={id} aria-describedby={note} aria-invalid={isBad} amount={amount} onAmount={(next, isEmpty) => {
-            const usable = next !== null && (mayBeNegative || next >= 0) && Math.abs(next) <= 2_000_000_000
-            report(!usable && !isEmpty)
+          <MoneyInput key={version} id={id} aria-describedby={note} aria-invalid={isBad} amount={amount} onAmount={(next) => {
+            const usable = typeof next === 'number' && (mayBeNegative || next >= 0)
+            report(!usable && next !== null)
             onAmount(usable ? next : null)
           }} />
         )}

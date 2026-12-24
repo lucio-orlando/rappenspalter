@@ -129,6 +129,8 @@ function Group({ item, review }: { item: GroupItem; review: ReturnType<typeof us
   }
   // Mostly a shop is one thing. A single row can still go elsewhere.
   const several = group.rows.length > 1
+  // On a phone it stands once, above the rows, when they are all on the same.
+  const accounts = new Set(group.rows.map((row) => row.accountName ?? partner))
   const away = group.rows.filter((row) => review.apart.has(row.id)).length
   const allApart = away === group.rows.length
   const ready = allApart || picked !== null
@@ -167,7 +169,7 @@ function Group({ item, review }: { item: GroupItem; review: ReturnType<typeof us
     <div className="mt-5 animate-enter md:mt-8 md:grid md:grid-cols-2 md:gap-x-14 md:pt-2">
       <section aria-label={group.merchantName}>
         <h2 ref={top} className={cx('scroll-mt-6 font-semibold text-balance', shopSize(group.merchantName, 'text-[clamp(2.250rem,1.6rem+2.6vw,3.500rem)] leading-[1.02] tracking-[-0.03em]'))}>{group.merchantName}</h2>
-        <p className="mt-2 text-lead text-quiet">{r.group(group.rows.length, group.total)}</p>
+        <p className="mt-2 text-lead text-quiet">{r.group(group.rows.length, group.total)}{accounts.size === 1 && <span className="md:hidden">{`, ${[...accounts][0]}`}</span>}</p>
         <ul ref={rowList} className="mt-4 max-h-[12.500rem] overflow-y-auto md:mt-5 md:max-h-72 border-t border-rule">
           {rows.map((row) => {
             const own = review.apart.get(row.id)
@@ -176,7 +178,7 @@ function Group({ item, review }: { item: GroupItem; review: ReturnType<typeof us
                 <span className="text-quiet">{dayShort(row.date)}</span>
                 <span className="min-w-0">
                   <span className="block text-small text-quiet">{row.text}</span>
-                  <span className="hidden text-small text-quiet md:block">{row.accountName}{row.visibility !== 'SHARED' && <span className="text-ink">{` (${t.privacy.mark[row.visibility]})`}</span>}</span>
+                  <span className="hidden text-small text-quiet md:block">{row.accountName ?? partner}{row.visibility !== 'SHARED' && <span className="text-ink">{` (${t.privacy.mark[row.visibility]})`}</span>}</span>
                   {own && <span className="block font-semibold text-green">{name(own)}</span>}
                   {row.tags.length > 0 && (
                     <span className="mt-1 flex flex-wrap gap-1.5">
@@ -202,7 +204,7 @@ function Group({ item, review }: { item: GroupItem; review: ReturnType<typeof us
             )
           })}
         </ul>
-        {several && <p role="status" className="mt-2 text-small text-quiet">{away ? r.apart(away) : r.apartHint}</p>}
+        {several && <p role="status" className={cx('mt-2 text-small text-quiet', !away && 'max-md:hidden')}>{away ? r.apart(away) : r.apartHint}</p>}
       </section>
 
       <section aria-label={r.question} className="mt-5 md:mt-0">
@@ -260,12 +262,13 @@ function Group({ item, review }: { item: GroupItem; review: ReturnType<typeof us
         {/* On a phone the way forward stays under the thumb. */}
         <div className="sticky short:static bottom-[calc(3.550rem+env(safe-area-inset-bottom))] z-10 -mx-5 mt-2 border-t border-rule bg-paper px-5 pt-3 pb-3 md:static md:mx-0 md:mt-3 md:border-0 md:p-0">
           <div className="flex gap-3">
-            <Button ref={acceptButton} kind="primary" className={cx('min-h-14 flex-1 py-2 leading-tight md:min-h-12', (allApart || name(picked).length < 16) && 'text-lead md:text-body')} disabled={!ready} onClick={accept}>
+            <Button ref={acceptButton} kind="primary" className={cx('min-h-14 flex-1 py-2 leading-tight md:min-h-12', (allApart || name(picked).length < 16) && 'text-lead md:text-body')} aria-haspopup={ready ? undefined : 'dialog'} onClick={ready ? accept : () => setDialog('categories')}>
               {allApart ? r.acceptApart : picked ? r.accept(name(picked)) : r.pick}
             </Button>
             <Button className="min-h-14 md:min-h-12" onClick={() => review.skip(item)}>{r.skip}</Button>
           </div>
         </div>
+        {several && !away && <p className="mt-3 text-small text-quiet md:hidden">{r.apartHint}</p>}
         <div className="mt-2 flex flex-wrap items-center gap-x-7 gap-y-1" role="group" aria-label={r.actions}>
           <Button kind="quiet" onClick={() => setDialog('split')}>{r.split}</Button>
           <Button kind="quiet" onClick={() => setDialog('privacy')}>{r.privacy}</Button>

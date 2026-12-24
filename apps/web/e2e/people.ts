@@ -122,6 +122,13 @@ export async function layout(page: Page): Promise<string[]> {
       if (right > clientWidth + 1 || left < -1) problems.add(`"${name(element)}" leaves the window`)
       if (!element.children.length && element.textContent?.trim() && element.scrollWidth > element.clientWidth + 1 && getComputedStyle(element).display !== 'inline') problems.add(`"${name(element)}" is cut off`)
     }
+    // A picture that is larger than its place lies over the words above it.
+    for (const picture of document.querySelectorAll('svg[role=img]')) {
+      if (!drawn(picture)) continue
+      const { top } = picture.getBoundingClientRect()
+      const highest = Math.min(...[...picture.querySelectorAll('rect, text, path')].filter((e) => !e.closest('defs')).map((e) => e.getBoundingClientRect()).filter((r) => r.height > 0).map((r) => r.top))
+      if (top - highest > 4) problems.add(`a picture rises ${Math.round(top - highest)} px above its place`)
+    }
     // Only a word longer than its column may break. Short ones move to the next line as a whole.
     for (const area of document.querySelectorAll('body')) {
       const walker = document.createTreeWalker(area, NodeFilter.SHOW_TEXT)

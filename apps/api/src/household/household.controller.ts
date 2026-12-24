@@ -3,7 +3,7 @@ import { type CategoriesDto, type CategoryDto, type MonthsDto } from '@rappen/co
 import { z } from 'zod'
 import { Exists } from '../common/exists.guard.js'
 import { CurrentViewer, type Viewer } from '../common/viewer.js'
-import { ZodPipe } from '../common/zod.pipe.js'
+import { ZodPipe, zRappen } from '../common/zod.pipe.js'
 import { LedgerReader } from '../ledger/ledger.reader.js'
 import { LedgerWriter } from '../ledger/ledger.writer.js'
 import { CategoriesService } from './categories.service.js'
@@ -25,7 +25,7 @@ const NewCategory = z.union([
 const ChangedRule = z.object({ categoryId: z.uuid() })
 const ChangedCategory = z.object({ name: CategoryName })
 const Hidden = z.object({ hidden: z.boolean() })
-const Limits = z.array(z.object({ id: z.uuid(), amount: z.number().int().min(1).max(2_000_000_000).nullable() })).min(1).max(200)
+const Limits = z.array(z.object({ id: z.uuid(), amount: zRappen.min(1).nullable() })).min(1).max(200)
 
 @Controller()
 export class HouseholdController {

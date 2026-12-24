@@ -367,6 +367,9 @@ test('Undo takes a tag that was made for the row away again, but not one that so
     expect((await lea.request.post(`/api/tags/${id}/rows`, { data: { add: [other.id], remove: [] }, headers })).ok()).toBe(true)
     await lea.getByRole('button', { name: 'Undo' }).click()
     await expect.poll(async () => (await tagged(lea, 'Useful')).count).toBe(1)
+    // The page looks at the tag once more before it is done.
+    await settled(lea)
+    expect((await tagged(lea, 'Useful')).count).toBe(1)
   } finally {
     await lea.request.delete(`/api/tags/${id}`, { headers })
   }

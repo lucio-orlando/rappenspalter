@@ -15,7 +15,14 @@ const row = (accountId: string, amount: number, more: Partial<LedgerRow> & { cat
 }
 const half: ShareRuleInfo = { from: '2026-01-01', userId: 'L', permille: 500 }
 const costs = (rows: LedgerRow[], more: { rules?: ShareRuleInfo[]; settlements?: { fromUserId: string; amount: number }[] } = {}) =>
-  sharedCosts({ rows, categories, ownerOf, people: ['L', 'M'], rules: [half], settlements: [], ...more })
+  all(rows, more).rest
+/** What the balance is made of always adds up to it. */
+const all = (rows: LedgerRow[], more: Parameters<typeof costs>[1] = {}) => {
+  const { owed, ...rest } = sharedCosts({ rows, categories, ownerOf, people: ['L', 'M'], rules: [half], settlements: [], ...more })
+  const back = (more.settlements ?? []).reduce((sum, s) => sum + (s.fromUserId === 'M' ? s.amount : -s.amount), 0)
+  expect(owed.shared + owed.only - back).toBe(rest.balance)
+  return { owed, rest }
+}
 
 describe('who paid what', () => {
   it('shares half each: the one who paid less owes', () => {
@@ -23,6 +30,11 @@ describe('who paid what', () => {
     expect(costs(rows)).toEqual({ balance: 3_000, months: [{ month: '2026-05', paid: [10_000, 4_000], joint: 0 }] })
     // Seen from the other side it is the same number the other way.
     expect(sharedCosts({ rows, categories, ownerOf, people: ['M', 'L'], rules: [half], settlements: [] }).balance).toBe(-3_000)
+  })
+
+  it('says what comes from things for both, and what from things for the other one', () => {
+    const rows = [row('lea', -10_001), row('marco', -4_000), row('lea', -700, { paidFor: 'PARTNER' }), row('marco', -200, { paidFor: 'PARTNER' })]
+    expect(all(rows, { settlements: [{ fromUserId: 'M', amount: 1_000 }] })).toMatchObject({ owed: { shared: 3_001, only: 500 }, rest: { balance: 2_501 } })
   })
 
   it('shares by the stored part of one of them, the other has the rest', () => {

@@ -47,7 +47,7 @@ function percent(permille: number, of: string, people: [Person, Person]): number
   return people[0].id === first ? rounded : 100 - rounded
 }
 
-const OFF: SharedCostsDto = { rule: null, since: null, salaryPercent: null, balance: 0, months: [], settled: [], eachOwn: [] }
+const OFF: SharedCostsDto = { rule: null, since: null, salaryPercent: null, balance: 0, owed: { shared: 0, only: 0 }, months: [], settled: [], eachOwn: [] }
 
 /** Who paid what. Made of shared rows only, so it is the same for both, seen from two sides. */
 @Injectable()
@@ -91,7 +91,7 @@ export class SharedCostsService {
       this.prisma.category.findMany({ where: { householdId, eachOwn: true }, select: { id: true }, orderBy: { position: 'asc' } }),
     ])
     const eachOwn = own.map((c) => c.id)
-    const { balance, months } = sharedCosts({
+    const { balance, owed, months } = sharedCosts({
       rows: view.rows,
       categories: view.categories.map((c) => ({ ...c, eachOwn: eachOwn.includes(c.id) })),
       ownerOf: new Map(accounts.map((a) => [a.id, a.ownerId])),
@@ -104,6 +104,7 @@ export class SharedCostsService {
       since: rules[0]!.from,
       salaryPercent,
       balance,
+      owed,
       months: months.map(({ month, paid, joint }) => ({ month, me: paid[0], partner: paid[1], joint })),
       settled: settlements.map(({ id, date, amount, fromUserId }) => ({ id, date, amount, byMe: fromUserId === me.id })),
       eachOwn,

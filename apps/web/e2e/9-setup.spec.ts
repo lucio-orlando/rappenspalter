@@ -53,6 +53,9 @@ test('a new installation leads two people from nothing to their first month', as
 
   await expect(title(guest)).toHaveText('Which accounts do you use?')
   await guest.getByLabel('Name').fill('Our account')
+  await press(guest, 'Add account')
+  await expect(guest.getByRole('alert')).toHaveText('Choose one.')
+  await guest.getByText('Bank account', { exact: true }).click()
   await guest.getByLabel(/^IBAN/).fill('CH26 0900 0000 0000 0000 2')
   await press(guest, 'Add account')
   await expect(guest.getByText('This IBAN is not complete or has a typing mistake.')).toBeVisible()
@@ -60,6 +63,7 @@ test('a new installation leads two people from nothing to their first month', as
   await press(guest, 'Add account')
   await press(guest, 'Add another account')
   await guest.getByLabel('Name').fill('Wrong one')
+  await guest.getByText('Credit card', { exact: true }).click()
   await guest.getByText('Only me').click()
   await press(guest, 'Add account')
   await press(guest, 'Remove Wrong one')
@@ -145,6 +149,11 @@ test('a new installation leads two people from nothing to their first month', as
   await expect(guest.getByRole('button', { name: /code/ })).toHaveCount(0)
   await press(guest, 'Go to your month')
   await expect(title(guest)).toContainText('CHF')
+  // With a month or two of data the picture stays in its place.
+  for (const width of [360, 768, 1440]) {
+    await guest.setViewportSize({ width, height: 900 })
+    expect(await layout(guest), `the first months at ${width}`).toEqual([])
+  }
   await guest.goto(`${HOME}/ahead`)
   await expect(guest.getByLabel('Net salary, Anna')).toHaveValue('5400.00')
   await expect(guest.getByLabel('Net salary, Ben')).toHaveValue('4000.00')

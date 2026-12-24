@@ -15,14 +15,16 @@ function sessionSecret() {
   return readFileSync(file, 'utf8')
 }
 
-export const apiEnv = (databaseUrl, extra = {}) => ({ DATABASE_URL: databaseUrl, DEMO_MODE: 'true', SESSION_SECRET: sessionSecret(), ...extra })
+/** A demo lets everybody in without a password, so whoever wants one has to say so. */
+export const DEMO = { DEMO_MODE: 'true' }
+export const apiEnv = (databaseUrl, extra = {}) => ({ DATABASE_URL: databaseUrl, DEMO_MODE: 'false', SESSION_SECRET: sessionSecret(), ...extra })
 
 export function migrate(databaseUrl) {
   run(bin('apps/api', 'prisma'), ['migrate', 'deploy'], { cwd: path.join(root, 'apps/api'), env: { DATABASE_URL: databaseUrl }, quiet: true })
 }
 
 export function seed(databaseUrl, flags = [], extra = {}) {
-  return run(process.execPath, ['apps/api/dist/demo/cli.js', ...flags], { env: apiEnv(databaseUrl, extra), quiet: true }).trim()
+  return run(process.execPath, ['apps/api/dist/demo/cli.js', ...flags], { env: apiEnv(databaseUrl, { ...extra, ...DEMO }), quiet: true }).trim()
 }
 
 export async function startStack({ databaseUrl, apiPort, webPort, env = {} }) {
@@ -58,7 +60,7 @@ export async function startTestStack({ name, apiPort, webPort, flags = [], empty
   await ensureDb()
   await dropDatabase(name)
   const { url } = await ensureDb(name)
-  const env = { APP_TODAY: TEST_TODAY, ...(empty ? { DEMO_MODE: 'false' } : {}) }
+  const env = { APP_TODAY: TEST_TODAY, ...(empty ? {} : DEMO) }
   const samples = path.join(dataDir, `${name}-samples`)
   migrate(url)
   if (!empty) seed(url, ['--reset', '--samples', samples, ...flags], env)
@@ -74,7 +76,7 @@ export async function startServerStack({ name, port, host = 'money.localhost' })
   const mailFile = path.join(dataDir, `${name}-mails.json`)
   writeFileSync(mailFile, '[]')
   const mailbox = await startMailbox((mails) => writeFileSync(mailFile, JSON.stringify(mails)))
-  const env = { APP_TODAY: TEST_TODAY, DEMO_MODE: 'false', PUBLIC_URL: `https://${host}:${port}`, SETUP_CODE: 'open-sesame-2026', SMTP_URL: mailbox.url, MAIL_FROM: `Rappenspalter <app@${host}>` }
+  const env = { APP_TODAY: TEST_TODAY, PUBLIC_URL: `https://${host}:${port}`, SETUP_CODE: 'open-sesame-2026', SMTP_URL: mailbox.url, MAIL_FROM: `Rappenspalter <app@${host}>` }
   const stack = await startStack({ databaseUrl: url, webPort: port + 1, apiPort: port + 2, env })
   const [key, cert] = ['key', 'cert'].map((kind) => path.join(dataDir, `test-${kind}.pem`))
   if (!existsSync(cert)) run('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '3650', '-subj', `/CN=${host}`, '-keyout', key, '-out', cert], { quiet: true })

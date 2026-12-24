@@ -6,6 +6,7 @@ import { AuthService } from './auth/auth.service.js'
 import { LoginLog } from './auth/login-log.js'
 import { PasswordResets } from './auth/password-reset.service.js'
 import { LoginRateLimit } from './auth/rate-limit.js'
+import { PasswordProof } from './auth/password-proof.js'
 import { SecondStep } from './auth/second-step.service.js'
 import { Sessions } from './auth/sessions.js'
 import { BillsController } from './bills/bills.controller.js'
@@ -60,7 +61,7 @@ import { TagsService } from './tags/tags.service.js'
 })
 export class CommonModule {}
 
-@Module({ imports: [CommonModule], controllers: [AuthController, SetupController], providers: [AuthService, SetupService, LoginRateLimit, Sessions, SecondStep, PasswordResets, LoginLog, Mailer], exports: [Sessions] })
+@Module({ imports: [CommonModule], controllers: [AuthController, SetupController], providers: [AuthService, SetupService, LoginRateLimit, Sessions, PasswordProof, SecondStep, PasswordResets, LoginLog, Mailer], exports: [Sessions] })
 export class AuthModule {}
 
 @Module({

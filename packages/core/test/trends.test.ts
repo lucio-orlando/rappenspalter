@@ -58,7 +58,7 @@ describe('one category over time', () => {
     expect(of('food')).toEqual({
       categoryId: 'food', months: ['2026-09', '2026-10', '2026-11'], missing: ['2026-09'], amounts: [0, 5_000, 4_500], before: [null, null, 8_000], usual: 4_750, change: null,
       parts: [{ categoryId: 'market', amounts: [0, 5_000, 1_500] }, { categoryId: 'food', amounts: [0, 0, 3_000] }],
-      shops: [{ merchantId: 'Coop', name: 'Coop', amounts: [0, 5_000, 0], count: 1 }, { merchantId: 'Migros', name: 'Migros', amounts: [0, 0, 4_500], count: 2 }], moreShops: 0,
+      shops: [{ merchantId: 'Coop', name: 'Coop', amounts: [0, 5_000, 0], count: 1 }, { merchantId: 'Migros', name: 'Migros', amounts: [0, 0, 4_500], count: 2 }],
     })
   })
   it('a subcategory stands for itself, and has no parts', () => {
@@ -67,6 +67,6 @@ describe('one category over time', () => {
   it('has no parts when nothing is in a subcategory, and shows eight shops', () => {
     const many = Array.from({ length: 11 }, (_, i) => row('2026-11', 'travel', 10 + i, `S${i}`))
     const got = categoryTrend(many, categories, 'travel', ['2026-11'], known, '2026-11')
-    expect([got.parts, got.shops.length, got.shops[0]!.name, got.moreShops]).toEqual([[], 8, 'S10', 3])
+    expect([got.parts, got.shops.length, got.shops[0]!.name]).toEqual([[], 8, 'S10'])
   })
 })

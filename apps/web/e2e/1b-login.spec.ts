@@ -68,7 +68,7 @@ test('a password can be changed, which ends the other sessions', async ({ guest,
     await dialog.getByRole('button', { name: 'Save the new password' }).click()
     return dialog
   }
-  await guest.goto('/household')
+  await guest.goto('/safety')
   const dialog = await change('wrong', 'short')
   await expect(dialog.getByText('At least 10 characters.')).toBeVisible()
   await dialog.getByLabel('New password').fill('a new long password')
@@ -91,7 +91,7 @@ test('a password can be changed, which ends the other sessions', async ({ guest,
   await login(other, 'a new long password')
   await other.context().close()
   // Back to the one everybody knows. The other window ended nothing here.
-  await guest.goto('/household')
+  await guest.goto('/safety')
   await change('a new long password', 'rappenspalter')
   await expect(guest.getByText('Your password is changed. Everywhere else you are logged out.')).toBeVisible()
 })

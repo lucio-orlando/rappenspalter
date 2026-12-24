@@ -92,7 +92,6 @@ export interface AccountDto {
   currency: string
   owner: 'me' | 'both'
   lastDate: string | null
-  hasMapping: boolean
 }
 
 export interface SplitDto {
@@ -161,7 +160,8 @@ export type NextAction =
   | { type: 'check-in'; month: string; started: boolean; partnerDone: boolean }
   | { type: 'waiting'; month: string }
   | { type: 'contract'; name: string; cancelBy: string }
-  | { type: 'suggestion'; yearly: number }
+  /** `rise` when the idea comes from a single month, which says nothing about a year. */
+  | { type: 'suggestion'; yearly: number; rise: { category: string; above: number; month: string } | null }
   | { type: 'none' }
 
 export interface OverviewDto {
@@ -234,7 +234,6 @@ export interface TrendDto extends CategoryTrendDto {
   parts: { categoryId: string; amounts: number[] }[]
   /** `count` is the number of purchases, without refunds. */
   shops: { merchantId: string | null; name: string; amounts: number[]; count: number }[]
-  moreShops: number
 }
 
 export interface DoubleChargeDto {
@@ -375,8 +374,6 @@ export type WorthAnswer = 0 | 1 | 2
 export interface SeriesDto extends Omit<Series, 'payments'> {
   key: string
   confirmed: boolean
-  paymentCount: number
-  latestPaymentId: string
   /** Subscriptions only. The partner's answer stays null until both have answered. */
   worth: { mine: WorthAnswer | null; partner: WorthAnswer | null; partnerAnswered: boolean } | null
 }
@@ -504,6 +501,8 @@ export interface SharedCostsDto {
   salaryPercent: number | null
   /** Positive: the partner owes me. */
   balance: number
+  /** What the balance is made of, before anything was paid back: what was for both, and what was only for the other one. */
+  owed: { shared: number; only: number }
   /** What was shared, by who paid it. `joint` is from the joint account. Oldest first. */
   months: { month: string; me: number; partner: number; joint: number }[]
   /** Newest first. `byMe`: I paid the partner. */
@@ -525,4 +524,4 @@ export type CategoriesDto = CategoryDto[]
 /** Everything that can go wrong in a way a person can act on. */
 export type ErrorCode =
   | 'login-failed' | 'too-many-attempts' | 'signed-out' | 'not-found' | 'invalid' | 'file-too-large' | 'splits-do-not-balance'
-  | 'transfer-is-shared' | 'import-not-ready' | 'already-running' | 'baseline-too-short' | 'not-ready' | 'code-wrong' | 'password-wrong' | 'password-weak' | 'password-outdated' | 'link-wrong' | 'email-taken' | 'name-taken' | 'balance-changed' | 'too-late-to-undo' | 'unexpected'
+  | 'transfer-is-shared' | 'import-not-ready' | 'already-running' | 'baseline-too-short' | 'not-ready' | 'code-wrong' | 'setup-code-wrong' | 'phone-code-wrong' | 'password-wrong' | 'password-weak' | 'password-outdated' | 'link-wrong' | 'email-taken' | 'name-taken' | 'balance-changed' | 'too-late-to-undo' | 'unexpected'

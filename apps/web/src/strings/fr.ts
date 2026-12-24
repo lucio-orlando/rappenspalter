@@ -52,6 +52,8 @@ export const written: Words = {
     'already-running': 'Vous essayez déjà quelque chose dans cette catégorie. Terminez d’abord cet essai.',
     'baseline-too-short': 'Il n’y a pas encore de point de comparaison. Importe d’abord au moins trois mois complets.',
     'not-ready': 'Cette étape n’est pas encore ouverte. Recharge la page pour voir où vous en êtes.',
+    'setup-code-wrong': 'Ce n’est pas le code d’installation. Il se trouve dans les réglages du serveur, sous SETUP_CODE.',
+    'phone-code-wrong': 'Ce code ne correspond pas. L’application en montre un nouveau toutes les trente secondes, et un code de secours ne sert qu’une fois.',
     'code-wrong': 'Ce code n’est plus valable ou contient une faute de frappe. Vérifie-le ou demandes-en un nouveau.',
     'password-wrong': 'Ce n’est pas ton mot de passe actuel.',
     'password-weak': 'Ce mot de passe est trop facile à deviner. Prends plusieurs mots sans rapport entre eux.',
@@ -218,7 +220,7 @@ export const written: Words = {
         case 'check-in': return a.partnerDone ? `${partner} a fini d’évaluer. Ta partie prend environ dix minutes.` : `${Month(a.month)} est terminé. Revenez-y ensemble, en dix minutes environ.`
         case 'waiting': return `Ta partie ${de(monthName(a.month))} est faite. C’est maintenant au tour ${de(partner)}.`
         case 'contract': return `Décidez pour ${a.name} avant le ${day(a.cancelBy)}.`
-        case 'suggestion': return `Une idée pourrait faire économiser ${chf(a.yearly)} par an.`
+        case 'suggestion': return a.rise ? `${a.rise.category} : ${chf(a.rise.above)} de plus que d’habitude en ${monthName(a.rise.month)}. Il y a une idée pour ça.rise.` : `Une idée pourrait faire économiser ${chf(a.yearly)} par an.`
         case 'none': return 'Rien à faire. Au mois prochain.'
       }
     },
@@ -253,6 +255,7 @@ export const written: Words = {
     empty: { title: 'Aucune écriture ne correspond', body: 'Essaie un autre mois ou efface la recherche.', action: 'Tout effacer' },
   },
   trends: {
+    see: (month) => `Voir ${monthName(month)}`, whatIn: (month) => `Qu’est-ce que c’était en ${monthName(month)} ?`, calm: (n) => `Montrer les ${n} restées pareilles`,
     title: 'Évolution', lead: 'Comment votre argent a bougé, sur les mois terminés.', link: 'Voir toute l’évolution', over: 'Dans le temps',
     period: 'Période', months: (n) => `${n} mois`, missing: 'Il manque un fichier pour ce mois', open: (month) => `Ouvrir ${monthName(month)}`,
     in: 'Entrées', out: 'Sorties', kept: 'Reste', balance: 'Sur vos comptes',
@@ -267,7 +270,7 @@ export const written: Words = {
     empty: { title: 'Aucun mois terminé pour l’instant', body: 'Importez un fichier de la banque. Dès qu’un mois est terminé, vous voyez ici comment les choses évoluent.' },
   },
   tags: {
-    title: 'Étiquettes', one: 'Étiquette', gone: 'Étiquette supprimée', all: 'Tout', lead: 'Des noms pour ce qui va ensemble, par exemple des vacances. Chacun additionne ce que cela a coûté.',
+    title: 'Étiquettes', one: 'Étiquette', gone: 'Étiquette supprimée', all: 'Liste', lead: 'Des noms pour ce qui va ensemble, par exemple des vacances. Chacun additionne ce que cela a coûté.',
     new: 'Nouvelle étiquette', createIt: 'Créer l’étiquette', name: 'Nom', shared: (partner) => `Le nom est visible pour vous deux, toi et ${partner}.`, taken: 'Il y a déjà une étiquette de ce nom.',
     search: 'Chercher une étiquette', none: (typed) => `Aucune étiquette ne s’appelle « ${typed} ».`, showAll: (n) => `Voir les ${n}`,
     empty: { title: 'Pas encore d’étiquette', body: 'Après des vacances, donnez un nom à ces jours, par exemple Italie, et voyez ce que tout a coûté.' },
@@ -295,7 +298,9 @@ export const written: Words = {
   shared: {
     title: 'Entre vous', offTitle: 'Partagez ce que vous payez pour deux',
     offBody: 'Choisissez comment partager, et l’application additionne ce que chaque personne a payé pour deux. Une phrase dit ensuite qui donne combien à qui pour être quittes.', choose: 'Choisir le partage',
-    theyOwe: (name) => `${name} te doit`, youOwe: (name) => `Tu dois à ${name}`, even: 'Vous êtes quittes', settle: 'Réglé',
+    theyOwe: (name) => `${name} te doit`, youOwe: (name) => `Tu dois à ${name}`, even: 'Vous êtes quittes', settle: 'Réglé', iPaid: (name) => `J’ai payé ${name}`, theyPaid: (name) => `${name} m’a payé`,
+    stillTheirs: 'Encore à recevoir', stillMine: 'Encore à payer',
+    howMuch: (amount) => `Comment on arrive à ${chf(amount)}`, ofShared: 'Ce qui était pour vous deux, après le partage', ofOnly: 'Ce qui était seulement pour l’autre', ofSettled: 'Déjà remboursé',
     paid: 'Ce que vous avez payé pour deux', you: 'Toi', joint: 'Compte commun', none: (day) => `Rien à compter pour l’instant. Ce que vous payez pour deux à partir du ${day} apparaît ici.`,
     notIn: 'Les lignes privées n’y sont pas, ni ce que quelqu’un paie pour soi. Ce qui sort du compte commun est considéré comme payé à deux et ne change donc rien entre vous.',
     settled: 'Déjà réglé', paidYou: (name, amount) => `${name} t’a payé ${chfExact(amount)}`, youPaid: (name, amount) => `Tu as payé ${chfExact(amount)} à ${name}`,
@@ -323,6 +328,7 @@ export const written: Words = {
   row: {
     category: 'Catégorie', split: 'Diviser cette écriture', splitEdit: 'Modifier la division', privacy: 'Qui la voit',
     bankText: 'De la banque', account: 'Compte', date: 'Date',
+    all: (n, name) => `Les ${n} de ${name}`, onlyRowChanged: 'Seule cette écriture a changé.',
     onlyThis: 'Seulement celle-ci', always: (name) => `Toujours pour ${name}`,
     ask: (name, category) => `${name} va dans ${category}. Pour cette écriture ou à chaque fois ?`,
     affected: (n) => (n === 0 ? 'Les écritures passées ne changent pas. Les nouvelles se classeront toutes seules.' : `${count(n, 'écriture passée changera', 'écritures passées changeront')} aussi. Les nouvelles se classeront toutes seules.`),
@@ -361,6 +367,7 @@ export const written: Words = {
     foreign: (n) => `${rows(n)} dans une autre monnaie ${n === 1 ? 'laissée' : 'laissées'} de côté. Il n’y a pas de taux de change ici pour les additionner.`,
     seen: 'Tu as déjà importé exactement ce fichier.',
     whichAccount: 'De quel compte vient ce fichier ?', newAccount: 'Un nouveau compte', accountName: 'Nom', accountKind: 'Type', accountOwner: 'À qui est-il ?',
+    chooseKind: 'Choisis une réponse.',
     kinds: { BANK: 'Compte bancaire', CARD: 'Carte de crédit', SAVINGS: 'Compte d’épargne' }, owners: { me: 'À moi', both: 'À nous deux' }, createAccount: 'Ajouter le compte',
     accountExists: 'Ce compte n’a pas pu être ajouté. Vérifie le nom et réessaie.',
     removeFile: (name) => `Laisser ${name} de côté`,
@@ -387,6 +394,7 @@ export const written: Words = {
     confirmTitle: 'Retirer cet import ?', confirmBody: (n) => `${count(n, 'écriture disparaîtra', 'écritures disparaîtront')}, avec tout ce que tu y as classé et divisé. Si un fichier plus récent contenait les mêmes écritures, importe-le de nouveau pour les récupérer.`, confirm: 'Retirer l’import',
   },
   mapping: {
+    purchases: 'Est-ce que ce sont des achats ?', purchasesLead: 'Presque tous les montants de ce fichier sont des entrées.', purchasesYes: 'Oui, je les ai payés', purchasesNo: 'Non, je les ai reçus', paid: 'payé', received: 'reçu',
     title: 'Est-ce que c’est juste ?', lead: 'Voici les premières écritures de ton fichier. Tu ne vérifies cela qu’une fois par compte.',
     titleOpen: 'Ce fichier a besoin d’un peu d’aide', leadOpen: 'Réponds ci-dessous à ce qui manque. Tu ne le fais qu’une fois par compte.',
     fix: 'Quelque chose ne va pas', leftOut: 'Toutes les autres colonnes du fichier sont laissées de côté. Il n’en faut pas plus.',
@@ -467,7 +475,7 @@ export const written: Words = {
       }
     },
     startTitle: 'Essayer pendant trois mois', what: 'Qu’allez-vous faire autrement ?', where: 'Quelle catégorie doit diminuer ?', watch: 'Où l’argent pourrait-il aller à la place ?', watchHint: 'Si ces catégories augmentent, c’est déduit de l’économie.', start: (month) => `Commencer en ${monthName(month)}`, started: 'C’est parti. Vous verrez le premier résultat après un mois complet.', own: 'Essayer votre propre idée',
-    past: 'Ce que vous avez essayé', measureNote: 'Comparé à la valeur médiane des six mois précédents.',
+    past: 'Ce que vous avez essayé', measureNote: 'Comparé à votre mois habituel : la valeur du milieu des six mois précédents.', goals: 'Vous économisez pour quelque chose ? Objectifs d’épargne', watchMore: 'Ajouter une autre',
   },
 
   checkIn: {

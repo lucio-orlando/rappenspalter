@@ -41,10 +41,11 @@ export function Picker({ value, onPick, purpose = 'sort' }: PickerProps) {
   const [moved, setMoved] = useState<string | null>(null)
   const [level, setLevel] = useState(purpose === 'savings' ? null : above)
   const main = byId.get(level ?? '') ?? null
+  // Also after a refusal: then the partner has changed something.
+  const refresh = () => client.invalidateQueries({ queryKey: categoriesQuery.queryKey })
   const add = useMutation({
     mutationFn: async (category: { name: string; parentId: string } | { name: string; parentId: null; kind: 'FLEXIBLE' | 'FIXED' }) => {
-      const { id } = await api.post<CategoryDto>('/categories', category)
-      await client.invalidateQueries({ queryKey: categoriesQuery.queryKey })
+      const { id } = await api.post<CategoryDto>('/categories', category).finally(refresh)
       return id
     },
     onSuccess: onPick,
@@ -54,8 +55,7 @@ export function Picker({ value, onPick, purpose = 'sort' }: PickerProps) {
   /** Hidden, or in one that is: shown again together with what it is in, and taken. */
   const unhide = useMutation({
     mutationFn: async ({ id }: CategoryDto) => {
-      await api.put(`/categories/${id}/hidden`, { hidden: false })
-      await client.invalidateQueries({ queryKey: categoriesQuery.queryKey })
+      await api.put(`/categories/${id}/hidden`, { hidden: false }).finally(refresh)
       return id
     },
     onSuccess: onPick,

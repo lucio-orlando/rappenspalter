@@ -1,7 +1,7 @@
 import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query'
-import type {
-  AccountDto, BatchDto, BillsDto, CategoryDto, CheckInDto, ForecastDto, GoalDto, LoginOptionsDto, MeDto, MonthsDto, OverviewDto, ReviewDto, RowsDto, RuleDto, SafetyDto,
-  SavingsDto, SharedCostsDto, SimulatorDto, SortAgainDto, TagDto, TrendDto, TrendsDto, YearDto,
+import {
+  offeredCategories, type AccountDto, type BatchDto, type BillsDto, type CategoryDto, type CheckInDto, type ForecastDto, type GoalDto, type LoginOptionsDto, type MeDto, type MonthsDto, type OverviewDto, type ReviewDto, type RowsDto, type RuleDto, type SafetyDto,
+  type SavingsDto, type SharedCostsDto, type SimulatorDto, type SortAgainDto, type TagDto, type TrendDto, type TrendsDto, type YearDto,
 } from '@rappen/core'
 import { useMemo } from 'react'
 import { t } from '../strings.ts'
@@ -82,6 +82,7 @@ export function useCategories() {
   return useMemo(() => {
     const all = data ?? []
     const byId = new Map(all.map((c) => [c.id, c]))
+    const offered = new Set(offeredCategories(all).map((c) => c.id))
     const mains = all.filter((c) => !c.parentId)
     const partsOf = (id: string) => all.filter((c) => c.parentId === id)
     return {
@@ -90,7 +91,7 @@ export function useCategories() {
       mains,
       partsOf,
       byId,
-      isOffered: (c: CategoryDto) => !c.hidden && !byId.get(c.parentId ?? '')?.hidden,
+      isOffered: (c: CategoryDto) => offered.has(c.id),
       name: (id: string | null) => {
         const category = byId.get(id ?? '')
         if (!category) return t.rows.unsorted

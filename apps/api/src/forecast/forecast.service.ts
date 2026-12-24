@@ -1,15 +1,12 @@
 import { Injectable } from '@nestjs/common'
 import {
-  type ForecastDto, median, type Month, monthOf, monthsUpTo, type PlanInput, shiftMonth, sum, upcoming, USUAL_MONTHS, usualMonth,
+  type ForecastDto, isIncomePart, median, type Month, monthOf, monthsUpTo, type PlanInput, REGULAR_INCOME, shiftMonth, sum, upcoming, USUAL_MONTHS, usualMonth,
 } from '@rappen/core'
 import { Clock } from '../common/clock.js'
 import { notFound } from '../common/errors.js'
 import { PrismaService } from '../common/prisma.service.js'
 import type { Viewer } from '../common/viewer.js'
 import { HouseholdService, type HouseholdView, monthsWithData } from '../household/household.service.js'
-
-/** Money that arrives in three different months is regular. */
-const REGULAR = 3
 
 @Injectable()
 export class ForecastService {
@@ -88,13 +85,13 @@ export class ForecastService {
 
 /** Who pays in regularly, from shared rows, and into whose account. The largest first. */
 function incomeSources(view: HouseholdView, ownerOf: ReadonlyMap<string, string | null>) {
-  const kinds = new Map(view.categories.map((c) => [c.id, c.kind]))
+  const byId = new Map(view.categories.map((c) => [c.id, c]))
   const recent = new Set(monthsUpTo(view.lastCompleteMonth, 12))
   const found = new Map<string, { name: string; ownerId: string | null; months: Map<Month, number> }>()
   for (const row of view.rows) {
     const month = monthOf(row.date)
     if (row.kind !== 'NORMAL' || !row.merchantId || !recent.has(month)) continue
-    const amount = sum(row.splits.filter((s) => (s.categoryId ? kinds.get(s.categoryId) === 'INCOME' : s.amount > 0)).map((s) => s.amount))
+    const amount = sum(row.splits.filter((s) => isIncomePart(s, byId)).map((s) => s.amount))
     if (amount <= 0) continue
     const ownerId = ownerOf.get(row.accountId) ?? null
     const key = `${row.merchantId}|${ownerId}`
@@ -103,7 +100,7 @@ function incomeSources(view: HouseholdView, ownerOf: ReadonlyMap<string, string 
     found.set(key, source)
   }
   return [...found.values()]
-    .filter((s) => s.months.size >= REGULAR)
+    .filter((s) => s.months.size >= REGULAR_INCOME)
     .map(({ name, ownerId, months }) => ({ name, ownerId, amount: median([...months.values()]) }))
     .sort((a, b) => b.amount - a.amount)
 }

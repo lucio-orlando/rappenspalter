@@ -40,11 +40,15 @@ export function TrendsScreen() {
 const Waiting = () => <Loading><Placeholder className="h-9 w-56" /><Placeholder className="mt-10 h-80" /><Placeholder className="mt-10 h-64" /></Loading>
 
 function All({ data, months, period, fading }: { data: TrendsDto; months: number; period: ReactNode; fading: boolean }) {
-  const [order, setOrder] = useState<'largest' | 'changed'>('largest')
+  const [order, setOrder] = useState<'changed' | 'largest'>('changed')
   const [open, setOpen] = useState(false)
   const known = data.months.filter((m) => !data.missing.includes(m.month))
   const changed = (c: CategoryTrendDto) => Math.abs(c.change?.difference ?? 0)
-  const sorted = order === 'largest' ? data.categories : [...data.categories].sort((a, b) => changed(b) - changed(a))
+  const moved = data.categories.filter(changed)
+  // What changed is the news. The rest is one tap away, and comes first while nothing can be compared yet.
+  const isNews = order === 'changed' && moved.length > 0
+  const sorted = isNews ? [...data.categories].sort((a, b) => changed(b) - changed(a)) : data.categories
+  const first = isNews ? Math.min(moved.length, SHOWN) : SHOWN
   return (
     <div className={cx('transition-opacity duration-150', fading && 'opacity-60')} aria-busy={fading}>
       <ScreenTitle>{f.title}</ScreenTitle>
@@ -58,11 +62,11 @@ function All({ data, months, period, fading }: { data: TrendsDto; months: number
       {data.categories.length > 0 && (
         <Section title={f.categories} className="!mt-16">
           <p className="mb-5 max-w-2xl text-quiet">{f.categoriesHint}</p>
-          {data.categories.some((c) => c.change?.difference) && <Choice label={f.order} hideLabel value={order} options={[['largest', f.largest], ['changed', f.changed]]} onChange={setOrder} />}
-          <ul aria-label={f.categories} className="mt-6 grid gap-4 min-[34rem]:grid-cols-2 xl:grid-cols-3">
-            {(open ? sorted : sorted.slice(0, SHOWN)).map((c) => <Card key={c.categoryId} trend={c} known={known.length} months={months} />)}
+          {moved.length > 0 && <Choice label={f.order} hideLabel value={order} options={[['changed', f.changed], ['largest', f.largest]]} onChange={setOrder} />}
+          <ul aria-label={f.categories} className="mt-6 grid border-t border-rule min-[34rem]:grid-cols-2 min-[34rem]:gap-4 min-[34rem]:border-t-0 xl:grid-cols-3">
+            {(open ? sorted : sorted.slice(0, first)).map((c) => <Card key={c.categoryId} trend={c} known={known.length} months={months} />)}
           </ul>
-          {sorted.length > SHOWN && <Button kind="quiet" className="mt-4" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? t.overview.fewer : t.overview.more(sorted.length - SHOWN)}</Button>}
+          {sorted.length > first && <Button kind="quiet" className="mt-4" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? t.overview.fewer : first === moved.length && isNews ? f.calm(sorted.length - first) : t.overview.more(sorted.length - first)}</Button>}
         </Section>
       )}
       <p className="mt-14 text-small text-quiet">{t.overview.mayHide}</p>
@@ -76,11 +80,11 @@ function Card({ trend, known, months }: { trend: CategoryTrendDto; known: number
   const { name } = useCategories()
   return (
     <li>
-      <Link to="/trends" search={{ ...period(months), category: trend.categoryId }} className="group flex h-full flex-col rounded-sm border border-rule bg-sheet p-5 transition-colors duration-150 hover:border-ink">
+      <Link to="/trends" search={{ ...period(months), category: trend.categoryId }} className="group grid h-full grid-cols-[minmax(0,1fr)_6rem] content-start gap-x-4 border-b border-rule py-3 transition-colors duration-150 min-[34rem]:flex min-[34rem]:flex-col min-[34rem]:rounded-sm min-[34rem]:border min-[34rem]:bg-sheet min-[34rem]:p-5 min-[34rem]:hover:border-ink">
         <span className={cx('font-semibold break-words', UNDERLINED)}>{name(trend.categoryId)}</span>
         <span className="text-quiet">{f.average(Math.round(sum(trend.amounts) / Math.max(1, known)))}</span>
-        <Spark amounts={trend.amounts} now={trend.change ? TREND_NOW : 0} className="mt-4 mb-4 h-20" />
-        <Change change={trend.change} className="mt-auto" />
+        <Spark amounts={trend.amounts} now={trend.change ? TREND_NOW : 0} className="col-start-2 row-span-3 row-start-1 h-14 self-center min-[34rem]:my-4 min-[34rem]:h-20 min-[34rem]:self-auto" />
+        <Change change={trend.change} className="min-[34rem]:mt-auto" />
       </Link>
     </li>
   )
@@ -133,7 +137,7 @@ function Category({ data, months, period: choice }: { data: TrendDto; months: nu
         {comparable && <Button aria-pressed={compare} className={cx(compare && '!border-ink bg-ink text-paper hover:bg-ink')} onClick={() => setCompare(!compare)}>{f.compare}</Button>}
       </div>
       <Section title={f.monthly} className="!mt-10">
-        <SquareChart label={title} usual={data.usual || null} text={data.months.map((m, i) => `${monthYear(m)}: ${facts(i).map((x) => `${x.label} ${chf(x.amount)}`).join(', ')}`).join('. ')}
+        <SquareChart label={title} onward={(month) => ({ link: { to: '/rows', search: { month, category: data.categoryId, type: 'spending' } }, name: f.whatIn(month) })} usual={data.usual || null} text={data.months.map((m, i) => `${monthYear(m)}: ${facts(i).map((x) => `${x.label} ${chf(x.amount)}`).join(', ')}`).join('. ')}
           columns={data.months.map((month, i) => ({
             month, missing: data.missing.includes(month), facts: facts(i),
             bars: isCompared ? [{ value: data.before[i] ?? 0, tone: 'before' }, { value: data.amounts[i]!, tone: 'now' }] : [{ value: data.amounts[i]!, tone: 'now' }],

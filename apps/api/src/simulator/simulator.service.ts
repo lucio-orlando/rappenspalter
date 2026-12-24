@@ -1,12 +1,12 @@
 import { Injectable } from '@nestjs/common'
 import {
-  type Month, monthOf, monthsUpTo, type ScenarioChange, type ScenarioDto, type SimulationBase, type SimulatorDto, sum, typicalIncome,
+  isIncomePart, type Month, monthOf, monthsUpTo, REGULAR_INCOME, type ScenarioChange, type ScenarioDto, type SimulationBase, type SimulatorDto, sum, typicalIncome,
 } from '@rappen/core'
 import { PrismaService } from '../common/prisma.service.js'
 import type { Viewer } from '../common/viewer.js'
 import { HouseholdService } from '../household/household.service.js'
 
-export const UNSORTED = 'unsorted'
+const UNSORTED = 'unsorted'
 /** Closed private totals: part of the month, without saying what they were for. */
 const PRIVATE = 'private'
 const OTHER_INCOME = 'other-income'
@@ -20,7 +20,7 @@ export class SimulatorService {
 
   async simulator(viewer: Viewer): Promise<SimulatorDto> {
     const view = await this.household.view(viewer)
-    const kinds = new Map(view.categories.map((c) => [c.id, c.kind]))
+    const byId = new Map(view.categories.map((c) => [c.id, c]))
     const months = monthsUpTo(view.lastCompleteMonth, 12).filter((m) => m >= view.firstMonth)
     const series = (await this.household.series(viewer, view)).filter(
       (s) => s.status !== 'DISMISSED' && s.categoryId && !s.possiblyEnded && s.payments.some((p) => months.includes(monthOf(p.date))),
@@ -29,13 +29,11 @@ export class SimulatorService {
     const at = new Map(base.months.map((m) => [m.month, m]))
     const add = (target: Record<string, number>, key: string, amount: number) => (target[key] = (target[key] ?? 0) + amount)
 
-    // Somebody who pays in at least three months counts as a source of income.
+    // Somebody who pays in enough months counts as a source of income.
     const paidIn = new Map<string, Set<Month>>()
-    const isIncome = (categoryId: string | null, amount: number) =>
-      categoryId ? kinds.get(categoryId) === 'INCOME' : amount > 0
     for (const row of view.rows) {
       if (row.kind !== 'NORMAL' || !row.merchantId || !at.has(monthOf(row.date))) continue
-      if (row.splits.some((s) => isIncome(s.categoryId, s.amount))) {
+      if (row.splits.some((s) => isIncomePart(s, byId))) {
         paidIn.set(row.merchantId, (paidIn.get(row.merchantId) ?? new Set()).add(monthOf(row.date)))
       }
     }
@@ -44,12 +42,12 @@ export class SimulatorService {
       const month = at.get(monthOf(row.date))
       if (!month || row.kind !== 'NORMAL') continue
       for (const split of row.splits) {
-        if (isIncome(split.categoryId, split.amount)) {
-          const regular = row.merchantId && (paidIn.get(row.merchantId)?.size ?? 0) >= 3
+        if (isIncomePart(split, byId)) {
+          const regular = row.merchantId && (paidIn.get(row.merchantId)?.size ?? 0) >= REGULAR_INCOME
           const source = regular ? row.merchantId! : OTHER_INCOME
           if (regular) sources.set(source, row.merchantName)
           add(month.income, source, split.amount)
-        } else if (kinds.get(split.categoryId ?? '') !== 'INVESTED') add(month.categories, split.categoryId ?? UNSORTED, -split.amount)
+        } else if (byId.get(split.categoryId ?? '')?.kind !== 'INVESTED') add(month.categories, split.categoryId ?? UNSORTED, -split.amount)
       }
     }
     for (const m of await this.household.history(viewer, view, view.lastCompleteMonth, 12)) {

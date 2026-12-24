@@ -47,7 +47,7 @@ function Tag({ tag }: { tag: TagDto }) {
   const rename = async (name: string) => {
     await put(name)
     await refresh()
-    toast.say(t.tags.renamed, () => void put(tag.name).then(refresh, toast.fail))
+    toast.say(t.tags.renamed, () => act.mutate({ run: () => put(tag.name), taken: t.tags.taken }))
     close()
   }
   const remove = () => act.mutate({

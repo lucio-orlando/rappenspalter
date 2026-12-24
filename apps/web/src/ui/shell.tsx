@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useState } from 'react'
 import { monthsQuery } from '../lib/queries.ts'
 import { handOver } from '../lib/dropped-files.ts'
 import { useLogout } from '../lib/session.ts'
+import { useToast } from './toast.tsx'
 import { t } from '../strings.ts'
 import { Coin, cx } from './basics.tsx'
 
@@ -92,6 +93,8 @@ export function Shell() {
   useEffect(() => {
     document.title = `${place} – ${t.app}`
   }, [place])
+  const { leave } = useToast()
+  useEffect(leave, [leave, path])
   const at = (prefix: string) => path === prefix || path.startsWith(`${prefix}/`)
   // Categories and what the app has learned are pages of the household.
   const isHere = (to: string) => at(to) || (to === '/household' && (at('/categories') || at('/learned')))

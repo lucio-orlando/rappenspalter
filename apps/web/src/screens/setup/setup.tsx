@@ -121,15 +121,17 @@ function Settings({ me, go, busy }: StepProps) {
 function FirstFile({ go, busy }: StepProps) {
   const { data: accounts } = useQuery(accountsQuery)
   const hasRows = accounts?.some((a) => a.lastDate !== null)
+  // The summary of an import has its own way on.
+  const [isDone, setDone] = useState(false)
   return (
     <>
       <ScreenTitle>{s.importTitle}</ScreenTitle>
       <ol className="mt-4 max-w-xl list-decimal space-y-2 pl-6 text-quiet marker:font-semibold marker:text-ink">
         {s.importHow.map((line) => <li key={line}>{line}</li>)}
       </ol>
-      <Importer onDone={() => go('salary')} />
+      <Importer onDone={() => go('salary')} onResult={setDone} />
       <StepActions>
-        <Button disabled={busy} onClick={() => go('salary')}>{hasRows ? s.goOn : s.later}</Button>
+        {!isDone && <Button disabled={busy} onClick={() => go('salary')}>{hasRows ? s.goOn : s.later}</Button>}
         <Button kind="quiet" disabled={busy} onClick={() => go('settings')}>{t.common.back}</Button>
       </StepActions>
       <DropAnywhere />

@@ -1,5 +1,5 @@
 import { Body, Controller, Get, HttpCode, Param, Post, Put, Query, Res, UseGuards } from '@nestjs/common'
-import { type CategoryDto, isSpentPart, type RowDto, type RowsDto, type SortAgainDto } from '@rappen/core'
+import { type CategoryDto, isIncomePart, isSpentPart, LARGEST_AMOUNT, type RowDto, type RowsDto, type SortAgainDto } from '@rappen/core'
 import type { Response } from 'express'
 import { z } from 'zod'
 import { Exists } from '../common/exists.guard.js'
@@ -17,7 +17,7 @@ import { toCsv } from './rows.csv.js'
 const PAGE = 100
 const Double = z.object({ answer: z.enum(['fine', 'claimed']).nullable() })
 const DOUBLE_ANSWERS = { fine: 'FINE', claimed: 'CLAIMED' } as const
-const zSize = z.coerce.number().int().min(0).max(2_000_000_000)
+const zSize = z.coerce.number().int().min(0).max(LARGEST_AMOUNT)
 const Filter = z.object({
   month: zPeriod.optional(),
   category: z.union([zId, z.literal('none')]).optional(),
@@ -55,7 +55,7 @@ function isWanted({ category, type }: z.infer<typeof Filter>, categories: readon
     const own = byId.get(part.categoryId ?? '')
     if (category && (category === 'none' ? own : own?.id !== category && own?.parentId !== category)) return false
     if (type === 'spending') return isSpentPart(part, byId)
-    if (type === 'income') return own ? own.kind === 'INCOME' : part.amount > 0
+    if (type === 'income') return isIncomePart(part, byId)
     return true
   }
 }

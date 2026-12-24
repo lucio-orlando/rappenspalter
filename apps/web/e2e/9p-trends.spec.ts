@@ -23,16 +23,22 @@ test('trends: from all spending down to one shop', async ({ guest }) => {
   const box = (await picture.boundingBox())!
   await guest.mouse.move(box.x + 4, box.y + 60)
   await expect(flow).toContainText(francs(all.months[0]!.income))
+  // A click keeps the month, and it leads on.
+  await guest.mouse.down()
+  await guest.mouse.up()
+  await guest.mouse.move(1, 1)
+  await expect(flow).toContainText(francs(all.months[0]!.income))
+  await expect(flow.getByRole('link', { name: /^See / })).toHaveAttribute('href', `/month/${all.months[0]!.month}`)
   await flow.getByRole('button', { name: 'Show as a table' }).click()
   await expect(flow.getByRole('row')).toHaveCount(all.months.length - all.missing.length + 1)
   await look(guest, 'trends')
 
   const cards = guest.getByRole('list', { name: 'Category by category' }).getByRole('link')
-  await expect(cards.first()).toContainText(names.get(all.categories[0]!.categoryId)!)
   const biggest = [...all.categories].sort((a, b) => Math.abs(b.change?.difference ?? 0) - Math.abs(a.change?.difference ?? 0))[0]!
-  await guest.getByText('Changed most').click()
   await expect(cards.first()).toContainText(`${names.get(biggest.categoryId)}`)
   await expect(cards.first()).toContainText(/a month (more|less) than before/)
+  await guest.getByText('Largest first').click()
+  await expect(cards.first()).toContainText(names.get(all.categories[0]!.categoryId)!)
 
   // One category: it adds up, goes down to its subcategories, and leads to the rows of a shop.
   const groceries = all.categories.find((c) => names.get(c.categoryId) === 'Groceries')!
@@ -83,6 +89,8 @@ test('on a phone a tap on the picture of Month shows that month, and leads there
     await settled(guest)
     expect(await chart.locator('svg text[text-anchor=end].fill-quiet').count(), `numbers on the scale at ${width}`).toBeGreaterThanOrEqual(3)
   }
+  // The picture follows the window a moment later.
+  await expect.poll(async () => { const { x, width } = (await chart.getByRole('slider').boundingBox())!; return Math.round(x + width) }).toBe(PHONE.width - 20)
   const box = (await chart.getByRole('slider').boundingBox())!
   await chart.getByRole('slider').click({ position: { x: (box.width / 12) * 10.5, y: 60 } })
   await expect(chart).toContainText('October 2026')

@@ -47,11 +47,9 @@ export class BillsService {
       return { month, bills, total: sum(bills.map((b) => b.amount)) }
     })
     return {
-      series: active.map(({ payments, status, decisionId: _, ...s }): SeriesDto => ({
+      series: active.map(({ payments: _payments, status, decisionId: _, ...s }): SeriesDto => ({
         ...s,
         confirmed: status === 'CONFIRMED',
-        paymentCount: payments.length,
-        latestPaymentId: payments.at(-1)!.id,
         worth: worth.get(s.key) ?? null,
       })),
       reserve: reserveFor(timeline.map((t) => t.total)),

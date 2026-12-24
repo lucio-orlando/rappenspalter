@@ -37,8 +37,9 @@ export function formatMoney(amount: Rappen, options: FormatOptions = {}): string
  * 1'234.50, 1’234,50, 1.234,50, -12.5, 12.50-, CHF 5
  */
 export const parseAmount = (input: string): Rappen | null => inRange(readAmount(input))
-/** It can be read, but no field and no bank file takes that much. */
-export const isTooLarge = (input: string) => readAmount(input) === 'too-large'
+/** What stands in a field for an amount. Null while it is empty. */
+export type Typed = Rappen | null | 'unreadable' | 'too-large'
+export const readTyped = (input: string): Typed => (input.trim() ? (readAmount(input) ?? 'unreadable') : null)
 
 function readAmount(input: string): Rappen | 'too-large' | null {
   let text = input.replace(/[\s\u00a0\u202f'’`´]/g, '').replace(/^(CHF|EUR|USD|GBP)|(CHF|EUR|USD|GBP)$/gi, '')
@@ -84,13 +85,14 @@ export function parseDecimal(input: string): Rappen | null {
   return inRange(toRappen(match[2]!, match[3] ?? '', match[1] === '-'))
 }
 
-const LARGEST = 2_000_000_000
+/** No field and no bank file takes more, and it still fits into the database. */
+export const LARGEST_AMOUNT = 2_000_000_000
 const inRange = (amount: Rappen | 'too-large' | null) => (amount === 'too-large' ? null : amount)
 
 function toRappen(whole: string, fraction: string, negative: boolean): Rappen | 'too-large' | null {
   if (/[1-9]/.test(fraction.slice(2))) return null
   const value = Number(whole || '0') * 100 + Number(fraction.slice(0, 2).padEnd(2, '0'))
-  if (value > LARGEST) return 'too-large'
+  if (value > LARGEST_AMOUNT) return 'too-large'
   return negative && value !== 0 ? -value : value
 }
 

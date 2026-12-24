@@ -9,6 +9,10 @@ export class ApiError extends Error {
   }
 }
 
+/** Told when the server does not know this session any more. Here, because not every request is a query or a mutation. */
+let ended = () => {}
+export const onSessionEnd = (tell: () => void) => void (ended = tell)
+
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   const isForm = body instanceof FormData
   let response: Response
@@ -24,6 +28,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
   if (!response.ok) {
     // A gateway answers without our code when the api is down.
     const code = (await response.json().catch(() => null))?.code as ErrorCode | undefined
+    if (code === 'signed-out') ended()
     throw new ApiError(code ?? 'offline', response.status)
   }
   return (response.status === 204 ? undefined : await response.json()) as T

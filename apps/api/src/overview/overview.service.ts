@@ -100,7 +100,7 @@ export class OverviewService {
     if (urgent?.state.state === 'open') return { type: 'contract', name: urgent.name, cancelBy: urgent.state.cancelBy }
     if (mine?.ratedAt && !partnerDone) return { type: 'waiting', month }
     const [idea] = await this.savings.ideas(viewer, view)
-    if (idea) return { type: 'suggestion', yearly: idea.yearly }
+    if (idea) return { type: 'suggestion', yearly: idea.yearly, rise: idea.type === 'category-up' ? { category: idea.categoryName, above: idea.actual - idea.usual, month: idea.month } : null }
     return { type: 'none' }
   }
 }

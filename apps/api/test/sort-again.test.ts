@@ -140,6 +140,16 @@ describe('the two of them', () => {
     expect(await summary()).toEqual(hers)
   })
 
+  it('a rule that leads to a hidden category does nothing, as for new rows', async () => {
+    await before([['MIGROS M AARAU', 'groceries']])
+    const { merchantId } = await world.prisma.transaction.findFirstOrThrow({ where: { rawText: { contains: 'MIGROS M' } } })
+    const { id: userId } = await world.prisma.user.findFirstOrThrow({ where: { householdId: home.householdId } })
+    await world.prisma.rule.create({ data: { householdId: home.householdId, userId, merchantId: merchantId!, categoryId: ids.get('gifts')! } })
+    expect(await summary()).toEqual(NOTHING)
+    await lea.send('put', `/categories/${ids.get('gifts')}/hidden`, { hidden: true })
+    expect(await summary()).toMatchObject({ rows: 1, moves: [{ categoryId: ids.get('groceries.supermarket'), rows: 1 }] })
+  })
+
   it('a private rule says nothing about shared rows: both get the same number, and what one has sorted is done for the other', async () => {
     const teach = async (text: string, name: string) => {
       const { merchantId } = await world.prisma.transaction.findFirstOrThrow({ where: { rawText: text } })

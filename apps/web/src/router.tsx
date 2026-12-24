@@ -1,6 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { createRootRouteWithContext, createRoute, createRouter, Link, Outlet, redirect } from '@tanstack/react-router'
-import { isMonth, isPlainDate, type SessionStateDto } from '@rappen/core'
+import { isMonth, isPlainDate, type SessionStateDto, LARGEST_AMOUNT } from '@rappen/core'
 import { api, ApiError } from './lib/api.ts'
 import { loginOptionsQuery, meQuery, monthsQuery, type RowSearch } from './lib/queries.ts'
 import { AheadScreen } from './screens/ahead.tsx'
@@ -146,7 +146,7 @@ const year = createRoute({
 })
 const text = (value: unknown) => (typeof value === 'string' && value !== '' ? value : undefined)
 const day = (value: unknown) => (typeof value === 'string' && isPlainDate(value) ? value : undefined)
-const size = (value: unknown) => (typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 2_000_000_000 ? value : undefined)
+const size = (value: unknown) => (typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= LARGEST_AMOUNT ? value : undefined)
 const rows = createRoute({
   getParentRoute: () => app,
   path: '/rows',

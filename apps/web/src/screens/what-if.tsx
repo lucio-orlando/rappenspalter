@@ -7,6 +7,7 @@ import { monthYear, t } from '../strings.ts'
 import { Button, Choice, cx, Empty, ErrorNote, Field, Hero, ImportFile, Input, Loading, Money, Placeholder, ScreenTitle, Select } from '../ui/basics.tsx'
 import { AheadTabs } from '../ui/ahead-tabs.tsx'
 import { MoneyInput } from '../ui/money-input.tsx'
+import { Amount } from '../ui/plan-fields.tsx'
 import { SquareChart, type SquareColumn } from '../ui/square-chart.tsx'
 import { useAction } from '../ui/use-action.ts'
 
@@ -91,7 +92,7 @@ function Simulator({ data }: { data: SimulatorDto }) {
           </ul>
           <AddChange data={data} first={drafts.length === 0} onAdd={add} />
           <div className="mt-8">
-            <Field label={w.balance} hint={w.balanceHint}>{(id, note) => <MoneyInput id={id} aria-describedby={note} amount={balance} onAmount={setBalance} />}</Field>
+            <Amount label={w.balance} hint={w.balanceHint} mayBeNegative amount={balance} onAmount={setBalance} />
           </div>
           {drafts.length > 0 && (
             <form className="mt-8 border-t border-rule pt-5" onSubmit={(e) => { e.preventDefault(); save() }}>
@@ -257,9 +258,9 @@ function NewAmount({ label, today, amount, onAmount }: { label: string; today: n
           aria-describedby={note}
           aria-invalid={state === 'unreadable'}
           amount={amount}
-          onAmount={(next, isEmpty) => {
-            const usable = next !== null && next >= 0
-            setState(usable ? 'ok' : isEmpty ? 'empty' : 'unreadable')
+          onAmount={(next) => {
+            const usable = typeof next === 'number' && next >= 0
+            setState(usable ? 'ok' : next === null ? 'empty' : 'unreadable')
             onAmount(usable ? next : today)
           }}
         />
@@ -277,7 +278,7 @@ function Extra({ change, data, onChange }: { change: ExtraChange; data: Simulato
       <Field label={w.label}>{(id) => <Input id={id} maxLength={60} value={change.label} onChange={(e) => onChange({ ...change, label: e.target.value })} />}</Field>
       <div className="flex flex-wrap items-end gap-4">
         <Choice label={w.direction} value={direction} options={[['cost', w.cost], ['income', w.income]]} onChange={(d) => { setDirection(d); onChange({ ...change, amount: signed(change.amount, d) }) }} />
-        <div className="min-w-32 flex-1"><Field label={w.amount}>{(id) => <MoneyInput id={id} amount={change.amount === 0 ? null : Math.abs(change.amount)} onAmount={(amount) => onChange({ ...change, amount: signed(amount ?? 0) })} />}</Field></div>
+        <div className="min-w-32 flex-1"><Amount label={w.amount} amount={change.amount === 0 ? null : Math.abs(change.amount)} onAmount={(amount) => onChange({ ...change, amount: signed(amount ?? 0) })} /></div>
       </div>
       {change.type === 'add-once' && (
         <Field label={w.inMonth}>{(id) => <Select id={id} value={change.monthIndex} onChange={(e) => onChange({ ...change, monthIndex: Number(e.target.value) })}>{data.base.months.map((m, i) => <option key={m.month} value={i}>{monthYear(m.month)}</option>)}</Select>}</Field>

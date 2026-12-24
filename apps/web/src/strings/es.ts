@@ -42,6 +42,8 @@ export const t: Words = {
     'already-running': 'Ya estáis probando algo en esta categoría. Terminad eso primero.',
     'baseline-too-short': 'Todavía no hay con qué comparar. Importa primero al menos tres meses completos.',
     'not-ready': 'Este paso aún no está abierto. Vuelve a cargar la página para ver dónde estáis.',
+    'setup-code-wrong': 'Este no es el código de configuración. Está en los ajustes del servidor, como SETUP_CODE.',
+    'phone-code-wrong': 'Este código no coincide. La app muestra uno nuevo cada medio minuto, y un código de recuperación vale una sola vez.',
     'code-wrong': 'Este código ya no vale o tiene un error al escribirlo. Revísalo o pide uno nuevo.',
     'password-wrong': 'Esa no es tu contraseña actual.',
     'password-weak': 'Esta contraseña es demasiado fácil de adivinar. Usa varias palabras que no tengan relación.',
@@ -208,7 +210,7 @@ export const t: Words = {
         case 'check-in': return a.partnerDone ? `${partner} ha terminado de valorar. Tu parte lleva unos diez minutos.` : `${Month(a.month)} ha terminado. Repasadlo en unos diez minutos.`
         case 'waiting': return `Tu parte de ${monthName(a.month)} está hecha. Ahora le toca a ${partner}.`
         case 'contract': return `Decidid sobre ${a.name} antes del ${day(a.cancelBy)}.`
-        case 'suggestion': return `Hay una idea que podría ahorrar ${chf(a.yearly)} al año.`
+        case 'suggestion': return a.rise ? `${a.rise.category}: ${chf(a.rise.above)} más de lo habitual en ${monthName(a.rise.month)}. Hay una idea para eso.` : `Hay una idea que podría ahorrar ${chf(a.yearly)} al año.`
         case 'none': return 'Nada que hacer. Hasta el mes que viene.'
       }
     },
@@ -243,6 +245,7 @@ export const t: Words = {
     empty: { title: 'Ningún movimiento coincide', body: 'Prueba otro mes o borra la búsqueda.', action: 'Borrar todo' },
   },
   trends: {
+    see: (month) => `Ver ${monthName(month)}`, whatIn: (month) => `¿Qué hubo en ${monthName(month)}?`, calm: (n) => `Mostrar ${n} que siguen igual`,
     title: 'Evolución', lead: 'Cómo se ha movido vuestro dinero, en meses terminados.', link: 'Ver toda la evolución', over: 'En el tiempo',
     period: 'Periodo', months: (n) => `${n} meses`, missing: 'Falta un archivo de este mes', open: (month) => `Abrir ${monthName(month)}`,
     in: 'Entró', out: 'Salió', kept: 'Quedó', balance: 'En vuestras cuentas',
@@ -257,7 +260,7 @@ export const t: Words = {
     empty: { title: 'Todavía no hay ningún mes terminado', body: 'Importad un archivo del banco. Cuando termine un mes, aquí veréis cómo evoluciona todo.' },
   },
   tags: {
-    title: 'Etiquetas', one: 'Etiqueta', gone: 'Etiqueta eliminada', all: 'Todos', lead: 'Nombres para lo que va junto, como unas vacaciones. Cada uno suma lo que costó.',
+    title: 'Etiquetas', one: 'Etiqueta', gone: 'Etiqueta eliminada', all: 'Lista', lead: 'Nombres para lo que va junto, como unas vacaciones. Cada uno suma lo que costó.',
     new: 'Nueva etiqueta', createIt: 'Crear etiqueta', name: 'Nombre', shared: (partner) => `El nombre lo veis tanto tú como ${partner}.`, taken: 'Ya hay una etiqueta con este nombre.',
     search: 'Buscar una etiqueta', none: (typed) => `Ninguna etiqueta se llama «${typed}».`, showAll: (n) => `Ver las ${n}`,
     empty: { title: 'Todavía no hay etiquetas', body: 'Después de unas vacaciones, poned nombre a esos días, por ejemplo Italia, y mirad cuánto costó todo.' },
@@ -285,7 +288,9 @@ export const t: Words = {
   shared: {
     title: 'Entre vosotros', offTitle: 'Repartid lo que pagáis en común',
     offBody: 'Elegid cómo repartir, y la app suma lo que cada persona ha pagado para ambas personas. Después, una frase dice quién da cuánto a quién para quedar en paz.', choose: 'Elegir cómo repartir',
-    theyOwe: (name) => `${name} te debe`, youOwe: (name) => `Debes a ${name}`, even: 'Estáis en paz', settle: 'Saldado',
+    theyOwe: (name) => `${name} te debe`, youOwe: (name) => `Debes a ${name}`, even: 'Estáis en paz', settle: 'Saldado', iPaid: (name) => `He pagado a ${name}`, theyPaid: (name) => `${name} me ha pagado`,
+    stillTheirs: 'Te queda por recibir', stillMine: 'Te queda por pagar',
+    howMuch: (amount) => `Cómo se llega a ${chf(amount)}`, ofShared: 'Lo que era para los dos, después de repartirlo', ofOnly: 'Lo que era solo para la otra persona', ofSettled: 'Ya devuelto',
     paid: 'Lo que habéis pagado en común', you: 'Tú', joint: 'Cuenta común', none: (day) => `Todavía no hay nada que contar. Aquí aparece lo que paguéis en común desde el ${day}.`,
     notIn: 'Los movimientos privados no están, ni lo que alguien paga solo para sí. La cuenta común cuenta como pagada por ambas personas, así que entre vosotros no cambia nada.',
     settled: 'Saldado hasta ahora', paidYou: (name, amount) => `${name} te ha pagado ${chfExact(amount)}`, youPaid: (name, amount) => `Has pagado ${chfExact(amount)} a ${name}`,
@@ -313,6 +318,7 @@ export const t: Words = {
   row: {
     category: 'Categoría', split: 'Dividir este movimiento', splitEdit: 'Cambiar la división', privacy: 'Quién lo ve',
     bankText: 'Del banco', account: 'Cuenta', date: 'Fecha',
+    all: (n, name) => `Los ${n} de ${name}`, onlyRowChanged: 'Solo ha cambiado este movimiento.',
     onlyThis: 'Solo este', always: (name) => `Siempre para ${name}`,
     ask: (name, category) => `${name} va a ${category}. ¿Solo este movimiento o cada vez?`,
     affected: (n) => (n === 0 ? 'Los movimientos anteriores no cambian. Los nuevos se clasificarán solos.' : `${count(n, 'movimiento anterior cambiará', 'movimientos anteriores cambiarán')} también. Los nuevos se clasificarán solos.`),
@@ -351,6 +357,7 @@ export const t: Words = {
     foreign: (n) => `${count(n, 'movimiento en otra moneda omitido', 'movimientos en otra moneda omitidos')}. Aquí no hay un tipo de cambio para sumarlos.`,
     seen: 'Ya has importado exactamente este archivo.',
     whichAccount: '¿De qué cuenta es este archivo?', newAccount: 'Una cuenta nueva', accountName: 'Nombre', accountKind: 'Tipo', accountOwner: '¿De quién es?',
+    chooseKind: 'Elige una respuesta.',
     kinds: { BANK: 'Cuenta bancaria', CARD: 'Tarjeta de crédito', SAVINGS: 'Cuenta de ahorro' }, owners: { me: 'Solo mía', both: 'En común' }, createAccount: 'Añadir la cuenta',
     accountExists: 'No se ha podido añadir esta cuenta. Revisa el nombre e inténtalo de nuevo.',
     removeFile: (name) => `Omitir ${name}`,
@@ -377,6 +384,7 @@ export const t: Words = {
     confirmTitle: '¿Deshacer esta importación?', confirmBody: (n) => `${count(n, 'movimiento desaparecerá', 'movimientos desaparecerán')}, con todo lo que hayas clasificado y dividido en ellos. Si un archivo posterior contenía los mismos movimientos, impórtalo otra vez para recuperarlos.`, confirm: 'Deshacer la importación',
   },
   mapping: {
+    purchases: '¿Son compras?', purchasesLead: 'Casi todos los importes de este archivo son ingresos.', purchasesYes: 'Sí, las pagué', purchasesNo: 'No, lo recibí', paid: 'pagado', received: 'recibido',
     title: '¿Se ve bien?', lead: 'Estos son los primeros movimientos de tu archivo. Solo lo revisas una vez por cuenta.',
     titleOpen: 'Este archivo necesita un poco de ayuda', leadOpen: 'Responde abajo a lo que falta. Solo lo haces una vez por cuenta.',
     fix: 'Algo no está bien', leftOut: 'Todas las demás columnas del archivo se omiten. No hace falta más.',
@@ -457,7 +465,7 @@ export const t: Words = {
       }
     },
     startTitle: 'Probarlo durante tres meses', what: '¿Qué vais a hacer de otra manera?', where: '¿Qué categoría debe bajar?', watch: '¿Adónde podría ir el dinero en su lugar?', watchHint: 'Si estas suben, se resta del ahorro.', start: (month) => `Empezar en ${monthName(month)}`, started: 'En marcha. Veréis el primer resultado después de un mes completo.', own: 'Probar algo vuestro',
-    past: 'Lo que habéis probado', measureNote: 'Comparado con el valor mediano de los seis meses anteriores.',
+    past: 'Lo que habéis probado', measureNote: 'Comparado con vuestro mes habitual: el valor central de los seis meses anteriores.', goals: '¿Ahorráis para algo? Objetivos de ahorro', watchMore: 'Añadir otra',
   },
 
   checkIn: {

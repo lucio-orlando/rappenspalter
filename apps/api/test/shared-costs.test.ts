@@ -28,7 +28,7 @@ const spent = async () => {
   await home.importCsv(home.marco, 'marco', [row('2026-06-10', -4_000, 'COOP')])
 }
 const invalid = { status: 400, body: { code: 'invalid' } }
-const OFF = { rule: null, since: null, salaryPercent: null, balance: 0, months: [], settled: [], eachOwn: [] }
+const OFF = { rule: null, since: null, salaryPercent: null, balance: 0, owed: { shared: 0, only: 0 }, months: [], settled: [], eachOwn: [] }
 
 describe('between you', () => {
   it('off until chosen', async () => {
@@ -44,7 +44,7 @@ describe('between you', () => {
     await home.importCamt([row('2026-06-02', -90_000, 'VERMIETER')])
     expect((await rule({}, home.marco)).status).toBe(204)
     expect(await costs()).toEqual({
-      ...OFF, rule: { way: 'half', from: '2026-01-01', myPercent: 50 }, since: '2026-01-01', balance: 3_000,
+      ...OFF, rule: { way: 'half', from: '2026-01-01', myPercent: 50 }, since: '2026-01-01', balance: 3_000, owed: { shared: 3_000, only: 0 },
       months: [{ month: '2026-05', me: 10_000, partner: 0, joint: 0 }, { month: '2026-06', me: 0, partner: 4_000, joint: 90_000 }],
     })
     expect(await costs(home.marco)).toMatchObject({

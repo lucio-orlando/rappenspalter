@@ -37,7 +37,7 @@ export function ImportScreen() {
 }
 
 /** From files to a summary. Also used inside the check-in, which brings its own way on. */
-export function Importer({ onDone }: { onDone?: () => void }) {
+export function Importer({ onDone, onResult }: { onDone?: () => void; onResult?: (isThere: boolean) => void }) {
   const [items, setItems] = useState<Item[]>([])
   const [preview, setPreview] = useState<ImportResultDto | null>(null)
   const [result, setResult] = useState<ImportResultDto | null>(null)
@@ -72,13 +72,14 @@ export function Importer({ onDone }: { onDone?: () => void }) {
     mutationFn: () => send(items, true),
     onSuccess: async (done) => {
       setResult(done)
+      onResult?.(true)
       setItems([])
       setPreview(null)
       await refresh()
     },
   })
 
-  if (result) return <Done result={result} {...(onDone ? { onDone } : {})} onAgain={() => setResult(null)} />
+  if (result) return <Done result={result} {...(onDone ? { onDone } : {})} onAgain={() => { setResult(null); onResult?.(false) }} />
   const pick = () => input.current?.click()
   // A file with several statements answers with several entries; they follow the order of the files.
   const entries = preview ? matchEntries(items, preview.files) : items.map((item, index) => ({ item, index, file: null }))
@@ -212,6 +213,8 @@ function Preview({ preview, busy, onImport, onDone }: { preview: ImportResultDto
   )
 }
 
+const focusOnce = (element: HTMLElement | null) => element?.focus({ preventScroll: true })
+
 function Done({ result, onDone, onAgain }: { result: ImportResultDto; onDone?: () => void; onAgain: () => void }) {
   const refresh = useRefreshLedger()
   const toast = useToast()
@@ -233,7 +236,8 @@ function Done({ result, onDone, onAgain }: { result: ImportResultDto; onDone?: (
   const month = last && months?.months.some((m) => m.month === last) ? last : months?.latest
   return (
     <div className="squares mt-6 animate-enter px-6 py-12 md:px-12 md:py-16">
-      <p role="status" className="text-title font-semibold tracking-tight">{t.import.done(fresh)}</p>
+      {/* The button that was in focus is gone. */}
+      <p role="status" ref={focusOnce} tabIndex={-1} className="text-title font-semibold tracking-tight outline-none">{t.import.done(fresh)}</p>
       <p className="mt-2 text-quiet">{t.import.doneSorted(sorted, transfers)} {review === 0 && t.import.allSorted}</p>
       <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
         {onDone ? <Button kind="primary" onClick={onDone}>{t.checkIn.next}</Button> : review > 0 ? <Button kind="primary" asChild><Link to="/review">{t.import.toReview(review)}</Link></Button> : month && <Button kind="primary" asChild><Link to="/month/$month" params={{ month }}>{t.import.toMonth(month)}</Link></Button>}

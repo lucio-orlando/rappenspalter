@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import type { SessionStateDto } from '@rappen/core'
 import { type FormEvent, useState } from 'react'
-import { api } from '../../lib/api.ts'
+import { api, ApiError } from '../../lib/api.ts'
 import { keepPicked, pickedNow } from '../../lib/language.ts'
 import { loginOptionsQuery, meQuery } from '../../lib/queries.ts'
 import { t } from '../../strings.ts'
@@ -11,6 +11,11 @@ import { NewPassword, useNewPassword } from '../../ui/new-password.tsx'
 import { StepActions } from '../../ui/steps.tsx'
 
 const s = t.setup
+
+const refusalOf = (error: unknown) => {
+  if (!(error instanceof ApiError)) return null
+  return error.code === 'setup-code-wrong' ? 'code' : error.code === 'password-weak' ? 'password' : null
+}
 
 /** The two steps before there is anybody to log in. Nothing is stored until both are filled in. */
 export function Welcome({ step, onStep }: { step: 'you' | 'partner'; onStep: (step: 'you' | 'partner') => void }) {
@@ -32,12 +37,17 @@ export function Welcome({ step, onStep }: { step: 'you' | 'partner'; onStep: (st
       window.scrollTo(0, 0)
       await client.fetchQuery(meQuery)
     },
+    // Both were typed on the first page, so that is where they can be put right.
+    onError: (error) => refusalOf(error) && onStep('you'),
   })
+  const refused = refusalOf(create.error)
   const isServer = password.options?.server ?? false
   const next = (event: FormEvent) => {
     event.preventDefault()
     if (step === 'partner') return create.mutate()
-    if (password.check()) onStep('partner')
+    if (!password.check()) return
+    create.reset()
+    onStep('partner')
   }
   return (
     <form key={step} onSubmit={next} className="max-w-xl animate-enter">
@@ -46,10 +56,10 @@ export function Welcome({ step, onStep }: { step: 'you' | 'partner'; onStep: (st
           <ScreenTitle>{s.youTitle}</ScreenTitle>
           <p className="mt-2 text-lead text-quiet">{isServer ? s.youBodyServer : s.youBody}</p>
           <div className="mt-8 grid max-w-md gap-4">
-            {isServer && <Field label={s.setupCode} hint={s.setupCodeHint}>{(id, note) => <Input id={id} required maxLength={200} autoComplete="off" spellCheck={false} aria-describedby={note} value={setupCode} onChange={(e) => setSetupCode(e.target.value)} />}</Field>}
+            {isServer && <Field label={s.setupCode} hint={s.setupCodeHint} error={refused === 'code' ? messageFor(create.error) : null}>{(id, note) => <Input id={id} required aria-invalid={refused === 'code'} maxLength={200} autoComplete="off" spellCheck={false} aria-describedby={note} value={setupCode} onChange={(e) => setSetupCode(e.target.value)} />}</Field>}
             <Field label={s.yourName}>{(id) => <Input id={id} required maxLength={40} autoComplete="given-name" value={name} onChange={(e) => setName(e.target.value)} />}</Field>
             <Field label={t.login.email} hint={password.options?.mail ? s.emailHintMail : s.emailHint}>{(id, note) => <Input id={id} type="email" required maxLength={200} autoComplete="username" aria-describedby={note} value={email} onChange={(e) => setEmail(e.target.value)} />}</Field>
-            <NewPassword {...password.field} />
+            <NewPassword {...password.field} refused={refused === 'password' ? messageFor(create.error) : null} />
             {!password.options?.mail && <p className="text-small text-ochre">{s.noReset}</p>}
           </div>
         </>
@@ -62,7 +72,7 @@ export function Welcome({ step, onStep }: { step: 'you' | 'partner'; onStep: (st
           </div>
         </>
       )}
-      {create.isError && <p role="alert" className="mt-4 text-red">{messageFor(create.error)}</p>}
+      {create.isError && !refused && <p role="alert" className="mt-4 text-red">{messageFor(create.error)}</p>}
       <StepActions>
         <Button type="submit" kind="primary" disabled={create.isPending}>{s.next}</Button>
         {step === 'partner' && <Button kind="quiet" onClick={() => onStep('you')}>{t.common.back}</Button>}

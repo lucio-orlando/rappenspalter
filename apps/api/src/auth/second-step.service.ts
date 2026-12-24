@@ -6,7 +6,7 @@ import { isServer } from '../common/settings.js'
 import { Mailer } from '../mail/mailer.js'
 import { knownAs, type Login, markKnown } from './cookies.js'
 import { LoginLog } from './login-log.js'
-import { isPassword } from './passwords.js'
+import { PasswordProof } from './password-proof.js'
 import { CODE, forgetTries, LoginRateLimit, tries } from './rate-limit.js'
 import { codeStamp, newCode, seal, unseal } from './secrets.js'
 import { type SessionRow, Sessions } from './sessions.js'
@@ -20,6 +20,7 @@ const START_MINUTES = 10
 @Injectable()
 export class SecondStep {
   constructor(
+    private readonly proof: PasswordProof,
     private readonly prisma: PrismaService,
     private readonly sessions: Sessions,
     private readonly limit: LoginRateLimit,
@@ -63,11 +64,11 @@ export class SecondStep {
     const { totpNext, totpNextUntil } = await this.prisma.user.findUniqueOrThrow({ where: { id: session.userId }, select: { totpNext: true, totpNextUntil: true } })
     const key = totpNext && totpNextUntil && totpNextUntil.getTime() > Date.now() ? unseal(totpNext, session.userId) : null
     const step = key && stepOf(key, code.replace(/\s/g, ''), Date.now())
-    if (!step) throw new AppError('code-wrong')
+    if (!step) throw new AppError('phone-code-wrong')
     await this.limit.succeeded(who.name, who.address)
     const codes = await this.prisma.$transaction(async (tx) => {
       const { count } = await tx.user.updateMany({ where: { ...this.mayChange(session), totpNext }, data: { totpKey: totpNext, totpLast: step, totpNext: null, totpNextUntil: null } })
-      if (!count) throw new AppError('code-wrong')
+      if (!count) throw new AppError('phone-code-wrong')
       await tx.session.deleteMany({ where: { userId: session.userId } })
       return this.replaceCodes(tx, session.userId)
     })
@@ -93,13 +94,8 @@ export class SecondStep {
     await this.log.write(session.userId, 'second-step-off', visitor)
   }
 
-  /** An open screen is not enough to change how somebody gets in. */
   private async prove(session: SessionRow, password: string, code: string, visitor: Visitor) {
-    const who = tries.password(session.userId)
-    if (!(await this.limit.attempt(who, visitor.address))) throw new AppError('too-many-attempts')
-    const { passwordHash } = await this.prisma.user.findUniqueOrThrow({ where: { id: session.userId }, select: { passwordHash: true } })
-    if (!(await isPassword(passwordHash, password))) throw new AppError('password-wrong')
-    await this.limit.succeeded(who, visitor.address)
+    await this.proof.check(session.userId, password, visitor)
     if (session.user.totpKey) await this.check(session.user, code, visitor)
   }
 
@@ -125,7 +121,7 @@ export class SecondStep {
     // Whoever gets this far had the right password.
     if (await this.limit.isUsedUp(who.name, CODE)) this.mailer.sendLater(user, 'wrongCodes')
     await this.log.write(user.id, 'wrong-code', visitor)
-    throw new AppError('code-wrong')
+    throw new AppError('phone-code-wrong')
   }
   private async useStep({ id, totpKey }: { id: string; totpKey: string | null }, code: string): Promise<boolean> {
     const key = totpKey && unseal(totpKey, id)

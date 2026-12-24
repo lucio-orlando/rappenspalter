@@ -22,6 +22,6 @@ export function FlowChart({ months, missing = [] }: { months: MonthTotals[]; mis
     return { month: m.month, missing: missing.includes(m.month), line: m.income, bars: [{ value: parts.reduce((sum, p) => sum + p.value, 0), tone: 'now', parts }], facts }
   })
   return (
-    <SquareChart columns={columns} label={f.flow} text={months.map((m) => `${monthYear(m.month)}: ${missing.includes(m.month) ? f.missing : `${f.in} ${chf(m.income)}, ${f.out} ${chf(spentIn(m))}`}`).join('. ')} />
+    <SquareChart columns={columns} label={f.flow} onward={(month) => ({ link: { to: '/month/$month', params: { month } }, name: f.see(month) })} text={months.map((m) => `${monthYear(m.month)}: ${missing.includes(m.month) ? f.missing : `${f.in} ${chf(m.income)}, ${f.out} ${chf(spentIn(m))}`}`).join('. ')} />
   )
 }

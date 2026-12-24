@@ -10,6 +10,7 @@ import { Mailer } from '../mail/mailer.js'
 import { knownAs, type Login, markKnown } from './cookies.js'
 import { LoginLog } from './login-log.js'
 import { hashPassword, isPassword, isWeak, refuseWeak } from './passwords.js'
+import { PasswordProof } from './password-proof.js'
 import { LoginRateLimit, tries } from './rate-limit.js'
 import { SecondStep } from './second-step.service.js'
 import { IDLE_MINUTES, type SessionRow, Sessions } from './sessions.js'
@@ -18,6 +19,7 @@ import type { Visitor } from './visitor.js'
 @Injectable()
 export class AuthService {
   constructor(
+    private readonly proof: PasswordProof,
     private readonly prisma: PrismaService,
     private readonly limit: LoginRateLimit,
     private readonly clock: Clock,
@@ -62,12 +64,7 @@ export class AuthService {
   /** Needs the old password, also at an open screen, and ends every other session. */
   async changePassword(session: SessionRow, current: string, next: string, visitor: Visitor): Promise<Login> {
     const { user } = session
-    // Counted apart from the login, so that guessing here locks nobody out there.
-    const who = tries.password(user.id)
-    if (!(await this.limit.attempt(who, visitor.address))) throw new AppError('too-many-attempts')
-    const { passwordHash } = await this.prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { passwordHash: true } })
-    if (!(await isPassword(passwordHash, current))) throw new AppError('password-wrong')
-    await this.limit.succeeded(who, visitor.address)
+    const passwordHash = await this.proof.check(user.id, current, visitor)
     await refuseWeak(next, user.name, user.email)
     const newHash = await hashPassword(next)
     await this.prisma.$transaction(async (tx) => {

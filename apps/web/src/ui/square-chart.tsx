@@ -1,4 +1,4 @@
-import { Link } from '@tanstack/react-router'
+import { Link, type LinkProps } from '@tanstack/react-router'
 import { formatMoney } from '@rappen/core'
 import { type KeyboardEvent, type PointerEvent, type ReactNode, useId, useState } from 'react'
 import { chf, monthShort, monthYear, t } from '../strings.ts'
@@ -32,6 +32,7 @@ const isRound = (amount: number) => [1, 1.5, 2, 2.5, 3, 4, 5].some((f) => POWERS
 
 const LABELS = 28
 const LABEL_ABOVE = 26
+const LEAST_ROWS = 4
 const heightFor = (width: number) => (width < 480 ? 210 : 280)
 
 /** How the squares and the scale come out for a width. */
@@ -41,11 +42,13 @@ function measure(columns: SquareColumn[], usual: number, width: number) {
   // Room for the numbers of the scale, which can be one digit longer than the largest value.
   const gutter = Math.ceil(formatMoney(Math.max(most, -least) * 1.4, { bare: true }).length * 8.2 + (least < 0 ? 8 : 0)) + 10
   const barsPerColumn = Math.max(1, ...columns.map((c) => c.bars.length))
-  const room = Math.max(1, width - gutter) / Math.max(columns.length, 1)
-  const perBar = barsPerColumn > 1 || room < 18 ? 1 : 2
-  const cell = room / (barsPerColumn * perBar + 1)
   const above = columns.some((c) => c.bars.some((b) => b.label)) ? LABEL_ABOVE : 8
-  const rows = Math.max(4, Math.floor((heightFor(width) - above) / cell))
+  const share = Math.max(1, width - gutter) / Math.max(columns.length, 1)
+  const perBar = barsPerColumn > 1 || share < 18 ? 1 : 2
+  // With a few months the columns start at the left and leave the rest of the paper empty: larger squares would not fit in the height.
+  const cell = Math.min(share / (barsPerColumn * perBar + 1), (heightFor(width) - above) / LEAST_ROWS)
+  const room = cell * (barsPerColumn * perBar + 1)
+  const rows = Math.max(LEAST_ROWS, Math.floor((heightFor(width) - above) / cell + 1e-6))
   const stepOf = (row: number) => [1, 2, 4, 5, 10, 20].find((n) => n * cell >= 30 && isRound(n * row)) ?? 5
   // The tightest that fits, unless one of the next has a scale with more than one number on it.
   const fitting = ROWS.filter((r) => Math.ceil(most / r) + Math.ceil(-least / r) <= rows).slice(0, 3)
@@ -64,7 +67,7 @@ function measure(columns: SquareColumn[], usual: number, width: number) {
  * Amounts per month on squared paper. A column is exactly as tall as its amount, the scale says how much that is,
  * and the line above has the numbers of one month: the picked one, or the last.
  */
-export function SquareChart({ columns, label, text, usual = null, links, start }: {
+export function SquareChart({ columns, label, text, usual = null, links, onward, start }: {
   columns: SquareColumn[]
   /** What it is about, in a few words. */
   label: string
@@ -72,36 +75,43 @@ export function SquareChart({ columns, label, text, usual = null, links, start }
   text: string
   usual?: number | null
   links?: boolean
+  /** Where the picked month leads, below its numbers. */
+  onward?: (month: string) => { link: LinkProps; name: string }
   /** The month whose numbers are there first. */
   start?: number
 }) {
   const [ref, width] = useWidth<HTMLDivElement>()
   const [picked, setPicked] = useState<string | null>(null)
+  // A click keeps a month, so that the mouse can go up to its link.
+  const [kept, setKept] = useState<string | null>(null)
   const paper = useId()
   const count = columns.length
   const strong = columns.findLastIndex((c) => c.strong)
-  const found = columns.findIndex((c) => c.month === picked)
+  const found = columns.findIndex((c) => c.month === (picked ?? kept))
   const at = found >= 0 ? found : (start ?? (strong >= 0 ? strong : count - 1))
   const current = columns[at]
   if (!current) return null
   const isLeading = links && width >= 640
+  const scale = measure(columns, usual ?? 0, width)
+  const next = !current.missing && onward?.(current.month)
   const say = (c: SquareColumn) => `${monthYear(c.month)}, ${c.missing ? t.trends.missing : c.facts.map((f) => `${f.label} ${chf(f.amount)}`).join(', ')}`
   return (
     <div>
       <Facts column={current}>
         {links && !isLeading && !current.strong && !current.missing && <Link to="/month/$month" params={{ month: current.month }} className="inline-flex min-h-11 items-center underline decoration-edge underline-offset-4 hover:decoration-ink">{t.trends.open(current.month)}</Link>}
+        {next && <Link {...next.link} className="inline-flex min-h-11 items-center underline decoration-edge underline-offset-4 hover:decoration-ink">{next.name}</Link>}
       </Facts>
       {/* The height is known before anything is drawn. */}
       <div ref={ref} className="relative" style={{ height: heightFor(width || 640) + LABELS }}>
         {width > 0 && <Drawing {...{ columns, usual, width, paper, text, at }} />}
         {width > 0 && (isLeading ? (
-          <div className="absolute inset-y-0 right-0 flex" style={{ left: measure(columns, usual ?? 0, width).gutter }} onPointerLeave={() => setPicked(null)}>
+          <div className="absolute inset-y-0 flex" style={{ left: scale.gutter, width: scale.room * count }} onPointerLeave={() => setPicked(null)}>
             {columns.map((c) => (c.missing ? <span key={c.month} className="flex-1" onPointerEnter={() => setPicked(c.month)} /> : (
               <Link key={c.month} to="/month/$month" params={{ month: c.month }} aria-current={c.strong ? 'page' : undefined} aria-label={say(c)} className="flex-1"
                 onPointerEnter={() => setPicked(c.month)} onFocus={() => setPicked(c.month)} onBlur={() => setPicked(null)} />
             )))}
           </div>
-        ) : <Finger {...{ label, count, at }} left={measure(columns, usual ?? 0, width).gutter} say={say(current)} onPick={(i) => setPicked(i === null ? null : columns[i]!.month)} />)}
+        ) : <Finger {...{ label, count, at }} left={scale.gutter} width={scale.room * count} say={say(current)} onPick={(i) => setPicked(i === null ? null : columns[i]!.month)} onKeep={(i) => setKept(columns[i]!.month)} />)}
       </div>
     </div>
   )
@@ -128,10 +138,10 @@ function Facts({ column, children }: { column: SquareColumn; children?: ReactNod
 }
 
 /** One control for the whole picture: point, drag a finger, or use the arrow keys. */
-function Finger({ label, count, at, left, say, onPick }: { label: string; count: number; at: number; left: number; say: string; onPick: (index: number | null) => void }) {
-  const pick = (event: PointerEvent<HTMLElement>) => {
+function Finger({ label, count, at, left, width, say, onPick, onKeep }: { label: string; count: number; at: number; left: number; width: number; say: string; onPick: (index: number | null) => void; onKeep: (index: number) => void }) {
+  const under = (event: PointerEvent<HTMLElement>) => {
     const box = event.currentTarget.getBoundingClientRect()
-    onPick(Math.max(0, Math.min(count - 1, Math.floor(((event.clientX - box.left) / box.width) * count))))
+    return Math.max(0, Math.min(count - 1, Math.floor(((event.clientX - box.left) / box.width) * count)))
   }
   const key = (event: KeyboardEvent) => {
     const to = { ArrowLeft: at - 1, ArrowDown: at - 1, ArrowRight: at + 1, ArrowUp: at + 1, Home: 0, End: count - 1 }[event.key]
@@ -139,13 +149,15 @@ function Finger({ label, count, at, left, say, onPick }: { label: string; count:
     event.preventDefault()
     // On Month the same keys go to another month.
     event.nativeEvent.stopImmediatePropagation()
-    onPick(Math.max(0, Math.min(count - 1, to)))
+    onPick(null)
+    onKeep(Math.max(0, Math.min(count - 1, to)))
   }
   return (
     <div role="slider" tabIndex={0} aria-label={label} aria-valuemin={1} aria-valuemax={count} aria-valuenow={at + 1} aria-valuetext={say}
-      className="absolute inset-y-0 right-0 cursor-crosshair touch-pan-y rounded-sm" style={{ left }}
-      onPointerDown={pick} onPointerMove={(event) => (event.pointerType === 'mouse' || event.buttons > 0) && pick(event)}
-      onPointerLeave={(event) => event.pointerType === 'mouse' && onPick(null)} onKeyDown={key} />
+      className="absolute inset-y-0 cursor-crosshair touch-pan-y rounded-sm" style={{ left, width }}
+      onPointerDown={(event) => onKeep(under(event))}
+      onPointerMove={(event) => { if (event.pointerType === 'mouse' && !event.buttons) onPick(under(event)); else if (event.buttons) { onPick(null); onKeep(under(event)) } }}
+      onPointerLeave={() => onPick(null)} onKeyDown={key} />
   )
 }
 

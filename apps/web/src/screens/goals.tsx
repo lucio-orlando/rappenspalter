@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { type ForecastDto, type GoalDto, type GoalGoneDto, type GoalInput, goalOutlooks, type GoalOutlook, monthOf, predict, shiftMonth } from '@rappen/core'
+import { type ForecastDto, type GoalDto, type GoalGoneDto, type GoalInput, goalOutlooks, type GoalOutlook, monthOf, predict, shiftMonth, LARGEST_AMOUNT, type Typed } from '@rappen/core'
 import { type FormEvent, useState } from 'react'
 import { api } from '../lib/api.ts'
 import { forecastQuery, goalsQuery, meQuery } from '../lib/queries.ts'
@@ -12,7 +12,6 @@ import { MoneyInput } from '../ui/money-input.tsx'
 import { useAction } from '../ui/use-action.ts'
 
 const g = t.goals
-const MOST = 2_000_000_000
 const YEARS_AHEAD = 10
 /** Whole francs, rounded up: a little too much put aside does no harm, too little does. */
 const francs = (amount: number) => Math.ceil(amount / 100) * 100
@@ -90,21 +89,19 @@ function Goal({ goal, outlook, onOpen }: { goal: GoalDto; outlook: GoalOutlook; 
 }
 
 /** What is wrong with an amount, or null. An empty field is not wrong. */
-const problemOf = (amount: number | null, least: 0 | 1) =>
-  amount === null ? null : Number.isNaN(amount) ? g.unreadable : amount < least ? (least ? g.tooSmall : g.negative) : amount > MOST ? g.tooLarge(MOST) : null
+const problemOf = (typed: Typed, least: 0 | 1) =>
+  typed === null ? null : typed === 'unreadable' ? g.unreadable : typed === 'too-large' ? g.tooLarge(LARGEST_AMOUNT) : typed < least ? (least ? g.tooSmall : g.negative) : null
 
 function GoalForm({ goal, onDone }: { goal: GoalDto | null; onDone: () => void }) {
   const act = useAction()
   const now = monthOf(useQuery(meQuery).data!.today)
   const [name, setName] = useState(goal?.name ?? '')
-  // Null for an empty field, NaN for one that cannot be read.
-  const [amount, setAmount] = useState<number | null>(goal?.amount ?? null)
-  const [saved, setSaved] = useState<number | null>(goal?.saved ?? null)
+  const [amount, setAmount] = useState<Typed>(goal?.amount ?? null)
+  const [saved, setSaved] = useState<Typed>(goal?.saved ?? null)
   const [month, setMonth] = useState(goal?.month ?? shiftMonth(now, 12))
   const badAmount = problemOf(amount, 1)
   const badSaved = problemOf(saved, 0)
-  const complete = name.trim() !== '' && amount !== null && !badAmount && !badSaved
-  const read = (set: (amount: number | null) => void) => (next: number | null, isEmpty: boolean, isTooLarge: boolean) => set(isEmpty ? null : (next ?? (isTooLarge ? Infinity : Number.NaN)))
+  const complete = name.trim() !== '' && typeof amount === 'number' && !badAmount && (saved === null || typeof saved === 'number') && !badSaved
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
@@ -115,14 +112,13 @@ function GoalForm({ goal, onDone }: { goal: GoalDto | null; onDone: () => void }
     act.mutate({ run: () => api.put(`/goals/${id}`, body), say: g.saved, undo: () => api.put(`/goals/${id}`, { ...before, restore: true }) }, { onSuccess: onDone })
   }
   const remove = ({ id, ...before }: GoalDto) => {
-    let gone: GoalGoneDto
-    act.mutate({ run: async () => (gone = await api.delete<GoalGoneDto>(`/goals/${id}`)), say: g.deleted, undo: () => api.post('/goals', { ...before, ...gone, restore: true }) }, { onSuccess: onDone })
+    act.mutate({ run: () => api.delete<GoalGoneDto>(`/goals/${id}`), say: g.deleted, undo: (gone) => api.post('/goals', { ...before, ...gone, restore: true }) }, { onSuccess: onDone })
   }
   return (
     <form onSubmit={submit} noValidate className="grid grid-cols-1 gap-5">
       <Field label={g.name}>{(id) => <Input id={id} required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />}</Field>
-      <Field label={g.amount} error={badAmount}>{(id, note) => <MoneyInput id={id} aria-describedby={note} aria-invalid={badAmount !== null} amount={goal?.amount ?? null} onAmount={read(setAmount)} />}</Field>
-      <Field label={g.putAside} hint={g.putAsideHint} error={badSaved}>{(id, note) => <MoneyInput id={id} aria-describedby={note} aria-invalid={badSaved !== null} amount={goal?.saved ?? null} onAmount={read(setSaved)} />}</Field>
+      <Field label={g.amount} error={badAmount}>{(id, note) => <MoneyInput id={id} aria-describedby={note} aria-invalid={badAmount !== null} amount={goal?.amount ?? null} onAmount={setAmount} />}</Field>
+      <Field label={g.putAside} hint={g.putAsideHint} error={badSaved}>{(id, note) => <MoneyInput id={id} aria-describedby={note} aria-invalid={badSaved !== null} amount={goal?.saved ?? null} onAmount={setSaved} />}</Field>
       <MonthField month={month} now={now} kept={goal?.month} onChange={setMonth} />
       {act.isError && <p role="alert" className="text-red">{messageFor(act.error)}</p>}
       <Actions onCancel={onDone} disabled={!complete || act.isPending}>

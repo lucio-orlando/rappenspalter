@@ -7,6 +7,7 @@ test('two people with nothing yet: first file, first month, first shop taught, a
   await guest.getByRole('link', { name: 'Import a file' }).click()
   await guest.getByTestId('files').setInputFiles(sample('household-account.camt053.xml'))
   await guest.getByLabel(/name/i).fill('Our account')
+  await guest.getByText('Bank account', { exact: true }).click()
   await inspect(guest, 'the first account')
   await guest.getByRole('button', { name: /^(Add|Create|Save)/ }).first().click()
   await guest.getByRole('button', { name: /^Import \d+/ }).click()

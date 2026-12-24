@@ -12,6 +12,12 @@ const open = async (page: Page) => {
   await page.getByRole('main').getByRole('button', { name: /^(Set limits|Limits)$/ }).click()
   return page.getByRole('dialog', { name: 'Limits' })
 }
+/** Categories nothing is usually spent on wait behind a button. */
+const openAll = async (page: Page) => {
+  const dialog = await open(page)
+  await dialog.getByRole('button', { name: /^Show \d+/ }).click()
+  return dialog
+}
 
 test('a limit is set and shows when it is tight', async ({ lea, marco }) => {
   const shopping = await category(lea, 'shopping')
@@ -97,7 +103,7 @@ test('nothing is shown while there is room', async ({ lea }) => {
 
 test('an amount that is no number cannot be saved', async ({ lea }) => {
   await lea.goto('/month/2026-11')
-  const dialog = await open(lea)
+  const dialog = await openAll(lea)
   const field = dialog.getByLabel('Travel')
   const save = dialog.getByRole('button', { name: 'Save' })
   for (const wrong of ['about 200', '-5', '0', '30000000']) {
@@ -122,7 +128,7 @@ test('when it fails nothing is saved, and trying again saves all of it', async (
   const [transport, travel] = [await category(lea, 'transport'), await category(lea, 'travel')]
   const limits = async () => [(await category(lea, 'transport')).limit, (await category(lea, 'travel')).limit]
   await lea.goto('/month/2026-11')
-  const dialog = await open(lea)
+  const dialog = await openAll(lea)
   await dialog.getByLabel(transport.name, { exact: true }).fill('300')
   await dialog.getByLabel(travel.name, { exact: true }).fill('200')
   await lea.route('**/api/categories/limits', (route) => route.fulfill({ status: 500, json: { code: 'unexpected' } }))
@@ -144,7 +150,7 @@ test('when it fails nothing is saved, and trying again saves all of it', async (
 test('Undo leaves alone what this window never sent', async ({ lea, marco, problems }) => {
   const [transport, travel] = [await category(lea, 'transport'), await category(lea, 'travel')]
   await lea.goto('/month/2026-11')
-  const dialog = await open(lea)
+  const dialog = await openAll(lea)
   await dialog.getByLabel(transport.name, { exact: true }).fill('300')
   await dialog.getByLabel(travel.name, { exact: true }).fill('200')
   await lea.route('**/api/categories/limits', (route) => route.fulfill({ status: 500, json: { code: 'unexpected' } }))

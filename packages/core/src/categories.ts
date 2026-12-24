@@ -1,3 +1,9 @@
+/** Those that new rows can go to: not hidden, nor a part of one that is. Import asks the same in SQL (`OFFERED`). */
+export function offeredCategories<C extends { id: string; parentId: string | null; hidden: boolean }>(categories: readonly C[]): C[] {
+  const hidden = new Set(categories.filter((c) => c.hidden).map((c) => c.id))
+  return categories.filter((c) => !c.hidden && !hidden.has(c.parentId ?? ''))
+}
+
 export type CategoryKind = 'FIXED' | 'FLEXIBLE' | 'INCOME' | 'INVESTED'
 
 /**

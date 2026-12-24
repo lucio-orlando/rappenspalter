@@ -15,6 +15,8 @@ const STATUS: Record<ErrorCode, HttpStatus> = {
   'baseline-too-short': HttpStatus.UNPROCESSABLE_ENTITY,
   'not-ready': HttpStatus.CONFLICT,
   'code-wrong': HttpStatus.BAD_REQUEST,
+  'setup-code-wrong': HttpStatus.BAD_REQUEST,
+  'phone-code-wrong': HttpStatus.BAD_REQUEST,
   'password-wrong': HttpStatus.BAD_REQUEST,
   'password-weak': HttpStatus.BAD_REQUEST,
   'password-outdated': HttpStatus.FORBIDDEN,

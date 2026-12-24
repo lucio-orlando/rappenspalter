@@ -94,6 +94,5 @@ export function categoryTrend(
     change: trendChange(all, known, last),
     parts: below.some((c) => parts.has(c.id)) ? [...parts].map(([categoryId, spend]) => ({ categoryId, amounts: over(spend) })).filter(isUsed).sort(larger) : [],
     shops: allShops.slice(0, SHOPS),
-    moreShops: Math.max(0, allShops.length - SHOPS),
   }
 }

@@ -7,14 +7,18 @@ interface Toast {
   text: string
   undo?: (() => void) | undefined
   isError?: boolean
+  /** Stays until the next message or page. For changes to many rows, which are hard to put right by hand. */
+  stays?: boolean | undefined
 }
 interface ToastApi {
-  say: (text: string, undo?: () => void) => void
+  say: (text: string, undo?: () => void, stays?: boolean) => void
   fail: (error: unknown) => void
   /** Something went wrong, in words that are more exact than those of the error. */
   warn: (text: string) => void
+  /** Another page: what stayed until now goes. */
+  leave: () => void
 }
-const Context = createContext<ToastApi>({ say: () => {}, fail: () => {}, warn: () => {} })
+const Context = createContext<ToastApi>({ say: () => {}, fail: () => {}, warn: () => {}, leave: () => {} })
 export const useToast = () => useContext(Context)
 
 const SECONDS = 8
@@ -24,11 +28,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<Toast | null>(null)
   const show = useCallback((next: Omit<Toast, 'id'>) => setToast((old) => ({ ...next, id: (old?.id ?? 0) + 1 })), [])
   const value = useMemo<ToastApi>(
-    () => ({ say: (text, undo) => show({ text, undo }), fail: (error) => show({ text: messageFor(error), isError: true }), warn: (text) => show({ text, isError: true }) }),
+    () => ({ say: (text, undo, stays) => show({ text, undo, stays }), fail: (error) => show({ text: messageFor(error), isError: true }), warn: (text) => show({ text, isError: true }), leave: () => setToast((old) => (old?.stays ? null : old)) }),
     [show],
   )
   useEffect(() => {
-    if (!toast) return
+    if (!toast || toast.stays) return
     const timer = setTimeout(() => setToast(null), SECONDS * 1000)
     return () => clearTimeout(timer)
   }, [toast])
@@ -49,6 +53,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 }}
               >
                 {t.common.undo}
+              </button>
+            )}
+            {toast.stays && (
+              <button type="button" aria-label={t.common.close} className="-mr-3 grid size-11 shrink-0 place-items-center focus-visible:outline-paper" onClick={() => setToast(null)}>
+                <svg aria-hidden viewBox="0 0 16 16" className="size-3.5 stroke-current stroke-2"><path d="m2 2 12 12M14 2 2 14" /></svg>
               </button>
             )}
           </div>

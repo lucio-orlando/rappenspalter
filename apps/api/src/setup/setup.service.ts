@@ -37,7 +37,7 @@ export class SetupService {
     if (await this.prisma.user.count()) throw notFound()
     if (isServer()) {
       await this.countCode(visitor)
-      if (!isSame(setupCode.trim(), settings.setupCode())) throw new AppError('code-wrong')
+      if (!isSame(setupCode.trim(), settings.setupCode())) throw new AppError('setup-code-wrong')
       await this.limit.succeeded(tries.codes(visitor.address), visitor.address)
     }
     await refuseWeak(password, name, email, partnerName)

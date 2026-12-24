@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import type { CategoryDto, OverviewDto } from '@rappen/core'
+import type { CategoryDto, OverviewDto, Typed } from '@rappen/core'
 import { type FormEvent, useId, useState } from 'react'
 import { api } from '../lib/api.ts'
 import { categoriesQuery, useCategories } from '../lib/queries.ts'
@@ -10,7 +10,6 @@ import { MoneyInput } from '../ui/money-input.tsx'
 import { useAction } from '../ui/use-action.ts'
 
 const l = t.limits
-const MOST = 2_000_000_000
 type Amounts = { id: string; amount: number | null }[]
 
 export function Limits({ breakdown }: { breakdown: OverviewDto['breakdown'] }) {
@@ -38,9 +37,12 @@ function LimitsForm({ breakdown, done }: { breakdown: OverviewDto['breakdown']; 
     const place = (c: CategoryDto) => (c.limit !== null ? 0 : usualOf(c.id) > 0 ? 1 : 2)
     return mains.filter((c) => c.kind === 'FLEXIBLE' && !c.hidden).sort((a, b) => place(a) - place(b))
   })
-  /** What was typed: null for an empty field, NaN for one that cannot be read. */
-  const [typed, setTyped] = useState<Record<string, number | null>>({})
-  const isBad = (amount: number | null | undefined) => amount !== null && amount !== undefined && !(amount >= 1 && amount <= MOST)
+  // Most categories need none. Those nothing is usually spent on wait behind a button.
+  const known = listed.filter((c) => c.limit !== null || usualOf(c.id) > 0).length
+  const [all, setAll] = useState(known === 0)
+  const [typed, setTyped] = useState<Record<string, Typed>>({})
+  const isGood = (amount: Typed): amount is number | null => amount === null || (typeof amount === 'number' && amount >= 1)
+  const isBad = (amount: Typed | undefined) => amount !== undefined && !isGood(amount)
 
   /** All or none. After a refusal the categories are asked for too: somebody may have changed them. */
   const save = (amounts: Amounts) => api.put('/categories/limits', amounts).finally(() => client.invalidateQueries({ queryKey: categoriesQuery.queryKey }))
@@ -51,12 +53,13 @@ function LimitsForm({ breakdown, done }: { breakdown: OverviewDto['breakdown']; 
     const changed = listed.filter((c) => c.id in typed && typed[c.id] !== mains.find((now) => now.id === c.id)?.limit)
     if (!changed.length) return done()
     const amounts = (of: (c: CategoryDto) => number | null) => changed.map((c) => ({ id: c.id, amount: of(c) }))
-    act.mutate({ run: () => save(amounts((c) => typed[c.id]!)), say: l.saved, undo: () => save(amounts((c) => c.limit)) }, { onSuccess: done })
+    const asTyped = ({ id }: CategoryDto) => (isGood(typed[id]!) ? typed[id] : null)
+    act.mutate({ run: () => save(amounts(asTyped)), say: l.saved, undo: () => save(amounts((c) => c.limit)) }, { onSuccess: done })
   }
   return (
     <form onSubmit={submit} noValidate>
       <ul className="border-t border-rule">
-        {listed.map((c) => {
+        {(all ? listed : listed.slice(0, known)).map((c) => {
           const usual = usualOf(c.id)
           const bad = isBad(typed[c.id])
           const field = `${id}-${c.id}`
@@ -71,13 +74,14 @@ function LimitsForm({ breakdown, done }: { breakdown: OverviewDto['breakdown']; 
                 amount={c.limit}
                 aria-invalid={bad}
                 aria-describedby={[usual > 0 && `${field}-usual`, bad && `${field}-bad`].filter(Boolean).join(' ') || undefined}
-                onAmount={(amount, isEmpty) => setTyped((old) => ({ ...old, [c.id]: isEmpty ? null : (amount ?? Number.NaN) }))}
+                onAmount={(amount) => setTyped((old) => ({ ...old, [c.id]: amount }))}
               />
               {bad && <p id={`${field}-bad`} className="col-span-2 mt-1 text-right text-small text-red">{l.bad}</p>}
             </li>
           )
         })}
       </ul>
+      {!all && known < listed.length && <Button kind="quiet" className="mt-2" onClick={() => setAll(true)}>{t.overview.more(listed.length - known)}</Button>}
       <DialogFooter className="flex justify-end border-ink">
         <Button type="submit" kind="primary" className="!px-8" disabled={act.isPending || Object.values(typed).some(isBad)}>{t.common.save}</Button>
       </DialogFooter>

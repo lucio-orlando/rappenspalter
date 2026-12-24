@@ -1,43 +1,15 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
-import { type ChangedDto, isBetween, type RowDto, spendingSplits, type UndoDto, type Visibility } from '@rappen/core'
-import { useRef, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { type ChangedDto, isBetween, type RowDto, spendingSplits, type Visibility } from '@rappen/core'
+import { type RefObject, useEffect, useRef, useState } from 'react'
 import { api } from '../lib/api.ts'
-import { meQuery, sharedCostsQuery, useCategories, useRefreshLedger } from '../lib/queries.ts'
+import { meQuery, sharedCostsQuery, useCategories } from '../lib/queries.ts'
 import { chfExact, dayYear, t } from '../strings.ts'
 import { Button, Choice, cx, Field, Options } from './basics.tsx'
 import { CategoryField } from './category-picker.tsx'
 import { Dialog } from './dialog.tsx'
 import { SplitEditor } from './split-editor.tsx'
 import { TagField } from './tag-field.tsx'
-import { useToast } from './toast.tsx'
-import { isBehind, useAction } from './use-action.ts'
-
-/** Every change to rows, each with its way back. */
-export function useRowActions() {
-  const refresh = useRefreshLedger()
-  const toast = useToast()
-  // Gone or private since, perhaps by the partner: then the screen is behind.
-  const failed = (error: unknown) => {
-    toast.fail(error)
-    if (isBehind(error)) void refresh()
-  }
-  const restore = async (undo: UndoDto) => {
-    try {
-      await api.post('/transactions/undo', undo)
-      await refresh()
-    } catch (error) {
-      failed(error)
-    }
-  }
-  return useMutation({
-    mutationFn: async ({ run, say }: { run: () => Promise<ChangedDto | void>; say: (changed: ChangedDto | void) => string }) => ({ changed: await run(), say }),
-    onSuccess: async ({ changed, say }) => {
-      await refresh()
-      toast.say(say(changed), changed ? () => void restore(changed.undo) : undefined)
-    },
-    onError: failed,
-  })
-}
+import { rowChange, useAction } from './use-action.ts'
 
 export const LEVELS: readonly (readonly [Visibility, string])[] = [
   ['SHARED', t.privacy.level.SHARED],
@@ -46,17 +18,19 @@ export const LEVELS: readonly (readonly [Visibility, string])[] = [
 ]
 
 export function RowDialog({ row, onClose }: { row: RowDto | null; onClose: () => void }) {
+  // A category that was picked and not answered further counts for this row. Closing must not lose it without a word.
+  const leaveRef = useRef<(() => void) | null>(null)
   return (
-    <Dialog open={row !== null} onClose={onClose} title={row?.merchantName ?? ''} lead={row && `${chfExact(row.amount)}, ${dayYear(row.date)}`}>
-      {row && <RowDetails key={row.id} row={row} onClose={onClose} />}
+    <Dialog open={row !== null} onClose={() => (leaveRef.current ?? onClose)()} title={row?.merchantName ?? ''} lead={row && `${chfExact(row.amount)}, ${dayYear(row.date)}`}>
+      {row && <RowDetails key={row.id} row={row} leaveRef={leaveRef} onClose={onClose} />}
     </Dialog>
   )
 }
 
-function RowDetails({ row, onClose }: { row: RowDto; onClose: () => void }) {
+function RowDetails({ row, leaveRef, onClose }: { row: RowDto; leaveRef: RefObject<(() => void) | null>; onClose: () => void }) {
   const { name } = useCategories()
   const { data: me } = useQuery(meQuery)
-  const act = useRowActions()
+  const act = useAction()
   const partner = me?.partnerName ?? ''
   const current = row.splits[0]?.categoryId ?? ''
   const [picked, setPicked] = useState<string | null>(null)
@@ -70,12 +44,17 @@ function RowDetails({ row, onClose }: { row: RowDto; onClose: () => void }) {
     queryFn: () => api.get<{ count: number }>(`/transactions/${row.id}/affected?categoryId=${picked}${range ? `&min=${range.min}&max=${range.max}` : ''}`),
     enabled: picked !== null && row.merchantId !== null,
   })
-  const run = (work: () => Promise<ChangedDto | void>, say: (c: ChangedDto | void) => string) => act.mutate({ run: work, say }, { onSuccess: onClose })
-  const setCategory = (scope: 'one' | 'always') =>
-    run(
+  const change = (run: () => Promise<ChangedDto>, say: (changed: number) => string) => act.mutate(rowChange(run, say), { onSuccess: onClose })
+  const mark = (path: string, body: object, say: string) => act.mutate({ run: () => api.post(path, { ids: [row.id], ...body }), say }, { onSuccess: onClose })
+  const setCategory = (scope: 'one' | 'always', isLeaving = false) =>
+    change(
       () => api.post<ChangedDto>('/transactions/category', { ids: [row.id], categoryId: picked, scope, ...(scope === 'always' && range ? { range } : {}) }),
-      (c) => t.row.changed(c ? c.changed : 1, name(picked)),
+      (changed) => (isLeaving ? t.row.onlyRowChanged : t.row.changed(changed, name(picked))),
     )
+  useEffect(() => {
+    leaveRef.current = picked && !act.isPending ? () => setCategory('one', true) : null
+    return () => void (leaveRef.current = null)
+  })
 
   if (splitting) {
     return (
@@ -84,7 +63,7 @@ function RowDetails({ row, onClose }: { row: RowDto; onClose: () => void }) {
         splits={row.splits}
         busy={act.isPending}
         onCancel={() => setSplitting(false)}
-        onSave={(splits) => run(() => api.put<ChangedDto>(`/transactions/${row.id}/splits`, splits), () => t.split.saved)}
+        onSave={(splits) => change(() => api.put<ChangedDto>(`/transactions/${row.id}/splits`, splits), () => t.split.saved)}
       />
     )
   }
@@ -115,7 +94,7 @@ function RowDetails({ row, onClose }: { row: RowDto; onClose: () => void }) {
               <p aria-live="polite" className="mt-1 min-h-6 text-small text-quiet">{affected.data ? t.row.affected(affected.data.count) : ''}</p>
               <div className="mt-3 flex flex-wrap gap-3">
                 <Button disabled={act.isPending} onClick={() => setCategory('one')}>{t.row.onlyThis}</Button>
-                <Button kind="primary" disabled={act.isPending} onClick={() => setCategory('always')}>{t.row.always(row.merchantName)}</Button>
+                <Button disabled={act.isPending} onClick={() => setCategory('always')}>{affected.data?.count ? t.row.all(affected.data.count + 1, row.merchantName) : t.row.always(row.merchantName)}</Button>
               </div>
               <label className="mt-2 flex min-h-11 cursor-pointer items-center gap-3">
                 <input type="checkbox" className="size-5 accent-green" checked={similar} onChange={(e) => setSimilar(e.target.checked)} />
@@ -131,7 +110,7 @@ function RowDetails({ row, onClose }: { row: RowDto; onClose: () => void }) {
           <TagField rows={[row]} onDone={onClose} />
           <WhoFor row={row} partner={partner} onDone={onClose} />
           {row.canHide ? (
-            <Privacy value={row.visibility} partner={partner} onChange={(visibility) => run(() => api.post<ChangedDto>('/transactions/visibility', { ids: [row.id], visibility }), () => t.privacy.done(visibility, partner))} />
+            <Privacy value={row.visibility} partner={partner} onChange={(visibility) => change(() => api.post<ChangedDto>('/transactions/visibility', { ids: [row.id], visibility }), () => t.privacy.done(visibility, partner))} />
           ) : (
             counted && <p className="text-small text-quiet">{row.owner === 'partner' ? t.row.theirs(partner) : t.row.shared}</p>
           )}
@@ -142,10 +121,10 @@ function RowDetails({ row, onClose }: { row: RowDto; onClose: () => void }) {
           </dl>
           {row.visibility === 'SHARED' && (row.type === 'normal' || row.type === 'transfer' || (row.type === 'card-bill' && row.byHand && row.owner === 'me')) && (
             <div className="grid justify-items-start">
-            <Button kind="quiet" className={cx('justify-self-start')} disabled={act.isPending} onClick={() => run(() => api.post(`/transactions/${row.type === 'normal' ? 'transfer' : 'not-transfer'}`, { ids: [row.id] }), () => (row.type === 'normal' ? t.row.marked : t.row.unmarked))}>
+            <Button kind="quiet" className={cx('justify-self-start')} disabled={act.isPending} onClick={() => (row.type === 'normal' ? mark('/transactions/transfer', {}, t.row.marked) : mark('/transactions/not-transfer', {}, t.row.unmarked))}>
               {row.type === 'normal' ? t.row.markTransfer : row.type === 'transfer' ? t.row.notTransfer : t.row.notCardBill}
             </Button>
-            {row.canPayCard && <Button kind="quiet" disabled={act.isPending} onClick={() => run(() => api.post('/transactions/transfer', { ids: [row.id], paysCard: true }), () => t.row.paysCardDone)}>{t.row.paysCard}</Button>}
+            {row.canPayCard && <Button kind="quiet" disabled={act.isPending} onClick={() => mark('/transactions/transfer', { paysCard: true }, t.row.paysCardDone)}>{t.row.paysCard}</Button>}
             </div>
           )}
         </>

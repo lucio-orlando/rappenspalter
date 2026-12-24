@@ -105,7 +105,7 @@ test('one answer for all rows of a shop, and another one for a single row', asyn
   const { group, list } = await toSeveral(lea)
   const heading = lea.getByRole('heading', { level: 2 })
   await expect(list).toHaveCount(group.rows.length)
-  await expect(lea.getByText('Is one of them something else? Select it.')).toBeVisible()
+  await expect(lea.getByText('Is one of them something else? Select it.').filter({ visible: true })).toHaveCount(1)
   await pickCategory(list.first(), 'Gifts', group.merchantName)
   await expect(list.first()).toContainText('Gifts')
   await expect(list.first()).toBeFocused()

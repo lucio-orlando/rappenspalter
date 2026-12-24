@@ -24,16 +24,15 @@ export class AccountsService {
     const [accounts, lastDates] = await Promise.all([
       this.prisma.account.findMany({
         where: accountsOf(viewer),
-        select: { id: true, name: true, kind: true, iban: true, currency: true, ownerId: true, csvMapping: true },
+        select: { id: true, name: true, kind: true, iban: true, currency: true, ownerId: true },
         orderBy: { createdAt: 'asc' },
       }),
       this.reader.lastDates(viewer),
     ])
-    return accounts.map(({ ownerId, csvMapping, ...a }) => ({
+    return accounts.map(({ ownerId, ...a }) => ({
       ...a,
       owner: ownerId ? 'me' : 'both',
       lastDate: lastDates.get(a.id) ?? null,
-      hasMapping: csvMapping !== null,
     }))
   }
 

@@ -32,12 +32,12 @@ export function sharedCosts({ rows, categories, ownerOf, people, rules, settleme
   people: readonly [string, string]
   rules: readonly ShareRuleInfo[]
   settlements: readonly { fromUserId: string; amount: number }[]
-}): { /** Positive: the second person owes the first. */ balance: number; months: { month: Month; paid: [number, number]; joint: number }[] } {
+}): { /** Positive: the second person owes the first. */ balance: number; /** What it is made of, without what was paid back. */ owed: { shared: number; only: number }; months: { month: Month; paid: [number, number]; joint: number }[] } {
   const byId = new Map(categories.map((c) => [c.id, c]))
   const latestFirst = [...rules].sort((a, b) => b.from.localeCompare(a.from))
   const months = new Map<Month, { month: Month; paid: [number, number]; joint: number }>()
   /** Rappen times permille, so that nothing is rounded on the way. */
-  let owed = 0
+  let [owed, only] = [0, 0]
   for (const row of rows) {
     const rule = latestFirst.find((r) => r.from <= row.date)
     if (!counts(row) || !rule) continue
@@ -57,9 +57,12 @@ export function sharedCosts({ rows, categories, ownerOf, people, rules, settleme
       month.paid[payer] -= amount
       const other = people[1 - payer]!
       const share = row.paidFor === 'PARTNER' ? 1000 : rule.userId === other ? rule.permille : 1000 - rule.permille
-      owed -= (payer === 0 ? amount : -amount) * share
+      const due = (payer === 0 ? -amount : amount) * share
+      owed += due
+      if (row.paidFor === 'PARTNER') only += due
     }
   }
   const settled = settlements.reduce((sum, s) => sum + (s.fromUserId === people[1] ? s.amount : -s.amount), 0)
-  return { balance: rounded(owed) - settled, months: [...months.values()].sort((a, b) => a.month.localeCompare(b.month)) }
+  // One of the two is what the other leaves over, so that they always add up.
+  return { balance: rounded(owed) - settled, owed: { shared: rounded(owed) - rounded(only), only: rounded(only) }, months: [...months.values()].sort((a, b) => a.month.localeCompare(b.month)) }
 }

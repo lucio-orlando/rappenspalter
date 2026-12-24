@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import type { ChangedDto, SortAgainDto, UndoDto } from '@rappen/core'
+import type { ChangedDto, SortAgainDto } from '@rappen/core'
 import { useEffect, useState } from 'react'
 import { api } from '../lib/api.ts'
 import { meQuery, sortAgainQuery, useCategories } from '../lib/queries.ts'
@@ -44,15 +44,16 @@ export function SortAgain({ className, reload }: { className?: string; reload?: 
     setShown(null)
   }
   const sort = () => {
-    let back: UndoDto
     act.mutate({
       run: async () => {
-        back = (await api.post<ChangedDto>('/transactions/sort-again')).undo
+        const done = await api.post<ChangedDto>('/transactions/sort-again')
         await reload?.()
+        return done
       },
       say: s.done,
-      undo: async () => {
-        await api.post('/transactions/undo', back)
+      stays: () => true,
+      undo: async ({ undo }) => {
+        await api.post('/transactions/undo', undo)
         await reload?.()
       },
     }, { onSettled: () => setShown(null) })

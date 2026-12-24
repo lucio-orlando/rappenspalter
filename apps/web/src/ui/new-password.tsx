@@ -25,13 +25,13 @@ export function useNewPassword() {
 }
 
 /** Shown on request instead of typed twice. */
-export function NewPassword({ label = t.login.password, value, onChange, minimum, isServer, tooShort }: { label?: string } & ReturnType<typeof useNewPassword>['field']) {
+export function NewPassword({ label = t.login.password, value, onChange, minimum, isServer, tooShort, refused = null }: { label?: string; refused?: string | null } & ReturnType<typeof useNewPassword>['field']) {
   const [shown, setShown] = useState(false)
   const short = t.setup.passwordHint(minimum)
   return (
     <div>
-      <Field label={label} hint={isServer ? `${short} ${t.setup.passwordIdea}` : short} error={tooShort ? short : null}>
-        {(id, note) => <Input id={id} type={shown ? 'text' : 'password'} autoComplete="new-password" required maxLength={200} aria-describedby={note} aria-invalid={tooShort} value={value} onChange={(e) => onChange(e.target.value)} />}
+      <Field label={label} hint={isServer ? `${short} ${t.setup.passwordIdea}` : short} error={tooShort ? short : refused}>
+        {(id, note) => <Input id={id} type={shown ? 'text' : 'password'} autoComplete="new-password" required maxLength={200} aria-describedby={note} aria-invalid={tooShort || refused !== null} value={value} onChange={(e) => onChange(e.target.value)} />}
       </Field>
       <label className="mt-1 inline-flex min-h-11 cursor-pointer items-center gap-3">
         <input type="checkbox" className="size-5 accent-green" checked={shown} onChange={(e) => setShown(e.target.checked)} />

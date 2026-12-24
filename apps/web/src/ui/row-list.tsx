@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import type { RowDto } from '@rappen/core'
-import { tagsQuery, useCategories } from '../lib/queries.ts'
+import { meQuery, tagsQuery, useCategories } from '../lib/queries.ts'
 import { day, dayYear, t } from '../strings.ts'
 import type { ReactNode } from 'react'
 import { cx, Money } from './basics.tsx'
@@ -10,13 +10,16 @@ export function RowList({ rows, onOpen, byDay = true, without }: { rows: RowDto[
   const { name } = useCategories()
   const { data: tags } = useQuery(tagsQuery)
   const tagNames = (row: RowDto) => row.tags.flatMap((id) => (id === without ? [] : (tags?.find((tag) => tag.id === id)?.name ?? []))).join(', ')
+  // Two days of different years must not look the same.
+  const thisYear = useQuery(meQuery).data?.today.slice(0, 4)
+  const say = rows.some((r) => r.date.slice(0, 4) !== (thisYear ?? rows[0]!.date.slice(0, 4))) ? dayYear : day
   const groups = byDay ? [...Map.groupBy(rows, (r) => r.date)].map(([date, own]) => ({ key: date, date, rows: own })) : rows.map((row) => ({ key: row.id, date: row.date, rows: [row] }))
   const describe = (row: RowDto) => (row.type !== 'normal' ? t.rows.type[row.type] : row.splits.length > 1 ? t.rows.split(row.splits.length) : name(row.splits[0]?.categoryId ?? null))
   return (
     <div>
       {groups.map(({ key, date, rows: own }) => (
-        <Group key={key} name={byDay ? day(date) : null}>
-          {byDay ? <h2 className="pt-3 text-small text-quiet md:py-3">{day(date)}</h2> : <p className="pt-3 text-small text-quiet md:py-3">{dayYear(date)}</p>}
+        <Group key={key} name={byDay ? say(date) : null}>
+          {byDay ? <h2 className="pt-3 text-small text-quiet md:py-3">{say(date)}</h2> : <p className="pt-3 text-small text-quiet md:py-3">{dayYear(date)}</p>}
           <ul>
             {own.map((row) => {
               const quiet = row.type === 'transfer' || row.type === 'card-bill'

@@ -7,7 +7,6 @@ import { Button, ErrorNote, ImportFile, Loading, Placeholder, ScreenTitle, Secti
 import { ChooseLanguage } from '../ui/language.tsx'
 import { Look } from '../ui/look.tsx'
 import { PrivacyLevels } from '../ui/privacy-levels.tsx'
-import { ChangePassword } from './change-password.tsx'
 import { Invite } from './setup/invite.tsx'
 
 const h = t.household
@@ -47,7 +46,6 @@ export function HouseholdScreen() {
       <div className="mt-14 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-ink pt-5">
         <p className="text-quiet">{h.signedInAs(me.name)}</p>
         <div className="flex flex-wrap gap-x-6">
-          <ChangePassword />
           <Button kind="quiet" disabled={setup.isPending} onClick={() => setup.mutate('accounts')}>{t.setup.again}</Button>
         </div>
       </div>

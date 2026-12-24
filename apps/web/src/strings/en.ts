@@ -40,6 +40,8 @@ export const t = {
     'already-running': 'You are already trying something in this category. Let that finish first.',
     'baseline-too-short': 'There is no baseline yet. Import at least three complete months first.',
     'not-ready': 'This step is not open yet. Reload to see where you both are.',
+    'setup-code-wrong': 'That is not the setup code. It stands in the settings of the server, as SETUP_CODE.',
+    'phone-code-wrong': 'This code does not fit. The app shows a new one every half minute, and a recovery code works only once.',
     'code-wrong': 'This code is not valid any more, or has a typing mistake. Check it, or ask for a new one.',
     'password-wrong': 'That is not your current password.',
     'password-weak': 'This password is too easy to guess. Take several words that do not belong together.',
@@ -207,7 +209,7 @@ export const t = {
         case 'check-in': return a.partnerDone ? `${partner} has finished rating. Your part takes about ten minutes.` : `${monthName(a.month)} is over. Look back at it together, in about ten minutes.`
         case 'waiting': return `Your part of ${monthName(a.month)} is done. Now it is ${partner}’s turn.`
         case 'contract': return `Decide about ${a.name} by ${day(a.cancelBy)}.`
-        case 'suggestion': return `There is an idea that could save ${chf(a.yearly)} a year.`
+        case 'suggestion': return a.rise ? `${a.rise.category} was ${chf(a.rise.above)} above usual in ${monthName(a.rise.month)}. There is an idea for it.` : `There is an idea that could save ${chf(a.yearly)} a year.`
         case 'none': return 'Nothing to do. See you next month.'
       }
     },
@@ -242,6 +244,7 @@ export const t = {
     empty: { title: 'No rows match', body: 'Try another month, or clear the search.', action: 'Clear all' },
   },
   trends: {
+    see: (month: string) => `See ${monthName(month)}`, whatIn: (month: string) => `What was it in ${monthName(month)}?`, calm: (n: number) => `Show ${n} that stayed the same`,
     title: 'Trends', lead: 'How your money has moved, in finished months.', link: 'See all trends', over: 'Over time',
     period: 'Period', months: (n: number) => `${n} months`, missing: 'No file for this month', open: (month: string) => `Open ${monthName(month)}`,
     in: 'Came in', out: 'Went out', kept: 'Left', balance: 'In your accounts',
@@ -256,7 +259,7 @@ export const t = {
     empty: { title: 'No finished month yet', body: 'Import a bank file. Once a month in it is over, you see here how things develop.' },
   },
   tags: {
-    title: 'Tags', one: 'Tag', gone: 'Deleted tag', all: 'All', lead: 'Names for what belongs together, such as a holiday. Each one adds up what it cost.',
+    title: 'Tags', one: 'Tag', gone: 'Deleted tag', all: 'List', lead: 'Names for what belongs together, such as a holiday. Each one adds up what it cost.',
     new: 'New tag', createIt: 'Create tag', name: 'Name', shared: (partner: string) => `You and ${partner} both see the name.`, taken: 'There is already a tag with this name.',
     search: 'Find a tag', none: (typed: string) => `No tag called “${typed}”.`, showAll: (n: number) => `Show all ${n}`,
     empty: { title: 'No tags yet', body: 'After a holiday, give those days a name, such as Italy, and see what it all cost.' },
@@ -284,7 +287,9 @@ export const t = {
   shared: {
     title: 'Between you', offTitle: 'Share what you pay for both',
     offBody: 'Choose how you share, and the app adds up what each of you paid for both. One sentence then says who gives whom how much, so that you are even.', choose: 'Choose how to share',
-    theyOwe: (name: string) => `${name} owes you`, youOwe: (name: string) => `You owe ${name}`, even: 'You are even', settle: 'Settled',
+    theyOwe: (name: string) => `${name} owes you`, youOwe: (name: string) => `You owe ${name}`, even: 'You are even', settle: 'Settled', iPaid: (name: string) => `I paid ${name}`, theyPaid: (name: string) => `${name} paid me`,
+    stillTheirs: 'Still open for you to get', stillMine: 'Still open for you to pay',
+    howMuch: (amount: number) => `How we got to ${chf(amount)}`, ofShared: 'What was for both of you, after sharing it', ofOnly: 'What was only for the other one', ofSettled: 'Already paid back',
     paid: 'What each of you paid for both', you: 'You', joint: 'Joint account', none: (day: string) => `Nothing to count yet. What you both pay for from ${day} on shows up here.`,
     notIn: 'Private rows are not in it, and neither is what somebody pays only for themselves. The joint account counts as paid by both, so it changes nothing between you.',
     settled: 'Settled so far', paidYou: (name: string, amount: number) => `${name} paid you ${chfExact(amount)}`, youPaid: (name: string, amount: number) => `You paid ${name} ${chfExact(amount)}`,
@@ -312,6 +317,7 @@ export const t = {
   row: {
     category: 'Category', split: 'Split this row', splitEdit: 'Change the split', privacy: 'Who can see it',
     bankText: 'From the bank', account: 'Account', date: 'Date',
+    all: (n: number, name: string) => `All ${n} from ${name}`, onlyRowChanged: 'Only this row changed.',
     onlyThis: 'Only this one', always: (name: string) => `Always for ${name}`,
     ask: (name: string, category: string) => `${name} goes to ${category}. For this row, or every time?`,
     affected: (n: number) => (n === 0 ? 'No earlier rows change. New ones will sort themselves.' : `${count(n, 'earlier row')} will change too. New ones will sort themselves.`),
@@ -350,6 +356,7 @@ export const t = {
     foreign: (n: number) => `${count(n, 'row')} in another currency left out. There is no exchange rate here to add ${n === 1 ? 'it' : 'them'} up.`,
     seen: 'You imported this exact file before.',
     whichAccount: 'Which account is this from?', newAccount: 'A new account', accountName: 'Name', accountKind: 'Kind', accountOwner: 'Whose is it?',
+    chooseKind: 'Choose one.',
     kinds: { BANK: 'Bank account', CARD: 'Credit card', SAVINGS: 'Savings account' }, owners: { me: 'Only me', both: 'Both of us' }, createAccount: 'Add account',
     accountExists: 'This account could not be added. Check the name and try again.',
     removeFile: (name: string) => `Leave out ${name}`,
@@ -376,6 +383,7 @@ export const t = {
     confirmTitle: 'Undo this import?', confirmBody: (n: number) => `${count(n, 'row')} will go, along with any sorting and splitting you did on them. If a later file contained the same rows, import it again to get them back.`, confirm: 'Undo import',
   },
   mapping: {
+    purchases: 'Are these purchases?', purchasesLead: 'Nearly every amount in this file is money you received.', purchasesYes: 'Yes, I paid these', purchasesNo: 'No, I received this', paid: 'paid', received: 'received',
     title: 'Does this look right?', lead: 'These are the first bookings in your file. You only check this once per account.',
     titleOpen: 'This file needs a little help', leadOpen: 'Answer what is missing below. You only do this once per account.',
     fix: 'Something is wrong', leftOut: 'All other columns of the file are left out. Nothing else is needed.',
@@ -456,7 +464,7 @@ export const t = {
       }
     },
     startTitle: 'Try it for three months', what: 'What will you do differently?', where: 'Which category should shrink?', watch: 'Where could the money go instead?', watchHint: 'If these go up, it is taken off the saving.', start: (month: string) => `Start in ${monthName(month)}`, started: 'Started. You see the first result after one full month.', own: 'Try something of your own',
-    past: 'What you tried', measureNote: 'Measured against the median of the six months before.',
+    past: 'What you tried', measureNote: 'Compared with your usual month: the middle of the six months before.', goals: 'Saving for something? Savings goals', watchMore: 'Add another',
   },
 
   checkIn: {

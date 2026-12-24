@@ -1,15 +1,16 @@
 import { Injectable } from '@nestjs/common'
 import {
-  cardPayment, type ChangedDto, countsBetween, isBetween, lastFinishedMonth, monthOf, offeredId, type PlainDate, recognise, ruleMatches, RUN_MONTHS, runMonths, type SortAgainDto, sum, type UndoMovesDto, type WaitingRow,
+  type ChangedDto, countsBetween, isBetween, lastFinishedMonth, monthOf, offeredCategories, placeOf, type PlainDate, recognise, RUN_MONTHS, runMonths, type SortAgainDto, sum, type UndoMovesDto, type WaitingRow,
 } from '@rappen/core'
 import { Clock } from '../common/clock.js'
 import { notFound } from '../common/errors.js'
 import { PrismaService, type Tx } from '../common/prisma.service.js'
 import { rulesFor, type Viewer } from '../common/viewer.js'
 import type { Prisma } from '../generated/prisma/client.js'
-import { CategoriesService } from '../household/categories.service.js'
+import { CategoriesService, OFFERED } from '../household/categories.service.js'
 import { LedgerReader } from './ledger.reader.js'
 import { Relinker } from './relink.js'
+import { asRule, ruleSelect } from './same-rules.js'
 
 type Moves = UndoMovesDto['moves']
 const categorySelect = { id: true, key: true, parentId: true, hidden: true, position: true, kind: true, eachOwn: true, limit: true } satisfies Prisma.CategorySelect
@@ -108,20 +109,20 @@ export class SortAgain {
     const [rows, categories, rules] = await Promise.all([
       this.reader.sortedByTheApp(viewer, sharedSince),
       this.prisma.category.findMany({ where: { householdId }, select: categorySelect }),
-      this.prisma.rule.findMany({ where: rulesFor(viewer), select: { id: true, merchantId: true, categoryId: true, minAmount: true, maxAmount: true, isPrivate: true, category: { select: { kind: true } } } }),
+      // As for new rows, a rule that leads to a hidden category does nothing.
+      this.prisma.rule.findMany({ where: { ...rulesFor(viewer), category: OFFERED }, select: { ...ruleSelect, isPrivate: true } }),
     ])
-    const hidden = new Set(categories.filter((c) => c.hidden).map((c) => c.id))
-    const offered = new Map(categories.filter((c) => !c.hidden && !hidden.has(c.parentId ?? '')).map((c) => [c.key, c.id]))
+    const offered = new Map(offeredCategories(categories).map((c) => [c.key, c.id]))
     const mains = new Map(categories.map((c) => [c.id, c.parentId ?? c.id]))
     const mainOf: MainOf = (id) => (id === null ? null : mains.get(id)!)
-    const rulesOf = Map.groupBy(rules.map((r) => ({ ...r, isIncome: r.category.kind === 'INCOME' })), (r) => r.merchantId)
+    const rulesOf = Map.groupBy(rules.map(({ isPrivate, ...r }) => ({ ...asRule(r), isPrivate })), (r) => r.merchantId)
     const found = rows.flatMap((row): Better[] => {
       const { rawText: text, amount, merchantId, account, visibility, categoryId: from } = row
       // On a shared row a private rule must not count: the partner would get another number, and learn of the rule.
-      if (rulesOf.get(merchantId ?? '')?.some((r) => (visibility !== 'SHARED' || !r.isPrivate) && ruleMatches(r, merchantId, amount))) return []
+      const own = (rulesOf.get(merchantId ?? '') ?? []).filter((r) => visibility !== 'SHARED' || !r.isPrivate)
       const recognised = recognise(text, amount)
-      const to = offeredId(recognised?.trust === 'sure' ? recognised.category : null, offered)
-      if (!to || cardPayment({ text, amount, onCard: account.kind === 'CARD' })) return []
+      const { categoryId: to, source } = placeOf({ text, amount, onCard: account.kind === 'CARD', merchantId, shopCategory: recognised?.trust === 'sure' ? recognised.category : null }, own, offered)
+      if (!to || source !== 'SHOP') return []
       // Within a category only from the category itself to a part of it: everything else would say less than now.
       const isBetter = from === null || mainOf(from) !== mainOf(to) || (from === mainOf(to) && from !== to)
       return isBetter ? [{ row, to }] : []

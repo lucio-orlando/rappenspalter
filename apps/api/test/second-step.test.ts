@@ -26,7 +26,7 @@ describe('setting up a server', () => {
     const eve = browser(world, { address: '203.0.113.66' })
     const settle = (setupCode?: string) => eve.post('/setup', { name: 'Eve', email: 'eve@example.com', password: GOOD, partnerName: 'Bob', setupCode })
     expect((await eve.get('/auth/options')).body).toMatchObject({ fresh: true, server: true, passwordMinimum: 12 })
-    for (const wrong of [undefined, '', 'open-sesame', 'OPEN-SESAME-2026x']) expect((await settle(wrong)).body).toEqual({ code: 'code-wrong' })
+    for (const wrong of [undefined, '', 'open-sesame', 'OPEN-SESAME-2026x']) expect((await settle(wrong)).body).toEqual({ code: 'setup-code-wrong' })
     expect(await world.prisma.user.count()).toBe(0)
     expect((await settle(` ${SERVER.SETUP_CODE} `)).status).toBe(204)
   })
@@ -38,7 +38,7 @@ describe('setting up a server', () => {
     await anna.post('/setup', { name: 'Anna', email: 'anna@example.com', password: GOOD, partnerName: 'Ben', setupCode: SERVER.SETUP_CODE })
     expect(await stateOf(anna)).toEqual({ signedIn: false, next: 'second-step' })
     expect((await anna.get('/auth/me')).status).toBe(401)
-    expect((await anna.post('/auth/second-step/confirm', { code: '000000' })).body).toEqual({ code: 'code-wrong' })
+    expect((await anna.post('/auth/second-step/confirm', { code: '000000' })).body).toEqual({ code: 'phone-code-wrong' })
     const { key, address } = (await anna.post('/auth/second-step/start')).body
     expect(address).toMatch(/^otpauth:\/\/totp\/Rappenspalter:anna%40example\.com\?secret=[A-Z2-7]{32}&issuer=Rappenspalter$/)
     const { codeAt } = await import('../src/auth/totp.js')
@@ -85,7 +85,7 @@ describe('a login on a server', () => {
     await a.login(GOOD); await b.login(GOOD)
     const older = house.nextCode(), newer = house.nextCode()
     expect((await a.post('/auth/code', { code: newer })).status).toBe(204)
-    for (const code of [newer, older]) expect((await b.post('/auth/code', { code })).body).toEqual({ code: 'code-wrong' })
+    for (const code of [newer, older]) expect((await b.post('/auth/code', { code })).body).toEqual({ code: 'phone-code-wrong' })
   })
 
   it('lets one of two in who use the same code at the same moment', async () => {
@@ -100,7 +100,7 @@ describe('a login on a server', () => {
     await a.login(GOOD); await b.login(GOOD)
     const [code] = house.codes as [string]
     expect((await a.post('/auth/code', { code: ` ${code.toLowerCase().replace('-', ' ')} ` })).status).toBe(204)
-    expect((await b.post('/auth/code', { code })).body).toEqual({ code: 'code-wrong' })
+    expect((await b.post('/auth/code', { code })).body).toEqual({ code: 'phone-code-wrong' })
     expect((await a.get('/auth/safety')).body.codesLeft).toBe(9)
     await until(() => server.mailbox.mails.some((m) => /recovery code/i.test(m.text)))
   })
@@ -195,7 +195,7 @@ it('keeps nothing in the database that opens a door', async () => {
 describe('changing the second step', () => {
   it('needs the password and a code, and gives new recovery codes', async () => {
     expect((await house.anna.post('/auth/second-step/start')).body).toEqual({ code: 'password-wrong' })
-    expect((await house.anna.post('/auth/second-step/start', { password: GOOD, code: '000000' })).body).toEqual({ code: 'code-wrong' })
+    expect((await house.anna.post('/auth/second-step/start', { password: GOOD, code: '000000' })).body).toEqual({ code: 'phone-code-wrong' })
     const { key } = (await house.anna.post('/auth/second-step/start', { password: GOOD, code: house.nextCode() })).body
     const { codeAt } = await import('../src/auth/totp.js')
     // The old phone works until the new one has shown that it does.
@@ -207,7 +207,7 @@ describe('changing the second step', () => {
     expect((await other.get('/auth/me')).status).toBe(401)
     const phone = browser(world)
     await phone.login(GOOD)
-    for (const old of [house.nextCode(), house.codes[0]!]) expect((await phone.post('/auth/code', { code: old })).body).toEqual({ code: 'code-wrong' })
+    for (const old of [house.nextCode(), house.codes[0]!]) expect((await phone.post('/auth/code', { code: old })).body).toEqual({ code: 'phone-code-wrong' })
     expect((await phone.post('/auth/code', { code: done.body.codes[0] })).status).toBe(204)
   })
 

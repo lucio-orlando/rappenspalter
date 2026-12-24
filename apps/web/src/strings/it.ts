@@ -43,6 +43,8 @@ export const t: Words = {
     'already-running': 'State già provando qualcosa in questa categoria. Prima portatelo a termine.',
     'baseline-too-short': 'Non c’è ancora un confronto. Importa prima almeno tre mesi completi.',
     'not-ready': 'Questo passo non è ancora aperto. Ricarica la pagina per vedere a che punto siete.',
+    'setup-code-wrong': 'Questo non è il codice di configurazione. Sta nelle impostazioni del server, come SETUP_CODE.',
+    'phone-code-wrong': 'Questo codice non va bene. L’app ne mostra uno nuovo ogni mezzo minuto, e un codice di recupero vale una volta sola.',
     'code-wrong': 'Questo codice non vale più o contiene un errore di battitura. Controllalo o fattene dare uno nuovo.',
     'password-wrong': 'Questa non è la tua password attuale.',
     'password-weak': 'Questa password è troppo facile da indovinare. Prendi più parole che non c’entrano tra loro.',
@@ -209,7 +211,7 @@ export const t: Words = {
         case 'check-in': return a.partnerDone ? `${partner} ha finito di valutare. La tua parte richiede circa dieci minuti.` : `${Month(a.month)} è finito. Riguardatelo insieme, in circa dieci minuti.`
         case 'waiting': return `La tua parte di ${monthName(a.month)} è fatta. Ora tocca a ${partner}.`
         case 'contract': return `Decidete su ${a.name} ${by(a.cancelBy)}${day(a.cancelBy)}.`
-        case 'suggestion': return `C’è un’idea che potrebbe far risparmiare ${chf(a.yearly)} all’anno.`
+        case 'suggestion': return a.rise ? `${a.rise.category}: ${chf(a.rise.above)} più del solito, in ${monthName(a.rise.month)}. C’è un’idea per questo.` : `C’è un’idea che potrebbe far risparmiare ${chf(a.yearly)} all’anno.`
         case 'none': return 'Niente da fare. Al mese prossimo.'
       }
     },
@@ -244,6 +246,7 @@ export const t: Words = {
     empty: { title: 'Nessun movimento corrisponde', body: 'Prova un altro mese o cancella la ricerca.', action: 'Cancella tutto' },
   },
   trends: {
+    see: (month) => `Guarda ${monthName(month)}`, whatIn: (month) => `Cosa c’era in ${monthName(month)}?`, calm: (n) => `Mostra le ${n} rimaste uguali`,
     title: 'Andamento', lead: 'Come si è mosso il vostro denaro, nei mesi conclusi.', link: 'Vedi tutto l’andamento', over: 'Nel tempo',
     period: 'Periodo', months: (n) => `${n} mesi`, missing: 'Manca un file per questo mese', open: (month) => `Apri ${monthName(month)}`,
     in: 'Entrate', out: 'Uscite', kept: 'Rimasto', balance: 'Sui vostri conti',
@@ -258,7 +261,7 @@ export const t: Words = {
     empty: { title: 'Ancora nessun mese concluso', body: 'Importate un file della banca. Quando un mese è concluso, qui vedete come vanno le cose.' },
   },
   tags: {
-    title: 'Etichette', one: 'Etichetta', gone: 'Etichetta eliminata', all: 'Tutto', lead: 'Nomi per ciò che va insieme, per esempio una vacanza. Ognuno somma quanto è costato.',
+    title: 'Etichette', one: 'Etichetta', gone: 'Etichetta eliminata', all: 'Elenco', lead: 'Nomi per ciò che va insieme, per esempio una vacanza. Ognuno somma quanto è costato.',
     new: 'Nuova etichetta', createIt: 'Crea l’etichetta', name: 'Nome', shared: (partner) => `Il nome lo vedete sia tu sia ${partner}.`, taken: 'C’è già un’etichetta con questo nome.',
     search: 'Cerca un’etichetta', none: (typed) => `Nessuna etichetta si chiama «${typed}».`, showAll: (n) => `Mostra tutte le ${n}`,
     empty: { title: 'Ancora nessuna etichetta', body: 'Dopo una vacanza, date un nome a quei giorni, per esempio Italia, e guardate quanto è costato tutto.' },
@@ -286,7 +289,9 @@ export const t: Words = {
   shared: {
     title: 'Tra voi', offTitle: 'Dividete ciò che pagate per voi due',
     offBody: 'Scegliete come dividere, e l’app somma ciò che ognuno ha pagato per voi due. Una frase dice poi chi dà quanto a chi, così siete pari.', choose: 'Scegli come dividere',
-    theyOwe: (name) => `${name} ti deve`, youOwe: (name) => `Devi a ${name}`, even: 'Siete pari', settle: 'Saldato',
+    theyOwe: (name) => `${name} ti deve`, youOwe: (name) => `Devi a ${name}`, even: 'Siete pari', settle: 'Saldato', iPaid: (name) => `Ho pagato ${name}`, theyPaid: (name) => `${name} mi ha pagato`,
+    stillTheirs: 'Ancora da ricevere', stillMine: 'Ancora da pagare',
+    howMuch: (amount) => `Come si arriva a ${chf(amount)}`, ofShared: 'Quello che era per entrambi, dopo averlo diviso', ofOnly: 'Quello che era solo per l’altra persona', ofSettled: 'Già restituito',
     paid: 'Cosa avete pagato per voi due', you: 'Tu', joint: 'Conto comune', none: (day) => `Ancora niente da contare. Qui compare ciò che pagate per voi due dal ${day}.`,
     notIn: 'I movimenti privati non ci sono, e nemmeno ciò che qualcuno paga solo per sé. Il conto comune vale come pagato da voi due, quindi tra voi non cambia nulla.',
     settled: 'Saldato finora', paidYou: (name, amount) => `${name} ti ha pagato ${chfExact(amount)}`, youPaid: (name, amount) => `Hai pagato a ${name} ${chfExact(amount)}`,
@@ -314,6 +319,7 @@ export const t: Words = {
   row: {
     category: 'Categoria', split: 'Dividi questo movimento', splitEdit: 'Cambia la divisione', privacy: 'Chi lo vede',
     bankText: 'Dalla banca', account: 'Conto', date: 'Data',
+    all: (n, name) => `Tutti i ${n} di ${name}`, onlyRowChanged: 'È cambiato solo questo movimento.',
     onlyThis: 'Solo questo', always: (name) => `Sempre per ${name}`,
     ask: (name, category) => `${name} va in ${category}. Solo questo movimento o ogni volta?`,
     affected: (n) => (n === 0 ? 'I movimenti passati non cambiano. Quelli nuovi si assegnano da soli.' : `${count(n, 'movimento passato cambierà', 'movimenti passati cambieranno')} pure. Quelli nuovi si assegnano da soli.`),
@@ -352,6 +358,7 @@ export const t: Words = {
     foreign: (n) => `${count(n, 'movimento in un’altra valuta tralasciato', 'movimenti in un’altra valuta tralasciati')}. Qui non c’è un cambio per sommarli.`,
     seen: 'Hai già importato proprio questo file.',
     whichAccount: 'Di quale conto è questo file?', newAccount: 'Un conto nuovo', accountName: 'Nome', accountKind: 'Tipo', accountOwner: 'Di chi è?',
+    chooseKind: 'Scegli una risposta.',
     kinds: { BANK: 'Conto bancario', CARD: 'Carta di credito', SAVINGS: 'Conto di risparmio' }, owners: { me: 'Solo mio', both: 'In comune' }, createAccount: 'Aggiungi il conto',
     accountExists: 'Non è stato possibile aggiungere questo conto. Controlla il nome e riprova.',
     removeFile: (name) => `Tralascia ${name}`,
@@ -378,6 +385,7 @@ export const t: Words = {
     confirmTitle: 'Togliere questa importazione?', confirmBody: (n) => `${count(n, 'movimento sparirà', 'movimenti spariranno')}, con tutto quello che vi hai assegnato e diviso. Se un file successivo conteneva gli stessi movimenti, importalo di nuovo per riaverli.`, confirm: 'Togli l’importazione',
   },
   mapping: {
+    purchases: 'Sono acquisti?', purchasesLead: 'Quasi tutti gli importi di questo file sono entrate.', purchasesYes: 'Sì, li ho pagati io', purchasesNo: 'No, li ho ricevuti', paid: 'pagato', received: 'ricevuto',
     title: 'È giusto così?', lead: 'Questi sono i primi movimenti del tuo file. Lo controlli una sola volta per conto.',
     titleOpen: 'A questo file serve un piccolo aiuto', leadOpen: 'Rispondi qui sotto a quello che manca. Lo fai una sola volta per conto.',
     fix: 'Qualcosa non va', leftOut: 'Tutte le altre colonne del file vengono tralasciate. Non serve altro.',
@@ -458,7 +466,7 @@ export const t: Words = {
       }
     },
     startTitle: 'Provate per tre mesi', what: 'Cosa farete di diverso?', where: 'Quale categoria deve diminuire?', watch: 'Dove potrebbero andare invece i soldi?', watchHint: 'Se queste aumentano, viene tolto dal risparmio.', start: (month) => `Inizia a ${monthName(month)}`, started: 'Iniziata. Il primo risultato arriva dopo un mese completo.', own: 'Provate qualcosa di vostro',
-    past: 'Cosa avete provato', measureNote: 'Confrontato con il valore mediano dei sei mesi precedenti.',
+    past: 'Cosa avete provato', measureNote: 'Confrontato con il vostro mese tipico: il valore di mezzo dei sei mesi precedenti.', goals: 'Risparmiate per qualcosa? Obiettivi di risparmio', watchMore: 'Aggiungi altro',
   },
 
   checkIn: {

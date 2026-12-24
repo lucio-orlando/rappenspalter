@@ -1,8 +1,8 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { Injectable } from '@nestjs/common'
 import {
-  cardPayment, type CategoryRule, chooseCategory, cleanMerchant, type CsvMapping, guessDelimiter,
-  type ImportCounts, type ImportFileDto, type ImportPlanItem, type ImportResultDto, oldMerchantKeys, ParseError, parseCamt053, parseCsv, type ParsedRow,
+  cardPayment, cleanMerchant, type CsvMapping, guessDelimiter,
+  type ImportCounts, type ImportFileDto, type ImportPlanItem, type ImportResultDto, oldMerchantKeys, ParseError, parseCamt053, parseCsv, type ParsedRow, placeOf,
   readCsv, splitKnown, type BatchDto,
 } from '@rappen/core'
 import { AppError, notFound } from '../common/errors.js'
@@ -12,6 +12,7 @@ import type { Prisma } from '../generated/prisma/client.js'
 import { OFFERED } from '../household/categories.service.js'
 import { LedgerReader } from '../ledger/ledger.reader.js'
 import { Relinker } from '../ledger/relink.js'
+import { asRule, ruleSelect } from '../ledger/same-rules.js'
 
 /** Decades of bookings. Everybody waits while a file is read. */
 const MAX_ROWS = 30_000
@@ -246,24 +247,23 @@ export class ImportService {
       await tx.rule.findMany({
         // On the joint account a private rule would show the partner what it does.
         where: { ...rulesFor(viewer), ...(account.ownerId ? {} : { isPrivate: false }), merchantId: { in: merchants.map((m) => m.id) }, category: OFFERED },
-        select: { id: true, merchantId: true, categoryId: true, minAmount: true, maxAmount: true, createdAt: true, category: { select: { kind: true } } },
+        select: ruleSelect,
       })
-    ).map(({ category, ...r }): CategoryRule => ({ ...r, isIncome: category.kind === 'INCOME', createdAt: r.createdAt.toISOString() }))
+    ).map(asRule)
 
     const transactions: Prisma.TransactionCreateManyInput[] = []
     const splits: Prisma.SplitCreateManyInput[] = []
+    const onCard = account.kind === 'CARD'
     for (const one of cleaned) {
       const { row, id, shop } = one
       const merchantId = merchantIds.get(keyOf(one))!
       // Paying the card is never income, even when the paying account is not here.
-      const payment = cardPayment({ text: row.text, amount: row.amount, onCard: account.kind === 'CARD' })
+      const payment = cardPayment({ text: row.text, amount: row.amount, onCard })
       transactions.push({
         id, householdId, accountId: account.id, importBatchId, merchantId, date: row.date, amount: row.amount, currency: row.currency,
         rawText: maskCards(row.text), bankRef: row.bankRef, dedupeKey: row.dedupeKey, isCardBill: payment === 'bill', kind: payment === 'received' ? 'TRANSFER' : 'NORMAL',
       })
-      const choice = payment
-        ? { categoryId: null, source: 'NONE' as const, ruleId: null }
-        : chooseCategory({ merchantId, amount: row.amount, shopCategory: shop.category }, rules, categoryIds)
+      const choice = placeOf({ text: row.text, amount: row.amount, onCard, merchantId, shopCategory: shop.category }, rules, categoryIds)
       splits.push({ transactionId: id, amount: row.amount, ...choice })
     }
     await tx.transaction.createMany({ data: transactions })

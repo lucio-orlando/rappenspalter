@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { type MainKey, type ExperimentDto, isRunning, LIKELY_SHIFTS, RUN_MONTHS, type SavingsDto, type Suggestion } from '@rappen/core'
 import { type FormEvent, useState } from 'react'
 import { api } from '../lib/api.ts'
@@ -34,6 +35,7 @@ export function SavingsScreen() {
       <p className="max-w-xl text-lead text-quiet">{data.measured > 0 ? s.body(proven.length) : s.nothingBody}</p>
       {running.length > 0 && <div className="mt-14 grid grid-cols-1 gap-16">{running.map((e) => <Story key={e.id} experiment={e} />)}</div>}
       <Ideas data={data} onTry={(suggestion) => setStarting({ suggestion })} />
+      <Button asChild kind="quiet" className="mt-6"><Link to="/goals">{s.goals}</Link></Button>
       {past.length > 0 && (
         <Section large title={s.past} className="!mt-20">
           <div className="mt-6 grid grid-cols-1 gap-16">{past.map((e) => <Story key={e.id} experiment={e} past />)}</div>
@@ -168,6 +170,10 @@ function Start({ suggestion, startMonth, onDone }: { suggestion: Suggestion | nu
     act.mutate({ run: () => api.post('/savings/experiments', { title, categoryId, watchedCategoryIds: watched, suggestionKey: suggestion?.key ?? null }), say: s.started }, { onSuccess: onDone })
   }
   const flexible = mains.filter((c) => c.kind === 'FLEXIBLE' && isOffered(c) && c.id !== categoryId)
+  // Those that are likely stay where they are, also when somebody takes the tick away.
+  const [all, setAll] = useState(false)
+  const likely = categoryId ? likelyShifts(categoryId) : []
+  const offered = all || likely.length === 0 ? flexible : flexible.filter((c) => likely.includes(c.id) || watched.includes(c.id))
   return (
     <form onSubmit={submit} className="grid grid-cols-1 gap-5">
       <Field label={s.what}>{(id) => <Input id={id} required maxLength={100} value={title} onChange={(e) => setTitle(e.target.value)} />}</Field>
@@ -175,13 +181,14 @@ function Start({ suggestion, startMonth, onDone }: { suggestion: Suggestion | nu
       <fieldset>
         <legend className="text-small font-medium text-quiet">{s.watch}</legend>
         <div className="mt-1 grid grid-cols-2 gap-x-4">
-          {flexible.map((c) => (
+          {offered.map((c) => (
             <label key={c.id} className="flex min-h-11 cursor-pointer items-center gap-3 leading-tight">
               <input type="checkbox" className="size-5 shrink-0 accent-green" checked={watched.includes(c.id)} disabled={!watched.includes(c.id) && watched.length >= 5} onChange={(e) => setWatched(e.target.checked ? [...watched, c.id] : watched.filter((w) => w !== c.id))} />
               {c.name}
             </label>
           ))}
         </div>
+        {offered.length < flexible.length && <Button kind="quiet" onClick={() => setAll(true)}>{s.watchMore}</Button>}
         <p className="mt-1 text-small text-quiet">{s.watchHint}</p>
       </fieldset>
       {act.isError && <p role="alert" className="text-red">{messageFor(act.error)}</p>}

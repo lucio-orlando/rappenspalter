@@ -1,10 +1,10 @@
-import { isTooLarge, parseAmount } from '@rappen/core'
+import { readTyped, type Typed } from '@rappen/core'
 import { type ComponentProps, useState } from 'react'
 import { plainAmount } from '../strings.ts'
 import { cx, Input } from './basics.tsx'
 
-/** An amount as text while typing, as Rappen for everybody else. Null means it is not a number yet. */
-export function MoneyInput({ amount, onAmount, className, ...props }: Omit<ComponentProps<'input'>, 'value' | 'onChange'> & { amount: number | null; onAmount: (amount: number | null, isEmpty: boolean, isTooLarge: boolean) => void }) {
+/** An amount as text while typing, as Rappen for everybody else, or as what is wrong with it. */
+export function MoneyInput({ amount, onAmount, className, ...props }: Omit<ComponentProps<'input'>, 'value' | 'onChange'> & { amount: number | null; onAmount: (typed: Typed) => void }) {
   const [text, setText] = useState(amount === null ? '' : plainAmount(amount))
   return (
     <span className="relative block">
@@ -17,8 +17,7 @@ export function MoneyInput({ amount, onAmount, className, ...props }: Omit<Compo
         value={text}
         onChange={(e) => {
           setText(e.target.value)
-          const isEmpty = !e.target.value.trim()
-          onAmount(isEmpty ? null : parseAmount(e.target.value), isEmpty, isTooLarge(e.target.value))
+          onAmount(readTyped(e.target.value))
         }}
       />
     </span>

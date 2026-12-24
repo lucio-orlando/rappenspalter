@@ -43,6 +43,12 @@ type Kinds = ReadonlyMap<string, { kind: CategoryKind }>
 export const isSpentPart = ({ categoryId, amount }: { categoryId: string | null; amount: number }, categories: Kinds): boolean =>
   categoryId ? isSpending(categories.get(categoryId) ?? { kind: 'INCOME' }) : amount < 0
 
+/** Money that came in: what is sorted as income, and unsorted money that is not spending. The reader asks this in SQL, too. */
+export const isIncomePart = ({ categoryId, amount }: { categoryId: string | null; amount: number }, categories: Kinds): boolean =>
+  categoryId ? categories.get(categoryId)?.kind === 'INCOME' : amount > 0
+/** Whoever pays in during so many months is a source of income, and not a refund. */
+export const REGULAR_INCOME = 3
+
 /** The parts of a row as it is shown that are spending, as they count for a tag. A card bill without details still counts, a covered one does not. */
 export const spendingSplits = <S extends { categoryId: string | null; amount: number }>({ type, splits }: { type: RowDto['type']; splits: S[] }, categories: Kinds): S[] =>
   type === 'normal' || type === 'missing-card' ? splits.filter((s) => isSpentPart(s, categories)) : []

@@ -51,6 +51,10 @@ export function MappingEditor({ content, isCard, onUse }: { content: ArrayBuffer
     return body.flatMap((cells) => mapCsvRow(cells, mapping, signs).row ?? [])
   }, [body, mapping, problem])
   const isReadable = good.length > 0
+  // Hardly any account only receives money. A card file often lists its purchases without a minus.
+  const [isAnswered, setAnswered] = useState(isCard)
+  const asksPurchases = !isAnswered && good.length >= 3 && good.filter((row) => row.amount > 0).length >= good.length * 0.8
+  const turnAround = () => setMapping((old) => ({ ...old, amount: old.amount.mode === 'signed' ? { ...old.amount, inverted: !old.amount.inverted } : { ...old.amount, debitColumn: old.amount.creditColumn, creditColumn: old.amount.debitColumn } }))
   const [open, setOpen] = useState(!isReadable)
 
   return (
@@ -69,7 +73,10 @@ export function MappingEditor({ content, isCard, onUse }: { content: ArrayBuffer
                     <p className="text-small text-quiet">{dayYear(row.date)}</p>
                     <p className="line-clamp-1 text-small break-words text-quiet">{row.text}</p>
                   </div>
-                  <Money amount={row.amount} exact className={row.amount > 0 ? 'shrink-0 text-green' : 'shrink-0'} />
+                  <p className="shrink-0 text-right">
+                    <Money amount={row.amount} exact className={row.amount > 0 ? 'block text-green' : 'block'} />
+                    <span className="text-small text-quiet">{row.amount > 0 ? m.received : m.paid}</span>
+                  </p>
                 </li>
               ))}
             </ul>
@@ -78,10 +85,21 @@ export function MappingEditor({ content, isCard, onUse }: { content: ArrayBuffer
         )}
       </div>
 
+      {asksPurchases && (
+        <div role="group" aria-label={m.purchases} className="mt-6 border-l-4 border-ochre-mark pl-4 md:pl-6">
+          <p className="text-lead font-semibold tracking-tight">{m.purchases}</p>
+          <p className="text-quiet">{m.purchasesLead}</p>
+          <div className="mt-3 flex flex-wrap gap-3">
+            <Button onClick={() => { turnAround(); setAnswered(true) }}>{m.purchasesYes}</Button>
+            <Button onClick={() => setAnswered(true)}>{m.purchasesNo}</Button>
+          </div>
+        </div>
+      )}
+
       {open && <Questions mapping={mapping} rows={rows} body={body} onChange={setMapping} onDelimiter={(delimiter) => setMapping({ ...guessMapping(text, mapping.encoding, { isCard }), delimiter })} />}
 
       <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
-        <Button kind="primary" disabled={!isReadable} onClick={() => onUse(mapping)}>{open ? m.useOpen : m.use}</Button>
+        <Button kind="primary" disabled={!isReadable || asksPurchases} onClick={() => onUse(mapping)}>{open ? m.useOpen : m.use}</Button>
         {!open && <Button kind="quiet" onClick={() => setOpen(true)}>{m.fix}</Button>}
       </div>
     </div>

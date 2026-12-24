@@ -114,7 +114,7 @@ try {
 
   await step('a stranger cannot move in, Anna can', async () => {
     const anna = { name: 'Anna', email: 'anna@example.com', password: PASSWORD, partnerName: 'Ben' }
-    assert.equal((await api('POST', '/setup', { ...anna, setupCode: 'guess' })).json().code, 'code-wrong')
+    assert.equal((await api('POST', '/setup', { ...anna, setupCode: 'guess' })).json().code, 'setup-code-wrong')
     const [, setupCode] = /^SETUP_CODE=(.*)$/m.exec(readFileSync(inFolder('.env'), 'utf8'))
     assert.equal((await api('POST', '/setup', { ...anna, setupCode })).status, 204)
     assert.equal((await api('GET', '/accounts')).status, 401)

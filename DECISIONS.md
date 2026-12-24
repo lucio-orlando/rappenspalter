@@ -9,7 +9,7 @@ One line each: what, then why. The newest ideas are at the end of each block.
 - **PostgreSQL in Docker Compose, with a fallback.** If Docker does not answer, the same PostgreSQL 18 runs from `node_modules` inside `.data/`. Docker did not answer on the build night, and restarting it would have touched another project.
 - **Ports 4700 and 4701 for the household, 4710 and 4711 for the demo, 4712 for the database.** Rarely used; the next free one is taken if one is busy.
 - **`pnpm demo` serves the production build.** It is what a user would get, and it starts faster than a dev server.
-- **Stateless signed session cookie with a version number per user.** No session table, and logging out still ends every session.
+- **Stateless signed session cookie with a version number per user.** No session table, and logging out still ends every session. *Replaced on 24 December, see "A public server".*
 
 ## Data and logic
 - **The import preview is a real import that is rolled back.** The preview can therefore never disagree with the import.
@@ -88,7 +88,7 @@ Ranked by money or time saved in a year against the effort, and by how well they
 - **The salary comes after the first file,** because then the app can offer the one it found and knows a usual month. Each person is asked only for their own. Skipping it changes nothing.
 
 ## Login (23 December 2026)
-- **Still a signed cookie, no JWT.** One server, and page scripts must never be able to read the login.
+- **Still a signed cookie, no JWT.** One server, and page scripts must never be able to read the login. *The signature is gone since 24 December: the cookie holds a random number, and the database its fingerprint.*
 - **15 minutes without activity end a login.** The page asks a minute before. Only clicks, keys and scrolling count, not the data a page loads by itself. The server waits two minutes longer than the page, because activity is reported once a minute.
 - **"Stay logged in" means 14 days and is never made longer.** The demo always stays, since its people are invented.
 - **The timeout ends this browser's login, "Log out" ends all of them.** Forgetting a tablet at home should not end the evening on the laptop.
@@ -147,7 +147,7 @@ Ranked by money or time saved in a year against the effort, and by how well they
 - **Spending is counted as on Month:** with refunds, without income, transfers and invested money, so both show the same total.
 - **Three filters are always there, the others behind "More filters".** What is active stays in sight as a button that removes it. Everything is in the address, so Back, reload and the CSV keep it.
 - **Categories come first, then rows.** A click on a category goes one step deeper, to its subcategories.
-- **The partner is one choice in the account filter,** "Shared by ...". Which of their accounts a row is on is not shown, and asking for it finds nothing.
+- **The partner is one choice in the account filter,** "Shared by ...". Which of their accounts a row is on is not shown and since the review not even sent, also not in the CSV. Asking for it finds nothing.
 
 ## Languages (23 December 2026)
 - **The language belongs to the person, not to the household or the browser.** Two people can read the same month in two languages. It is stored with the account, so it is there on every device.
@@ -263,3 +263,19 @@ Ranked by money or time saved in a year against the effort, and by how well they
 - **Two extra packages for mail and word lists, one for the picture.** The codes of the phone are 20 lines and tested against the examples of the standard.
 - **Known price: until somebody has set up their phone, password or mailbox alone is enough.** The guide says to do it at once.
 - **Not in this step:** passkeys, and rules in PostgreSQL itself between the two people. `LedgerReader` stays that wall.
+
+## Four reviews (24 December 2026)
+Security, bugs, clean code, and how it is to use. Each by a reviewer who had not written the code.
+- **A card bill of the partner is hidden together with its card.** Before, the row of a shared account could tell that a private card exists. Known price: until the file of the card is imported, the app cannot know, and the bill is visible as spending.
+- **"It pays a credit card" is a button now,** only on own rows. The app cannot recognise every bill, and one it misses counts every purchase twice.
+- **Another login loads the page anew,** in every window of the browser. Clearing by hand would forget one thing one day.
+- **An Undo changes only what is still as it left it.** What the partner chose meanwhile stays.
+- **Undoing an import also removes rows that a later file held too.** The question before it says so. Keeping count of every file for every row would be a lot for a rare case.
+- **"Always spending" on money that comes in loses to a rule for income.** What a person taught first about a shop stays, until they change it there.
+- **At most 30'000 rows in a CSV file.** That is many years, and a larger one could stop the app for everybody.
+- **A rule that leads to a hidden category does nothing,** for new rows and in "Sort again". Before, the two places differed.
+- **No kind is chosen for a new account.** With "Bank account" set, cards ended up as banks, and their purchases as income. For the same reason a file with mostly money coming in is asked about.
+- **Closing a row keeps a picked category, for this row only.** It was lost before without a word. There is an Undo.
+- **An Undo for many rows stays until it is closed.** Five seconds are too short to see what went wrong with 119 of them.
+- **Trends starts with what changed most.** The largest is the rent, every month.
+- **Left as it is:** "Savings" for the experiments, although goals are about saving too; now there is a link between them. Rows, bookings and transactions are still used side by side.

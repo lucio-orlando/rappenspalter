@@ -190,5 +190,5 @@ function Filters({ search, set, onClear, pickCategory }: { search: RowSearch; se
 
 function Size({ label, value, onValue }: { label: string; value: number | undefined; onValue: (value: number | undefined) => void }) {
   const typed = useTyped(value, onValue)
-  return <Field label={label}>{(id) => <MoneyInput key={typed.resets} id={id} amount={value ?? null} onAmount={(next) => typed.type(next !== null && next >= 0 && next <= 2_000_000_000 ? next : undefined)} />}</Field>
+  return <Field label={label}>{(id) => <MoneyInput key={typed.resets} id={id} amount={value ?? null} onAmount={(next) => typed.type(typeof next === 'number' && next >= 0 ? next : undefined)} />}</Field>
 }

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common'
-import { type CategoryDto, cleanMerchant, offeredId, type ReviewDto, type ReviewGroupDto, shopName, sum, type TransferMatches, type TransferQuestionDto } from '@rappen/core'
+import { type CategoryDto, cleanMerchant, offeredCategories, offeredId, type ReviewDto, type ReviewGroupDto, shopName, sum, type TransferMatches, type TransferQuestionDto } from '@rappen/core'
 import { PrismaService } from '../common/prisma.service.js'
 import type { Viewer } from '../common/viewer.js'
 import { HouseholdService } from '../household/household.service.js'
@@ -49,8 +49,7 @@ function transferQuestions(viewer: Viewer, all: RowRecord[], unclear: TransferMa
 /** One decision per shop, the largest groups first. Income and spending of one shop are two decisions. */
 function groupByShop(viewer: Viewer, open: RowRecord[], all: RowRecord[], categories: CategoryDto[]): ReviewGroupDto[] {
   const byMerchant = Map.groupBy(all, (r) => r.merchantId)
-  const hidden = new Set(categories.filter((c) => c.hidden).map((c) => c.id))
-  const offered = categories.filter((c) => !c.hidden && !hidden.has(c.parentId ?? ''))
+  const offered = offeredCategories(categories)
   const offeredIds = new Set(offered.map((c) => c.id))
   const idOf = new Map(offered.map((c) => [c.key, c.id]))
   const common = mostUsed(all, offered.filter((c) => c.kind === 'FLEXIBLE' && !c.parentId).map((c) => c.id))
