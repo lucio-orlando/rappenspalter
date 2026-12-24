@@ -100,6 +100,23 @@ describe('the old name of a shop, when only a hidden row still has it', () => {
     await world.prisma.transaction.deleteMany({ where: { date: '2026-11-02' } })
     expect(await nameAfter(home.lea, 'lea')).toBe('Kino')
   })
+  it('does not come back once the new one stands in rows everybody can see', async () => {
+    await hideOld('HIDDEN')
+    expect(await nameAfter(home.marco, 'joint')).toBe('Kitag')
+    expect((await home.lea.send('post', '/transactions/visibility', { ids: (await rows()).filter((r) => r.date === '2026-10-06').map((r) => r.id), visibility: 'SHARED' })).status).toBe(200)
+    for (const [who, account, date] of [[home.marco, 'joint', '2026-11-09'], [home.lea, 'lea', '2026-11-16'], [home.marco, 'marco', '2026-11-23']] as const) {
+      await home.importCsv(who, account, [row(date, -1900, 'KITAG KINO AARAU')])
+      expect([date, (await rows()).find((r) => r.date === date).merchantName]).toEqual([date, 'Kitag'])
+    }
+  })
+  it('stays for the one who cannot see the rows with the new one', async () => {
+    await hideOld('HIDDEN')
+    expect(await nameAfter(home.marco, 'marco')).toBe('Kitag')
+    const { id } = (await home.marco.get('/transactions?from=2026-11-02&to=2026-11-02')).body.rows[0]
+    await home.marco.send('post', '/transactions/visibility', { ids: [id], visibility: 'HIDDEN' })
+    await home.importCsv(home.lea, 'lea', [row('2026-11-09', -1900, 'KITAG KINO AARAU')])
+    expect((await rows()).find((r) => r.date === '2026-11-09').merchantName).toBe('Kino')
+  })
   it('stays for both while a row is shared, and for the one who taught it when its rows are gone', async () => {
     expect(await nameAfter(home.marco, 'marco')).toBe('Kino')
     const { id } = (await rows()).find((r) => r.text.includes('MANOR'))

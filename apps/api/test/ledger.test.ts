@@ -111,6 +111,16 @@ it('works with an account that has no rows at all', async () => {
   }
 })
 
+it('has no page for a month in which somebody only has private rows', async () => {
+  await home.importCsv(home.lea, 'lea', [row('2026-06-05', -100, 'MIGROS AARAU'), row('2026-08-05', -9000, 'UHREN BUCHER'), row('2026-10-05', -200, 'MIGROS AARAU'), row('2026-04-05', -9000, 'UHREN BUCHER')])
+  const [late, early] = ['2026-08', '2026-04'].map(async (month) => (await all(`?month=${month}`))[0]!.id)
+  const ids = [await late!, await early!]
+  for (const visibility of ['HIDDEN', 'TOTAL_ONLY']) {
+    await home.lea.send('post', '/transactions/visibility', { ids, visibility })
+    for (const who of [home.lea, home.marco]) for (const month of ['2026-08', '2026-04']) expect([visibility, month, (await who.get(`/overview/${month}`)).status]).toEqual([visibility, month, 404])
+  }
+})
+
 it('offers no month and no year that only has a bill the partner cannot see', async () => {
   await home.importCsv(home.lea, 'visa', [row('2026-06-20', -9000, 'ZALANDO SE')])
   await home.importCsv(home.lea, 'lea', [row('2026-07-05', -9000, 'VISECA PAYMENT SERVICES')])
