@@ -219,7 +219,8 @@ Ranked by money or time saved in a year against the effort, and by how well they
 - **Whoever only does cards is paid for the card,** whatever stands behind the name: Viseca, Swisscard, Cornèrcard. A list of allowed words failed again and again, and a missed bill counts every purchase twice.
 - **Cembra also gives loans,** so its text has to say that it is about a card. Banks have to name the card too. Loans, instalments and fees are spending.
 - **What is not clear comes to Review,** for example "Cumulus-Mastercard Cembra", where the company does not stand first.
-- **Known price: a rare charge by a card company that is no bill** is taken for one.
+- **"Debit" behind the company's name means a purchase.** A debit card pays straight from the account.
+- **Known price: a rare charge by a card company that is no bill** is taken for one, also "Belastung Viseca Karte Migros". Purchases with a credit card do not normally stand on the bank account.
 - **Known price: old bills stay as they were imported.** "Sort them" does not turn a row from before into a card bill. "This is a transfer" in the window of the row does what is needed.
 
 ## Sort again (23 December 2026)
