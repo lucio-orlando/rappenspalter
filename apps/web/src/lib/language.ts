@@ -28,11 +28,13 @@ export async function choose(next: Language) {
 }
 /** On the login page or in the first step of the setup. */
 export function pick(next: Language) {
-  sessionStorage.setItem(PICKED, 'yes')
+  pickedNow()
   void follow(next)
 }
-/** After a login: what was picked just before moves to the account. A new account takes the language it was made in. */
-export async function keepPicked(isNew = false) {
-  if (isNew || sessionStorage.getItem(PICKED)) await keep(language)
+/** A new account takes the language it was made in. */
+export const pickedNow = () => sessionStorage.setItem(PICKED, 'yes')
+/** After a login: what was picked just before moves to the account. */
+export async function keepPicked() {
+  if (sessionStorage.getItem(PICKED)) await keep(language)
   sessionStorage.removeItem(PICKED)
 }

@@ -1,6 +1,6 @@
 import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query'
 import type {
-  AccountDto, BatchDto, BillsDto, CategoryDto, CheckInDto, ForecastDto, GoalDto, LoginOptionsDto, MeDto, MonthsDto, OverviewDto, ReviewDto, RowsDto, RuleDto,
+  AccountDto, BatchDto, BillsDto, CategoryDto, CheckInDto, ForecastDto, GoalDto, LoginOptionsDto, MeDto, MonthsDto, OverviewDto, ReviewDto, RowsDto, RuleDto, SafetyDto,
   SavingsDto, SharedCostsDto, SimulatorDto, SortAgainDto, TagDto, TrendDto, TrendsDto, YearDto,
 } from '@rappen/core'
 import { useMemo } from 'react'
@@ -16,6 +16,7 @@ async function loadMe() {
 }
 export const meQuery = queryOptions({ queryKey: ['me'], queryFn: loadMe, staleTime: 60_000 })
 export const loginOptionsQuery = queryOptions({ queryKey: ['login-options'], queryFn: () => api.get<LoginOptionsDto>('/auth/options') })
+export const safetyQuery = queryOptions({ queryKey: ['safety'], queryFn: () => api.get<SafetyDto>('/auth/safety') })
 export const categoriesQuery = queryOptions({ queryKey: ['categories'], queryFn: () => api.get<CategoryDto[]>('/categories'), staleTime: 60_000 })
 export const monthsQuery = queryOptions({ queryKey: ['ledger', 'months'], queryFn: () => api.get<MonthsDto>('/months') })
 export const accountsQuery = queryOptions({ queryKey: ['ledger', 'accounts'], queryFn: () => api.get<AccountDto[]>('/accounts') })

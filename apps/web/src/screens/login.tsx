@@ -1,17 +1,15 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useNavigate, useSearch } from '@tanstack/react-router'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { Link, useSearch } from '@tanstack/react-router'
 import { type FormEvent, useState } from 'react'
 import { api } from '../lib/api.ts'
-import { keepPicked } from '../lib/language.ts'
 import { loginOptionsQuery } from '../lib/queries.ts'
-import { forget } from '../lib/session.ts'
+import { useEnter } from '../lib/session.ts'
 import { t } from '../strings.ts'
 import { PickLanguage } from '../ui/language.tsx'
 import { Button, Coin, Field, Input, messageFor, ScreenTitle } from '../ui/basics.tsx'
 
 export function LoginScreen() {
-  const client = useQueryClient()
-  const navigate = useNavigate()
+  const goOn = useEnter()
   const { data: options } = useQuery(loginOptionsQuery)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -20,11 +18,7 @@ export function LoginScreen() {
   const enter = useMutation({
     mutationFn: (how: { demo: string } | 'password') =>
       how === 'password' ? api.post('/auth/login', { email, password, stay }) : api.post('/auth/demo', { email: how.demo }),
-    onSuccess: async () => {
-      await keepPicked()
-      forget(client)
-      await navigate({ to: '/' })
-    },
+    onSuccess: () => goOn(),
   })
   const submit = (event: FormEvent) => {
     event.preventDefault()
@@ -77,6 +71,7 @@ export function LoginScreen() {
             <Button type="submit" kind={demo.length ? 'secondary' : 'primary'} disabled={enter.isPending}>
               {t.login.submit}
             </Button>
+            <Button kind="quiet" asChild className="justify-self-start"><Link to="/forgot">{t.login.forgot}</Link></Button>
             {options?.invited && <Button kind="quiet" asChild className="justify-self-start"><Link to="/join">{t.setup.haveCode}</Link></Button>}
           </form>
         </div>

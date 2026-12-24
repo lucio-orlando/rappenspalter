@@ -1,11 +1,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
+import type { SessionStateDto } from '@rappen/core'
 import { type FormEvent, useState } from 'react'
 import { api } from '../../lib/api.ts'
-import { keepPicked } from '../../lib/language.ts'
+import { keepPicked, pickedNow } from '../../lib/language.ts'
 import { loginOptionsQuery, meQuery } from '../../lib/queries.ts'
 import { t } from '../../strings.ts'
 import { Button, Field, Input, messageFor, ScreenTitle } from '../../ui/basics.tsx'
-import { isTooShort, NewPassword } from '../../ui/new-password.tsx'
+import { NewPassword, useNewPassword } from '../../ui/new-password.tsx'
 import { StepActions } from '../../ui/steps.tsx'
 
 const s = t.setup
@@ -15,35 +17,40 @@ export function Welcome({ step, onStep }: { step: 'you' | 'partner'; onStep: (st
   const client = useQueryClient()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
+  const password = useNewPassword()
+  const [setupCode, setSetupCode] = useState('')
+  const navigate = useNavigate()
   const [partnerName, setPartnerName] = useState('')
-  const [tooShort, setTooShort] = useState(false)
   const create = useMutation({
-    mutationFn: () => api.post('/setup', { name, email, password, partnerName }),
+    mutationFn: () => api.post('/setup', { name, email, password: password.value, partnerName, setupCode }),
     onSuccess: async () => {
-      await keepPicked(true)
+      pickedNow()
+      // On a server the phone comes first, and the setup goes on after it.
+      if (!(await api.get<SessionStateDto>('/auth/session')).signedIn) return navigate({ to: '/second-step' })
+      await keepPicked()
       client.removeQueries({ queryKey: loginOptionsQuery.queryKey })
       window.scrollTo(0, 0)
       await client.fetchQuery(meQuery)
     },
   })
+  const isServer = password.options?.server ?? false
   const next = (event: FormEvent) => {
     event.preventDefault()
     if (step === 'partner') return create.mutate()
-    setTooShort(isTooShort(password))
-    if (!isTooShort(password)) onStep('partner')
+    if (password.check()) onStep('partner')
   }
   return (
     <form key={step} onSubmit={next} className="max-w-xl animate-enter">
       {step === 'you' ? (
         <>
           <ScreenTitle>{s.youTitle}</ScreenTitle>
-          <p className="mt-2 text-lead text-quiet">{s.youBody}</p>
+          <p className="mt-2 text-lead text-quiet">{isServer ? s.youBodyServer : s.youBody}</p>
           <div className="mt-8 grid max-w-md gap-4">
+            {isServer && <Field label={s.setupCode} hint={s.setupCodeHint}>{(id, note) => <Input id={id} required maxLength={200} autoComplete="off" spellCheck={false} aria-describedby={note} value={setupCode} onChange={(e) => setSetupCode(e.target.value)} />}</Field>}
             <Field label={s.yourName}>{(id) => <Input id={id} required maxLength={40} autoComplete="given-name" value={name} onChange={(e) => setName(e.target.value)} />}</Field>
-            <Field label={t.login.email} hint={s.emailHint}>{(id, note) => <Input id={id} type="email" required maxLength={200} autoComplete="username" aria-describedby={note} value={email} onChange={(e) => setEmail(e.target.value)} />}</Field>
-            <NewPassword value={password} onChange={setPassword} tooShort={tooShort && isTooShort(password)} />
-            <p className="text-small text-ochre">{s.noReset}</p>
+            <Field label={t.login.email} hint={password.options?.mail ? s.emailHintMail : s.emailHint}>{(id, note) => <Input id={id} type="email" required maxLength={200} autoComplete="username" aria-describedby={note} value={email} onChange={(e) => setEmail(e.target.value)} />}</Field>
+            <NewPassword {...password.field} />
+            {!password.options?.mail && <p className="text-small text-ochre">{s.noReset}</p>}
           </div>
         </>
       ) : (

@@ -1,8 +1,9 @@
 import { type QueryClient, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import type { MeDto, SetupStep } from '@rappen/core'
+import type { MeDto, SessionStateDto, SetupStep } from '@rappen/core'
 import { useToast } from '../ui/toast.tsx'
 import { api } from './api.ts'
+import { keepPicked, pickedNow } from './language.ts'
 import { meQuery } from './queries.ts'
 
 /** What "Not now" put off, for each person. The number counts hidden rows too, so it does not outlive the session. */
@@ -11,6 +12,20 @@ export const PUT_OFF = 'sort-again-'
 export function forget(client: QueryClient) {
   client.clear()
   for (const key of Object.keys(localStorage)) if (key.startsWith(PUT_OFF)) localStorage.removeItem(key)
+}
+
+/** After a password or a code was right: in, or on to what is still missing. */
+export function useEnter() {
+  const client = useQueryClient()
+  const navigate = useNavigate()
+  return async (isNew = false) => {
+    if (isNew) pickedNow()
+    const { signedIn } = await api.get<SessionStateDto>('/auth/session')
+    if (!signedIn) return navigate({ to: '/second-step' })
+    await keepPicked()
+    forget(client)
+    await navigate({ to: '/' })
+  }
 }
 
 /** Ends the session, forgets everything that was loaded, and shows what the next person needs. */
@@ -53,3 +68,13 @@ sessionStorage.removeItem(CARRIED)
 export const carryCode = (typed: string) => sessionStorage.setItem(CARRIED, typed)
 export const passCode = (next: string) => void (code = next)
 export const passedCode = () => code
+
+/** The secret of a link to a new password. Taken out of the address at once, so that it does not stay in the history. */
+let token = ''
+export function takeResetToken() {
+  const found = location.pathname === '/reset' ? location.hash.slice(1) : ''
+  if (!found) return
+  token = found
+  history.replaceState(null, '', '/reset')
+}
+export const resetToken = () => token

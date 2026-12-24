@@ -38,6 +38,10 @@ export function HouseholdScreen() {
       <Section title={h.privacy}>
         <PrivacyLevels partner={partner} />
       </Section>
+      <Section title={t.safety.title}>
+        <p className="mb-3 text-quiet">{t.safety.lead}</p>
+        <Button asChild><Link to="/safety">{t.safety.open}</Link></Button>
+      </Section>
       <ChooseLanguage partner={partner} />
       <Look />
       <div className="mt-14 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-ink pt-5">

@@ -13,7 +13,7 @@ const MINUTE = 60_000
 
 /** Ends the session when nobody is there, on every screen behind the login. Asks a minute before. */
 export function StillThere() {
-  const isOutside = useRouterState({ select: (s) => /^\/(login|join)/.test(s.location.pathname) })
+  const isOutside = useRouterState({ select: (s) => /^\/(login|join|second-step|forgot|reset)/.test(s.location.pathname) })
   // Only looks at what the screens have loaded, and never asks by itself.
   const { data: me } = useQuery({ ...meQuery, enabled: false })
   return !isOutside && me?.idleMinutes ? <Watch minutes={me.idleMinutes} /> : null

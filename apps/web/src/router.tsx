@@ -1,6 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { createRootRouteWithContext, createRoute, createRouter, Link, Outlet, redirect } from '@tanstack/react-router'
-import { isMonth, isPlainDate } from '@rappen/core'
+import { isMonth, isPlainDate, type SessionStateDto } from '@rappen/core'
 import { api, ApiError } from './lib/api.ts'
 import { loginOptionsQuery, meQuery, monthsQuery, type RowSearch } from './lib/queries.ts'
 import { AheadScreen } from './screens/ahead.tsx'
@@ -15,7 +15,10 @@ import { LoginScreen } from './screens/login.tsx'
 import { NoData, OverviewScreen } from './screens/overview.tsx'
 import { ReviewScreen } from './screens/review/review.tsx'
 import { RowsScreen } from './screens/rows.tsx'
+import { ForgotScreen, ResetScreen } from './screens/reset.tsx'
+import { SafetyScreen } from './screens/safety.tsx'
 import { SavingsScreen } from './screens/savings.tsx'
+import { SecondStepScreen } from './screens/second-step.tsx'
 import { SharedCostsScreen } from './screens/shared-costs.tsx'
 import { JoinScreen } from './screens/setup/join.tsx'
 import { SetupScreen } from './screens/setup/setup.tsx'
@@ -24,6 +27,7 @@ import { TagsScreen } from './screens/tags.tsx'
 import { TrendsScreen } from './screens/trends.tsx'
 import { WhatIfScreen } from './screens/what-if.tsx'
 import { YearScreen } from './screens/year.tsx'
+import { takeResetToken } from './lib/session.ts'
 import { t } from './strings.ts'
 import { Button, Empty } from './ui/basics.tsx'
 import { Shell } from './ui/shell.tsx'
@@ -70,6 +74,19 @@ const login = createRoute({
   component: LoginScreen,
 })
 const join = createRoute({ getParentRoute: () => root, path: '/join', component: JoinScreen })
+const forgot = createRoute({ getParentRoute: () => root, path: '/forgot', component: ForgotScreen })
+const reset = createRoute({ getParentRoute: () => root, path: '/reset', beforeLoad: takeResetToken, component: ResetScreen })
+/** Between the password and the app. */
+const secondStep = createRoute({
+  getParentRoute: () => root,
+  path: '/second-step',
+  beforeLoad: async () => {
+    const { signedIn, next } = await api.get<SessionStateDto>('/auth/session')
+    if (!next) throw redirect({ to: signedIn ? '/' : '/login' })
+    return { next }
+  },
+  component: SecondStepScreen,
+})
 
 /** Everything behind the login. */
 const mustBeSignedIn = async ({ context }: Client) => {
@@ -179,6 +196,7 @@ const screens = [
   createRoute({ getParentRoute: () => app, path: '/goals', component: GoalsScreen }),
   createRoute({ getParentRoute: () => app, path: '/what-if', component: WhatIfScreen }),
   createRoute({ getParentRoute: () => app, path: '/household', component: HouseholdScreen }),
+  createRoute({ getParentRoute: () => app, path: '/safety', component: SafetyScreen }),
   createRoute({ getParentRoute: () => app, path: '/categories', component: CategoriesScreen }),
   createRoute({ getParentRoute: () => app, path: '/learned', component: LearnedScreen }),
 ] as const
@@ -192,7 +210,7 @@ const checkIn = createRoute({
   component: CheckInScreen,
 })
 
-const tree = root.addChildren([login, join, setup, app.addChildren([home, month, year, rows, trends, tag, ...screens]), signedIn.addChildren([checkIn])])
+const tree = root.addChildren([login, join, forgot, reset, secondStep, setup, app.addChildren([home, month, year, rows, trends, tag, ...screens]), signedIn.addChildren([checkIn])])
 
 export const createAppRouter = (client: QueryClient) =>
   createRouter({ routeTree: tree, context: { client }, scrollRestoration: true, defaultPreload: 'intent', defaultPreloadStaleTime: 0 })

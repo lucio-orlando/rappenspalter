@@ -1,15 +1,36 @@
 import { PASSWORD_MINIMUM } from '@rappen/core'
+import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
+import { loginOptionsQuery } from '../lib/queries.ts'
 import { t } from '../strings.ts'
 import { Field, Input } from './basics.tsx'
 
+/** A new password while it is typed. A server asks for a longer one. */
+export function useNewPassword() {
+  const { data } = useQuery({ ...loginOptionsQuery, staleTime: Infinity })
+  const [value, setValue] = useState('')
+  const [tried, setTried] = useState(false)
+  const minimum = data?.passwordMinimum ?? PASSWORD_MINIMUM
+  const isTooShort = value.length < minimum
+  return {
+    value,
+    options: data,
+    /** Says what is missing from now on. True when it can be sent. */
+    check: () => {
+      setTried(true)
+      return !isTooShort
+    },
+    field: { value, onChange: setValue, minimum, isServer: data?.server ?? false, tooShort: tried && isTooShort },
+  }
+}
+
 /** Shown on request instead of typed twice. */
-export function NewPassword({ label = t.login.password, value, onChange, tooShort }: { label?: string; value: string; onChange: (value: string) => void; tooShort: boolean }) {
+export function NewPassword({ label = t.login.password, value, onChange, minimum, isServer, tooShort }: { label?: string } & ReturnType<typeof useNewPassword>['field']) {
   const [shown, setShown] = useState(false)
-  const hint = t.setup.passwordHint(PASSWORD_MINIMUM)
+  const short = t.setup.passwordHint(minimum)
   return (
     <div>
-      <Field label={label} hint={hint} error={tooShort ? hint : null}>
+      <Field label={label} hint={isServer ? `${short} ${t.setup.passwordIdea}` : short} error={tooShort ? short : null}>
         {(id, note) => <Input id={id} type={shown ? 'text' : 'password'} autoComplete="new-password" required maxLength={200} aria-describedby={note} aria-invalid={tooShort} value={value} onChange={(e) => onChange(e.target.value)} />}
       </Field>
       <label className="mt-1 inline-flex min-h-11 cursor-pointer items-center gap-3">
@@ -19,4 +40,3 @@ export function NewPassword({ label = t.login.password, value, onChange, tooShor
     </div>
   )
 }
-export const isTooShort = (password: string) => password.length < PASSWORD_MINIMUM

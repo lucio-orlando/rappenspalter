@@ -1,11 +1,12 @@
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { type FormEvent, useState } from 'react'
 import { withoutReports } from '../lib/activity.ts'
 import { api } from '../lib/api.ts'
+import { safetyQuery } from '../lib/queries.ts'
 import { t } from '../strings.ts'
 import { Button, Field, Input, messageFor } from '../ui/basics.tsx'
 import { Dialog } from '../ui/dialog.tsx'
-import { isTooShort, NewPassword } from '../ui/new-password.tsx'
+import { NewPassword, useNewPassword } from '../ui/new-password.tsx'
 import { useToast } from '../ui/toast.tsx'
 
 const h = t.household
@@ -25,24 +26,24 @@ export function ChangePassword() {
 function ChangeForm({ done }: { done: () => void }) {
   const toast = useToast()
   const [current, setCurrent] = useState('')
-  const [next, setNext] = useState('')
-  const [tried, setTried] = useState(false)
+  const next = useNewPassword()
+  const client = useQueryClient()
   const change = useMutation({
-    mutationFn: () => withoutReports(() => api.put('/auth/password', { current, next })),
+    mutationFn: () => withoutReports(() => api.put('/auth/password', { current, next: next.value })),
     onSuccess: () => {
       toast.say(h.passwordChanged)
+      void client.invalidateQueries({ queryKey: safetyQuery.queryKey })
       done()
     },
   })
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    setTried(true)
-    if (!isTooShort(next)) change.mutate()
+    if (next.check()) change.mutate()
   }
   return (
     <form onSubmit={submit} className="grid grid-cols-1 gap-4">
       <Field label={h.currentPassword}>{(id) => <Input id={id} type="password" autoComplete="current-password" required maxLength={200} value={current} onChange={(e) => setCurrent(e.target.value)} />}</Field>
-      <NewPassword label={h.newPassword} value={next} onChange={setNext} tooShort={tried && isTooShort(next)} />
+      <NewPassword label={h.newPassword} {...next.field} />
       {change.isError && <p role="alert" className="text-red">{messageFor(change.error)}</p>}
       <Button type="submit" kind="primary" disabled={change.isPending} className="justify-self-start">{h.savePassword}</Button>
     </form>
