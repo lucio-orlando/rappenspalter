@@ -492,6 +492,7 @@ export const t = {
     look: 'See where', title: 'Where they would go',
     lead: (n: number, open: number) => `${open === 0 ? 'The app itself put them where they are now.' : open === n ? `${n === 1 ? 'It has' : 'They have'} no category yet.` : `${open} of them ${open === 1 ? 'has' : 'have'} no category yet. The app itself put the others where they are now.`} What one of you chose stays.`,
     rows: (n: number) => count(n, 'row'), more: (n: number) => `${n} more categories`,
+    between: 'This also changes what is counted between you.',
     sort: 'Sort them', later: 'Not now', done: 'The rows are sorted.',
   },
 

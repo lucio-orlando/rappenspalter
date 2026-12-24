@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import type { CategoryDto, ParsedRow } from '@rappen/core'
+import type { CategoryDto, ChangedDto, ParsedRow } from '@rappen/core'
+import { SortAgain } from '../src/ledger/sort-again.js'
 import { emptyHousehold, type EmptyHousehold, type Person, row, startWorld, type World } from './world.js'
 
 /** Rows from before the app knew this many shops: the text is known today, the category is from then. */
@@ -15,7 +16,7 @@ beforeEach(async () => {
   ids = new Map((await lea.get('/categories')).body.map((c: CategoryDto) => [c.key, c.id]))
 })
 
-const NOTHING = { rows: 0, unsorted: 0, moves: [] }
+const NOTHING = { rows: 0, unsorted: 0, moves: [], changesBetween: false }
 const day = (i: number) => `2026-11-${String((i % 28) + 1).padStart(2, '0')}`
 type Old = [text: string, was: string | null]
 /** Imports the rows and puts them back to where the old list had them. */
@@ -46,7 +47,7 @@ describe('sorting again', () => {
     const untouched = await allSplits()
     const found = await summary()
     expect(found).toEqual({
-      rows: 4, unsorted: 1,
+      rows: 4, unsorted: 1, changesBetween: false,
       moves: [{ categoryId: ids.get('car.fuel'), rows: 2 }, { categoryId: ids.get('groceries.supermarket'), rows: 1 }, { categoryId: ids.get('restaurants.coffee'), rows: 1 }],
     })
     expect(await allSplits()).toEqual(untouched)
@@ -62,7 +63,7 @@ describe('sorting again', () => {
     expect((await undo(again.undo)).status).toBe(204)
   })
 
-  it('never touches what somebody chose, taught or split, nor transfers and card bills', async () => {
+  it('never touches what somebody chose, taught or split, nor transfers and card bills, but a fee for the card', async () => {
     await before([['SHELL SEON', null], ['COOP AARAU', null], ['STARBUCKS BERN', null], ['LIDL SUHR', null], ['ALDI SUHR', null], ['DENNER SEON', null], ['VISECA PAYMENT SERVICES', null], ['TOPCARD SERVICE AG', null], ['VISECA KREDITKARTE JAHRESBEITRAG', null], ['OTTO\'S SUHR', null]])
     await putInto('SHELL SEON', 'transport', 'MANUAL')
     await putInto('COOP AARAU', 'gifts', 'RULE')
@@ -82,10 +83,10 @@ describe('sorting again', () => {
     // From before the app knew that these pay the bill of a card.
     await world.prisma.transaction.updateMany({ data: { isCardBill: false } })
     const untouched = await allSplits()
-    expect(await summary()).toEqual({ rows: 1, unsorted: 1, moves: [{ categoryId: ids.get('shopping.department-store'), rows: 1 }] })
-    expect(await sort()).toMatchObject({ changed: 1 })
+    expect(await summary()).toMatchObject({ rows: 2, unsorted: 2, moves: [{ categoryId: ids.get('shopping.department-store'), rows: 1 }, { categoryId: ids.get('fees.card'), rows: 1 }] })
+    expect(await sort()).toMatchObject({ changed: 2 })
     const changed = (await allSplits()).filter((s, i) => JSON.stringify(s) !== JSON.stringify(untouched[i]))
-    expect(changed).toHaveLength(1)
+    expect(changed).toHaveLength(2)
   })
 
   it('leaves a payment that came in on the card, and rows that Review asks about as a transfer', async () => {
@@ -102,7 +103,7 @@ describe('sorting again', () => {
     await before([['AMAVITA AARAU', 'health.dentist'], ['MOBILIAR', 'other-insurance.car'], ['SHELL SEON', 'car.fuel'], ['MIGROS M AARAU', 'groceries'], ['STARBUCKS BERN', 'transport']])
     await world.prisma.category.updateMany({ where: { key: { in: ['car.fuel', 'groceries.supermarket', 'restaurants.coffee'] } }, data: { hidden: true } })
     // Another category altogether is worth it, even where its part is hidden.
-    expect(await summary()).toEqual({ rows: 1, unsorted: 0, moves: [{ categoryId: ids.get('restaurants'), rows: 1 }] })
+    expect(await summary()).toMatchObject({ rows: 1, unsorted: 0, moves: [{ categoryId: ids.get('restaurants'), rows: 1 }] })
     await world.prisma.category.updateMany({ where: { key: 'restaurants' }, data: { hidden: true } })
     expect(await summary()).toEqual(NOTHING)
   })
@@ -149,6 +150,88 @@ describe('the two of them', () => {
   })
 })
 
+describe('two at once', () => {
+  /** Both have looked before either of them writes, in an order of their own. */
+  async function together(whos: string[]) {
+    const service = world.app.get(SortAgain) as unknown as { look: (viewer: object) => Promise<{ moves: { ids: string[] }[] }>; sort: (viewer: object) => Promise<ChangedDto> }
+    const { look } = service
+    const viewers = await Promise.all(whos.map(async (name) => ({ userId: (await world.prisma.user.findFirstOrThrow({ where: { name } })).id, householdId: home.householdId, language: 'en' })))
+    const plans = await Promise.all(viewers.map((viewer) => look.call(service, viewer)))
+    plans[1]!.moves.reverse().forEach((m) => m.ids.reverse())
+    let i = 0
+    service.look = async () => plans[i++]!
+    try {
+      return await Promise.all(viewers.map((viewer) => service.sort(viewer)))
+    } finally {
+      service.look = look
+    }
+  }
+
+  it('neither fails, and each has moved, counted and can take back only their own', async () => {
+    const texts: Old[] = [['SHELL SEON', null], ['STARBUCKS BERN', null]]
+    await home.importCsv(lea, 'joint', Array.from({ length: 1000 }, (_, i) => row(day(i), -1000 - i, texts[i % 2]![0])))
+    for (const [text, was] of texts) await putInto(text, was)
+    for (let round = 0; round < 5; round++) {
+      const done = await together(['lea', 'marco'])
+      expect(done.map((d) => d.changed).sort((a, b) => a - b)).toEqual([0, 1000])
+      expect(await state()).toEqual({ 'SHELL SEON': 'car.fuel SHOP', 'STARBUCKS BERN': 'restaurants.coffee SHOP' })
+      for (const { changed, undo: back } of done.sort((a, b) => a.changed - b.changed)) {
+        expect((back.moves ?? []).flatMap((m) => m.ids)).toHaveLength(changed)
+        expect((await undo(back)).status).toBe(204)
+        // Whoever came second takes nothing back.
+        expect((await summary()).rows).toBe(changed)
+      }
+    }
+  }, 60_000)
+})
+
+describe('between the two', () => {
+  const share = (more: object = {}) => lea.send('put', '/shared-costs/rule', { way: 'half', from: '2026-01-01', eachOwn: [ids.get('car')], ...more })
+  const changes = async (who: Person = lea) => (await summary(who)).changesBetween
+
+  it('says so when a category that everybody pays alone is entered or left', async () => {
+    await before([['SHELL SEON', null]], 'lea')
+    expect(await changes()).toBe(false)
+    await share()
+    expect([await changes(), await changes(marco)]).toEqual([true, true])
+    const { balance } = (await lea.get('/shared-costs')).body
+    await sort()
+    expect((await lea.get('/shared-costs')).body.balance).not.toBe(balance)
+
+    await putInto('SHELL SEON', 'transport')
+    await share({ eachOwn: [ids.get('transport')] })
+    expect(await changes()).toBe(true)
+    // Both alone, both shared, or from before they shared.
+    await share({ eachOwn: [ids.get('transport'), ids.get('car')] })
+    expect(await changes()).toBe(false)
+    await share({ eachOwn: [] })
+    expect(await changes()).toBe(false)
+    await lea.send('delete', '/shared-costs/rule')
+    await share({ from: '2026-12-01' })
+    expect(await summary()).toMatchObject({ rows: 1, changesBetween: false })
+  })
+
+  it('not for the joint account, a row that says who it was for, or a private one, whose owner learns nothing new', async () => {
+    await share()
+    await before([['SHELL SEON', null]])
+    expect(await summary()).toMatchObject({ rows: 1, changesBetween: false })
+    await before([['MIGROSTANKSTELLE SUHR', null]], 'marco', marco)
+    expect([await changes(), await changes(marco)]).toEqual([true, true])
+    const his = [await rowId('MIGROSTANKSTELLE SUHR')]
+    for (const paidFor of ['partner', 'both', 'owner']) {
+      expect((await marco.send('post', '/transactions/paid-for', { ids: his, paidFor })).status).toBe(204)
+      expect(await changes(marco)).toBe(false)
+    }
+    await marco.send('post', '/transactions/paid-for', { ids: his, paidFor: null })
+    expect(await changes(marco)).toBe(true)
+    for (const visibility of ['HIDDEN', 'TOTAL_ONLY']) {
+      await marco.send('post', '/transactions/visibility', { ids: his, visibility })
+      expect(await summary()).toMatchObject({ rows: 1, changesBetween: false })
+      expect(await summary(marco)).toMatchObject({ rows: 2, changesBetween: false })
+    }
+  })
+})
+
 describe('Undo', () => {
   it('puts every row back exactly, also twelve hundred of them', async () => {
     const texts: Old[] = [['SHELL SEON', 'transport'], ['MIGROS M AARAU', 'groceries'], ['STARBUCKS BERN', null]]
@@ -185,6 +268,12 @@ describe('Undo', () => {
     const with_ = (change: object) => undo({ ...back, moves: [{ ...move, ...change }] })
     expect((await with_({ source: 'MANUAL' })).status).toBe(400)
     expect((await with_({ ids: [] })).status).toBe(400)
+    // Pairs that do not exist: unsorted is without a category, and sorted has one.
+    expect((await with_({ from: ids.get('transport'), source: 'NONE' })).status).toBe(400)
+    expect((await with_({ from: null, source: 'SHOP' })).status).toBe(400)
+    // Nothing to put back.
+    const ruleId = '3b241101-e2bb-4255-8caf-4136c566a962'
+    for (const body of [{ ruleId, rows: [] }, { ruleId: null, rows: [] }, { ruleId, rows: [], moves: [] }]) expect((await undo(body)).status).toBe(400)
     // A category of nobody here.
     expect((await with_({ from: '3b241101-e2bb-4255-8caf-4136c566a962', source: 'SHOP' })).status).toBe(404)
     expect(await state()).toEqual({ 'SHELL SEON': 'car.fuel SHOP' })

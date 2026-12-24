@@ -8,6 +8,11 @@ export interface ShareRuleInfo {
   permille: number
 }
 
+/** Whether money from an own account is shared: spending, unless it was only for the one who paid. What the row says wins over its category. */
+export const countsBetween = (amount: number, paidFor: LedgerRow['paidFor'], category?: { kind: CategoryInfo['kind']; eachOwn: boolean }): boolean =>
+  isSpent(amount, category) && paidFor !== 'OWNER' && !(paidFor === null && category?.eachOwn)
+const isSpent = (amount: number, category?: { kind: CategoryInfo['kind'] }) => (category ? isSpending(category) : amount < 0)
+
 /** Halves go away from zero, so that both see the same number with the other sign. */
 const rounded = (permille: number) => Math.sign(permille) * Math.round(Math.abs(permille) / 1000)
 
@@ -32,9 +37,8 @@ export function sharedCosts({ rows, categories, ownerOf, people, rules, settleme
     const owner = ownerOf.get(row.accountId) ?? null
     for (const { categoryId, amount } of row.splits) {
       const category = byId.get(categoryId ?? '')
-      if (category ? !isSpending(category) : amount >= 0) continue
-      // What the row says wins over its category. The joint account is paid by both, whatever it was for.
-      if (owner !== null && (row.paidFor === 'OWNER' || (!row.paidFor && category?.eachOwn))) continue
+      // The joint account is paid by both, whatever it was for.
+      if (owner === null ? !isSpent(amount, category) : !countsBetween(amount, row.paidFor, category)) continue
       const key = monthOf(row.date)
       const month = months.get(key) ?? { month: key, paid: [0, 0], joint: 0 }
       months.set(key, month)

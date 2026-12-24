@@ -208,7 +208,7 @@ export class LedgerReader {
   async sortedByTheApp(viewer: Viewer) {
     const rows = await this.prisma.transaction.findMany({
       where: { AND: [this.visibleTo(viewer), { kind: 'NORMAL', isCardBill: false, splits: { every: { source: { in: ['SHOP', 'NONE'] }, ruleId: null } } }] },
-      select: { id: true, rawText: true, amount: true, merchantId: true, account: { select: { kind: true } }, splits: { select: { categoryId: true, source: true } } },
+      select: { id: true, date: true, rawText: true, amount: true, merchantId: true, visibility: true, paidFor: true, account: { select: { kind: true, ownerId: true } }, splits: { select: { categoryId: true, source: true } } },
     })
     return rows.flatMap(({ splits: [split, ...more], ...row }) => (split && !more.length ? [{ ...row, categoryId: split.categoryId, source: split.source as 'SHOP' | 'NONE' }] : []))
   }

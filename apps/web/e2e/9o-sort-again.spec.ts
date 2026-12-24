@@ -22,7 +22,7 @@ async function show(page: Page, hidden: boolean) {
   }
 }
 /** While its category is hidden a row stays unsorted. Afterwards it is like one from before the app knew the shop. */
-async function fromBefore(page: Page, shops: typeof SHOPS, day: string) {
+async function fromBefore(page: Page, shops: typeof SHOPS, day: string, owner = 'both') {
   await show(page, true)
   try {
     const accounts = await get<{ id: string; kind: string; owner: string }[]>(page, 'accounts')
@@ -30,7 +30,7 @@ async function fromBefore(page: Page, shops: typeof SHOPS, day: string) {
     const xml = `<?xml version="1.0" encoding="UTF-8"?><Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.08"><BkToCstmrStmt><Stmt><Id>1</Id>${entries.join('')}</Stmt></BkToCstmrStmt></Document>`
     const answer = await page.request.post('/api/imports', {
       headers,
-      multipart: { plan: JSON.stringify([{ accountId: accounts.find((a) => a.kind === 'BANK' && a.owner === 'both')!.id, mapping: null }]), files: { name: 'before.xml', mimeType: 'text/xml', buffer: Buffer.from(xml) } },
+      multipart: { plan: JSON.stringify([{ accountId: accounts.find((a) => a.kind === 'BANK' && a.owner === owner)!.id, mapping: null }]), files: { name: 'before.xml', mimeType: 'text/xml', buffer: Buffer.from(xml) } },
     })
     const { files } = (await answer.json()) as { files: { status: string; batchId: string }[] }
     expect(files.map((f) => f.status)).toEqual(['ready'])
@@ -38,6 +38,14 @@ async function fromBefore(page: Page, shops: typeof SHOPS, day: string) {
   } finally {
     await show(page, false)
   }
+}
+/** Everybody pays alone for their pets, until the end of the test. */
+async function petsAlone(page: Page) {
+  const { eachOwn } = await get<{ eachOwn: string[] }>(page, 'shared-costs')
+  const pets = (await get<Category[]>(page, 'categories')).find((c) => c.key === 'pets')!.id
+  const alone = async (ids: string[]) => expect((await page.request.put('/api/shared-costs/each-own', { data: { ids }, headers })).status()).toBe(204)
+  await alone([...eachOwn, pets])
+  return () => alone(eachOwn)
 }
 const line = (page: Page) => page.getByText(/^The app knows more shops now\./)
 const look = (page: Page) => page.getByRole('button', { name: 'See where' })
@@ -122,6 +130,44 @@ test('"Not now" is remembered here, for this person, until there is more to do',
   await expect(line(lea)).toContainText('18 rows')
 })
 
+test('"Not now" does not count for rows that are no longer there', async ({ lea }) => {
+  const away = await fromBefore(lea, SHOPS.slice(0, 2), '2026-11-15')
+  takeAway.push(away)
+  await lea.goto('/categories')
+  await look(lea).click()
+  await dialog(lea).getByRole('button', { name: 'Not now' }).click()
+  await expect(line(lea)).toHaveCount(0)
+  // Sorted or gone some other way, and then a few new ones: fewer than back then, but nobody has said anything about them.
+  await away()
+  await lea.goto('/review')
+  await settled(lea)
+  await expect(line(lea)).toHaveCount(0)
+  takeAway.push(await fromBefore(lea, [['STARBUCKS BERN', 3]], '2026-11-16'))
+  await lea.goto('/categories')
+  await expect(line(lea)).toContainText('3 rows')
+})
+
+test('the window says when it changes what is counted between the two', async ({ lea }) => {
+  const note = dialog(lea).getByText('This also changes what is counted between you.')
+  takeAway.push(await fromBefore(lea, SHOPS.slice(0, 2), '2026-11-15'))
+  await lea.goto('/categories')
+  await look(lea).click()
+  await expect(dialog(lea).getByRole('button', { name: 'Sort them' })).toBeVisible()
+  // On the joint account it does not.
+  await expect(note).toHaveCount(0)
+  await lea.keyboard.press('Escape')
+
+  takeAway.push(await fromBefore(lea, [['QUALIPET SUHR', 2]], '2026-11-17', 'me'), await petsAlone(lea))
+  await lea.goto('/categories')
+  await look(lea).click()
+  for (const [width, height] of [[360, 740], [1440, 900]] as const) {
+    await lea.setViewportSize({ width, height })
+    await expect(note).toBeInViewport({ ratio: 1 })
+    await inspect(lea, `what changes between the two at ${width}`)
+  }
+  await expect(dialog(lea).getByRole('button', { name: 'Sort them' })).toHaveAccessibleDescription('This also changes what is counted between you.')
+})
+
 test('in Review the questions it answers are gone, and the number is not asked for after every answer', async ({ lea }) => {
   // Nobody knows the last one, so there is always a question left, whatever the specs before this one answered.
   takeAway.push(await fromBefore(lea, [...SHOPS.slice(0, 3), ['WERKHOF THALHEIM', 1]], '2026-11-17'))
@@ -162,7 +208,7 @@ test('in Review the questions it answers are gone, and the number is not asked f
 
 test('it fits in every language', async ({ lea }) => {
   test.setTimeout(120_000)
-  takeAway.push(await fromBefore(lea, SHOPS, '2026-11-18'))
+  takeAway.push(await fromBefore(lea, SHOPS, '2026-11-18', 'me'), await petsAlone(lea))
   const found: string[] = []
   for (const [language, { t }] of Object.entries({ de, it, es, fr })) {
     await lea.request.put('/api/auth/language', { data: { language }, headers })
@@ -173,6 +219,7 @@ test('it fits in every language', async ({ lea }) => {
         if (inside) {
           await lea.getByRole('button', { name: t.sortAgain.look }).click()
           await lea.getByRole('button', { name: t.sortAgain.more(3) }).click()
+          await expect(lea.getByText(t.sortAgain.between)).toBeInViewport({ ratio: 1 })
         }
         for (const [width, height] of [[360, 740], [768, 1024], [1440, 900]] as const) {
           await lea.setViewportSize({ width, height })

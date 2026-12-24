@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { CATALOGUE, canonical, type CategoryKey, chooseCategory, cleanMerchant, fold, isShopPayment, mainOf, recognise, standardCategories } from '../src/index.js'
+import { canonical, cardPayment, CATALOGUE, type CategoryKey, chooseCategory, cleanMerchant, fold, isShopPayment, mainOf, recognise, standardCategories } from '../src/index.js'
 
 /** What sorts by itself. Purchases, so money goes out. */
 const sorted = (text: string, amount = -1000): CategoryKey | null => {
@@ -318,4 +318,33 @@ describe('speed', () => {
     for (const text of ['COOP '.repeat(5000), 'SBB + '.repeat(3000), 'BÄ'.repeat(9000)]) recognise(text, -100)
     expect(performance.now() - started).toBeLessThan(50)
   })
+})
+
+describe('bills of a credit card', () => {
+  const kindOf = (text: string) => {
+    const found = recognise(text, -9000)
+    return cardPayment({ text, amount: -9000, onCard: false, category: found?.trust === 'sure' ? found.category : null })
+  }
+
+  it.each([
+    'Viseca Payment Services SA', 'VISECA CARD SERVICES SA RECHNUNG 10.2026', 'VISECA PAYMENT SERVICES SA HAGENHOLZSTRASSE 56 8050 ZUERICH', 'SWISSCARD AECS GMBH LSV KREDITKARTE', 'eBill Swisscard AECS GmbH Kartenabrechnung',
+    'LSV+ Cembra Money Bank AG', 'Cembra Money Bank AG', 'CEMBRA MONEY BANK Kartenrechnung', 'CEMBRA CERTO! MASTERCARD PAIEMENT FACTURE', 'E-Banking Auftrag an Cembra Kreditkarte Certo Abrechnung', 'eBill Cornèrcard Monatsrechnung',
+    'Zahlung an Kreditkarte Viseca Card Services', 'Pagamento fattura carta di credito Viseca', 'Paiement par LSV Viseca', 'Ordre permanent à Swisscard AECS GmbH', 'Belastung eBill 12.11.2026 UBS Kreditkarte', 'Dauerauftrag UBS Switzerland AG Kreditkarte 1234',
+    'Lastschrift Zürcher Kantonalbank Kreditkarte', 'Rechnung Raiffeisenbank Kreditkarte', 'Rechnung November UBS Kreditkarte', 'UBS Kreditkarte Rechnung November 2026', 'UBS Kreditkarte, 8098 Zürich', 'PostFinance Kreditkarte 9000 St. Gallen',
+    'Topcard Service AG', 'LSV TopCard Service AG 8152 Glattbrugg', 'BonusCard.ch AG 8021 Zürich', 'eBill Bonus Card', 'Migros Bank Cumulus Kreditkarte', 'LSV Migros Cumulus Kreditkarte',
+  ])('%s', (text) => expect(kindOf(text)).toBe('bill'))
+
+  it.each([
+    // Paid with the card, whoever got the money.
+    'Sonnenhof Seon, Zahlung UBS Kreditkarte', 'SONNENHOF UBS KREDITKARTE 1234', 'Schreinerei Huber PostFinance Kreditkarte', 'Praxis Dr. Meier Zahlung mit PostFinance Kreditkarte', 'WERKHOF THALHEIM RAIFFEISEN KREDITKARTE 4521',
+    'Sonnenhof Seon Viseca Kreditkarte', 'Werkhof Thalheim, Zahlung Swisscard Mastercard', 'PIZZA24 UBS Kreditkarte', 'Einkauf UBS Kreditkarte 1234', 'Zahlung mit UBS Kreditkarte', 'UBS Kreditkarte 1234 Sonnenhof Seon', 'Zahlung Viseca Kreditkarte Sonnenhof Seon',
+    'Achat carte Viseca 12.08.2026 CONFORAMA VILLENEUVE', 'Sonnenhof Seon; UBS Kreditkarte; Zahlung',
+    // A pass for skiing, and a card of a shop.
+    'TopCard 7270 Davos', 'TopCard AG 7050 Arosa', 'TOPCARD', 'Einkauf TopCard 7270 Davos Platz', 'Bonus Card 5000 Aarau', 'Fitness Bonus Card', 'Kiosk Bonuscard',
+    // The same banks give loans.
+    'Cembra Money Bank Kredit', 'E-Banking Auftrag an Cembra Kredit', 'Cembra Money Bank Kreditvertrag 1234', 'CEMBRA MONEY BANK AG RATE', 'Cembra Money Bank Ratenzahlung', 'Cembra Money Bank crédit', 'Cembra Money Bank prêt personnel',
+    'Cembra Money Bank mensualité', 'Cembra Money Bank prestito', 'Cembra Money Bank rata 12', 'Cembra Money Bank Autoleasing', 'LSV Cembra Money Bank AG Leasingrate', 'Cembra Money Bank; 8048 Zürich; Kreditrate',
+    // And they take fees.
+    'VISECA KREDITKARTE JAHRESBEITRAG', 'Viseca Jahresbeitrag', 'Swisscard Jahresgebühr', 'Viseca One Gebühr', 'Mahngebühr Swisscard', 'Cornèrcard cotisation annuelle',
+  ])('%s is none', (text) => expect(kindOf(text)).toBeNull())
 })

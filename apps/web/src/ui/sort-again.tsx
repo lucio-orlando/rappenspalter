@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import type { ChangedDto, SortAgainDto, UndoDto } from '@rappen/core'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api } from '../lib/api.ts'
 import { meQuery, sortAgainQuery, useCategories } from '../lib/queries.ts'
 import { t } from '../strings.ts'
@@ -12,6 +12,7 @@ const s = t.sortAgain
 /** What fits on a phone without scrolling. */
 const FIRST = 6
 const LINE = 'sort-again'
+const BETWEEN = 'sort-again-between'
 
 /** One line when the app knows a better place for rows from before. Without any, or after "Not now", nothing at all. */
 export function SortAgain({ className, reload }: { className?: string; reload?: () => Promise<unknown> }) {
@@ -21,10 +22,15 @@ export function SortAgain({ className, reload }: { className?: string; reload?: 
   /** What the window says stays the same while the rows move. */
   const [shown, setShown] = useState<SortAgainDto | null>(null)
   const [, setPutOff] = useState(0)
+  // On this device and for this person: with more to do than back then it asks again.
+  const key = `sort-again-${me?.id}`
+  const rows = data?.rows
+  useEffect(() => {
+    // Rows that are gone no longer count, or as many new ones would stay unmentioned.
+    if (rows !== undefined && rows < Number(localStorage.getItem(key))) localStorage.setItem(key, String(rows))
+  }, [key, rows])
   if (!me || !data) return null
 
-  // On this device and for this person: with more to do than back then it asks again.
-  const key = `sort-again-${me.id}`
   const isAsked = data.rows > (Number(localStorage.getItem(key)) || 0)
   const open = async () => {
     const { data: now } = await refetch()
@@ -88,7 +94,8 @@ function Places({ found, busy, onSort, onLater }: { found: SortAgainDto; busy: b
       {isLong && !all && <Button kind="quiet" className="mt-1" onClick={() => setAll(true)}>{s.more(found.moves.length - FIRST)}</Button>}
       {/* Stays at the bottom of the window while the list scrolls. */}
       <div className="sticky -bottom-6 z-10 -mx-5 mt-4 -mb-6 flex flex-wrap gap-3 border-t border-ink bg-sheet px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:-mx-8 md:px-8">
-        <Button kind="primary" disabled={busy} onClick={onSort}>{s.sort}</Button>
+        {found.changesBetween && <p id={BETWEEN} className="w-full text-balance">{s.between}</p>}
+        <Button kind="primary" disabled={busy} aria-describedby={found.changesBetween ? BETWEEN : undefined} onClick={onSort}>{s.sort}</Button>
         <Button disabled={busy} onClick={onLater}>{s.later}</Button>
       </div>
     </>

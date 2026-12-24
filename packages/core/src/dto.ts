@@ -224,6 +224,8 @@ export interface SortAgainDto {
   /** How many of them have no category yet. */
   unsorted: number
   moves: { categoryId: string; rows: number }[]
+  /** Whether it changes who owes whom: some would enter or leave what the two share. */
+  changesBetween: boolean
 }
 export interface ChangedDto {
   changed: number

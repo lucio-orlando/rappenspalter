@@ -503,6 +503,7 @@ export const written: Words = {
     look: 'Voir où', title: 'Où elles iraient',
     lead: (n, open) => `${open === 0 ? 'C’est l’app qui les a mises là où elles sont.' : open === n ? `${n === 1 ? 'Elle n’a' : 'Elles n’ont'} pas encore de catégorie.` : `${open} d’entre elles ${open === 1 ? 'n’a' : 'n’ont'} pas encore de catégorie. Les autres, c’est l’app qui les a classées.`} Ce que l’un de vous a choisi reste.`,
     rows, more: (n) => `${n} autres catégories`,
+    between: 'Cela change aussi ce qui est compté entre vous.',
     sort: 'Les classer', later: 'Pas maintenant', done: 'Les écritures sont classées.',
   },
 

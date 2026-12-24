@@ -54,7 +54,7 @@ const PHONES = setOf(PHONE_PAY)
 const PURPOSE = new RegExp(`\\b(?:${PURPOSE_LABELS.join('|')}) ?:`, 'i')
 const MOBILE = /(\+41|\b0041) ?\(?0?\)?7[\d ]|\b07[5-9] ?[\dX*]{3} ?[\dX*]{2}|\+\d{10,}/
 /** Card and reference numbers, masked or not. */
-const isNoise = (token: string) => /^(\d+|X{2,}\d*|[A-Z]*\d[A-Z\d]*\d[A-Z\d]*\d[A-Z\d]*)$/.test(token)
+export const isNoise = (token: string) => /^(\d+|X{2,}\d*|[A-Z]*\d[A-Z\d]*\d[A-Z\d]*\d[A-Z\d]*)$/.test(token)
 
 /** All words, whoever wrote them. */
 export const wordsOf = (raw: string): string[] => canonical(fold(raw.slice(0, LONGEST))).split(' ')

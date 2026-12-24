@@ -65,6 +65,9 @@ const zRange = z.object({ min: zRappen.nullable(), max: zRappen.nullable() }).re
 const SetCategory = z.object({ ids: zIds, categoryId: zId, scope: z.enum(['one', 'always']), range: zRange.optional() })
 const SetSplits = z.array(z.object({ amount: zRappen, categoryId: zId })).min(1).max(20)
 const SetVisibility = z.object({ ids: zIds, visibility: zVisibility })
+const zMove = z.object({ from: zId.nullable(), source: z.enum(['SHOP', 'NONE']), to: zId, ids: z.array(zId).min(1) })
+  // Only a row without a category is unsorted.
+  .refine(({ from, source }) => (from === null) === (source === 'NONE'))
 const Undo = z.object({
   ruleId: zId.nullable(),
   rows: z
@@ -80,8 +83,10 @@ const Undo = z.object({
     )
     .max(5000),
   // As many as the size of a request allows.
-  moves: z.array(z.object({ from: zId.nullable(), source: z.enum(['SHOP', 'NONE']), to: zId, ids: z.array(zId).min(1) })).max(2000).optional(),
+  moves: z.array(zMove).max(2000).optional(),
 })
+  // Sorting again can find that the partner was faster: then there is a list of moves, and it is empty.
+  .refine(({ ruleId, rows, moves }) => rows.length > 0 || (moves !== undefined && ruleId === null))
 const Affected = z.object({ categoryId: zId, min: z.coerce.number().int().optional(), max: z.coerce.number().int().optional() })
 const Ids = z.object({ ids: zIds })
 const NotTransfer = z.object({ ids: zIds, askAgain: z.boolean().default(false) })

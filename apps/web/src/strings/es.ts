@@ -493,6 +493,7 @@ export const t: Words = {
     look: 'Ver adónde', title: 'Adónde irían',
     lead: (n, open) => `${open === 0 ? 'Fue la app la que los puso donde están ahora.' : open === n ? `Aún no ${n === 1 ? 'tiene' : 'tienen'} categoría.` : `${open} de ellos aún no ${open === 1 ? 'tiene' : 'tienen'} categoría. Los demás los clasificó la app.`} Lo que elegisteis vosotros se queda.`,
     rows, more: (n) => `${n} categorías más`,
+    between: 'También cambia lo que se cuenta entre vosotros.',
     sort: 'Clasificarlos', later: 'Ahora no', done: 'Los movimientos están clasificados.',
   },
 

@@ -6,7 +6,7 @@ import type { Viewer } from '../common/viewer.js'
 import { LedgerReader, type RowRecord } from './ledger.reader.js'
 import { Relinker } from './relink.js'
 import { toRowDto } from './row.mapper.js'
-import { moveRows } from './sort-again.js'
+import { lockRows, moveRows } from './sort-again.js'
 
 export interface CategoryCommand {
   ids: string[]
@@ -43,10 +43,8 @@ export class LedgerWriter {
     return { ruleId, rows: rows.map((r) => ({ id: r.id, visibility: withVisibility ? r.visibility : null, splits: r.splits })) }
   }
 
-  /** Two changes to the same rows wait for each other. Always in the same order, so they cannot block each other. */
-  private async lock(tx: Tx, rows: RowRecord[]) {
-    const ids = rows.map((r) => r.id)
-    await tx.$queryRaw`select id from "Transaction" where id = any(${ids}::text[]) order by id for update`
+  private lock(tx: Tx, rows: RowRecord[]) {
+    return lockRows(tx, rows.map((r) => r.id))
   }
 
   private async replaceSplits(tx: Tx, transactionId: string, splits: { amount: number; categoryId: string | null; source: RowRecord['splits'][number]['source']; ruleId?: string }[]) {
@@ -211,6 +209,7 @@ export class LedgerWriter {
     const ids = moves.flatMap((m) => m.ids)
     if (!ids.some((id) => now.has(id)) && !(await this.reader.rows(viewer, { ids, limit: 1 })).length) throw notFound()
     await this.prisma.$transaction(async (tx) => {
+      await lockRows(tx, ids)
       for (const { from, source, to, ids: moved } of moves) {
         await moveRows(tx, moved.filter((id) => now.has(id)), { categoryId: to, source: 'SHOP' }, { categoryId: from, source })
       }

@@ -490,6 +490,7 @@ export const t: Words = {
     look: 'Zeigen, wohin', title: 'Wohin sie kommen',
     lead: (n, open) => `${open === 0 ? 'Die App selbst hat sie dort eingeordnet, wo sie jetzt sind.' : open === n ? `${n === 1 ? 'Sie hat' : 'Sie haben'} noch keine Kategorie.` : `${open} davon ${open === 1 ? 'hat' : 'haben'} noch keine Kategorie. Die übrigen hat die App selbst eingeordnet.`} Was jemand von euch gewählt hat, bleibt.`,
     rows, more: (n) => `${n} weitere Kategorien`,
+    between: 'Das ändert auch, was zwischen euch gezählt wird.',
     sort: 'Einordnen', later: 'Jetzt nicht', done: 'Die Buchungen sind eingeordnet.',
   },
 

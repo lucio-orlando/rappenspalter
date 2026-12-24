@@ -155,6 +155,7 @@ describe('card bills', () => {
     const others = [
       'Migros Bank Privatkredit', 'LSV Migros Bank Kreditrate', 'E-Banking Auftrag an Migros Bank Kredit', 'Cembra Privatkredit', 'LSV Cembra Leasing', 'UBS Kreditkarte Jahresbeitrag', 'Migros Bank Kreditkarte Jahresbeitrag',
       'Einkauf UBS Kreditkarte, Denner Seon', 'Einkauf UBS Kreditkarte, Sonnenhof Seon', 'Zahlung PostFinance Kreditkarte Werkhof Thalheim', 'Topcard Skipass Davos', 'Migros Bank AG', 'Cornèr Banca SA',
+      'Sonnenhof Seon, Zahlung UBS Kreditkarte', 'Praxis Dr. Meier Zahlung mit PostFinance Kreditkarte', 'TopCard AG 7050 Arosa', 'Cembra Money Bank Kreditvertrag 1234', 'E-Banking Auftrag an Cembra Kredit', 'VISECA KREDITKARTE JAHRESBEITRAG',
     ]
     const bills = issuers.flatMap((name) => ways.map((way) => way + name))
     const texts = [...bills, 'Migros Bank Kreditkarte; 8010 Zürich; Zahlung QR-Rechnung', 'Zahlung an UBS Kreditkarte, 8098 Zürich', ...others]
