@@ -1,0 +1,113 @@
+# Rappenspalter on a server. Use ./server/rappen instead of docker compose, and read docs/server.md first.
+name: ${PROJECT:-rappenspalter-server}
+
+x-safe: &safe
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  logging: { driver: local, options: { max-size: 10m, max-file: "5" } }
+
+services:
+  db:
+    <<: *safe
+    image: postgres:18-alpine
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    environment:
+      POSTGRES_USER: rappen
+      POSTGRES_PASSWORD: ${DB_OWNER_PASSWORD:?run ./server/rappen setup first}
+      POSTGRES_DB: rappenspalter
+      APP_PASSWORD: ${DB_APP_PASSWORD:?run ./server/rappen setup first}
+    volumes:
+      - db:/var/lib/postgresql
+      - ./db:/docker-entrypoint-initdb.d:ro
+    # No port: only the containers below can reach it.
+    networks: [inside]
+    healthcheck:
+      # Over the network, because during the first start it answers on a socket only.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U rappen -d rappenspalter"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  migrate:
+    <<: *safe
+    restart: "no"
+    build: { context: .., dockerfile: server/Dockerfile, target: build }
+    working_dir: /app/apps/api
+    command: ["node_modules/.bin/prisma", "migrate", "deploy"]
+    environment:
+      DATABASE_URL: postgresql://rappen:${DB_OWNER_PASSWORD}@db:5432/rappenspalter
+    networks: [inside]
+    depends_on: { db: { condition: service_healthy } }
+
+  api:
+    <<: *safe
+    build: { context: .., dockerfile: server/Dockerfile, target: api }
+    read_only: true
+    tmpfs: [/tmp]
+    mem_limit: 1g
+    pids_limit: 200
+    environment:
+      LISTEN: 0.0.0.0
+      PORT: 4711
+      # May change rows, but not the tables themselves.
+      DATABASE_URL: postgresql://rappen_app:${DB_APP_PASSWORD}@db:5432/rappenspalter
+      PUBLIC_URL: ${PUBLIC_URL:?run ./server/rappen setup first}
+      SESSION_SECRET: ${SESSION_SECRET:?run ./server/rappen setup first}
+      SETUP_CODE: ${SETUP_CODE:?run ./server/rappen setup first}
+      SMTP_URL: ${SMTP_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      TZ: ${TZ:-Europe/Zurich}
+    networks: [inside, outside]
+    depends_on: { migrate: { condition: service_completed_successfully } }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4711/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+
+  web:
+    <<: *safe
+    build: { context: .., dockerfile: server/Dockerfile, target: web }
+    read_only: true
+    cap_add: [NET_BIND_SERVICE]
+    environment:
+      SITE: ${PUBLIC_URL}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:${HTTPS_PORT:-443}"
+    volumes: ["caddy:/data", "caddy-config:/config"]
+    networks: [outside]
+    depends_on: { api: { condition: service_healthy } }
+
+  # Every day, encrypted. The key to open them is not on the server.
+  backup:
+    <<: *safe
+    build: { context: .., dockerfile: server/Dockerfile, target: backup }
+    user: ${OWNER:-0:0}
+    read_only: true
+    tmpfs: [/tmp]
+    command: [daily]
+    environment:
+      PGHOST: db
+      PGUSER: rappen
+      PGPASSWORD: ${DB_OWNER_PASSWORD}
+      PGDATABASE: rappenspalter
+      BACKUP_TO: ${BACKUP_TO:?run ./server/rappen setup first}
+      KEEP_DAYS: ${KEEP_DAYS:-30}
+    volumes: ["./backups:/backups"]
+    networks: [inside]
+    depends_on: { migrate: { condition: service_completed_successfully } }
+    healthcheck:
+      test: ["CMD-SHELL", "find /backups -name '*.age' -mmin -1560 | grep -q ."]
+      interval: 10m
+      start_period: 2m
+
+networks:
+  # No way out to the internet.
+  inside: { internal: true }
+  outside: {}
+volumes:
+  db:
+  caddy:
+  caddy-config:

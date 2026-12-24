@@ -30,6 +30,7 @@ export function configure(app: INestApplication): void {
     response.setHeader('Cache-Control', 'no-store')
     response.setHeader('X-Content-Type-Options', 'nosniff')
     response.setHeader('Referrer-Policy', 'no-referrer')
+    response.setHeader('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'")
     if (isServer()) response.setHeader('Strict-Transport-Security', 'max-age=31536000')
     next()
   })

@@ -8,3 +8,9 @@ test-results
 playwright-report
 *.tsbuildinfo
 .DS_Store
+
+# A server: its settings, keys and backups
+server/backups
+server/backup-key.txt
+*.dump
+*.age

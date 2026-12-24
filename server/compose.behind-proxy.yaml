@@ -1,0 +1,9 @@
+# When nginx, Traefik or another proxy on this server already does https. Turned on by BEHIND_PROXY=yes in .env.
+# That proxy has to send everything to 127.0.0.1:APP_PORT, and pass on Host and X-Forwarded-For.
+services:
+  web:
+    environment:
+      SITE: ":8080"
+      TRUSTED_PROXIES: 127.0.0.1/8 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16
+    ports: !override
+      - "127.0.0.1:${APP_PORT:-8080}:8080"

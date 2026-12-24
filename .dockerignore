@@ -1,0 +1,22 @@
+# Only what the images are built from. Never the data, the settings or the backups.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!tsconfig.base.json
+!scripts
+!packages
+!apps
+!server/Caddyfile
+!server/backup.sh
+**/node_modules
+**/dist
+**/.data
+**/.env*
+**/generated
+**/test-results
+**/playwright-report
+**/*.tsbuildinfo
+apps/web/e2e
+apps/api/test
+packages/core/test

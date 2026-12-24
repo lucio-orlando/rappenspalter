@@ -1,0 +1,127 @@
+#!/bin/sh
+# Rappenspalter on a server, one command for everything. See docs/server.md.
+set -eu
+cd "$(dirname "$0")"
+say() { printf '%s\n' "$*"; }
+fail() { printf '%s\n' "$*" >&2; exit 1; }
+random() { openssl rand -hex "$1"; }
+setting() { sed -n "s/^$1=//p" .env | tail -1; }
+
+compose() {
+  [ -f .env ] || fail "First: ./server/rappen setup your.domain.ch"
+  if [ "$(setting BEHIND_PROXY)" = yes ]; then docker compose -f compose.yaml -f compose.behind-proxy.yaml "$@"
+  else docker compose -f compose.yaml "$@"; fi
+}
+sql() { compose exec -T db psql -v ON_ERROR_STOP=1 -q -U rappen -d "$1"; }
+
+setup() {
+  host=${1:-}
+  [ -n "$host" ] || fail "Which address will the app have? For example: ./server/rappen setup money.example.ch"
+  case $host in *[!A-Za-z0-9.:-]*) fail "Only the name, without https:// and without a path." ;; esac
+  [ ! -e .env ] || fail "server/.env exists already. Nothing was changed."
+  command -v openssl >/dev/null || fail "openssl is missing."
+  umask 077
+  mkdir -p backups
+  say "Making a key for the backups …"
+  docker build -q -f Dockerfile --target backup -t rappenspalter-backup-tool .. >/dev/null
+  docker run --rm --network none rappenspalter-backup-tool new-key > backup-key.txt
+  public=$(sed -n 's/^# public key: //p' backup-key.txt)
+  [ -n "$public" ] || { rm -f backup-key.txt; fail "No key could be made."; }
+  code="$(random 3)-$(random 3)-$(random 3)"
+  cat > .env <<SETTINGS
+# Settings of this server. Keep them secret, and keep a copy together with the key of the backups.
+PUBLIC_URL=https://$host
+
+# Needed once, to set up the household. Without it a stranger could be faster.
+SETUP_CODE=$code
+
+# So that the app can send mail: a new password, a login from a new device. Special characters in name and password as %40 and so on.
+# SMTP_URL=smtps://name:password@mail.example.ch:465     or smtp://…:587
+SMTP_URL=
+# MAIL_FROM=Rappenspalter <rappenspalter@example.ch>
+MAIL_FROM=
+
+# "yes" when nginx, Traefik or another proxy already does https here. It then sends everything to 127.0.0.1:APP_PORT.
+BEHIND_PROXY=no
+APP_PORT=8080
+
+KEEP_DAYS=30
+TZ=Europe/Zurich
+
+# Made for this server. Do not change them. A new SESSION_SECRET would lock out every phone.
+SESSION_SECRET=$(random 32)
+DB_OWNER_PASSWORD=$(random 24)
+DB_APP_PASSWORD=$(random 24)
+BACKUP_TO=$public
+OWNER=$(id -u):$(id -g)
+SETTINGS
+  say "" "Done: server/.env" "Your setup code: $code" "" \
+    "IMPORTANT: server/backup-key.txt is the only key to your backups. Copy it to your password manager together with .env," \
+    "and then delete backup-key.txt here. Whoever breaks into this server should not find it." "" \
+    "Next: add your mail server to server/.env, then run ./server/rappen start" | sed 's/ $//'
+}
+
+restore() {
+  file=${1:-} key=${2:-}
+  [ -s "$file" ] || fail "Which file? ./server/rappen restore server/backups/….dump.age path/to/backup-key.txt"
+  tmp=$(mktemp -d)
+  trap 'rm -rf "$tmp"' EXIT
+  trap 'exit 1' INT TERM
+  case $file in
+    *.age)
+      [ -s "$key" ] || fail "The key is missing: ./server/rappen restore $file path/to/backup-key.txt"
+      compose run --rm --no-deps -T -v "$(real "$key"):/key:ro" -u 0:0 --cap-add DAC_READ_SEARCH backup open /key < "$file" > "$tmp/dump" || fail "This key does not open this file. Nothing was changed." ;;
+    *) cp "$file" "$tmp/dump" ;;
+  esac
+  compose up -d --wait db
+  stamp=$(date +%Y%m%d%H%M%S)
+  say "Reading the backup …"
+  # Into a new database first. The one in use stays as it is until everything is there.
+  printf 'create database "restore_%s";\n' "$stamp" | sql postgres
+  if ! compose exec -T db pg_restore --exit-on-error --no-owner --no-privileges -U rappen -d "restore_$stamp" < "$tmp/dump"; then
+    printf 'drop database "restore_%s";\n' "$stamp" | sql postgres
+    fail "The backup could not be read. Nothing was changed."
+  fi
+  compose exec -T db sh /docker-entrypoint-initdb.d/grants.sh "restore_$stamp" >/dev/null
+  # Old logins and links must not come back to life.
+  printf 'do $$ begin if to_regclass($q$"Session"$q$) is not null then delete from "Session"; delete from "PasswordReset"; end if; end $$;\n' | sql "restore_$stamp"
+  case $file in *.age) ;; *)
+    # From another computer: its phone keys were made with another secret and would never fit.
+    printf 'do $$ begin if to_regclass($q$"Session"$q$) is not null then update "User" set "totpKey" = null, "totpLast" = null, "totpNext" = null; delete from "RecoveryCode"; end if; end $$;\n' | sql "restore_$stamp" ;;
+  esac
+  compose stop web api backup
+  { printf 'alter database rappenspalter rename to "before_%s";\n' "$stamp"; printf 'alter database "restore_%s" rename to rappenspalter;\n' "$stamp"; } | sql postgres
+  start
+  say "" "Restored. What was there before is kept as the database before_$stamp." "When all is well, delete it: ./server/rappen forget-before"
+}
+real() { (cd "$(dirname "$1")" && printf '%s/%s' "$(pwd)" "$(basename "$1")"); }
+start() { compose up -d --build --wait --remove-orphans; say "Running: $(setting PUBLIC_URL)"; }
+
+command=${1:-}
+[ $# -eq 0 ] || shift
+# Paths are meant from where the command was typed.
+case $command in
+  setup) setup "$@" ;;
+  start | update) start ;;
+  stop) compose stop ;;
+  status) compose ps ;;
+  logs) compose logs --tail 200 "$@" ;;
+  backup) compose run --rm --no-deps -T backup once ;;
+  restore) from=${OLDPWD:-.}; f=${1:-} k=${2:-}; case $f in /* | '') ;; *) f=$from/$f ;; esac; case $k in /* | '') ;; *) k=$from/$k ;; esac; restore "$f" "$k" ;;
+  forget-before)
+    compose exec -T db psql -U rappen -d postgres -Atc "select format('drop database %I;', datname) from pg_database where datname like 'before\_%'" | sql postgres
+    say "Only the current database is left." ;;
+  reset-link | remove-second-step) compose exec -T api node dist/auth/cli.js "$command" "$@" ;;
+  *) cat <<'HELP'
+./server/rappen …
+  setup NAME                   makes the settings, for example: setup money.example.ch
+  start                        builds and starts everything (also after an update of the code)
+  stop, status, logs           what they say
+  backup                       makes a backup now (one is made every day)
+  restore FILE [KEY]           puts a backup in place, and keeps what was there before
+  forget-before                deletes what a restore has kept
+  reset-link EMAIL             a link for a new password, when there is no mail
+  remove-second-step EMAIL     when the phone and the recovery codes are gone
+HELP
+  ;;
+esac
