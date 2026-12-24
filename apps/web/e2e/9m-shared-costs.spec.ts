@@ -64,6 +64,15 @@ test('it starts with a choice', async ({ lea }) => {
     await look(lea, 'the first choice')
     await dialog.getByRole('button', { name: 'Save' }).click()
     await expect(dialog).toBeHidden()
+    // The first choice has a way back too.
+    await expect(sentence(lea)).toBeVisible()
+    await lea.getByRole('button', { name: 'Undo' }).click()
+    await expect(choose(lea)).toBeVisible()
+    await choose(lea).click()
+    await fold.click()
+    await dialog.getByRole('checkbox', { name: 'Shopping' }).check()
+    await dialog.getByRole('button', { name: 'Save' }).click()
+    await expect(dialog).toBeHidden()
 
     await expect(sentence(lea)).toBeVisible()
     await expect(section(lea, 'How you share')).toContainText('Half each, from 1 November 2026.')
@@ -144,7 +153,7 @@ test('settling brings it to zero, and Undo back', async ({ lea }) => {
     // What was settled before can be taken away again, with the same way back.
     const list = section(lea, 'Settled so far').getByRole('listitem')
     await expect(list).toHaveCount(1)
-    await list.getByRole('button', { name: /^Remove/ }).click()
+    await list.getByRole('button', { name: /^Remove the CHF\s[\d’.]+ settled on / }).click()
     await expect(section(lea, 'Settled so far')).toHaveCount(0)
     expect((await costs(lea)).balance).not.toBe(balance)
     await lea.getByRole('button', { name: 'Undo' }).click()
@@ -287,7 +296,7 @@ test('saving an unchanged window writes nothing', async ({ lea }) => {
   }
 })
 
-test('a raise is announced, and applied by saving', async ({ lea }) => {
+test('a raise is announced, and applied by saving', async ({ lea, marco }) => {
   const back = await keep(lea)
   const forecast = await get(lea, 'forecast')
   const salaries = (leas: number, marcos: number) =>
@@ -309,6 +318,14 @@ test('a raise is announced, and applied by saving', async ({ lea }) => {
     await change(lea).click()
     const dialog = lea.getByRole('dialog', { name: 'Change how you share' })
     await expect(dialog.getByText('With Save, your share goes from 60 % to 75 %, from 1 December 2026 on.')).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Save' })).toHaveAccessibleDescription(/^With Save, your share goes from 60 % to 75 %/)
+    // Of an earlier day only the new share is known.
+    await dialog.getByLabel('From which day').fill('2026-11-01')
+    await expect(dialog.getByText('With Save, your share is 75 % from 1 November 2026 on.')).toBeVisible()
+    await dialog.getByLabel('From which day').fill(first)
+    await marco.goto('/shared-costs')
+    await change(marco).click()
+    await expect(marco.getByText('With Save, your share goes from 40 % to 25 %, from 1 December 2026 on.')).toBeVisible()
     await look(lea, 'a raise before it is applied')
     await dialog.getByRole('button', { name: 'Save' }).click()
     await expect(dialog).toBeHidden()
@@ -383,4 +400,68 @@ test('more than six months are folded, and long names fit', async ({ guest }) =>
   await paid.getByRole('button', { name: 'Show fewer' }).click()
   await expect(paid.getByRole('table')).toHaveCount(6)
   await look(guest, 'sharing with long names')
+})
+
+test('the window for settling says when the sum has changed meanwhile', async ({ lea, marco, problems }) => {
+  const back = await keep(lea)
+  try {
+    await lea.goto('/shared-costs')
+    await lea.getByRole('button', { name: 'Settled', exact: true }).click()
+    const dialog = lea.getByRole('dialog', { name: 'Settled' })
+    const said = dialog.getByText('What is between you has changed since this window opened.')
+    await expect(said).toHaveCount(0)
+    const { today } = await get(marco, 'auth/me')
+    expect((await marco.request.post('/api/shared-costs/settled', { data: { amount: 1000, byMe: true, date: today }, headers })).ok()).toBe(true)
+    // Something else is refused, so the numbers are asked for again.
+    await lea.route('**/api/shared-costs/settled', (route) => route.fulfill({ status: 400, json: { code: 'invalid' } }))
+    await dialog.getByRole('button', { name: 'Save' }).click()
+    await expect(said).toBeVisible()
+    expect(problems.splice(0).join()).toContain('400')
+    await lea.setViewportSize({ width: 360, height: 740 })
+    expect(await layout(lea)).toEqual([])
+  } finally {
+    await back()
+  }
+})
+
+test('who a row was for, with the keyboard, when it is refused, and from before the first day', async ({ lea, problems }) => {
+  type Row = { id: string; amount: number; owner: string; paidFor: string | null; merchantName: string; type: string; visibility: string; splits: unknown[] }
+  const pick = async (month: string) => ((await get(lea, `transactions?month=${month}&type=spending`)).rows as Row[]).find((r) => r.owner === 'me' && r.amount < -2000 && !r.paidFor && r.type === 'normal' && r.visibility === 'SHARED' && r.splits.length === 1)!
+  const open = async (month: string, row: Row) => {
+    await lea.goto(`/rows?month=${month}&q=${encodeURIComponent(row.merchantName)}`)
+    await lea.locator(`[data-amount="${row.amount}"]`).first().click()
+    return lea.getByRole('dialog', { name: row.merchantName })
+  }
+  const now = async (row: Row) => (await get(lea, `transactions/${row.id}`)).paidFor as string | null
+  const mine = await pick('2026-11')
+  const save = lea.getByRole('dialog').getByRole('button', { name: 'Save' })
+  try {
+    let dialog = await open('2026-11', mine)
+    // The arrows pass by "Only for me" on the way, so nothing is saved until they say so.
+    await dialog.getByRole('radio', { name: 'For both' }).focus()
+    await lea.keyboard.press('ArrowDown')
+    await expect(dialog.getByRole('radio', { name: 'Only for me' })).toBeChecked()
+    await lea.keyboard.press('ArrowDown')
+    await expect(dialog.getByRole('radio', { name: 'Only for Marco' })).toBeChecked()
+    await inspect(lea, 'who a row was for, with the arrows')
+    expect(await now(mine)).toBeNull()
+    await save.click()
+    await expect(dialog).toBeHidden()
+    expect(await now(mine)).toBe('partner')
+
+    dialog = await open('2026-11', mine)
+    await lea.route('**/api/transactions/paid-for', (route) => route.fulfill({ status: 500, json: { code: 'unexpected' } }))
+    await dialog.getByRole('radio', { name: 'Only for me' }).click()
+    await expect(lea.getByText('Something broke on our side.')).toBeVisible()
+    expect(problems.splice(0).join()).toContain('500')
+    await expect(dialog.getByRole('radio', { name: 'Only for Marco' })).toBeChecked()
+    await expect(dialog.getByRole('radio', { name: 'Only for me' })).toBeEnabled()
+  } finally {
+    await lea.request.post('/api/transactions/paid-for', { data: { ids: [mine.id], paidFor: null }, headers })
+  }
+  expect((await costs(lea)).since! > '2026-08-31').toBe(true)
+  const dialog = await open('2026-08', await pick('2026-08'))
+  await expect(dialog.getByText('From the bank')).toBeVisible()
+  await settled(lea)
+  await expect(dialog.getByRole('group', { name: 'Who is it for?' })).toHaveCount(0)
 })

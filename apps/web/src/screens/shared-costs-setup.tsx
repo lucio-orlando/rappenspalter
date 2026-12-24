@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { isPlainDate, lastCompleteMonth, monthOf, type SharedCostsDto } from '@rappen/core'
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, useId, useState } from 'react'
 import { api } from '../lib/api.ts'
 import { meQuery, useCategories } from '../lib/queries.ts'
 import { dayYear, t } from '../strings.ts'
 import { Button, Field, Input, Options } from '../ui/basics.tsx'
+import { DialogFooter } from '../ui/dialog.tsx'
 import { useAction } from '../ui/use-action.ts'
 
 const s = t.shared
@@ -16,6 +17,7 @@ const EARLIEST = '2000-01-01'
 export function WayForm({ data, onDone }: { data: SharedCostsDto; onDone: () => void }) {
   const me = useQuery(meQuery).data!
   const act = useAction()
+  const id = useId()
   const { rule, salaryPercent } = data
   // By salary without the salaries: nothing is picked for them.
   const [way, setWay] = useState(rule?.way === 'salary' && salaryPercent === null ? null : (rule?.way ?? 'half'))
@@ -29,6 +31,7 @@ export function WayForm({ data, onDone }: { data: SharedCostsDto; onDone: () => 
   const badDay = !isPlainDate(from) || from > me.today || from < EARLIEST
   // The share that other salaries than back then would give, when the way stays by salary.
   const newShare = rule?.way === 'salary' && way === 'salary' && salaryPercent !== rule.myPercent ? salaryPercent : null
+  const saysShare = newShare !== null && !badDay
   // A window that was only looked at writes nothing.
   const unchanged = rule !== null && way === rule.way && from === preset && newShare === null
 
@@ -36,7 +39,7 @@ export function WayForm({ data, onDone }: { data: SharedCostsDto; onDone: () => 
     event.preventDefault()
     if (badDay || !way) return
     if (unchanged) return onDone()
-    act.mutate({ run: () => api.put('/shared-costs/rule', { way, from, ...(rule ? {} : { eachOwn: own }) }), say: s.saved }, { onSuccess: onDone })
+    act.mutate({ run: () => api.put('/shared-costs/rule', { way, from, ...(rule ? {} : { eachOwn: own }) }), say: s.saved, ...(rule ? {} : { undo: () => api.delete('/shared-costs/rule') }) }, { onSuccess: onDone })
   }
   return (
     <form onSubmit={submit} noValidate className="grid grid-cols-1 gap-6">
@@ -56,14 +59,15 @@ export function WayForm({ data, onDone }: { data: SharedCostsDto; onDone: () => 
       <Field label={s.from} error={badDay ? s.badDay : null} hint={!rule ? s.fromFirst : !unchanged && from <= rule.from ? s.again(dayYear(badDay ? rule.from : from)) : s.fromLater}>
         {(id, note) => <Input id={id} type="date" min={EARLIEST} max={me.today} aria-describedby={note} aria-invalid={badDay} value={from} onChange={(e) => setFrom(e.target.value)} />}
       </Field>
-      {newShare !== null && !badDay && <p className="bg-ochre-soft px-4 py-3">{s.raise(rule!.myPercent, newShare, dayYear(from))}</p>}
+      {/* The share from before is only known since the last change. */}
+      {saysShare && <p id={`${id}-share`} className="bg-ochre-soft px-4 py-3">{s.raise(from < rule!.from ? null : rule!.myPercent, newShare, dayYear(from))}</p>}
       {!rule && (
         <div>
           <Button kind="quiet" className="text-left" aria-expanded={unfolded} onClick={() => setUnfolded(!unfolded)}>{s.ownFold(own.length)}</Button>
           {unfolded && <CategoryChecks ticked={own} onChange={setOwn} />}
         </div>
       )}
-      <Actions onCancel={onDone} disabled={!way || badDay || act.isPending} />
+      <Actions onCancel={onDone} disabled={!way || badDay || act.isPending} describedBy={saysShare ? `${id}-share` : undefined} />
     </form>
   )
 }
@@ -109,10 +113,9 @@ function CategoryChecks({ ticked, onChange }: { ticked: string[]; onChange: (ids
   )
 }
 
-/** Stays at the bottom of the window while a long list scrolls. */
-export const Actions = ({ onCancel, disabled }: { onCancel: () => void; disabled: boolean }) => (
-  <div className="sticky -bottom-6 z-10 -mx-5 -mb-6 flex flex-wrap justify-end gap-3 border-t border-rule bg-sheet px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:-mx-8 md:px-8">
+export const Actions = ({ onCancel, disabled, describedBy }: { onCancel: () => void; disabled: boolean; describedBy?: string | undefined }) => (
+  <DialogFooter className="flex flex-wrap justify-end gap-3 border-rule">
     <Button onClick={onCancel}>{t.common.cancel}</Button>
-    <Button kind="primary" type="submit" className="!px-8" disabled={disabled}>{t.common.save}</Button>
-  </div>
+    <Button kind="primary" type="submit" className="!px-8" aria-describedby={describedBy} disabled={disabled}>{t.common.save}</Button>
+  </DialogFooter>
 )

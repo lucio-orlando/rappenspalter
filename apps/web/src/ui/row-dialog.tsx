@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { type ChangedDto, type RowDto, spendingSplits, type UndoDto, type Visibility } from '@rappen/core'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { api } from '../lib/api.ts'
 import { meQuery, sharedCostsQuery, useCategories, useRefreshLedger } from '../lib/queries.ts'
 import { chfExact, dayYear, t } from '../strings.ts'
@@ -161,8 +161,11 @@ function WhoFor({ row, partner, onDone }: { row: RowDto; partner: string; onDone
   const { byId } = useCategories()
   const act = useAction()
   const [picked, setPicked] = useState<Who | null>(null)
+  /** The arrows go through the choices one by one, so with them it is Save that says which one it is. */
+  const byArrow = useRef(false)
   const spending = spendingSplits(row, byId)
-  if (!data?.rule || row.owner === 'both' || row.visibility !== 'SHARED' || spending.length === 0) return null
+  // Before the first day nothing is counted, so there the answer would change nothing.
+  if (!data?.rule || row.date < (data.since ?? data.rule.from) || row.owner === 'both' || row.visibility !== 'SHARED' || spending.length === 0) return null
 
   const mine = row.owner === 'me'
   const seen = (paidFor: NonNullable<RowDto['paidFor']>): Who => (paidFor === 'both' ? 'both' : (paidFor === 'owner') === mine ? 'me' : 'partner')
@@ -171,17 +174,23 @@ function WhoFor({ row, partner, onDone }: { row: RowDto; partner: string; onDone
   const alone = spending.map((s) => data.eachOwn.includes(byId.get(s.categoryId ?? '')?.parentId ?? s.categoryId ?? ''))
   const shown = row.paidFor ? seen(row.paidFor) : alone.every(Boolean) ? seen('owner') : alone.some(Boolean) ? null : 'both'
   const say = (paidFor: RowDto['paidFor']) => api.post('/transactions/paid-for', { ids: [row.id], paidFor })
+  const save = (who: Who) => act.mutate({ run: () => say(stored(who)), say: t.shared.saved, undo: () => say(row.paidFor) }, { onSuccess: onDone })
   return (
-    <Options
-      label={t.shared.whoFor}
-      // The pick shows at once; refused, the choice falls back.
-      value={act.isError ? shown : (picked ?? shown)}
-      options={[{ value: 'both', name: t.shared.forBoth }, { value: 'me', name: t.shared.onlyMe }, { value: 'partner', name: t.shared.onlyThem(partner) }]}
-      onChange={(who) => {
-        setPicked(who)
-        act.mutate({ run: () => say(stored(who)), say: t.shared.saved, undo: () => say(row.paidFor) }, { onSuccess: onDone })
-      }}
-    />
+    <div onKeyDown={(event) => (byArrow.current = event.key.startsWith('Arrow'))} onPointerDown={() => (byArrow.current = false)}>
+      <Options
+        label={t.shared.whoFor}
+        // The pick shows at once; refused, the choice falls back.
+        value={act.isError ? shown : (picked ?? shown)}
+        options={[{ value: 'both', name: t.shared.forBoth }, { value: 'me', name: t.shared.onlyMe }, { value: 'partner', name: t.shared.onlyThem(partner) }]}
+        onChange={(who) => {
+          if (act.isPending) return
+          act.reset()
+          setPicked(who)
+          if (!byArrow.current) save(who)
+        }}
+      />
+      {picked && picked !== shown && !act.isPending && !act.isError && <Button kind="primary" className="mt-3" onClick={() => save(picked)}>{t.common.save}</Button>}
+    </div>
   )
 }
 

@@ -109,7 +109,7 @@ function Shared({ data, rule, open }: { data: SharedCostsDto; rule: NonNullable<
                   <p className="break-words">{one.byMe ? s.youPaid(partner, one.amount) : s.paidYou(partner, one.amount)}</p>
                   <p className="text-small text-quiet">{dayYear(one.date)}</p>
                 </div>
-                <Button kind="quiet" aria-label={s.removeFrom(dayYear(one.date))} disabled={act.isPending} onClick={() => remove(one)}>{t.common.remove}</Button>
+                <Button kind="quiet" aria-label={s.removeFrom(dayYear(one.date), one.amount)} disabled={act.isPending} onClick={() => remove(one)}>{t.common.remove}</Button>
               </li>
             )}
           </Folded>
@@ -165,6 +165,7 @@ function SettleForm({ data, onDone }: { data: SharedCostsDto; onDone: () => void
   }
   return (
     <form onSubmit={submit} noValidate className="grid grid-cols-1 gap-5">
+      <p role="status" className={data.balance === balance ? 'sr-only' : 'bg-ochre-soft px-4 py-3'}>{data.balance !== balance && s.changedMeanwhile}</p>
       <Field label={byMe ? s.amountTo(me.partnerName) : s.amountFrom(me.partnerName)} error={badAmount ? s.badAmount : null}>
         {(id, note) => <MoneyInput id={id} aria-describedby={note} aria-invalid={badAmount} amount={Math.abs(balance)} onAmount={(next, isEmpty) => setAmount(isEmpty ? null : (next ?? Number.NaN))} />}
       </Field>
