@@ -145,6 +145,26 @@ describe('card bills', () => {
     expect(await spending('2026-11')).toBe(11000)
   })
 
+  it('are known from every issuer, however they are paid, and a loan or a fee of the same bank is none', async () => {
+    const issuers = [
+      'Migros Bank Kreditkarte', 'Migros Bank Kreditkarten', 'Migros Bank Kreditkarte Rechnung', 'Migros Bank Kreditkartenrechnung', 'Migros Bank Kreditkarte Cumulus', 'Viseca Payment Services SA', 'Swisscard AECS GmbH',
+      'Cembra Money Bank AG', 'Cembra Money Bank Kreditkarte', 'Cornèrcard', 'Cornèr Card', 'Cornèr Banca SA Cornèrcard', 'Topcard Service AG', 'UBS Card Center AG', 'UBS Switzerland AG Kreditkarte', 'UBS Kreditkarte', 'PostFinance Kreditkarte',
+      'PostFinance AG Kreditkarten', 'BonusCard.ch AG', 'Bonus Card',
+    ]
+    const ways = ['', 'LSV ', 'eBill ', 'E-Banking Auftrag an ', 'Zahlung ', 'Zahlung an ']
+    const others = [
+      'Migros Bank Privatkredit', 'LSV Migros Bank Kreditrate', 'E-Banking Auftrag an Migros Bank Kredit', 'Cembra Privatkredit', 'LSV Cembra Leasing', 'UBS Kreditkarte Jahresbeitrag', 'Migros Bank Kreditkarte Jahresbeitrag',
+      'Einkauf UBS Kreditkarte, Denner Seon', 'Einkauf UBS Kreditkarte, Sonnenhof Seon', 'Zahlung PostFinance Kreditkarte Werkhof Thalheim', 'Topcard Skipass Davos', 'Migros Bank AG', 'Cornèr Banca SA',
+    ]
+    const bills = issuers.flatMap((name) => ways.map((way) => way + name))
+    const texts = [...bills, 'Migros Bank Kreditkarte; 8010 Zürich; Zahlung QR-Rechnung', 'Zahlung an UBS Kreditkarte, 8098 Zürich', ...others]
+    await importCamt(texts.map((text, i) => row('2026-11-05', -1000 - i, text)))
+    const rows = await world.prisma.transaction.findMany({ select: { rawText: true, isCardBill: true, splits: { select: { categoryId: true } } } })
+    expect(rows).toHaveLength(texts.length)
+    expect(rows.filter((r) => r.isCardBill === others.includes(r.rawText)).map((r) => r.rawText)).toEqual([])
+    expect(rows.filter((r) => r.isCardBill && r.splits[0]!.categoryId)).toEqual([])
+  })
+
   it('work in the other order too', async () => {
     await importCsv(lea, 'visa', purchases)
     await importCsv(lea, 'lea', bill)

@@ -1,8 +1,8 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { Injectable } from '@nestjs/common'
 import {
-  CARD_ISSUERS, CARD_PAYMENT_RECEIVED, type CategoryRule, chooseCategory, cleanMerchant, type CsvMapping, guessDelimiter,
-  type ImportCounts, type ImportFileDto, type ImportPlanItem, type ImportResultDto, mainOf, oldMerchantKeys, ParseError, parseCamt053, parseCsv, type ParsedRow,
+  CARD_PAYMENT_RECEIVED, type CategoryRule, chooseCategory, cleanMerchant, type CsvMapping, guessDelimiter,
+  type ImportCounts, type ImportFileDto, type ImportPlanItem, type ImportResultDto, isCardBill, oldMerchantKeys, ParseError, parseCamt053, parseCsv, type ParsedRow,
   readCsv, splitKnown, type BatchDto,
 } from '@rappen/core'
 import { AppError, notFound } from '../common/errors.js'
@@ -242,16 +242,14 @@ export class ImportService {
       const { row, id, shop } = one
       const upper = row.text.toUpperCase()
       const merchantId = merchantIds.get(keyOf(one))!
-      // The bank behind some cards also gives loans.
-      const isLoan = shop.category !== null && mainOf(shop.category) === 'loans'
-      const isCardBill = account.kind !== 'CARD' && row.amount < 0 && CARD_ISSUERS.test(upper) && !isLoan
+      const isBill = account.kind !== 'CARD' && row.amount < 0 && isCardBill(row.text, shop.category)
       // Paying the card is never income, even when the paying account is not here.
       const isCardPayment = account.kind === 'CARD' && row.amount > 0 && CARD_PAYMENT_RECEIVED.test(upper)
       transactions.push({
         id, householdId, accountId: account.id, importBatchId, merchantId, date: row.date, amount: row.amount, currency: row.currency,
-        rawText: maskCards(row.text), bankRef: row.bankRef, dedupeKey: row.dedupeKey, isCardBill, kind: isCardPayment ? 'TRANSFER' : 'NORMAL',
+        rawText: maskCards(row.text), bankRef: row.bankRef, dedupeKey: row.dedupeKey, isCardBill: isBill, kind: isCardPayment ? 'TRANSFER' : 'NORMAL',
       })
-      const choice = isCardBill || isCardPayment
+      const choice = isBill || isCardPayment
         ? { categoryId: null, source: 'NONE' as const, ruleId: null }
         : chooseCategory({ merchantId, amount: row.amount, shopCategory: shop.category }, rules, categoryIds)
       splits.push({ transactionId: id, amount: row.amount, ...choice })

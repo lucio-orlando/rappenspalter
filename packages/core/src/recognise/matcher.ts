@@ -39,7 +39,7 @@ export interface Match extends Pattern {
 
 /** Where one also eats, parks or buys something: "Museum Café", "Kantonsspital Parkhaus". The other word says what was paid. */
 const PLACES = new Set<CategoryKey>([
-  'health.hospital', 'leisure.museums', 'leisure.culture', 'leisure.swimming', 'leisure.sport', 'leisure.skiing', 'leisure.clubs', 'education.university', 'travel.hotel', 'taxes.road', 'taxes.offices',
+  'health.hospital', 'health.laboratory', 'leisure.museums', 'leisure.culture', 'leisure.swimming', 'leisure.sport', 'leisure.skiing', 'leisure.clubs', 'education.university', 'travel.hotel', 'taxes.road', 'taxes.offices',
 ])
 
 const isNumber = (token: string) => /^\d{3,}$/.test(token)

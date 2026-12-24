@@ -601,7 +601,7 @@ export const BILLS: Lines = {
   ],
   'loans.personal': [
     ['bob Finance', 'BOB FINANCE'],
-    ['Migros Bank Kredit', 'MIGROS BANK PRIVATKREDIT | MIGROS BANK KREDIT*'],
+    ['Migros Bank Kredit', 'MIGROS BANK PRIVATKREDIT | MIGROS BANK KREDIT | MIGROS BANK KREDITE | MIGROS BANK KREDITRATE* | MIGROS BANK KREDITVERTRAG*'],
     ['Cembra', 'CEMBRA PRIVATKREDIT | CEMBRA CREDIT PRIVE'],
     ['Cashgate', 'CASHGATE'],
     ['Lend', 'SWITZERLEND | LEND.CH'],

@@ -306,7 +306,7 @@ export const FOOD: Lines = {
   'restaurants.bar': [
     ["Paddy Reilly's", 'PADDY REILLY | PADDY REILLY S'],
     ['Mr Pickwick', 'MR PICKWICK | PICKWICK PUB'],
-    [null, 'COCKTAIL BAR | WINE BAR | WEINBAR | COCKTAILBAR | IRISH PUB | LOUNGE BAR | BIERGARTEN'],
+    [null, 'COCKTAIL BAR | WINE BAR | WEINBAR | COCKTAILBAR | IRISH PUB | LOUNGE BAR | LABOR BAR | BIERGARTEN'],
     [null, 'PUB | BAR', 'ask'],
   ],
   'restaurants.sweets': [

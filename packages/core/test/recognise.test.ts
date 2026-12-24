@@ -188,6 +188,10 @@ describe('general words, card purchases and own accounts, in the languages of th
     ['Grab Ride', 'transport.taxi'], ['GRAB BLUMEN AARAU', 'gifts.flowers'], ['FRIEDHOF GRAB UNTERHALT', '-'], ['TWINT Burger Lorik', 'restaurants.fast-food?'],
     ['BURGER HOUSE BERN', 'restaurants.fast-food'], ["OTTO'S SUHR", 'shopping.department-store'], ["TWINT Otto's Suhr", 'shopping.department-store'],
     ['E-Banking Auftrag an Rega Gönnerbeitrag', 'subscriptions.memberships'],
+    ['Migros Bank Kreditkarte', '-'], ['LSV Migros Bank Kreditkarte Rechnung', '-'], ['Migros Bank Kreditkartenrechnung', '-'], ['Migros Bank Kreditkarte Jahresbeitrag', 'fees.card'],
+    ['Migros Bank Kreditrate Januar', 'loans.personal'], ['Migros Bank Privatkredit', 'loans.personal'], ['Migros Bank Kredit', 'loans.personal'],
+    ['BVB AG', 'transport.bus-tram'], ['BVB ONLINE', 'transport.bus-tram'], ['BVB FANSHOP', '-'], ['ORCHESTRA AG', 'children.clothes'], ['ORCHESTRA STIFTUNG', '-'],
+    ['LABORATORIUM CAFE', 'restaurants.coffee'], ['CAFE LABORATORIUM BERN', 'restaurants.coffee'], ['RESTAURANT LABORATORIUM', 'restaurants.restaurant'], ['LABOR BAR', 'restaurants.bar'], ['LABOR BAR ZUERICH', 'restaurants.bar'],
   ])('%s: %s', (text, expected) => {
     const found = recognise(text.replace('+', ''), text.startsWith('+') ? 90000 : -9000)
     expect(found ? found.category + (found.trust === 'ask' ? '?' : '') : '-').toBe(expected)
