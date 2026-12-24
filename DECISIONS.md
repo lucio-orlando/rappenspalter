@@ -127,6 +127,7 @@ Ranked by money or time saved in a year against the effort, and by how well they
 - **A double click opens a category and picks nothing,** and Enter held down decides once. For a moment after a level opens, taps do nothing.
 - **In Review, subcategories come only when asked for.** "More exactly" stands beside the question, where the bar at the bottom of a phone never covers it. Before, they unfolded with every category somebody pointed at, up to thirteen buttons that moved everything below. Accept takes the proposal as it is, also a subcategory.
 - **In Review, one answer is for the whole shop, and a single row can go elsewhere.** Select the row and pick. "Accept" saves all of it in one step, with one Undo. Only the answer for the shop is remembered, never the exception.
+- **Tags can be set in Review too,** for all rows of the shop or in the window of a single one. They are saved at once, and there is no message with Undo: it would lie over "Accept" on a phone, and the tag can be taken off where it shows.
 - **The page of categories is folded,** one line per category with the number of its subcategories. The search opens what fits. Hidden ones stay on the page, after the others: behind a button nobody would find them again.
 - **On a phone the search does not take the focus,** because the keyboard would cover the list.
 - **Closing a window puts the focus back where it was.** Radix does this only for its own trigger buttons, so it was lost in every window of the app.

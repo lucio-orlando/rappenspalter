@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
-import type { ReviewDto, RowDto } from '@rappen/core'
+import type { ReviewDto, RowDto, TagDto } from '@rappen/core'
 import { expect, get, headers, inspect, mainOption, PHONE, pickCategory, settled, test } from './people.ts'
 
 test('a hidden row is gone for the partner and comes back when shared', async ({ lea, marco }) => {
@@ -106,7 +106,7 @@ test('one answer for all rows of a shop, and another one for a single row', asyn
   const heading = lea.getByRole('heading', { level: 2 })
   await expect(list).toHaveCount(group.rows.length)
   await expect(lea.getByText('Is one of them something else? Select it.')).toBeVisible()
-  await pickCategory(list.first(), 'Gifts')
+  await pickCategory(list.first(), 'Gifts', group.merchantName)
   await expect(list.first()).toContainText('Gifts')
   await expect(list.first()).toBeFocused()
   await expect(list.nth(1)).not.toContainText('Gifts')
@@ -117,7 +117,7 @@ test('one answer for all rows of a shop, and another one for a single row', asyn
   await inspect(lea, 'a category for one row')
   await lea.getByRole('button', { name: 'Same as the others' }).click()
   await expect(list.first()).not.toContainText('Gifts')
-  await pickCategory(list.first(), 'Gifts')
+  await pickCategory(list.first(), 'Gifts', group.merchantName)
   for (const width of [360, 1440]) {
     await lea.setViewportSize({ width, height: 800 })
     await inspect(lea, `review with a row that goes elsewhere, at ${width}`)
@@ -142,7 +142,7 @@ test('one answer for all rows of a shop, and another one for a single row', asyn
 
 test('a category for every single row needs no answer for the shop, and teaches nothing', async ({ lea }) => {
   const { group, list } = await toSeveral(lea)
-  for (let i = 0; i < group.rows.length; i++) await pickCategory(list.nth(i), i % 2 ? 'Gifts' : 'Travel')
+  for (let i = 0; i < group.rows.length; i++) await pickCategory(list.nth(i), i % 2 ? 'Gifts' : 'Travel', group.merchantName)
   await expect(lea.getByRole('checkbox', { name: /^Remember for/ })).toHaveCount(0)
   const sent = lea.waitForRequest('**/api/transactions/category')
   await lea.getByRole('button', { name: 'Accept', exact: true }).click()
@@ -150,6 +150,61 @@ test('a category for every single row needs no answer for the shop, and teaches 
   await expect(lea.getByRole('heading', { level: 2 })).not.toHaveText(group.merchantName)
   await lea.getByRole('button', { name: 'Undo' }).first().click()
   await expect(lea.getByRole('heading', { level: 2 })).toHaveText(group.merchantName)
+})
+
+test('tags are set in Review, for all rows of a shop or for a single one', async ({ lea }) => {
+  const { group, list } = await toSeveral(lea)
+  const ids = group.rows.map((r) => r.id)
+  const actions = lea.getByRole('group', { name: 'More for this group' })
+  const tagger = lea.getByRole('dialog', { name: 'Add a tag' })
+  const count = async (name: string) => (await get<TagDto[]>(lea, 'tags')).find((tag) => tag.name === name)?.count ?? null
+
+  await lea.keyboard.press('t')
+  await expect(tagger).toContainText(`${ids.length} rows`)
+  await tagger.getByRole('searchbox').fill('Flat party')
+  await inspect(lea, 'a tag for all rows in review')
+  await tagger.getByRole('button', { name: 'Add “Flat party”' }).click()
+  await expect(lea.getByRole('dialog')).toHaveCount(0)
+  for (let i = 0; i < ids.length; i++) await expect(list.nth(i)).toContainText('Flat party')
+  expect(await count('Flat party')).toBe(ids.length)
+  // Nothing lies over the button that accepts.
+  await expect(lea.getByText('Added to Flat party.')).toHaveClass(/sr-only/)
+
+  // Off again for one, in its own window, which stays open for the category.
+  await list.first().click()
+  const window_ = lea.getByRole('dialog', { name: group.merchantName })
+  await window_.getByRole('button', { name: 'Remove tag Flat party' }).click()
+  await expect(window_.getByRole('button', { name: 'Remove tag Flat party' })).toHaveCount(0)
+  await window_.getByRole('button', { name: 'Add a tag' }).click()
+  await tagger.getByRole('searchbox').fill('Only one')
+  await tagger.getByRole('button', { name: 'Add “Only one”' }).click()
+  await expect(tagger).toBeHidden()
+  await expect(window_.getByRole('button', { name: 'Remove tag Only one' })).toBeVisible()
+  await inspect(lea, 'the window of one row in review, with a tag')
+  await lea.keyboard.press('Escape')
+  await expect(lea.getByRole('dialog')).toHaveCount(0)
+  await expect(list.first()).toContainText('Only one')
+  await expect(list.first()).not.toContainText('Flat party')
+  expect([await count('Flat party'), await count('Only one')]).toEqual([ids.length - 1, 1])
+  for (const width of [360, 1440]) {
+    await lea.setViewportSize({ width, height: 800 })
+    await inspect(lea, `review with tags, at ${width}`)
+  }
+
+  // An answer and its Undo leave the tags alone.
+  await lea.keyboard.press('1')
+  await lea.keyboard.press('Enter')
+  const heading = lea.getByRole('heading', { level: 2 })
+  await expect(heading).not.toHaveText(group.merchantName)
+  await lea.getByRole('button', { name: 'Undo' }).first().click()
+  await expect(heading).toHaveText(group.merchantName)
+  await expect(list.first()).toContainText('Only one')
+  // On all rows it can go from all of them.
+  await actions.getByRole('button', { name: 'Add a tag' }).click()
+  await tagger.getByRole('button', { name: 'Flat party', exact: true }).click()
+  await actions.getByRole('button', { name: 'Remove tag Flat party' }).click()
+  await expect.poll(() => count('Flat party')).toBe(0)
+  for (const tag of await get<TagDto[]>(lea, 'tags')) if (/^(Flat party|Only one)$/.test(tag.name)) await lea.request.delete(`/api/tags/${tag.id}`, { headers })
 })
 
 /** The first question comes with this proposal. */

@@ -354,7 +354,7 @@ export const t: Words = {
     endRules: (n) => (n ? `${count(n, 'comercio se clasificará solo', 'comercios se clasificarán solos')} a partir de ahora.` : ''), endMonth: (month) => `Ver ${monthName(month)}`,
     skippedTitle: (n) => `${rows(n)} para más tarde.`, again: 'Verlos ahora',
     empty: { title: 'Nada que ordenar.', body: 'Cada movimiento tiene su sitio. Los nuevos aparecen aquí después de una importación.', first: 'Importa tu primer archivo, y lo que la app no sepa clasificar aparece aquí.' },
-    keysTitle: 'Teclas', keys: [['1 – 6', 'Elegir una categoría'], ['Enter', 'Aceptar'], ['C', 'Todas las categorías, con búsqueda'], ['↑ ↓', 'Pasar de una categoría a otra'], ['← →', 'Anterior o más tarde'], ['A', 'Recordar para este comercio, o no'], ['S', 'Dividir'], ['P', 'Privacidad'], ['U', 'Deshacer'], ['?', 'Esta lista']],
+    keysTitle: 'Teclas', keys: [['1 – 6', 'Elegir una categoría'], ['Enter', 'Aceptar'], ['C', 'Todas las categorías, con búsqueda'], ['↑ ↓', 'Pasar de una categoría a otra'], ['← →', 'Anterior o más tarde'], ['A', 'Recordar para este comercio, o no'], ['S', 'Dividir'], ['P', 'Privacidad'], ['T', 'Añadir una etiqueta'], ['U', 'Deshacer'], ['?', 'Esta lista']],
   },
 
   bills: {

@@ -38,6 +38,8 @@ export function useReview() {
   const [seconds, setSeconds] = useState<number | null>(null)
   /** Rows that go somewhere else than the rest of their group. Kept here, so that Later and Undo bring them back. */
   const [apart, setApart] = useState<ReadonlyMap<string, string>>(new Map())
+  /** The tags that were changed here, by row. */
+  const [tags, setTags] = useState<ReadonlyMap<string, string[]>>(new Map())
   const line = useRef<Promise<unknown>>(Promise.resolve())
   const checking = useRef(false)
   const putOff = useRef(skipped)
@@ -116,6 +118,14 @@ export function useReview() {
     /** Every question is answered, and the server is asked whether that left a new one. */
     checking: empty && steps.length > 0 && seconds === null,
 
+    /** The rows with the tags they have by now. */
+    tagged: (rows: RowDto[]) => rows.map((row) => ({ ...row, tags: tags.get(row.id) ?? row.tags })),
+    setTag: (rows: RowDto[], ids: string[], tagId: string, on: boolean) =>
+      setTags((all) => {
+        const next = new Map(all)
+        for (const { id, tags: before } of rows) if (ids.includes(id)) next.set(id, [...(all.get(id) ?? before).filter((x) => x !== tagId), ...(on ? [tagId] : [])])
+        return next
+      }),
     apart,
     /** Null goes with the others again. */
     setApart: (rowId: string, categoryId: string | null) =>

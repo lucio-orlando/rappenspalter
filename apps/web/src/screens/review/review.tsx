@@ -2,8 +2,9 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import type { RowDto } from '@rappen/core'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { useKeys } from '../../lib/use-keys.ts'
-import { meQuery, monthsQuery, useCategories } from '../../lib/queries.ts'
+import { meQuery, monthsQuery, tagsQuery, useCategories } from '../../lib/queries.ts'
 import { chfExact, dayShort, t } from '../../strings.ts'
 import { Button, cx, Empty, ErrorNote, ImportFile, Loading, Money, Placeholder, shopSize, ScreenTitle } from '../../ui/basics.tsx'
 import { CategoryPicker } from '../../ui/category-picker.tsx'
@@ -11,6 +12,7 @@ import { Dialog } from '../../ui/dialog.tsx'
 import { Privacy } from '../../ui/row-dialog.tsx'
 import { SortAgain } from '../../ui/sort-again.tsx'
 import { SplitEditor } from '../../ui/split-editor.tsx'
+import { TagField, Tags, useTagging } from '../../ui/tag-field.tsx'
 import { type Item, useReview } from './use-review.ts'
 
 type GroupItem = Item & { type: 'group' }
@@ -96,6 +98,10 @@ function Group({ item, review }: { item: GroupItem; review: ReturnType<typeof us
   const [dialog, setDialog] = useState<'split' | 'privacy' | 'categories' | 'row' | null>(null)
   const [openRow, setOpenRow] = useState<RowDto>(group.rows[0]!)
   const [splitRow, setSplitRow] = useState<RowDto>(group.rows[0]!)
+  const { data: tags } = useQuery(tagsQuery)
+  const rows = review.tagged(group.rows)
+  const onChange = (ids: string[], tagId: string, on: boolean) => review.setTag(group.rows, ids, tagId, on)
+  const tagging = useTagging({ rows, onChange, quiet: true })
   const canHide = group.rows.every((row) => row.canHide)
   const visibility = group.rows[0]!.visibility
   // A category from the full list takes the last place, so it is visible and has a number too.
@@ -106,6 +112,7 @@ function Group({ item, review }: { item: GroupItem; review: ReturnType<typeof us
   const parts = main ? partsOf(main).filter(isOffered) : []
   const acceptButton = useRef<HTMLButtonElement>(null)
   const partList = useRef<HTMLDivElement>(null)
+  const rowList = useRef<HTMLUListElement>(null)
   // On a phone they would open under the bar at the bottom.
   useEffect(() => {
     if (exact) partList.current?.scrollIntoView({ block: 'nearest' })
@@ -129,11 +136,14 @@ function Group({ item, review }: { item: GroupItem; review: ReturnType<typeof us
   const moreButton = useRef<HTMLButtonElement>(null)
   /** The marked one keeps its subcategory. What goes away with the old choice hands the focus on. */
   const choose = (id: string) => {
-    if (id === marked) return
     const at = document.activeElement
+    if (id === marked && !rowList.current?.contains(at)) return
     const stays = partsOf(byId.get(id)?.parentId ?? id).some(isOffered)
     if (partList.current?.contains(at) || (at === moreButton.current && !stays)) acceptButton.current?.focus({ preventScroll: true })
-    setPicked(id)
+    // At once, because the button that accepts takes the focus only when there is something to accept.
+    if (id !== marked) flushSync(() => setPicked(id))
+    // From a row back to the answer for all of them, so that the next Enter accepts.
+    if (rowList.current?.contains(at)) acceptButton.current?.focus({ preventScroll: true })
   }
   const step = (by: number) => {
     const at = marked ? choices.indexOf(marked) : by > 0 ? -1 : choices.length
@@ -150,6 +160,7 @@ function Group({ item, review }: { item: GroupItem; review: ReturnType<typeof us
     c: () => setDialog('categories'),
     s: () => setDialog('split'),
     p: () => setDialog('privacy'),
+    t: () => tagging.spending && tagging.setOpen(true),
   })
 
   return (
@@ -157,8 +168,8 @@ function Group({ item, review }: { item: GroupItem; review: ReturnType<typeof us
       <section aria-label={group.merchantName}>
         <h2 ref={top} className={cx('scroll-mt-6 font-semibold text-balance', shopSize(group.merchantName, 'text-[clamp(2.250rem,1.6rem+2.6vw,3.500rem)] leading-[1.02] tracking-[-0.03em]'))}>{group.merchantName}</h2>
         <p className="mt-2 text-lead text-quiet">{r.group(group.rows.length, group.total)}</p>
-        <ul className="mt-4 max-h-[10rem] overflow-y-auto md:mt-5 md:max-h-72 border-t border-rule">
-          {group.rows.map((row) => {
+        <ul ref={rowList} className="mt-4 max-h-[12.500rem] overflow-y-auto md:mt-5 md:max-h-72 border-t border-rule">
+          {rows.map((row) => {
             const own = review.apart.get(row.id)
             const line = (
               <>
@@ -167,6 +178,11 @@ function Group({ item, review }: { item: GroupItem; review: ReturnType<typeof us
                   <span className="block text-small text-quiet">{row.text}</span>
                   <span className="hidden text-small text-quiet md:block">{row.accountName}{row.visibility !== 'SHARED' && <span className="text-ink">{` (${t.privacy.mark[row.visibility]})`}</span>}</span>
                   {own && <span className="block font-semibold text-green">{name(own)}</span>}
+                  {row.tags.length > 0 && (
+                    <span className="mt-1 flex flex-wrap gap-1.5">
+                      {tags?.filter((tag) => row.tags.includes(tag.id)).map((tag) => <span key={tag.id} className="min-w-0 rounded-sm border border-edge px-1.5 text-small break-words">{tag.name}</span>)}
+                    </span>
+                  )}
                 </span>
                 <Money amount={row.amount} exact />
               </>
@@ -250,17 +266,24 @@ function Group({ item, review }: { item: GroupItem; review: ReturnType<typeof us
             <Button className="min-h-14 md:min-h-12" onClick={() => review.skip(item)}>{r.skip}</Button>
           </div>
         </div>
-        <div className="mt-2 flex flex-wrap gap-x-7" role="group" aria-label={r.actions}>
+        <div className="mt-2 flex flex-wrap items-center gap-x-7 gap-y-1" role="group" aria-label={r.actions}>
           <Button kind="quiet" onClick={() => setDialog('split')}>{r.split}</Button>
           <Button kind="quiet" onClick={() => setDialog('privacy')}>{r.privacy}</Button>
           <Button kind="quiet" onClick={() => review.markTransfer(item)}>{r.transfer}</Button>
+          <Tags tagging={tagging} lead={r.group(group.rows.length, group.total)} />
         </div>
       </section>
 
-      <CategoryPicker open={dialog === 'row'} lead={r.onlyRow(openRow.date, openRow.amount)} value={review.apart.get(openRow.id) ?? picked ?? ''} onClose={() => setDialog(null)}
+      <CategoryPicker open={dialog === 'row'} title={group.merchantName} lead={r.onlyRow(openRow.date, openRow.amount)} value={review.apart.get(openRow.id) ?? picked ?? ''} onClose={() => setDialog(null)}
         // The choice of the others is no choice of its own.
         onPick={(id) => review.setApart(openRow.id, id === picked ? null : id)}
-        above={review.apart.has(openRow.id) && <Button className="mb-5 w-full" onClick={() => { review.setApart(openRow.id, null); setDialog(null) }}>{r.withOthers}</Button>} />
+        above={
+          <>
+            <TagField key={openRow.id} rows={review.tagged([openRow])} onChange={onChange} quiet />
+            <p className="mt-6 mb-1 text-small font-medium text-quiet">{t.row.category}</p>
+            {review.apart.has(openRow.id) && <Button className="mb-4 w-full" onClick={() => { review.setApart(openRow.id, null); setDialog(null) }}>{r.withOthers}</Button>}
+          </>
+        } />
       <Dialog open={dialog === 'split'} onClose={() => setDialog(null)} title={t.split.title(group.merchantName)} lead={t.split.of(splitRow.amount)}>
         {group.rows.length > 1 && (
           <div className="mb-5 flex flex-wrap gap-2" role="group" aria-label={t.row.date}>

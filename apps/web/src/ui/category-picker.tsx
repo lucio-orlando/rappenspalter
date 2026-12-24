@@ -38,9 +38,9 @@ function dropSecondClick() {
   setTimeout(() => document.removeEventListener('click', drop, true), 500)
 }
 
-export function CategoryPicker({ open, onClose, onPick, onCloseAutoFocus, lead, above, ...props }: PickerProps & { open: boolean; onClose: () => void; onCloseAutoFocus?: (event: Event) => void; lead?: string; above?: ReactNode }) {
+export function CategoryPicker({ open, onClose, onPick, onCloseAutoFocus, title = t.picker.title, lead, above, ...props }: PickerProps & { open: boolean; onClose: () => void; onCloseAutoFocus?: (event: Event) => void; title?: string; lead?: string; above?: ReactNode }) {
   return (
-    <Dialog open={open} onClose={onClose} title={t.picker.title} lead={lead} tall {...(onCloseAutoFocus ? { onCloseAutoFocus } : {})} onOpenAutoFocus={(event) => {
+    <Dialog open={open} onClose={onClose} title={title} lead={lead} tall {...(onCloseAutoFocus ? { onCloseAutoFocus } : {})} onOpenAutoFocus={(event) => {
       event.preventDefault()
       const dialog = event.currentTarget as HTMLElement
       ;((isTouch() ? null : dialog.querySelector('input')) ?? dialog).focus()

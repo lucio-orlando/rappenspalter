@@ -64,8 +64,8 @@ export async function settled(page: Page) {
 export const mainOption = (picker: Locator, name: string) => picker.getByRole('option', { name: new RegExp(`^${name}((: [^,]+)?, \\d+ subcategor(y|ies))?$`) })
 
 /** Opens the picker behind a "Category" button and takes one, by its full name. */
-export async function pickCategory(button: Locator, name: string) {
-  const picker = button.page().getByRole('dialog', { name: 'Pick a category' })
+export async function pickCategory(button: Locator, name: string, title = 'Pick a category') {
+  const picker = button.page().getByRole('dialog', { name: title })
   const [main, part] = name.split(': ') as [string, string?]
   await button.click()
   await expect(picker.getByRole('option').first()).toBeVisible()

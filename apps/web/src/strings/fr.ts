@@ -364,7 +364,7 @@ export const written: Words = {
     endRules: (n) => (n ? `${count(n, 'commerce se classera tout seul', 'commerces se classeront tout seuls')} dès maintenant.` : ''), endMonth: (month) => `Voir ${monthName(month)}`,
     skippedTitle: (n) => `${rows(n)} pour plus tard.`, again: 'Les voir maintenant',
     empty: { title: 'Rien à trier.', body: 'Chaque écriture a sa place. Les nouvelles apparaissent ici après un import.', first: 'Importe ton premier fichier, et ce que l’app ne sait pas classer apparaît ici.' },
-    keysTitle: 'Touches', keys: [['1 – 6', 'Choisir une catégorie'], ['Enter', 'Accepter'], ['C', 'Toutes les catégories, avec recherche'], ['↑ ↓', 'Passer d’une catégorie à l’autre'], ['← →', 'Précédente ou plus tard'], ['A', 'Retenir pour ce commerce, ou non'], ['S', 'Diviser'], ['P', 'Confidentialité'], ['U', 'Annuler'], ['?', 'Cette liste']],
+    keysTitle: 'Touches', keys: [['1 – 6', 'Choisir une catégorie'], ['Enter', 'Accepter'], ['C', 'Toutes les catégories, avec recherche'], ['↑ ↓', 'Passer d’une catégorie à l’autre'], ['← →', 'Précédente ou plus tard'], ['A', 'Retenir pour ce commerce, ou non'], ['S', 'Diviser'], ['P', 'Confidentialité'], ['T', 'Ajouter une étiquette'], ['U', 'Annuler'], ['?', 'Cette liste']],
   },
 
   bills: {

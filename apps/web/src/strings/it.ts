@@ -355,7 +355,7 @@ export const t: Words = {
     endRules: (n) => (n ? `D’ora in poi ${count(n, 'negozio si assegna da solo', 'negozi si assegnano da soli')}.` : ''), endMonth: (month) => `Guarda ${monthName(month)}`,
     skippedTitle: (n) => `${rows(n)} per più tardi.`, again: 'Guardali ora',
     empty: { title: 'Niente da ordinare.', body: 'Ogni movimento ha il suo posto. Quelli nuovi appaiono qui dopo un’importazione.', first: 'Importa il tuo primo file, e quello che l’app non sa assegnare appare qui.' },
-    keysTitle: 'Tasti', keys: [['1 – 6', 'Scegli una categoria'], ['Enter', 'Conferma'], ['C', 'Tutte le categorie, con ricerca'], ['↑ ↓', 'Passa da una categoria all’altra'], ['← →', 'Precedente o più tardi'], ['A', 'Ricorda per questo negozio, o no'], ['S', 'Dividi'], ['P', 'Privacy'], ['U', 'Annulla'], ['?', 'Questo elenco']],
+    keysTitle: 'Tasti', keys: [['1 – 6', 'Scegli una categoria'], ['Enter', 'Conferma'], ['C', 'Tutte le categorie, con ricerca'], ['↑ ↓', 'Passa da una categoria all’altra'], ['← →', 'Precedente o più tardi'], ['A', 'Ricorda per questo negozio, o no'], ['S', 'Dividi'], ['P', 'Privacy'], ['T', 'Aggiungi un’etichetta'], ['U', 'Annulla'], ['?', 'Questo elenco']],
   },
 
   bills: {

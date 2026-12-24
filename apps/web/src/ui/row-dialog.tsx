@@ -128,7 +128,7 @@ function RowDetails({ row, onClose }: { row: RowDto; onClose: () => void }) {
       )}
       {!picked && (
         <>
-          <TagField row={row} onDone={onClose} />
+          <TagField rows={[row]} onDone={onClose} />
           <WhoFor row={row} partner={partner} onDone={onClose} />
           {row.canHide ? (
             <Privacy value={row.visibility} partner={partner} onChange={(visibility) => run(() => api.post<ChangedDto>('/transactions/visibility', { ids: [row.id], visibility }), () => t.privacy.done(visibility, partner))} />

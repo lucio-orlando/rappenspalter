@@ -353,7 +353,7 @@ export const t = {
     endRules: (n: number) => (n ? `${count(n, 'shop')} will sort ${n === 1 ? 'itself' : 'themselves'} from now on.` : ''), endMonth: (month: string) => `See ${monthName(month)}`,
     skippedTitle: (n: number) => `${count(n, 'row')} left for later.`, again: 'Look at them now',
     empty: { title: 'Nothing to review.', body: 'Every row has its place. New ones show up here after an import.', first: 'Import your first file, and what the app cannot sort shows up here.' },
-    keysTitle: 'Keys', keys: [['1 – 6', 'Pick a category'], ['Enter', 'Accept'], ['C', 'All categories, with search'], ['↑ ↓', 'Move between categories'], ['← →', 'Previous or later'], ['A', 'Remember for this shop, or not'], ['S', 'Split'], ['P', 'Privacy'], ['U', 'Undo'], ['?', 'This list']] as [string, string][],
+    keysTitle: 'Keys', keys: [['1 – 6', 'Pick a category'], ['Enter', 'Accept'], ['C', 'All categories, with search'], ['↑ ↓', 'Move between categories'], ['← →', 'Previous or later'], ['A', 'Remember for this shop, or not'], ['S', 'Split'], ['P', 'Privacy'], ['T', 'Add a tag'], ['U', 'Undo'], ['?', 'This list']] as [string, string][],
   },
 
   bills: {

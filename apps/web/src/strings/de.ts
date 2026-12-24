@@ -351,7 +351,7 @@ export const t: Words = {
     endRules: (n) => (n ? `${count(n, 'Geschäft ordnet', 'Geschäfte ordnen')} sich ab jetzt von selbst ein.` : ''), endMonth: (month) => `${monthName(month)} ansehen`,
     skippedTitle: (n) => `${rows(n)} für später.`, again: 'Jetzt ansehen',
     empty: { title: 'Nichts zu prüfen.', body: 'Jede Buchung hat ihren Platz. Neue erscheinen hier nach einem Import.', first: 'Importiere deine erste Datei. Was die App nicht einordnen kann, erscheint hier.' },
-    keysTitle: 'Tasten', keys: [['1 – 6', 'Kategorie wählen'], ['Enter', 'Übernehmen'], ['C', 'Alle Kategorien, mit Suche'], ['↑ ↓', 'Zwischen Kategorien wechseln'], ['← →', 'Vorherige oder später'], ['A', 'Für dieses Geschäft merken oder nicht'], ['S', 'Aufteilen'], ['P', 'Privatsphäre'], ['U', 'Rückgängig'], ['?', 'Diese Liste']],
+    keysTitle: 'Tasten', keys: [['1 – 6', 'Kategorie wählen'], ['Enter', 'Übernehmen'], ['C', 'Alle Kategorien, mit Suche'], ['↑ ↓', 'Zwischen Kategorien wechseln'], ['← →', 'Vorherige oder später'], ['A', 'Für dieses Geschäft merken oder nicht'], ['S', 'Aufteilen'], ['P', 'Privatsphäre'], ['T', 'Etikett hinzufügen'], ['U', 'Rückgängig'], ['?', 'Diese Liste']],
   },
 
   bills: {

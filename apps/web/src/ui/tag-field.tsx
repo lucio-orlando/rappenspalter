@@ -11,52 +11,93 @@ import { useAction } from './use-action.ts'
 /** As many as fit a window without scrolling. The others are found by their name. */
 const OFFERED = 8
 
-/** The tags of one row, in its window. Only spending gets new ones, so that a tag always adds up. */
-export function TagField({ row, onDone }: { row: RowDto; onDone: () => void }) {
+interface Tagging {
+  rows: RowDto[]
+  onDone?: () => void
+  /** For a list that is not asked for again: these rows have the tag now, or no longer. */
+  onChange?: (ids: string[], tagId: string, on: boolean) => void
+  /** Said only to a screen reader, where a message would lie over what comes next. */
+  quiet?: boolean
+}
+
+/**
+ * The tags all of these rows have, to take away or to add to. Only spending gets new ones, so that a tag always adds up.
+ */
+export function useTagging({ rows, onDone, onChange, quiet = false }: Tagging) {
   const { byId } = useCategories()
   const { data: tags } = useQuery(tagsQuery)
   const act = useAction()
-  const [picking, setPicking] = useState(false)
-  const own = row.tags.flatMap((id) => tags?.find((tag) => tag.id === id) ?? [])
-  const spending = spendingSplits(row, byId).length > 0
-  if (!spending && own.length === 0) return null
+  const [open, setOpen] = useState(false)
+  const [said, setSaid] = useState('')
+  const own = (tags ?? []).filter((tag) => rows.every((row) => row.tags.includes(tag.id)))
+  const spending = rows.every((row) => spendingSplits(row, byId).length > 0)
 
-  const change = (id: string, patch: 'add' | 'remove') => api.post(`/tags/${id}/rows`, { add: [], remove: [], [patch]: [row.id] })
+  const change = async (id: string, ids: string[], on: boolean) => {
+    await api.post(`/tags/${id}/rows`, { add: on ? ids : [], remove: on ? [] : ids })
+    onChange?.(ids, id, on)
+  }
+  const done = (text: string) => ({
+    onSuccess: () => {
+      setOpen(false)
+      setSaid(text)
+      onDone?.()
+    },
+  })
   /** Without an id the tag is new, and is made first. */
   const add = (tag: { name: string; id?: string }) => {
     let id = tag.id
+    // Rows that have it already are not touched, also not by the Undo.
+    const ids = rows.filter((row) => !id || !row.tags.includes(id)).map((row) => row.id)
+    const say = t.tags.added(tag.name)
     act.mutate({
       run: async () => {
         id ??= (await api.post<TagDto>('/tags', { name: tag.name })).id
-        await change(id, 'add')
+        await change(id, ids, true)
       },
-      say: t.tags.added(tag.name),
+      ...(quiet ? {} : { say }),
       taken: t.tags.taken,
       undo: async () => {
-        await change(id!, 'remove')
+        await change(id!, ids, false)
         // Made for this row, so it goes too, unless something else has got it since.
         if (!tag.id && (await api.get<TagDto[]>('/tags')).some((x) => x.id === id && x.count === 0)) await api.delete(`/tags/${id}`)
       },
-    }, { onSuccess: onDone })
+    }, done(say))
   }
-  const remove = (tag: TagDto) =>
-    act.mutate({ run: () => change(tag.id, 'remove'), say: t.tags.removed(tag.name), ...(spending ? { undo: () => change(tag.id, 'add') } : {}) }, { onSuccess: onDone })
+  const remove = (tag: TagDto) => {
+    const ids = rows.map((row) => row.id)
+    const say = t.tags.removed(tag.name)
+    act.mutate({ run: () => change(tag.id, ids, false), ...(quiet ? {} : { say }), ...(spending ? { undo: () => change(tag.id, ids, true) } : {}) }, done(say))
+  }
+  return { tags, own, spending, add, remove, busy: act.isPending, open, setOpen, said: quiet ? said : '' }
+}
 
+/** What the rows have, and the way to more. */
+export function Tags({ tagging: { tags, own, spending, add, remove, busy, open, setOpen, said }, lead }: { tagging: ReturnType<typeof useTagging>; lead?: string }) {
+  return (
+    <>
+      {own.map((tag) => (
+        <Button key={tag.id} className="!px-3" disabled={busy} aria-label={t.tags.remove(tag.name)} onClick={() => remove(tag)}>
+          <span className="min-w-0 break-words">{tag.name}</span>
+          <svg aria-hidden viewBox="0 0 16 16" className="size-3 shrink-0 stroke-current stroke-2"><path d="m2 2 12 12M14 2 2 14" /></svg>
+        </Button>
+      ))}
+      {spending && <Button kind="quiet" disabled={busy || !tags} onClick={() => setOpen(true)}>{t.tags.addOne}</Button>}
+      <span role="status" className="sr-only">{said}</span>
+      <Dialog open={open} onClose={() => setOpen(false)} title={t.tags.addOne} lead={lead}>
+        <Picker tags={tags ?? []} has={own.map((tag) => tag.id)} busy={busy} onPick={add} />
+      </Dialog>
+    </>
+  )
+}
+
+/** In a window, under a heading of its own. */
+export function TagField(props: Tagging) {
+  const tagging = useTagging(props)
+  if (!tagging.spending && tagging.own.length === 0) return null
   return (
     <div>
       <p className="mb-1 text-small font-medium text-quiet">{t.tags.title}</p>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        {own.map((tag) => (
-          <Button key={tag.id} className="!px-3" disabled={act.isPending} aria-label={t.tags.remove(tag.name)} onClick={() => remove(tag)}>
-            <span className="min-w-0 break-words">{tag.name}</span>
-            <svg aria-hidden viewBox="0 0 16 16" className="size-3 shrink-0 stroke-current stroke-2"><path d="m2 2 12 12M14 2 2 14" /></svg>
-          </Button>
-        ))}
-        {spending && <Button kind="quiet" disabled={act.isPending || !tags} onClick={() => setPicking(true)}>{t.tags.addOne}</Button>}
-      </div>
-      <Dialog open={picking} onClose={() => setPicking(false)} title={t.tags.addOne}>
-        <Picker tags={tags ?? []} has={row.tags} busy={act.isPending} onPick={add} />
-      </Dialog>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2"><Tags tagging={tagging} /></div>
     </div>
   )
 }
