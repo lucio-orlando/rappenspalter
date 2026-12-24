@@ -1,16 +1,6 @@
 import type { Page } from '@playwright/test'
-import { expect, inspect, layout, PHONE, settled, signIn, test } from './people.ts'
+import { expect, headers, inspect, layout, look, settled, signIn, test } from './people.ts'
 
-const headers = { 'x-rappen': '1' }
-const look = async (page: Page, where: string) => {
-  for (const colorScheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme })
-    for (const size of [{ width: 360, height: 740 }, PHONE, { width: 1440, height: 900 }]) {
-      await page.setViewportSize(size)
-      await inspect(page, where)
-    }
-  }
-}
 /** Other tests enter a plan too, so this one says what it counts with. About 1'000 francs are left a month. */
 const plan = async (page: Page) => {
   const before = await (await page.request.get('/api/forecast')).json()

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, inspect, layout, pickCategory, PHONE, settled, signIn, test } from './people.ts'
+import { expect, inspect, layout, PHONE, pickCategory, settled, signIn, test } from './people.ts'
 
 interface Rule { id: string; merchantName: string; categoryId: string; mine: boolean; rows: number }
 const rules = async (page: Page) => (await (await page.request.get('/api/rules')).json()) as Rule[]

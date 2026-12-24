@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, inspect, layout, settled, signIn, test } from './people.ts'
+import { expect, headers, inspect, layout, settled, signIn, test } from './people.ts'
 
 const SIZES = [[360, 740], [390, 844], [768, 1024], [1024, 768], [1440, 900], [720, 450], [512, 384]] as const // the last two are 1440 and 1024 at 200 %
 const SCREENS = ['/', '/year/2026', '/rows', '/tags', '/shared-costs', '/review', '/savings', '/bills', '/ahead', '/goals', '/what-if', '/import', '/household', '/categories', '/learned', '/check-in/2026-11']
@@ -52,7 +52,7 @@ test('dialogs and changes fit every size with long names', async ({ guest }) => 
   const categories = (await (await guest.request.get('/api/categories')).json()) as { id: string; kind: string; parentId: string | null }[]
   const limited = categories.filter((c) => c.kind === 'FLEXIBLE' && !c.parentId)
   const limit = async (amount: number | null) => {
-    expect((await guest.request.put('/api/categories/limits', { data: limited.map(({ id }) => ({ id, amount })), headers: { 'x-rappen': '1' } })).status()).toBe(204)
+    expect((await guest.request.put('/api/categories/limits', { data: limited.map(({ id }) => ({ id, amount })), headers })).status()).toBe(204)
   }
   await limit(100)
   await guest.goto('/month/2026-11')

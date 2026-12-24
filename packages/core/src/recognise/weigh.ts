@@ -30,13 +30,13 @@ const SHOP = setOf(SHOP_WORDS)
 const EXPLAINED = setOf([...ARTICLES, ...COMPANY_WORDS, ...BILL_WORDS, ...BANK_WORDS])
 
 /** What can still be meant when the text names an own account. */
-const OWN_MONEY = new Set(['invested', 'fees', 'cash'])
+const OWN_MONEY = new Set<CategoryKey>(['invested', 'fees', 'cash'])
 /** Whoever works in one of these gives it a name of their own: "Restaurant Sunrise", "Hotel Allianz". */
-const TRADES = new Set([
+const TRADES = new Set<CategoryKey>([
   'restaurants', 'personal-care', 'health', 'groceries.bakery', 'groceries.butcher', 'groceries.kiosk', 'car.parking', 'travel.hotel', 'car.service', 'gifts.flowers', 'household.repairs', 'housing.repairs', 'shopping.clothes', 'leisure.gym', 'leisure.cinema', 'transport.taxi',
 ])
 /** With a name in front these can also be what somebody was paid back for: "Xhevahire Taxi". "Löwen Apotheke" is one. */
-const PAID_BACK_FOR = new Set([
+const PAID_BACK_FOR = new Set<CategoryKey>([
   'personal-care', 'restaurants.takeaway', 'restaurants.fast-food', 'restaurants.coffee', 'restaurants.bar', 'restaurants.lunch', 'restaurants.sweets', 'health.doctor', 'health.hospital', 'health.therapy', 'gifts.flowers',
   'housing.repairs', 'household.repairs', 'shopping.clothes', 'leisure.gym', 'leisure.cinema', 'transport.taxi', 'car.parking',
 ])

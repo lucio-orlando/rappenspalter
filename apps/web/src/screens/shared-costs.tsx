@@ -5,11 +5,11 @@ import { api } from '../lib/api.ts'
 import { meQuery, sharedCostsQuery, useCategories } from '../lib/queries.ts'
 import { dayYear, monthYear, t } from '../strings.ts'
 import { Button, Empty, ErrorNote, Field, Hero, Input, Loading, Money, Placeholder, ScreenTitle, Section } from '../ui/basics.tsx'
-import { Dialog } from '../ui/dialog.tsx'
+import { Actions, Dialog } from '../ui/dialog.tsx'
 import { MoneyInput } from '../ui/money-input.tsx'
 import { SpendingTabs } from '../ui/spending-tabs.tsx'
 import { useAction } from '../ui/use-action.ts'
-import { Actions, OwnForm, WayForm } from './shared-costs-setup.tsx'
+import { OwnForm, WayForm } from './shared-costs-setup.tsx'
 
 const s = t.shared
 const MOST = 2_000_000_000

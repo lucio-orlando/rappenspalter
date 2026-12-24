@@ -65,7 +65,6 @@ export const shiftMonth = (month: Month, by: number): Month => {
   return `${pad(Math.floor(index / 12), 4)}-${pad((((index % 12) + 12) % 12) + 1)}`
 }
 export const monthsBetween = (from: Month, to: Month): number => monthIndex(to) - monthIndex(from)
-export const firstDay = (month: Month): PlainDate => `${month}-01`
 export const lastDay = (month: Month): PlainDate =>
   `${month}-${pad(daysInMonth(Number(month.slice(0, 4)), Number(month.slice(5, 7))))}`
 

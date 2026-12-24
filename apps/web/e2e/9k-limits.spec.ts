@@ -1,28 +1,16 @@
 import type { Page } from '@playwright/test'
-import { expect, inspect, layout, PHONE, sample, settled, test } from './people.ts'
+import { expect, francs, headers, layout, look, PHONE, sample, settled, test } from './people.ts'
 
-const headers = { 'x-rappen': '1' }
 interface Category { id: string; key: string; name: string; limit: number | null }
 const categories = async (page: Page) => (await (await page.request.get('/api/categories')).json()) as Category[]
 const category = async (page: Page, key: string) => (await categories(page)).find((c) => c.key === key)!
 const spentOn = async (page: Page, month: string, id: string) =>
   ((await (await page.request.get(`/api/overview/${month}`)).json()) as { breakdown: { categoryId: string; amount: number }[] }).breakdown.find((b) => b.categoryId === id)?.amount ?? 0
 const put = (page: Page, id: string, amount: number | null) => page.request.put('/api/categories/limits', { data: [{ id, amount }], headers })
-/** As the app writes whole francs, with a plain space. */
-const francs = (rappen: number) => `CHF ${Math.round(rappen / 100).toLocaleString('en-US').replaceAll(',', '’')}`
 const lines = (page: Page) => page.getByRole('list', { name: 'Limits' })
 const open = async (page: Page) => {
   await page.getByRole('main').getByRole('button', { name: /^(Set limits|Limits)$/ }).click()
   return page.getByRole('dialog', { name: 'Limits' })
-}
-const look = async (page: Page, where: string) => {
-  for (const colorScheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme })
-    await page.setViewportSize(PHONE)
-    await inspect(page, where)
-    await page.setViewportSize({ width: 1440, height: 900 })
-    await inspect(page, where)
-  }
 }
 
 test('a limit is set and shows when it is tight', async ({ lea, marco }) => {

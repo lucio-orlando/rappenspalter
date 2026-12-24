@@ -1,20 +1,8 @@
 import type { Page } from '@playwright/test'
 import type { SharedCostsDto } from '../../../packages/core/src/index.js'
-import { expect, inspect, layout, PHONE, settled, signIn, test } from './people.ts'
+import { expect, francs, get, headers, inspect, layout, look, PHONE, settled, signIn, test } from './people.ts'
 
-const headers = { 'x-rappen': '1' }
-const get = async (page: Page, path: string) => (await page.request.get(`/api/${path}`)).json()
 const costs = async (page: Page) => (await get(page, 'shared-costs')) as SharedCostsDto
-const francs = (rappen: number) => `CHF ${Math.round(Math.abs(rappen) / 100).toLocaleString('en-US').replaceAll(',', '’')}`
-const look = async (page: Page, where: string) => {
-  for (const colorScheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme })
-    for (const size of [{ width: 360, height: 740 }, PHONE, { width: 1440, height: 900 }]) {
-      await page.setViewportSize(size)
-      await inspect(page, where)
-    }
-  }
-}
 /** The later specs use the same household: what the two chose and settled is put back. */
 async function keep(page: Page) {
   const before = await costs(page)
@@ -30,7 +18,7 @@ const says = async (page: Page, partner: string) => {
   const { balance } = await costs(page)
   expect(Math.abs(balance), 'the demo has something between the two').toBeGreaterThan(100)
   await expect(sentence(page)).toContainText(balance > 0 ? `${partner} owes you` : `You owe ${partner}`)
-  await expect(sentence(page)).toContainText(francs(balance))
+  await expect(sentence(page)).toContainText(francs(Math.abs(balance)))
   return balance
 }
 const off = (page: Page) => page.request.delete('/api/shared-costs/rule', { headers })

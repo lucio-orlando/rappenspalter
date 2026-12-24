@@ -5,17 +5,8 @@ import * as en from '../src/strings/en.ts'
 import * as es from '../src/strings/es.ts'
 import * as fr from '../src/strings/fr.ts'
 import * as it from '../src/strings/it.ts'
-import { expect, inspect, layout, mainOption, PHONE, signIn, test } from './people.ts'
+import { expect, headers, layout, look, mainOption, PHONE, signIn, test } from './people.ts'
 
-const look = async (page: Page, where: string) => {
-  for (const colorScheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme })
-    for (const size of [PHONE, { width: 768, height: 1024 }, { width: 1440, height: 900 }]) {
-      await page.setViewportSize(size)
-      await inspect(page, where)
-    }
-  }
-}
 /** One with a whole category, because with a subcategory the picker opens on the second level. Which row comes first depends on earlier files. */
 const openRow = async (page: Page) => {
   const get = async (path: string) => (await page.request.get(`/api/${path}`)).json()
@@ -29,7 +20,6 @@ const openRow = async (page: Page) => {
   return picker
 }
 
-const headers = { 'x-rappen': '1' }
 const heightOf = async (picker: Locator) => Math.round((await picker.boundingBox())!.height)
 
 test('categories come first, and one with subcategories opens them in the same window', async ({ lea }) => {

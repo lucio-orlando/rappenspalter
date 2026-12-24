@@ -1,14 +1,12 @@
 import type { Locator, Page } from '@playwright/test'
-import { expect, inspect, layout, PHONE, settled, signIn, test } from './people.ts'
+import { expect, francs, headers, inspect, layout, PHONE, settled, signIn, test } from './people.ts'
 
 interface Tag { id: string; name: string; count: number; total: number }
 interface Row { id: string; amount: number; canHide: boolean; owner: string; type: string }
-const headers = { 'x-rappen': '1' }
 const tags = async (page: Page) => (await (await page.request.get('/api/tags')).json()) as Tag[]
 const tagged = async (page: Page, name: string) => (await tags(page)).find((tag) => tag.name === name)!
 const rowsOf = async (page: Page, query: string) => ((await (await page.request.get(`/api/transactions?${query}`)).json()) as { rows: Row[]; count: number })
-/** As the app writes whole francs and exact amounts, with a plain space. */
-const francs = (rappen: number) => `CHF ${Math.round(rappen / 100).toLocaleString('en-US').replaceAll(',', '’')}`
+/** As the app writes exact amounts, with a plain space. */
 const exact = (rappen: number) => `CHF ${(rappen / 100).toLocaleString('en-US', { minimumFractionDigits: 2 }).replaceAll(',', '’')}`
 const main = (page: Page) => page.getByRole('main')
 const phone = async (page: Page) => {

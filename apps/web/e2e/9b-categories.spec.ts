@@ -1,15 +1,6 @@
 import type { Page } from '@playwright/test'
-import { expect, inspect, mainOption, PHONE, pickCategory, test } from './people.ts'
+import { expect, headers, look, mainOption, pickCategory, test } from './people.ts'
 
-const look = async (page: Page, where: string) => {
-  for (const colorScheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme })
-    for (const size of [PHONE, { width: 768, height: 1024 }, { width: 1440, height: 900 }]) {
-      await page.setViewportSize(size)
-      await inspect(page, where)
-    }
-  }
-}
 const idOf = async (page: Page, key: string) => ((await (await page.request.get('/api/categories')).json()) as { id: string; key: string }[]).find((c) => c.key === key)!.id
 const save = (page: Page, name: string | RegExp) => page.getByRole('dialog').getByRole('button', { name }).click()
 
@@ -109,7 +100,7 @@ test('two hundred categories are a short page, and the search opens what fits', 
 })
 
 test('a search leaves the page as it was, and the focus somewhere useful', async ({ lea }) => {
-  expect((await lea.request.post('/api/categories', { data: { name: 'Quidditch', parentId: await idOf(lea, 'gifts') }, headers: { 'x-rappen': '1' } })).status()).toBe(201)
+  expect((await lea.request.post('/api/categories', { data: { name: 'Quidditch', parentId: await idOf(lea, 'gifts') }, headers })).status()).toBe(201)
   await lea.goto('/categories')
   await fold(lea, 'Groceries').click()
   const search = lea.getByRole('searchbox', { name: 'Search a category' })
@@ -169,7 +160,7 @@ test('hidden ones go to the end, and changing one leaves everything where it was
 
 test('a name as long as it can be, in one word', async ({ lea }) => {
   const name = 'Tierarztkostenrückerstattungsantragsgeld'
-  expect((await lea.request.post('/api/categories', { data: { name, parentId: await idOf(lea, 'health') }, headers: { 'x-rappen': '1' } })).status()).toBe(201)
+  expect((await lea.request.post('/api/categories', { data: { name, parentId: await idOf(lea, 'health') }, headers })).status()).toBe(201)
   await lea.goto('/categories')
   await fold(lea, 'Health').click()
   await expect(lea.getByRole('button', { name })).toBeVisible()
@@ -199,7 +190,7 @@ test('invested money stays part of what is kept', async ({ lea }) => {
   await expect(lea.getByRole('heading', { level: 1 })).toContainText('You kept')
   const rows = ((await (await lea.request.get('/api/transactions?month=2026-11')).json()) as { rows: { id: string; type: string; amount: number; visibility: string }[] }).rows
   const row = rows.find((r) => r.type === 'normal' && r.amount < -2000 && r.visibility === 'SHARED')!
-  await lea.request.post('/api/transactions/category', { data: { ids: [row.id], categoryId: await idOf(lea, 'invested'), scope: 'one' }, headers: { 'x-rappen': '1' } })
+  await lea.request.post('/api/transactions/category', { data: { ids: [row.id], categoryId: await idOf(lea, 'invested'), scope: 'one' }, headers })
   await lea.goto('/month/2026-11')
   const line = lea.getByRole('link', { name: /invested|investments/ })
   await expect(line).toBeVisible()

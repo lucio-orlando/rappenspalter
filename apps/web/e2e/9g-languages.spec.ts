@@ -3,12 +3,12 @@ import * as de from '../src/strings/de.ts'
 import * as es from '../src/strings/es.ts'
 import * as fr from '../src/strings/fr.ts'
 import * as it from '../src/strings/it.ts'
-import { expect, inspect, layout, settled, signIn, test } from './people.ts'
+import { expect, headers, inspect, layout, settled, signIn, test } from './people.ts'
 
 const WORDS = { de, it, es, fr }
 const SIZES = [[360, 740], [768, 1024], [1024, 768], [1440, 900], [512, 384]] as const
 const SCREENS = ['/', '/year/2026', '/rows', '/tags', '/shared-costs', '/review', '/savings', '/bills', '/ahead', '/goals', '/what-if', '/import', '/household', '/categories', '/learned', '/check-in/2026-11']
-const speak = async (page: Page, language: string) => expect((await page.request.put('/api/auth/language', { data: { language }, headers: { 'x-rappen': '1' } })).status()).toBe(204)
+const speak = async (page: Page, language: string) => expect((await page.request.put('/api/auth/language', { data: { language }, headers })).status()).toBe(204)
 async function everySize(page: Page, where: string) {
   const found: string[] = []
   for (const [width, height] of SIZES) {
@@ -86,11 +86,11 @@ for (const [language, { t }] of Object.entries(WORDS)) {
       }
       if (who === 'lea') {
         for (const step of ['accounts', 'settings', 'import', 'salary', 'ready']) {
-          await guest.request.put('/api/setup/step', { data: { step }, headers: { 'x-rappen': '1' } })
+          await guest.request.put('/api/setup/step', { data: { step }, headers })
           await guest.goto('/setup')
           found.push(...(await everySize(guest, `setup ${step}`)))
         }
-        await guest.request.put('/api/setup/step', { data: { step: null }, headers: { 'x-rappen': '1' } })
+        await guest.request.put('/api/setup/step', { data: { step: null }, headers })
       } else {
         await guest.goto('/rows')
         await guest.getByRole('button', { name: /Donau/ }).first().click()

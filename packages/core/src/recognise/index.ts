@@ -24,7 +24,7 @@ export const recognise = (text: string, amount?: number): Recognised | null => l
 export const lookAt = look
 
 /** Banks, pension funds, cash, loans and pay: the other side can well be an account that is imported here. */
-const CAN_BE_OWN = new Set(['invested', 'income', 'cash', 'fees', 'loans'])
+const CAN_BE_OWN = new Set<CategoryKey>(['invested', 'income', 'cash', 'fees', 'loans'])
 const CAN_BE_OWN_PARTS = new Set<CategoryKey>(['housing.mortgage', 'other-insurance.life'])
 /** At a till these words are enough. On a transfer they can be a note. */
 const CLEAR_WORDS = new Set<CategoryKey>(['restaurants.restaurant', 'restaurants.takeaway', 'health.pharmacy'])

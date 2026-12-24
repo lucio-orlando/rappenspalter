@@ -6,7 +6,7 @@ import { api } from '../lib/api.ts'
 import { meQuery, useCategories } from '../lib/queries.ts'
 import { dayYear, t } from '../strings.ts'
 import { Button, Field, Input, Options } from '../ui/basics.tsx'
-import { DialogFooter } from '../ui/dialog.tsx'
+import { Actions } from '../ui/dialog.tsx'
 import { useAction } from '../ui/use-action.ts'
 
 const s = t.shared
@@ -113,10 +113,3 @@ function CategoryChecks({ ticked, onChange }: { ticked: string[]; onChange: (ids
     </>
   )
 }
-
-export const Actions = ({ onCancel, disabled, describedBy }: { onCancel: () => void; disabled: boolean; describedBy?: string | undefined }) => (
-  <DialogFooter className="flex flex-wrap justify-end gap-3 border-rule">
-    <Button onClick={onCancel}>{t.common.cancel}</Button>
-    <Button kind="primary" type="submit" className="!px-8" aria-describedby={describedBy} disabled={disabled}>{t.common.save}</Button>
-  </DialogFooter>
-)

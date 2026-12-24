@@ -3,8 +3,9 @@ import { Injectable } from '@nestjs/common'
 import { type CategoryDto, type CategoryKey, type CategoryKind, shownName, standardCategories, storedName } from '@rappen/core'
 import { AppError, notFound } from '../common/errors.js'
 import { PrismaService } from '../common/prisma.service.js'
+import { unlessTaken } from '../common/unless-taken.js'
 import type { Viewer } from '../common/viewer.js'
-import { Prisma } from '../generated/prisma/client.js'
+import type { Prisma } from '../generated/prisma/client.js'
 
 const select = { id: true, key: true, name: true, kind: true, parentId: true, hidden: true, limit: true } satisfies Prisma.CategorySelect
 
@@ -56,7 +57,7 @@ export class CategoriesService {
     const name = storedName({ ...input, key: 'own-' }, language)
     await this.checkName({ householdId, language }, input.parentId, input.name)
     const { _max } = await this.prisma.category.aggregate({ where: { householdId }, _max: { position: true } })
-    const made = await this.unlessTaken(
+    const made = await unlessTaken(
       this.prisma.category.create({
         data: { householdId, key: `own-${randomUUID()}`, name, kind, parentId: input.parentId, position: (_max.position ?? 0) + 1 },
         select,
@@ -73,7 +74,7 @@ export class CategoriesService {
     let stored = storedName({ ...now, name }, language)
     // Where one of theirs has the English name, what they typed is kept as it is.
     if (siblings.some((c) => c.id !== id && c.name.toLowerCase() === stored.toLowerCase())) stored = name
-    await this.unlessTaken(this.prisma.category.update({ where: { id }, data: { name: stored }, select: { id: true } }))
+    await unlessTaken(this.prisma.category.update({ where: { id }, data: { name: stored }, select: { id: true } }))
   }
 
   /** On its own, so that hiding never writes back a name that the partner has changed since. */
@@ -101,15 +102,5 @@ export class CategoriesService {
     const there = await this.prisma.category.findMany({ where: { householdId, parentId }, select: { id: true, key: true, name: true, parentId: true } })
     if (there.some((c) => c.id !== self && shownName(c, language).toLowerCase() === name.toLowerCase())) throw new AppError('name-taken')
     return there
-  }
-
-  /** The database decides, so that two people adding the same name at once cannot both win. */
-  private async unlessTaken<T>(work: Promise<T>): Promise<T> {
-    try {
-      return await work
-    } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') throw new AppError('name-taken')
-      throw error
-    }
   }
 }

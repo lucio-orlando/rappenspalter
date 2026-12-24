@@ -1,15 +1,6 @@
 import type { Page } from '@playwright/test'
-import { expect, inspect, PHONE, pickCategory, settled, test } from './people.ts'
+import { expect, look, pickCategory, settled, test } from './people.ts'
 
-const look = async (page: Page, where: string) => {
-  for (const colorScheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme })
-    for (const size of [{ width: 360, height: 740 }, PHONE, { width: 768, height: 1024 }, { width: 1440, height: 900 }]) {
-      await page.setViewportSize(size)
-      await inspect(page, where)
-    }
-  }
-}
 const main = (page: Page) => page.getByRole('navigation', { name: 'Main' })
 
 test('ahead: works from the imports, then with a salary, and is kept for both', async ({ lea, marco }) => {

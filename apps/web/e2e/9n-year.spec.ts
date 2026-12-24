@@ -1,18 +1,7 @@
 import type { Page } from '@playwright/test'
 import type { OverviewDto, YearDto } from '../../../packages/core/src/index.js'
-import { expect, inspect, PHONE, signIn, test } from './people.ts'
+import { expect, francs, get, look, signIn, test } from './people.ts'
 
-const get = async <T>(page: Page, path: string) => (await (await page.request.get(`/api/${path}`)).json()) as T
-const francs = (rappen: number) => `CHF ${rappen < 0 && Math.round(-rappen / 100) !== 0 ? '−' : ''}${Math.round(Math.abs(rappen) / 100).toLocaleString('en-US').replaceAll(',', '’')}`
-const look = async (page: Page, where: string) => {
-  for (const colorScheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme })
-    for (const size of [{ width: 360, height: 740 }, PHONE, { width: 1440, height: 900 }]) {
-      await page.setViewportSize(size)
-      await inspect(page, where)
-    }
-  }
-}
 const title = (page: Page) => page.getByRole('heading', { level: 1 })
 const section = (page: Page, name: string) => page.getByRole('region', { name })
 const months = (page: Page) => page.getByRole('list', { name: 'Month by month' })

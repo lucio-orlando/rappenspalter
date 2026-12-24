@@ -7,7 +7,7 @@ import { forecastQuery, goalsQuery, meQuery } from '../lib/queries.ts'
 import { monthName, t } from '../strings.ts'
 import { AheadTabs } from '../ui/ahead-tabs.tsx'
 import { Button, cx, Empty, ErrorNote, Field, Input, Loading, messageFor, Placeholder, ScreenTitle, Select } from '../ui/basics.tsx'
-import { Dialog } from '../ui/dialog.tsx'
+import { Actions, Dialog } from '../ui/dialog.tsx'
 import { MoneyInput } from '../ui/money-input.tsx'
 import { useAction } from '../ui/use-action.ts'
 
@@ -125,11 +125,9 @@ function GoalForm({ goal, onDone }: { goal: GoalDto | null; onDone: () => void }
       <Field label={g.putAside} hint={g.putAsideHint} error={badSaved}>{(id, note) => <MoneyInput id={id} aria-describedby={note} aria-invalid={badSaved !== null} amount={goal?.saved ?? null} onAmount={read(setSaved)} />}</Field>
       <MonthField month={month} now={now} kept={goal?.month} onChange={setMonth} />
       {act.isError && <p role="alert" className="text-red">{messageFor(act.error)}</p>}
-      <div className="flex flex-wrap justify-end gap-3">
+      <Actions onCancel={onDone} disabled={!complete || act.isPending}>
         {goal && <Button kind="danger" className="mr-auto" disabled={act.isPending} onClick={() => remove(goal)}>{t.common.delete}</Button>}
-        <Button onClick={onDone}>{t.common.cancel}</Button>
-        <Button kind="primary" type="submit" disabled={!complete || act.isPending}>{t.common.save}</Button>
-      </div>
+      </Actions>
     </form>
   )
 }

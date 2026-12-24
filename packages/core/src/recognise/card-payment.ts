@@ -1,10 +1,10 @@
-import { canonical, setOf } from './recognise/fold.js'
-import { namePart } from './recognise/noise.js'
-import { SWISS_PLACES } from './recognise/places.js'
-import { isNoise, wordsOf } from './recognise/reading.js'
-import { BANK_ITSELF, CARD_BANKS, CARD_BILL, CREDIT_CARD, KINDS_OF_CARD, PAYS_A_BILL, STREETS } from './recognise/words.js'
+import { canonical, setOf } from './fold.js'
+import { namePart } from './noise.js'
+import { SWISS_PLACES } from './places.js'
+import { isNoise, wordsOf } from './reading.js'
+import { BANK_ITSELF, CARD_BANKS, CARD_BILL, CREDIT_CARD, KINDS_OF_CARD, PAYS_A_BILL, STREETS } from './words.js'
 
-/** Which rows are card bills and payments of one. The shops themselves are in recognise/catalogue. */
+/** Which rows are card bills and payments of one. */
 const CREDIT = CREDIT_CARD.map(canonical).join('|')
 const MIGROS_BANK = ['MIGROS BANK', 'BANQUE MIGROS', 'BANCA MIGROS'].map(canonical).join('|')
 /** They only do cards. */

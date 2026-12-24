@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 import type { ReviewDto } from '@rappen/core'
-import { expect, inspect, mainOption, PHONE, pickCategory, settled, test } from './people.ts'
+import { expect, headers, inspect, mainOption, PHONE, pickCategory, settled, test } from './people.ts'
 
 test('a hidden row is gone for the partner and comes back when shared', async ({ lea, marco }) => {
   await lea.goto('/rows?q=Kitag')
@@ -123,7 +123,7 @@ test('a proposed subcategory is accepted with one click', async ({ lea }) => {
 })
 
 test('a marked choice keeps its subcategory, and the focus is never lost with the subcategories', async ({ lea }) => {
-  const made = await lea.request.post('/api/categories', { data: { name: 'Curling', parentId: null, kind: 'FLEXIBLE' }, headers: { 'x-rappen': '1' } })
+  const made = await lea.request.post('/api/categories', { data: { name: 'Curling', parentId: null, kind: 'FLEXIBLE' }, headers })
   const curling = ((await made.json()) as { id: string }).id
   await propose(lea, 'leisure', curling)
   const more = lea.getByRole('button', { name: 'More exactly' })

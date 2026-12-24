@@ -2,9 +2,9 @@ import { Injectable } from '@nestjs/common'
 import type { TagCandidatesDto, TagDto } from '@rappen/core'
 import { AppError, notFound } from '../common/errors.js'
 import { PrismaService } from '../common/prisma.service.js'
+import { unlessTaken } from '../common/unless-taken.js'
 import type { Viewer } from '../common/viewer.js'
-import { Prisma } from '../generated/prisma/client.js'
-import { HouseholdService } from '../household/household.service.js'
+import { CategoriesService } from '../household/categories.service.js'
 import { LedgerReader } from '../ledger/ledger.reader.js'
 import { toRowDto } from '../ledger/row.mapper.js'
 
@@ -17,7 +17,7 @@ export class TagsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly reader: LedgerReader,
-    private readonly household: HouseholdService,
+    private readonly categories: CategoriesService,
   ) {}
 
   /** The latest first, the unused ones at the end. */
@@ -39,12 +39,12 @@ export class TagsService {
   }
 
   async create({ householdId }: Viewer, name: string): Promise<TagDto> {
-    const tag = await this.unlessTaken(this.prisma.tag.create({ data: { householdId, name }, select: { id: true, name: true } }))
+    const tag = await unlessTaken(this.prisma.tag.create({ data: { householdId, name }, select: { id: true, name: true } }))
     return { ...tag, ...UNUSED }
   }
 
   async rename(id: string, name: string): Promise<void> {
-    await this.unlessTaken(this.prisma.tag.update({ where: { id }, data: { name }, select: { id: true } }))
+    await unlessTaken(this.prisma.tag.update({ where: { id }, data: { name }, select: { id: true } }))
   }
 
   /** The rows stay. */
@@ -55,7 +55,7 @@ export class TagsService {
   async candidates(viewer: Viewer, id: string, { from, to }: { from: string; to: string }): Promise<TagCandidatesDto> {
     const [found, categories] = await Promise.all([
       this.reader.rows(viewer, { type: 'spending', from, to, withoutTagId: id, limit: OFFERED_AT_ONCE + 1 }),
-      this.household.categories(viewer),
+      this.categories.list(viewer),
     ])
     const fixed = new Set(categories.filter((c) => c.kind === 'FIXED').map((c) => c.id))
     const rows = found.slice(0, OFFERED_AT_ONCE).map((r) => toRowDto(r, viewer))
@@ -76,15 +76,5 @@ export class TagsService {
       this.prisma.transactionTag.deleteMany({ where: { tagId: id, transactionId: { in: remove } } }),
       this.prisma.transactionTag.createMany({ data: wanted.map((transactionId) => ({ transactionId, tagId: id })), skipDuplicates: true }),
     ])
-  }
-
-  /** The database decides, so that two people adding the same name at once cannot both win. */
-  private async unlessTaken<T>(work: Promise<T>): Promise<T> {
-    try {
-      return await work
-    } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') throw new AppError('name-taken')
-      throw error
-    }
   }
 }

@@ -3,11 +3,9 @@ import * as de from '../src/strings/de.ts'
 import * as es from '../src/strings/es.ts'
 import * as fr from '../src/strings/fr.ts'
 import * as it from '../src/strings/it.ts'
-import { expect, inspect, layout, settled, signIn, test } from './people.ts'
+import { expect, get, headers, inspect, layout, settled, signIn, test } from './people.ts'
 
-const headers = { 'x-rappen': '1' }
 interface Category { id: string; key: string; name: string; hidden: boolean }
-const get = async <T>(page: Page, path: string) => (await (await page.request.get(`/api/${path}`)).json()) as T
 const open = async (page: Page) => (await get<{ rows: number }>(page, 'transactions/sort-again')).rows
 
 /** Shops in this many categories, and how often each was visited. */

@@ -7,7 +7,7 @@ import { meQuery, sortAgainQuery, useCategories } from '../lib/queries.ts'
 import { PUT_OFF } from '../lib/session.ts'
 import { t } from '../strings.ts'
 import { Button, cx } from './basics.tsx'
-import { Dialog } from './dialog.tsx'
+import { Dialog, DialogFooter } from './dialog.tsx'
 import { useAction } from './use-action.ts'
 
 const s = t.sortAgain
@@ -106,12 +106,11 @@ function Places({ found, busy, onSort, onLater }: { found: SortAgainDto; busy: b
         ))}
       </ul>
       {isLong && !all && <Button kind="quiet" className="mt-1" onClick={() => setAll(true)}>{s.more(found.moves.length - FIRST)}</Button>}
-      {/* Stays at the bottom of the window while the list scrolls. */}
-      <div className="sticky -bottom-6 z-10 -mx-5 mt-4 -mb-6 flex flex-wrap gap-3 border-t border-ink bg-sheet px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:-mx-8 md:px-8">
+      <DialogFooter className="mt-4 flex flex-wrap gap-3 border-ink">
         {notes.length > 0 && <div id={NOTES} className="grid w-full gap-1">{notes.map((note) => <p key={note} className="text-balance break-words">{note}</p>)}</div>}
         <Button kind="primary" disabled={busy} aria-describedby={notes.length > 0 ? NOTES : undefined} onClick={onSort}>{s.sort}</Button>
         <Button disabled={busy} onClick={onLater}>{s.later}</Button>
-      </div>
+      </DialogFooter>
     </>
   )
 }

@@ -3,6 +3,12 @@ import { test as base, expect, type Browser, type Locator, type Page } from '@pl
 import path from 'node:path'
 
 export const PHONE = { width: 390, height: 844 }
+export const headers = { 'x-rappen': '1' }
+/** What the api answers to whoever is signed in on this page. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const get = async <T = any>(page: Page, path: string) => (await (await page.request.get(`/api/${path}`)).json()) as T
+/** As the app writes whole francs, with a plain space. */
+export const francs = (rappen: number) => `CHF ${rappen < 0 && Math.round(-rappen / 100) !== 0 ? '−' : ''}${Math.round(Math.abs(rappen) / 100).toLocaleString('en-US').replaceAll(',', '’')}`
 export const sample = (name: string) => path.resolve('../../.data/rappen_e2e-samples', name)
 
 /** Any error or warning in the browser console fails the test that caused it. */
@@ -43,7 +49,7 @@ async function open(browser: Browser, name: string | null, problems: string[]) {
 }
 
 export async function signIn(page: Page, name: string) {
-  const answer = await page.request.post('/api/auth/demo', { data: { email: `${name}@example.com` }, headers: { 'x-rappen': '1' } })
+  const answer = await page.request.post('/api/auth/demo', { data: { email: `${name}@example.com` }, headers })
   expect(answer.status()).toBe(204)
 }
 
@@ -76,6 +82,17 @@ export async function inspect(page: Page, where: string) {
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']).analyze()
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`), `${where}: accessibility`).toEqual([])
   expect(await layout(page), where).toEqual([])
+}
+
+/** The same screen in light and dark, from a small phone to a desk. */
+export async function look(page: Page, where: string) {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme })
+    for (const size of [{ width: 360, height: 740 }, PHONE, { width: 768, height: 1024 }, { width: 1440, height: 900 }]) {
+      await page.setViewportSize(size)
+      await inspect(page, where)
+    }
+  }
 }
 
 /** What does not fit: sideways scrolling, words cut off, things outside the window, and targets a thumb misses. */

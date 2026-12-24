@@ -1,11 +1,21 @@
 import { Dialog as Radix } from 'radix-ui'
 import { type ReactNode, useRef } from 'react'
 import { t } from '../strings.ts'
-import { cx } from './basics.tsx'
+import { Button, cx } from './basics.tsx'
 
 /** The way to finish, which stays at the bottom of the window while a long list scrolls. */
 export const DialogFooter = ({ className, children }: { className?: string; children: ReactNode }) => (
   <div className={cx('sticky -bottom-6 z-10 -mx-5 -mb-6 border-t bg-sheet px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:-mx-8 md:px-8', className)}>{children}</div>
+)
+
+/** The footer of a form: another way out on the left, if there is one, then Cancel and Save. */
+export const Actions = ({ onCancel, disabled, describedBy, children }: { onCancel: () => void; disabled: boolean; describedBy?: string | undefined; children?: ReactNode }) => (
+  <DialogFooter className="flex flex-wrap justify-end gap-3 border-rule">
+    {children}
+    <Button onClick={onCancel}>{t.common.cancel}</Button>
+    {/* Three next to each other need the room on a phone. */}
+    <Button kind="primary" type="submit" className={cx(!children && '!px-8')} aria-describedby={describedBy} disabled={disabled}>{t.common.save}</Button>
+  </DialogFooter>
 )
 
 /** A sheet from below on a phone, a panel in the middle on larger screens. `tall` keeps its height whatever is in it, so that it does not jump. */

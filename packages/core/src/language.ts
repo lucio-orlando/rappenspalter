@@ -1,9 +1,9 @@
 import { type CategoryKey, standardCategories } from './categories.js'
 import { CATEGORY_NAMES } from './category-names.js'
 
-export type Language = 'en' | 'de' | 'it' | 'es' | 'fr'
 /** Each by its own name, so that everybody finds theirs. */
-export const LANGUAGES: readonly (readonly [Language, string])[] = [['en', 'English'], ['de', 'Deutsch'], ['it', 'Italiano'], ['es', 'Español'], ['fr', 'Français']]
+export const LANGUAGES = [['en', 'English'], ['de', 'Deutsch'], ['it', 'Italiano'], ['es', 'Español'], ['fr', 'Français']] as const
+export type Language = (typeof LANGUAGES)[number][0]
 export const isLanguage = (value: unknown): value is Language => LANGUAGES.some(([code]) => code === value)
 
 type Other = Exclude<Language, 'en'>

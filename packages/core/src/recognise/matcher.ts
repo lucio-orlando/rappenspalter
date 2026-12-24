@@ -182,7 +182,7 @@ const incomeFirst = (c: Candidate) => (c.trust === 'sure' ? 2 : 0) + (isIncome(c
 /** Offices that also send bills. Everything else in income has no counterpart when money goes out. */
 const ALSO_BILLS = new Set<CategoryKey>(['income.pension', 'income.benefits', 'income.child-allowance'])
 /** Money that comes in is no refund of these. */
-const NEVER_REFUNDED = new Set(['loans', 'cash'])
+const NEVER_REFUNDED = new Set<CategoryKey>(['loans', 'cash'])
 
 const BACK = setOf(PAID_BACK)
 const AWAY = setOf(ABROAD)

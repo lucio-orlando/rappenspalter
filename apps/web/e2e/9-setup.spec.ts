@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { FRESH, HOST } from '../playwright.config.ts'
-import { expect, inspect, layout, sample, settled, test } from './people.ts'
+import { expect, headers, inspect, layout, sample, settled, test } from './people.ts'
 
 const HOME = `http://${HOST}:${FRESH}`
 const SIZES = [[360, 740], [390, 844], [768, 1024], [1024, 768], [1440, 900], [720, 450]] as const
@@ -128,7 +128,7 @@ test('a new installation leads two people from nothing to their first month', as
   await guest.getByLabel('Password').fill('another password')
   await press(guest, 'Log in')
   await expect(title(guest)).toHaveText('Welche Konten benutzt ihr?')
-  await guest.request.put(`${HOME}/api/auth/language`, { data: { language: 'en' }, headers: { 'x-rappen': '1' } })
+  await guest.request.put(`${HOME}/api/auth/language`, { data: { language: 'en' }, headers })
   await guest.reload()
   await expect(title(guest)).toHaveText('Which accounts do you use?')
   await expect(guest.getByText('Our account')).toBeVisible()
@@ -170,10 +170,10 @@ test('every step fits every size, in light and dark', async ({ guest }) => {
   test.setTimeout(120_000)
   await guest.goto(`${HOME}/join`)
   await look(guest, 'join')
-  const answer = await guest.request.post(`${HOME}/api/auth/login`, { data: { email: 'anna@example.com', password: 'a long password' }, headers: { 'x-rappen': '1' } })
+  const answer = await guest.request.post(`${HOME}/api/auth/login`, { data: { email: 'anna@example.com', password: 'a long password' }, headers })
   expect(answer.status()).toBe(204)
   for (const step of ['accounts', 'settings', 'import', 'salary', 'ready']) {
-    await guest.request.put(`${HOME}/api/setup/step`, { data: { step }, headers: { 'x-rappen': '1' } })
+    await guest.request.put(`${HOME}/api/setup/step`, { data: { step }, headers })
     await guest.goto(`${HOME}/setup`)
     await look(guest, step)
     if (step !== 'accounts') continue
@@ -183,8 +183,8 @@ test('every step fits every size, in light and dark', async ({ guest }) => {
 })
 
 test('an account that is being typed in stays when the partner adds one meanwhile', async ({ guest }) => {
-  expect((await guest.request.post(`${HOME}/api/auth/login`, { data: { email: 'anna@example.com', password: 'a long password' }, headers: { 'x-rappen': '1' } })).status()).toBe(204)
-  await guest.request.put(`${HOME}/api/setup/step`, { data: { step: 'accounts' }, headers: { 'x-rappen': '1' } })
+  expect((await guest.request.post(`${HOME}/api/auth/login`, { data: { email: 'anna@example.com', password: 'a long password' }, headers })).status()).toBe(204)
+  await guest.request.put(`${HOME}/api/setup/step`, { data: { step: 'accounts' }, headers })
   const [one] = await (await guest.request.get(`${HOME}/api/accounts`)).json()
   let accounts: object[] = []
   await guest.route('**/api/accounts', (route) => (route.request().method() === 'GET' ? route.fulfill({ json: accounts }) : route.fulfill({ status: 409, json: { code: 'invalid' } })))
