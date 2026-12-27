@@ -328,3 +328,4 @@ From a comparison with another app. Each point was reproduced first, then fixed.
 - **Coverage is a command, not a gate.** A number that must be reached leads to tests for the number. `@vitest/coverage-v8` is new for it: it comes from the makers of Vitest and is used in development only.
 - **CodeQL runs on every push.** The one extra right it needs is to write its findings on the Security page.
 - **After an import of 100 rows or more, PostgreSQL counts the tables anew.** It does so by itself only after about a minute. Until then it could take a table for empty, and one page took 30 seconds instead of one. Found because the tests on GitHub ran into it. The role of the app got the right to do this for two tables.
+- **A font that comes late is used from the next page on, not swapped in.** Where the font of the device is wider, lines broke anew and the page jumped, seen first on GitHub. The font is now asked for together with the page, so it is mostly there in time.

@@ -151,14 +151,20 @@ test('words in pictures never lie on top of each other', async ({ guest }) => {
   expect(found).toEqual([])
 })
 
-test('nothing jumps while a screen loads slowly', async ({ guest }) => {
-  test.setTimeout(120_000)
-  await signIn(guest, 'lea')
-  await guest.addInitScript(() => {
+/** Adds up in the page how far things moved without anybody touching them. */
+const watchShifts = (page: Page) =>
+  page.addInitScript(() => {
     const seen = window as unknown as { shift: number }
     seen.shift = 0
     new PerformanceObserver((list) => list.getEntries().forEach((e) => (seen.shift += (e as unknown as { value: number }).value))).observe({ type: 'layout-shift', buffered: true })
   })
+
+const shifted = (page: Page) => page.evaluate(() => (window as unknown as { shift: number }).shift)
+
+test('nothing jumps while a screen loads slowly', async ({ guest }) => {
+  test.setTimeout(120_000)
+  await signIn(guest, 'lea')
+  await watchShifts(guest)
   await guest.route('**/api/**', async (route) => {
     await new Promise((done) => setTimeout(done, 200))
     await route.continue().catch(() => {})
@@ -168,7 +174,7 @@ test('nothing jumps while a screen loads slowly', async ({ guest }) => {
     for (const path of SCREENS) {
       await guest.goto(path)
       await settled(guest)
-      expect.soft(await guest.evaluate(() => (window as unknown as { shift: number }).shift), `${path} at ${width}`).toBeLessThan(0.02)
+      expect.soft(await shifted(guest), `${path} at ${width}`).toBeLessThan(0.02)
     }
   }
 })
@@ -181,4 +187,27 @@ test('ahead says what it needs when nothing is known', async ({ guest }) => {
   await guest.getByLabel(/^Net salary/).first().fill('5000')
   await guest.getByLabel('A usual month costs').fill('4000')
   await expect(guest.getByRole('region', { name: 'What to expect' })).toContainText('12’000')
+})
+
+test('nothing jumps when the font comes late on a device whose own font is wider', async ({ guest }) => {
+  test.setTimeout(120_000)
+  await signIn(guest, 'lea')
+  await watchShifts(guest)
+  let late = 0
+  await guest.route('**/*.woff2', async (route) => {
+    late++
+    await new Promise((done) => setTimeout(done, 1000))
+    await route.continue().catch(() => {})
+  })
+  await guest.route('**/*.css', async (route) => {
+    const response = await route.fetch()
+    await route.fulfill({ response, body: (await response.text()).replaceAll('system-ui', 'Verdana, "DejaVu Sans"') })
+  })
+  await guest.setViewportSize({ width: 390, height: 844 })
+  for (const path of SCREENS) {
+    await guest.goto(path)
+    await settled(guest)
+    expect.soft(await shifted(guest), path).toBeLessThan(0.02)
+  }
+  expect(late).toBeGreaterThan(0)
 })
