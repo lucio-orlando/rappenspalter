@@ -151,6 +151,21 @@ test('a login asks for the phone, and shows up on the page about security', asyn
   await dialog.getByLabel('I have put them in a safe place').check()
   await dialog.getByRole('button', { name: 'Done' }).click()
   await expect(guest.getByText('10 recovery codes are left.')).toBeVisible()
+
+  // A new password needs the phone too. (The same again, so that the tests below still know it.)
+  await press(guest, 'Change password')
+  const change = guest.getByRole('dialog', { name: 'Change password' })
+  await change.getByLabel('Current password').fill(FIRST)
+  await change.getByLabel('New password').fill(FIRST)
+  await change.getByLabel('Code from the app, or a recovery code').fill('000000')
+  await look(guest, 'a new password with the phone')
+  await change.getByRole('button', { name: 'Save the new password' }).click()
+  await expect(change.getByRole('alert')).toBeVisible()
+  expect(problems.splice(0).join()).toContain('400')
+  await change.getByLabel('Code from the app, or a recovery code').fill(codes.pop()!)
+  await change.getByRole('button', { name: 'Save the new password' }).click()
+  await expect(change).toBeHidden()
+  await expect(guest.getByText('9 recovery codes are left.')).toBeVisible()
 })
 
 test('a code for the partner needs the password and the phone, and can be withdrawn', async ({ guest, problems }) => {
