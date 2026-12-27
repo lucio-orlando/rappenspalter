@@ -97,7 +97,7 @@ Do this once a month, and at once when GitHub shows a security warning. If nobod
 Let the other device **fetch** them. If the server sent them, whoever breaks into the server could also delete them there. The other device can be a computer at home, a Raspberry Pi or a NAS that is on every day.
 
 1. On the other device, make a key only for this: `ssh-keygen -t ed25519 -f ~/.ssh/rappen-backup -N ''`
-2. On the server, install `rsync`, and add one line to `~/.ssh/authorized_keys`. This key can then read that one folder, and nothing else:
+2. On the server, install `rsync` and `python3` (`rrsync` needs it), and add one line to `~/.ssh/authorized_keys`. This key can then read that one folder, and nothing else:
 
 ```
 restrict,command="rrsync -ro /home/you/rappenspalter/server/backups" ssh-ed25519 AAAA… backup
@@ -119,7 +119,7 @@ Every now and then, or when somebody who had access should not have it any more.
 |---|---|
 | `./server/rappen new-secret` | A new `SESSION_SECRET`. Nobody is logged out, and phones go on working. Recovery codes work for now, but the app asks both of you to make new ones. |
 | `./server/rappen forget-old-secret` | The end of that, about two weeks later. It says who still has old recovery codes, and asks. Browsers that nobody used meanwhile count as new, which means one mail. |
-| `./server/rappen new-db-passwords` | `DB_OWNER_PASSWORD` and `DB_APP_PASSWORD` |
+| `./server/rappen new-db-passwords` | All four passwords of the database |
 | `./server/rappen new-backup-key` | Another key for the backups from now on. Keep the old key as long as you keep old backups. |
 
 **A backup belongs to the secret of its time.** Keep the old copy of `.env` as long as you keep backups from before the change. To restore such a backup, put its secret into `SESSION_SECRET_PREVIOUS` first, then restore, then `forget-old-secret`. Without it, phones do not fit, and `remove-second-step` helps.
@@ -170,7 +170,7 @@ Look for the first login, invitation, new password, new phone or new recovery co
 ./server/rappen after-break-in
 ```
 
-It asks first. Then it ends every login, link and invitation, removes both phones and all recovery codes, replaces `SESSION_SECRET`, the setup code and both passwords of the database, and shows a link for each of you. With it you choose a new password, and then you set up the phone. If a link has run out: `./server/rappen reset-link EMAIL`.
+It asks first. Then it ends every login, link and invitation, removes both phones and all recovery codes, replaces `SESSION_SECRET`, the setup code and all passwords of the database, and shows a link for each of you. With it you choose a new password, and then you set up the phone. If a link has run out: `./server/rappen reset-link EMAIL`.
 
 7. **What no command can do for you:** a new password for the mail account in `SMTP_URL`, and for your own mailbox if it could be involved. New ssh keys for the server. New addresses in the DNS. If the old backup key was ever on the old server, treat all old backups as read. Delete the old server only when you no longer need its traces.
 
@@ -202,6 +202,6 @@ location / {
 
 ## What protects you
 
-https only; a password that is hard to guess; a code from your phone that works once; growing waiting times after wrong tries, which do not lock you out on a browser you have used before; a mail when a new browser logs in, when somebody has your password but not your phone, or when your partner's place is taken; and a page, "Login and security", with every open login and what happened. The app runs without root in a container that cannot change itself, and its database role cannot touch the tables themselves.
+https only; a password that is hard to guess; a code from your phone that works once; growing waiting times after wrong tries, which do not lock you out on a browser you have used before; a mail when a new browser logs in, when somebody has your password but not your phone, when an open login turns up in another browser, or when your partner's place is taken; and a page, "Login and security", with every open login and what happened. The app runs without root in a container that cannot change itself, and its database role cannot touch the tables themselves. Backups have a role that can only read.
 
-Not there yet: passkeys, and a second wall in the database between the two of you (today the app alone guards what is private).
+Not there yet: passkeys, and a second wall in the database between the two of you (today the app alone guards what is private, see [the plan](plan-second-wall.md)).

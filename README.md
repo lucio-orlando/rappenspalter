@@ -63,7 +63,7 @@ The app knows many more shops now. For bookings from before, open Review or Cate
 - **Use your own account on the computer.** The database has its own random password, but whoever can open your files can read `.data/`, and with it everything in the app, hidden rows too.
 - **The address is `rappenspalter.localhost`,** so that other apps on this computer never get your login. `localhost` leads there. Should an older Safari not find it, use Chrome, Edge or Firefox.
 - **A forgotten password:** `pnpm reset-password you@example.ch` on this computer prints a link for a new one, while the app runs. A server sends the link by mail.
-- **Login and security** (under Household) shows where you are logged in and what happened. There you can also add your phone as a second key. On a server that is required.
+- **Login and security** (in the menu) shows where you are logged in and what happened. There you can also add your phone as a second key. On a server that is required.
 - **After the update of 24 December everybody logs in once more,** and a code for your partner that was not used yet has to be made again.
 - **Your data is in `.data/` in this folder** (or in Docker, if Docker was running at the first start). It is not encrypted, so use an encrypted disk.
 - **Backup without Docker:** stop the app, run `pnpm db:stop`, and copy the whole folder `.data`. The database does not open without the file `db-password` in it.
