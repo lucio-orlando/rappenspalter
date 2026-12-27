@@ -55,6 +55,7 @@ export const written: Words = {
     'setup-code-wrong': 'Ce n’est pas le code d’installation. Il se trouve dans les réglages du serveur, sous SETUP_CODE.',
     'phone-code-wrong': 'Ce code ne correspond pas. L’application en montre un nouveau toutes les trente secondes, et un code de secours ne sert qu’une fois.',
     'code-wrong': 'Ce code n’est plus valable ou contient une faute de frappe. Vérifie-le ou demandes-en un nouveau.',
+    'proof-needed': 'Confirme d’abord que c’est bien toi.',
     'password-wrong': 'Ce n’est pas ton mot de passe actuel.',
     'password-weak': 'Ce mot de passe est trop facile à deviner. Prends plusieurs mots sans rapport entre eux.',
     'password-outdated': 'Pour internet, ce mot de passe est trop facile à deviner. Choisis-en un nouveau avec « Mot de passe oublié ? ».',
@@ -109,7 +110,7 @@ export const written: Words = {
     devices: 'Où ta session est ouverte', here: 'ici', since: (at, address) => `depuis le ${at}, adresse ${address}`,
     end: 'Fermer', endOne: (device) => `Fermer la session sur ${device}`, ended: 'Cette session est fermée.', devicesNote: '« Se déconnecter » dans le menu les ferme toutes à la fois.',
     events: 'Ce qui s’est passé', noEvents: 'Encore rien.', more: (n) => `En montrer ${n} de plus`, eventsNote: 'Personne d’autre ne le voit. C’est effacé après 90 jours au plus tard. Quelque chose ne vient pas de toi ? Change ton mot de passe.',
-    kinds: { login: 'Connexion', 'wrong-password': 'Mauvais mot de passe', 'wrong-code': 'Mauvais code', 'recovery-code': 'Code de secours utilisé', 'password-changed': 'Mot de passe changé', 'reset-asked': 'Lien pour un nouveau mot de passe envoyé', 'password-reset': 'Nouveau mot de passe choisi par lien', 'second-step-on': 'Téléphone configuré comme deuxième clé', 'second-step-off': 'Deuxième clé désactivée', 'new-codes': 'Nouveaux codes de secours', 'logged-out': 'Toutes les sessions fermées' },
+    kinds: { login: 'Connexion', 'wrong-password': 'Mauvais mot de passe', 'wrong-code': 'Mauvais code', 'recovery-code': 'Code de secours utilisé', 'password-changed': 'Mot de passe changé', 'reset-asked': 'Lien pour un nouveau mot de passe envoyé', 'password-reset': 'Nouveau mot de passe choisi par lien', 'second-step-on': 'Téléphone configuré comme deuxième clé', 'second-step-off': 'Deuxième clé désactivée', 'new-codes': 'Nouveaux codes de secours', invited: 'Code créé pour l’autre personne', 'invite-withdrawn': 'Code retiré', 'partner-joined': 'L’autre personne a rejoint', 'logged-out': 'Toutes les sessions fermées' },
   },
 
   setup: {
@@ -132,6 +133,7 @@ export const written: Words = {
     readyTitle: (name) => `Tout est prêt, ${name}.`, readyBody: 'Dès maintenant, cela prend dix minutes, une fois par mois.', finish: 'Aller à ton mois',
     routine: [['Importer', 'Chacun charge les derniers fichiers de la banque. Ce qui est déjà là n’est jamais ajouté deux fois.'], ['Trier', 'Classez les quelques commerces que l’app ne connaît pas encore. Elle s’en souvient.'], ['Bilan', 'Dites ce qui valait la peine, regardez les réponses ensemble et choisissez un objectif.']],
     inviteTitle: (partner) => `Faire entrer ${partner}`, inviteBody: (partner) => `${partner} a besoin d’un code une seule fois, pour choisir son propre mot de passe.`,
+    openCode: (partner, until) => `Un code pour ${partner} attend encore, jusqu’au ${until}. Par sécurité, il n’est affiché qu’une fois.`, withdraw: 'Le retirer', withdrawn: 'Le code ne marche plus.', newCode: 'Créer un nouveau code',
     makeCode: (partner) => `Créer un code pour ${partner}`, codeHowServer: (partner, days) => `Donne-le à ${partner} en personne ou par téléphone. Sur la page de connexion, « J’ai un code » permet d’entrer. Il sert une fois et reste valable ${days} jours. Un nouveau code le remplace.`,
     codeHow: (partner, days) => `Note-le pour ${partner}. Sur la page de connexion de cet ordinateur, « J’ai un code » permet d’entrer. Il sert une fois et reste valable ${days} jours. Un nouveau code le remplace.`,
     handOver: (partner) => `${partner} est là maintenant`,

@@ -43,6 +43,7 @@ export const t = {
     'setup-code-wrong': 'That is not the setup code. It stands in the settings of the server, as SETUP_CODE.',
     'phone-code-wrong': 'This code does not fit. The app shows a new one every half minute, and a recovery code works only once.',
     'code-wrong': 'This code is not valid any more, or has a typing mistake. Check it, or ask for a new one.',
+    'proof-needed': 'First show that it is you.',
     'password-wrong': 'That is not your current password.',
     'password-weak': 'This password is too easy to guess. Take several words that do not belong together.',
     'password-outdated': 'This password is too easy to guess for the internet. Set a new one with “Forgot your password?”.',
@@ -98,7 +99,7 @@ export const t = {
     devices: 'Where you are logged in', here: 'here', since: (at: string, address: string) => `since ${at}, from ${address}`,
     end: 'Log out', endOne: (device: string) => `Log out ${device}`, ended: 'That login has ended.', devicesNote: '“Log out” in the menu ends all of them at once.',
     events: 'What happened', noEvents: 'Nothing yet.', more: (n: number) => `Show ${n} more`, eventsNote: 'Only you see this. It is deleted after 90 days at the latest. Something was not you? Change your password.',
-    kinds: { login: 'Logged in', 'wrong-password': 'Wrong password', 'wrong-code': 'Wrong code', 'recovery-code': 'Recovery code used', 'password-changed': 'Password changed', 'reset-asked': 'Link for a new password sent', 'password-reset': 'New password set by link', 'second-step-on': 'Phone set up as a second key', 'second-step-off': 'Second key turned off', 'new-codes': 'New recovery codes', 'logged-out': 'Logged out everywhere' },
+    kinds: { login: 'Logged in', 'wrong-password': 'Wrong password', 'wrong-code': 'Wrong code', 'recovery-code': 'Recovery code used', 'password-changed': 'Password changed', 'reset-asked': 'Link for a new password sent', 'password-reset': 'New password set by link', 'second-step-on': 'Phone set up as a second key', 'second-step-off': 'Second key turned off', 'new-codes': 'New recovery codes', invited: 'Code made for the other person', 'invite-withdrawn': 'That code withdrawn', 'partner-joined': 'The other person has joined', 'logged-out': 'Logged out everywhere' },
   },
 
   setup: {
@@ -121,6 +122,7 @@ export const t = {
     readyTitle: (name: string) => `Ready, ${name}.`, readyBody: 'From now on it takes ten minutes, once a month.', finish: 'Go to your month',
     routine: [['Import', 'Each of you loads the newest files from the bank. Rows that are already here are never added twice.'], ['Review', 'Sort the few shops the app does not know yet. It remembers them.'], ['Check-in', 'Say what was worth it, look at the answers together, and pick one goal.']],
     inviteTitle: (partner: string) => `Let ${partner} in`, inviteBody: (partner: string) => `${partner} needs a code once, to choose their own password.`,
+    openCode: (partner: string, until: string) => `A code for ${partner} is waiting, until ${until}. For your safety it is shown only once.`, withdraw: 'Withdraw it', withdrawn: 'The code does not work any more.', newCode: 'Make a new code',
     makeCode: (partner: string) => `Make a code for ${partner}`, codeHowServer: (partner: string, days: number) => `Give it to ${partner} in person or by phone. On the login page, “I have a code” leads in. It works once, for ${days} days. A newer code replaces it.`,
     codeHow: (partner: string, days: number) => `Write it down for ${partner}. On the login page of this computer, “I have a code” leads in. It works once, for ${days} days. A newer code replaces it.`,
     handOver: (partner: string) => `${partner} is here now`,

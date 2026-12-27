@@ -45,6 +45,7 @@ export const t: Words = {
     'setup-code-wrong': 'Este no es el código de configuración. Está en los ajustes del servidor, como SETUP_CODE.',
     'phone-code-wrong': 'Este código no coincide. La app muestra uno nuevo cada medio minuto, y un código de recuperación vale una sola vez.',
     'code-wrong': 'Este código ya no vale o tiene un error al escribirlo. Revísalo o pide uno nuevo.',
+    'proof-needed': 'Primero confirma que eres tú.',
     'password-wrong': 'Esa no es tu contraseña actual.',
     'password-weak': 'Esta contraseña es demasiado fácil de adivinar. Usa varias palabras que no tengan relación.',
     'password-outdated': 'Para internet, esta contraseña es demasiado fácil de adivinar. Pon una nueva con «¿Has olvidado tu contraseña?».',
@@ -99,7 +100,7 @@ export const t: Words = {
     devices: 'Dónde tienes la sesión abierta', here: 'aquí', since: (at, address) => `desde el ${at}, dirección ${address}`,
     end: 'Cerrar', endOne: (device) => `Cerrar la sesión en ${device}`, ended: 'Esa sesión se ha cerrado.', devicesNote: '«Salir» en el menú las cierra todas a la vez.',
     events: 'Qué ha pasado', noEvents: 'Aún nada.', more: (n) => `Mostrar ${n} más`, eventsNote: 'Solo lo ves tú. Se borra a más tardar a los 90 días. ¿Hay algo que no reconoces? Cambia tu contraseña.',
-    kinds: { login: 'Entrada', 'wrong-password': 'Contraseña equivocada', 'wrong-code': 'Código equivocado', 'recovery-code': 'Código de emergencia usado', 'password-changed': 'Contraseña cambiada', 'reset-asked': 'Enlace para una contraseña nueva enviado', 'password-reset': 'Contraseña nueva elegida con el enlace', 'second-step-on': 'Móvil configurado como segunda llave', 'second-step-off': 'Segunda llave desactivada', 'new-codes': 'Códigos de emergencia nuevos', 'logged-out': 'Todas las sesiones cerradas' },
+    kinds: { login: 'Entrada', 'wrong-password': 'Contraseña equivocada', 'wrong-code': 'Código equivocado', 'recovery-code': 'Código de emergencia usado', 'password-changed': 'Contraseña cambiada', 'reset-asked': 'Enlace para una contraseña nueva enviado', 'password-reset': 'Contraseña nueva elegida con el enlace', 'second-step-on': 'Móvil configurado como segunda llave', 'second-step-off': 'Segunda llave desactivada', 'new-codes': 'Códigos de emergencia nuevos', invited: 'Código creado para la otra persona', 'invite-withdrawn': 'Código retirado', 'partner-joined': 'La otra persona ha entrado', 'logged-out': 'Todas las sesiones cerradas' },
   },
 
   setup: {
@@ -122,6 +123,7 @@ export const t: Words = {
     readyTitle: (name) => `Todo listo, ${name}.`, readyBody: 'A partir de ahora son diez minutos, una vez al mes.', finish: 'Ir a tu mes',
     routine: [['Importar', 'Cada uno carga los últimos archivos del banco. Lo que ya está aquí nunca se añade dos veces.'], ['Ordenar', 'Clasificad los pocos comercios que la app aún no conoce. Los recordará.'], ['Balance', 'Decid qué ha valido la pena, mirad las respuestas y elegid un objetivo.']],
     inviteTitle: (partner) => `Que entre ${partner}`, inviteBody: (partner) => `${partner} necesita un código una sola vez, para elegir su propia contraseña.`,
+    openCode: (partner, until) => `Hay un código para ${partner} sin usar, válido hasta el ${until}. Por seguridad solo se muestra una vez.`, withdraw: 'Retirarlo', withdrawn: 'El código ya no vale.', newCode: 'Crear un código nuevo',
     makeCode: (partner) => `Crear un código para ${partner}`, codeHowServer: (partner, days) => `Dáselo a ${partner} en persona o por teléfono. En la página de entrada se accede con «Tengo un código». Sirve una vez, durante ${days} días. Un código nuevo lo sustituye.`,
     codeHow: (partner, days) => `Apúntalo para ${partner}. En la página de entrada de este ordenador se accede con «Tengo un código». Sirve una vez, durante ${days} días. Un código nuevo lo sustituye.`,
     handOver: (partner) => `${partner} ya está aquí`,

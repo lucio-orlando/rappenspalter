@@ -42,6 +42,7 @@ export const t: Words = {
     'setup-code-wrong': 'Das ist nicht der Einrichtungscode. Er steht in den Einstellungen des Servers, als SETUP_CODE.',
     'phone-code-wrong': 'Dieser Code passt nicht. Die App zeigt jede halbe Minute einen neuen, und ein Notfallcode gilt nur einmal.',
     'code-wrong': 'Dieser Code gilt nicht mehr oder enthält einen Tippfehler. Prüfe ihn oder lass dir einen neuen geben.',
+    'proof-needed': 'Zeig zuerst, dass du es bist.',
     'password-wrong': 'Das ist nicht dein aktuelles Passwort.',
     'password-weak': 'Dieses Passwort ist zu leicht zu erraten. Nimm mehrere Wörter, die nicht zusammengehören.',
     'password-outdated': 'Dieses Passwort ist fürs Internet zu leicht zu erraten. Setze mit «Passwort vergessen?» ein neues.',
@@ -96,7 +97,7 @@ export const t: Words = {
     devices: 'Wo du angemeldet bist', here: 'hier', since: (at, address) => `seit ${at}, von ${address}`,
     end: 'Abmelden', endOne: (device) => `${device} abmelden`, ended: 'Dieses Login ist beendet.', devicesNote: '«Abmelden» im Menü beendet alle auf einmal.',
     events: 'Was passiert ist', noEvents: 'Noch nichts.', more: (n) => `${n} weitere zeigen`, eventsNote: 'Nur du siehst das. Es wird spätestens nach 90 Tagen gelöscht. Etwas davon warst nicht du? Ändere dein Passwort.',
-    kinds: { login: 'Angemeldet', 'wrong-password': 'Falsches Passwort', 'wrong-code': 'Falscher Code', 'recovery-code': 'Notfallcode benutzt', 'password-changed': 'Passwort geändert', 'reset-asked': 'Link für ein neues Passwort verschickt', 'password-reset': 'Neues Passwort per Link gesetzt', 'second-step-on': 'Handy als zweiter Schlüssel eingerichtet', 'second-step-off': 'Zweiter Schlüssel ausgeschaltet', 'new-codes': 'Neue Notfallcodes', 'logged-out': 'Überall abgemeldet' },
+    kinds: { login: 'Angemeldet', 'wrong-password': 'Falsches Passwort', 'wrong-code': 'Falscher Code', 'recovery-code': 'Notfallcode benutzt', 'password-changed': 'Passwort geändert', 'reset-asked': 'Link für ein neues Passwort verschickt', 'password-reset': 'Neues Passwort per Link gesetzt', 'second-step-on': 'Handy als zweiter Schlüssel eingerichtet', 'second-step-off': 'Zweiter Schlüssel ausgeschaltet', 'new-codes': 'Neue Notfallcodes', invited: 'Code für die andere Person erstellt', 'invite-withdrawn': 'Diesen Code zurückgezogen', 'partner-joined': 'Die andere Person ist beigetreten', 'logged-out': 'Überall abgemeldet' },
   },
 
   setup: {
@@ -119,6 +120,7 @@ export const t: Words = {
     readyTitle: (name) => `Alles bereit, ${name}.`, readyBody: 'Ab jetzt dauert es zehn Minuten, einmal im Monat.', finish: 'Zu deinem Monat',
     routine: [['Import', 'Ihr ladet beide die neusten Dateien von der Bank. Was schon da ist, kommt nie doppelt dazu.'], ['Prüfen', 'Ordnet die paar Geschäfte ein, die die App noch nicht kennt. Sie merkt sie sich.'], ['Rückblick', 'Sagt, was es wert war, schaut euch die Antworten zusammen an und wählt ein Ziel.']],
     inviteTitle: (partner) => `${partner} dazuholen`, inviteBody: (partner) => `${partner} braucht einmal einen Code, um ein eigenes Passwort zu wählen.`,
+    openCode: (partner, until) => `Ein Code für ${partner} ist noch offen, bis ${until}. Zur Sicherheit wird er nur einmal gezeigt.`, withdraw: 'Zurückziehen', withdrawn: 'Der Code gilt nicht mehr.', newCode: 'Neuen Code erstellen',
     makeCode: (partner) => `Code für ${partner} erstellen`, codeHowServer: (partner, days) => `Gib ihn ${partner} persönlich oder am Telefon. Auf der Anmeldeseite führt «Ich habe einen Code» hinein. Er gilt einmal, ${days} Tage lang. Ein neuer Code ersetzt ihn.`,
     codeHow: (partner, days) => `Schreib ihn für ${partner} auf. Auf der Anmeldeseite dieses Computers führt «Ich habe einen Code» hinein. Er gilt einmal, ${days} Tage lang. Ein neuer Code ersetzt ihn.`,
     handOver: (partner) => `${partner} ist jetzt da`,

@@ -1,14 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { NewSecondStepDto, SafetyDto } from '@rappen/core'
-import { type FormEvent, type ReactNode, useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { api } from '../lib/api.ts'
 import { meQuery, safetyQuery } from '../lib/queries.ts'
 import { dayYear, t } from '../strings.ts'
-import { Button, cx, ErrorNote, Field, Input, Loading, messageFor, Placeholder, ScreenTitle, Section } from '../ui/basics.tsx'
+import { Button, cx, ErrorNote, Loading, Placeholder, ScreenTitle, Section } from '../ui/basics.tsx'
 import { Dialog } from '../ui/dialog.tsx'
 import { useToast } from '../ui/toast.tsx'
 import { ChangePassword } from './change-password.tsx'
-import { CodeField, RecoveryCodes, SetUp } from './second-step.tsx'
+import { type Proof, Prove } from './prove.tsx'
+import { RecoveryCodes, SetUp } from './second-step.tsx'
 
 const s = t.safety
 const FEW = 8
@@ -66,11 +67,8 @@ function SecondStep({ data, isServer }: { data: SafetyDto; isServer: boolean }) 
 
 /** First the proof that it is really them, then what they came for. */
 function Change({ task, needsCode, onCodes, onDone }: { task: Task; needsCode: boolean; onCodes: () => void; onDone: () => void }) {
-  const [password, setPassword] = useState('')
-  const [code, setCode] = useState('')
   const prove = useMutation({
-    mutationFn: async (): Promise<ReactNode> => {
-      const proof = { password, code }
+    mutationFn: async (proof: Proof): Promise<ReactNode> => {
       if (task === 'off') return void (await api.post('/auth/second-step/off', proof))
       if (task === 'codes') return <RecoveryCodes codes={(await api.post<{ codes: string[] }>('/auth/second-step/codes', proof)).codes} onDone={onDone} />
       const secret = await api.post<NewSecondStepDto>('/auth/second-step/start', proof)
@@ -82,19 +80,8 @@ function Change({ task, needsCode, onCodes, onDone }: { task: Task; needsCode: b
     },
   })
   if (prove.data) return prove.data
-  const submit = (event: FormEvent) => {
-    event.preventDefault()
-    prove.mutate()
-  }
-  return (
-    <form onSubmit={submit} className="grid grid-cols-1 gap-4">
-      <p className="text-quiet">{task === 'off' ? s.offBody : needsCode ? s.prove : t.secondStep.needsApp}</p>
-      <Field label={t.household.currentPassword}>{(id) => <Input id={id} type="password" autoComplete="current-password" required maxLength={200} value={password} onChange={(e) => setPassword(e.target.value)} />}</Field>
-      {needsCode && <CodeField value={code} onChange={setCode} label={s.codeOrRecovery} />}
-      {prove.isError && <p role="alert" className="text-red">{messageFor(prove.error)}</p>}
-      <Button type="submit" kind={task === 'off' ? 'danger' : 'primary'} disabled={prove.isPending} className="justify-self-start">{task === 'off' ? s.turnOff : t.setup.next}</Button>
-    </form>
-  )
+  const isOff = task === 'off'
+  return <Prove body={isOff ? s.offBody : needsCode ? s.prove : t.secondStep.needsApp} needsCode={needsCode} busy={prove.isPending} error={prove.error} onProof={prove.mutate} next={isOff ? s.turnOff : t.setup.next} danger={isOff} />
 }
 
 function Devices({ sessions }: { sessions: SafetyDto['sessions'] }) {
