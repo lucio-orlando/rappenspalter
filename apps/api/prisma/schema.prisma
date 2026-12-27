@@ -490,6 +490,12 @@ model Session {
   address   String
   createdAt DateTime @default(now()) @db.Timestamptz(3)
   activeAt  DateTime @db.Timestamptz(3)
+  /// The last request, also one that the page makes by itself. Written at most once a minute.
+  seenAt      DateTime @db.Timestamptz(3)
+  seenAddress String
+  seenDevice  String
+  /// Browsers other than the one that logged in. Each is reported once.
+  otherDevices String[] @default([])
   /// The end, whatever happens.
   expires   DateTime @db.Timestamptz(3)
 

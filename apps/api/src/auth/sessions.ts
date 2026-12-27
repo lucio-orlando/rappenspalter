@@ -2,7 +2,11 @@ import { Injectable } from '@nestjs/common'
 import type { LoginNext } from '@rappen/core'
 import { AppError } from '../common/errors.js'
 import { PrismaService } from '../common/prisma.service.js'
+import { isServer } from '../common/settings.js'
+import { Mailer } from '../mail/mailer.js'
 import { type OpenedLogin, SESSION_DAYS, tokenIn } from './cookies.js'
+import { LoginLog } from './login-log.js'
+import { LoginRateLimit, tries } from './rate-limit.js'
 import { fingerprint, newToken } from './secrets.js'
 import type { Visitor } from './visitor.js'
 
@@ -20,7 +24,12 @@ const WITH_USER = { user: { select: { id: true, householdId: true, language: tru
 /** Who is logged in where. The cookie holds a secret, the table only its fingerprint. */
 @Injectable()
 export class Sessions {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly log: LoginLog,
+    private readonly limit: LoginRateLimit,
+    private readonly mailer: Mailer,
+  ) {}
 
   /**
    * Only while the password is still the one that was checked, and a second step has not appeared meanwhile.
@@ -36,7 +45,7 @@ export class Sessions {
       const [user] = await tx.$queryRaw<{ passwordHash: string | null; totpKey: string | null }[]>`select "passwordHash", "totpKey" from "User" where id = ${userId} for share`
       if (!user || user.passwordHash !== passwordHash || (next === 'second-step' && user.totpKey)) throw new AppError('signed-out')
       return tx.session.create({
-        data: { userId, tokenHash: fingerprint(token), next, stay, device, address, createdAt: new Date(now), activeAt: new Date(now), expires },
+        data: { userId, tokenHash: fingerprint(token), next, stay, device, address, createdAt: new Date(now), activeAt: new Date(now), seenAt: new Date(now), seenAddress: address, seenDevice: device, expires },
         select: { id: true },
       })
     })
@@ -54,6 +63,23 @@ export class Sessions {
     return session
   }
 
+  /**
+   * Where a login is used now. Another network is normal on the way. Another browser is not:
+   * a cookie does not move by itself, so somebody may have copied it.
+   */
+  async seen(session: SessionRow, visitor: Visitor): Promise<void> {
+    const { address, device } = visitor
+    const isNew = device !== session.device && !session.otherDevices.includes(device)
+    // Of several requests at the same time only one reports it.
+    if (isNew && (await this.prisma.session.updateMany({ where: { id: session.id, NOT: { otherDevices: { has: device } } }, data: { otherDevices: { push: device } } })).count) {
+      await this.log.write(session.userId, 'session-moved', visitor)
+      if (isServer() && (await this.limit.attempt(tries.mail('login moved', session.userId), null))) this.mailer.sendLater(session.user, 'sessionMoved', device, address)
+    }
+    const now = Date.now()
+    if (address === session.seenAddress && device === session.seenDevice && now - session.seenAt.getTime() < MINUTE) return
+    await this.prisma.session.updateMany({ where: { id: session.id }, data: { seenAt: new Date(now), seenAddress: address, seenDevice: device } })
+  }
+
   touch = (id: string) => this.prisma.session.updateMany({ where: { id }, data: { activeAt: new Date() } })
 
   /** False when it is not theirs or already over. */
@@ -66,7 +92,7 @@ export class Sessions {
     const now = Date.now()
     return this.prisma.session.findMany({
       where: { userId, next: null, expires: { gt: new Date(now) }, OR: [{ stay: true }, { activeAt: { gt: new Date(now - (IDLE_MINUTES + SLACK_MINUTES) * MINUTE) } }] },
-      select: { id: true, device: true, address: true, createdAt: true, activeAt: true, stay: true },
+      select: { id: true, device: true, address: true, createdAt: true, activeAt: true, stay: true, seenAt: true, seenAddress: true, seenDevice: true },
       orderBy: { createdAt: 'desc' },
     })
   }

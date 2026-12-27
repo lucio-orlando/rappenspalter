@@ -115,13 +115,14 @@ export class AuthService {
     await this.log.write(viewer.userId, 'logged-out', visitor)
   }
 
-  async endSession(viewer: Viewer, id: string) {
+  async endSession(viewer: Viewer, id: string, visitor: Visitor) {
     if (!(await this.sessions.end(id, viewer.userId))) throw notFound()
+    await this.log.write(viewer.userId, 'session-ended', visitor)
   }
 
   async safety(session: SessionRow): Promise<SafetyDto> {
     const [sessions, events, codesLeft] = await Promise.all([this.sessions.list(session.userId), this.log.latest(session.userId), this.secondStep.codesLeft(session.userId)])
-    const rows = sessions.map(({ createdAt, activeAt, ...s }) => ({ ...s, since: createdAt.toISOString(), activeAt: activeAt.toISOString(), here: s.id === session.id }))
+    const rows = sessions.map(({ createdAt, activeAt, seenAt, ...s }) => ({ ...s, since: createdAt.toISOString(), activeAt: activeAt.toISOString(), seenAt: seenAt.toISOString(), here: s.id === session.id }))
     return {
       secondStep: !!session.user.totpKey,
       codesLeft,

@@ -103,6 +103,7 @@ function Devices({ sessions }: { sessions: SafetyDto['sessions'] }) {
             <div className="min-w-0">
               <p className="font-semibold break-words">{x.device}{x.here && <span className="font-normal text-green"> ({s.here})</span>}</p>
               <p className="text-small break-words text-quiet">{s.since(when(x.since), x.address)}</p>
+              <p className={cx('text-small break-words', x.seenDevice === x.device ? 'text-quiet' : 'text-ochre')}>{s.lastUsed(when(x.seenAt), x.seenDevice === x.device ? x.seenAddress : `${x.seenAddress}, ${x.seenDevice}`)}</p>
             </div>
             {!x.here && <Button kind="quiet" className="mx-0" disabled={end.isPending} aria-label={s.endOne(x.device)} onClick={() => end.mutate(x.id)}>{s.end}</Button>}
           </li>

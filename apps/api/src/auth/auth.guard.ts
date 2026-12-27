@@ -5,6 +5,7 @@ import { AppError } from '../common/errors.js'
 import { isServer, settings } from '../common/settings.js'
 import type { Viewer, ViewerRequest } from '../common/viewer.js'
 import { type SessionRow, Sessions } from './sessions.js'
+import { visitorOf } from './visitor.js'
 
 const PUBLIC = 'public', HALFWAY = 'halfway'
 export const Public = () => SetMetadata(PUBLIC, true)
@@ -37,6 +38,7 @@ export class AuthGuard implements CanActivate {
     const session = await this.sessions.find(request.headers.cookie)
     const halfway = this.reflector.get<{ next: LoginNext; only: boolean } | undefined>(HALFWAY, context.getHandler())
     if (!session || (session.next ? session.next !== halfway?.next : halfway?.only)) throw new AppError('signed-out')
+    if (!session.next) await this.sessions.seen(session, visitorOf(request))
     request.session = session
     if (!session.next) request.viewer = viewerOf(session)
     return true

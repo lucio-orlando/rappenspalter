@@ -153,8 +153,8 @@ export class AuthController {
 
   @HttpCode(204)
   @Delete('sessions/:id')
-  endSession(@CurrentViewer() viewer: Viewer, @Param('id', ParseUUIDPipe) id: string) {
-    return this.auth.endSession(viewer, id)
+  endSession(@CurrentViewer() viewer: Viewer, @Param('id', ParseUUIDPipe) id: string, @FromVisitor() visitor: Visitor) {
+    return this.auth.endSession(viewer, id, visitor)
   }
 
   @Get('me')

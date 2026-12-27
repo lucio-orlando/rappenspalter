@@ -61,7 +61,7 @@ export interface SessionStateDto {
   next: LoginNext | null
 }
 
-export const LOGIN_EVENTS = ['login', 'wrong-password', 'wrong-code', 'password-only', 'password-outdated', 'recovery-code', 'password-changed', 'reset-asked', 'password-reset', 'second-step-on', 'second-step-off', 'new-codes', 'logged-out', 'invited', 'invite-withdrawn', 'partner-joined'] as const
+export const LOGIN_EVENTS = ['login', 'wrong-password', 'wrong-code', 'password-only', 'password-outdated', 'recovery-code', 'password-changed', 'reset-asked', 'password-reset', 'second-step-on', 'second-step-off', 'new-codes', 'session-moved', 'session-ended', 'logged-out', 'invited', 'invite-withdrawn', 'partner-joined'] as const
 export type LoginEventKind = (typeof LOGIN_EVENTS)[number]
 
 /** Everything about the own login on one page. */
@@ -69,7 +69,7 @@ export interface SafetyDto {
   secondStep: boolean
   /** Recovery codes that were not used yet. */
   codesLeft: number
-  sessions: { id: string; device: string; address: string; since: string; activeAt: string; stay: boolean; here: boolean }[]
+  sessions: { id: string; device: string; address: string; since: string; activeAt: string; stay: boolean; here: boolean; seenAt: string; seenAddress: string; seenDevice: string }[]
   events: { id: string; at: string; kind: LoginEventKind; device: string; address: string }[]
 }
 
