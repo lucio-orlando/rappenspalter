@@ -96,7 +96,7 @@ restrict,command="rrsync -ro /home/you/rappenspalter/server/backups" ssh-ed25519
 3. On the other device, once a day with `crontab -e`:
 
 ```
-15 5 * * * rsync -a --ignore-existing -e 'ssh -i ~/.ssh/rappen-backup' you@server:/ ~/rappenspalter-backups/
+15 5 * * * rsync -a --ignore-existing --exclude '.*' -e 'ssh -i ~/.ssh/rappen-backup' you@server:/ ~/rappenspalter-backups/
 ```
 
 `--ignore-existing` matters: a file that was changed on the server later does not replace your good copy. There is no `--delete`, so nothing disappears here when it disappears there. Tidy up by hand once a year. The files are encrypted, so the other device cannot read them either. Look now and then whether new ones arrive.
@@ -137,10 +137,9 @@ You see a login that was neither of you, a mail about a wrong code you did not t
 scp -r you@server:rappenspalter ./after-the-break-in
 ```
 
-3. **Find out when it began.** Start only the app inside, without the way in, and print what happened to both of you:
+3. **Find out when it began.** This prints everything that happened to a login, for each of you, while the app stays closed to the outside:
 
 ```
-docker compose -f server/compose.yaml up -d --wait api
 ./server/rappen events anna@example.ch
 ./server/rappen stop
 ```

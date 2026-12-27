@@ -226,7 +226,9 @@ case $command in
     backup_now || fail "The new key is in place, but no backup could be made: ./server/rappen logs backup"
     say "" "From now on, server/backup-key.txt opens the backups. Put it in your password manager, next to the old one, and delete it here." "Older backups still need the old key." ;;
   after-break-in) after_break_in "$@" ;;
-  reset-link | remove-second-step | events) compose exec -T api node dist/auth/cli.js "$command" "$@" ;;
+  # Also while the app is closed to the outside.
+  events) compose run --rm -T api node dist/auth/cli.js events "$@" < /dev/null ;;
+  reset-link | remove-second-step) compose exec -T api node dist/auth/cli.js "$command" "$@" ;;
   empty-place)
     [ -n "${1:-}" ] || fail "Whose place? ./server/rappen empty-place stranger@example.com"
     compose exec -T api node dist/auth/cli.js empty-place "$1" < /dev/null || exit 1

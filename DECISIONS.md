@@ -289,7 +289,7 @@ From a comparison with another app. Each point was reproduced first, then fixed.
 - **One such mail a day.** The one about five wrong codes always goes, and takes the place of the other for that day.
 - **Wrong tries count per email and network,** and a stranger slows down only themselves. On top there is one wide count per email for all networks: 100 at once, then one every nine seconds. That is at most about 9'700 tries a day, against passwords that take more than ten thousand million.
 - **With IPv6 a network is a /64, and a /48 counts too,** because one customer can get that many. Otherwise one connection could use up the wide count.
-- **Known price: somebody with some twenty networks or more can use up the wide count,** and then a new browser waits. Known browsers do not. A count that nobody can use up would be no limit.
+- **Known price: somebody who never stops from seven networks or more can use up the wide count,** and then a new browser waits. Known browsers do not. A count that nobody can use up would be no limit.
 - **Codes from the phone still have one count per person, not per network.** There are only a million, and whoever types one already has the password. Somebody who knows a password can therefore delay its owner on a new browser. The mail says so, and a new password ends it.
 - **At most fifteen links for a new password at once, and then fifteen a day, for each person.**
 - **A backup counts only when it was read back completely,** in memory and at the same time as it is encrypted. This finds a dump that broke off. It does not prove that the rows are right.

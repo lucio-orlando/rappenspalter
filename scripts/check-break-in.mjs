@@ -14,12 +14,14 @@ let next
 const status = async (server, ...call) => (await server.api(...call)).status
 
 try {
-  let codes, before
+  let codes, before, early
   await step('a server with somebody in it', async () => {
     old.unpack()
     old.must('start')
     codes = await old.moveIn()
     before = settings(old)
+    old.must('backup')
+    early = backups(old).at(-1)
   })
 
   await step('a new secret logs nobody out, and phones and recovery codes still fit', async () => {
@@ -60,14 +62,25 @@ try {
     assert.deepEqual([opens(path.join(old.folder, 'old-key.txt'), first), opens(path.join(old.folder, 'old-key.txt'), last), opens(old.inFolder('backup-key.txt'), last)], [true, false, true])
   })
 
+  await step('a backup from before the change fits again with the secret of its time', async () => {
+    old.change('SESSION_SECRET_PREVIOUS=\n', `SESSION_SECRET_PREVIOUS=${before.SESSION_SECRET}\n`)
+    old.must('restore', `server/backups/${early}`, 'old-key.txt')
+    old.app.used = 0
+    await old.login()
+    assert.equal(old.rappenWith('yes\n', 'forget-old-secret').ok, true)
+    await old.login()
+  })
+
   await step('after a break-in: close it, and keep the traces', async () => {
     assert.equal(await status(old, 'POST', '/accounts', { name: 'Good', kind: 'BANK', owner: 'me', iban: null }), 201)
     old.must('backup')
     assert.equal((await old.ask('POST', `${old.site}/api/auth/login`, { body: { email: 'anna@example.com', password: 'a guess' } })).status, 401)
-    assert.match(old.must('events', 'anna@example.com'), /second-step-on[^]*wrong-password/)
     old.must('stop')
     await assert.rejects(old.api('GET', '/auth/options'))
     assert.match(old.must('logs', '--tail', 'all', '--timestamps'), /wrong-password from/)
+    assert.match(old.must('events', 'anna@example.com'), /second-step-on[^]*wrong-password/)
+    await assert.rejects(old.api('GET', '/auth/options'))
+    old.must('stop')
   })
 
   await step('a new server takes the backup, and nothing old opens it', async () => {
