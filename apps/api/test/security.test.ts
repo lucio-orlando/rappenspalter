@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import request from 'supertest'
 import { guessMapping, type ParsedRow } from '@rappen/core'
+import { ABOUT_ONESELF, gaps, NO_GAPS } from './routes.js'
 import { HEADER, type Person, startWorld, type World } from './world.js'
 
 let world: World
@@ -167,24 +168,36 @@ it('refuses an upload that is too large as a whole', async () => {
 })
 
 describe('somebody from another household', () => {
+  /** What everything in the database looks like. Logins are left out, because they note every visit. */
+  const fingerprints = async () => {
+    const tables = await world.prisma.$queryRaw<{ name: string }[]>`select tablename as name from pg_tables where schemaname = 'public' and tablename not in ('Session', 'LoginEvent', 'LoginTries', '_prisma_migrations') order by 1`
+    const result: Record<string, string | null> = {}
+    for (const { name } of tables) result[name] = (await world.prisma.$queryRawUnsafe<{ print: string | null }[]>(`select md5(string_agg(t::text, '|' order by t::text)) as print from "${name}" t`))[0]!.print
+    return result
+  }
+
   it('finds nothing: every id is unknown and every list is empty', async () => {
     const { prisma } = world
-    const other = await prisma.household.create({ data: { name: 'Others' } })
-    await prisma.user.create({ data: { householdId: other.id, name: 'Nina', email: 'nina@example.com', passwordHash: 'x' } })
-    const nina = await world.as('nina@example.com')
+    const others = { householdId: world.seeded.householdId }
     const id = async (table: 'transaction' | 'importBatch' | 'contract' | 'experiment' | 'scenario' | 'rule' | 'checkIn' | 'account') =>
-      ((await (prisma[table] as any).findFirst({ where: { householdId: { not: other.id } }, select: { id: true } })) as { id: string }).id
+      ((await (prisma[table] as any).findFirst({ where: others, select: { id: true } })) as { id: string }).id
     await lea.send('post', '/simulator/scenarios', { name: 'x', startBalance: 0, changes: [] })
     await lea.send('post', '/bills/contracts', { name: 'x', endDate: '2027-05-31', noticeValue: 1, noticeUnit: 'months', seriesKey: null })
     const scenario = { name: 'x', startBalance: 0, changes: [] }
     const contract = { name: 'x', endDate: '2027-01-31', noticeValue: 1, noticeUnit: 'months', seriesKey: null }
     const rowId = await id('transaction')
     const tagId = (await lea.get('/tags')).body[0].id as string
-    const ninasTag = ((await nina.send('post', '/tags', { name: 'x' })).body as { id: string }).id
     const goal = { name: 'x', amount: 1000, saved: 0, month: '2027-05' }
     await lea.send('post', '/goals', goal)
     const goalId = (await lea.get('/goals')).body[0].id as string
     const settledId = ((await lea.send('post', '/shared-costs/settled', { amount: 100, byMe: true, date: '2026-12-01' })).body as { id: string }).id
+    const sessionId = (await prisma.session.findFirstOrThrow({ where: { user: others } })).id
+    const before = await fingerprints()
+
+    const other = await prisma.household.create({ data: { name: 'Others' } })
+    await prisma.user.create({ data: { householdId: other.id, name: 'Nina', email: 'nina@example.com', passwordHash: 'x' } })
+    const nina = await world.as('nina@example.com')
+    const ninasTag = ((await nina.send('post', '/tags', { name: 'x' })).body as { id: string }).id
     const attempts: ['get' | 'post' | 'put' | 'delete', string, object?][] = [
       ['get', `/transactions/${rowId}`],
       ['get', `/transactions/${rowId}/affected?categoryId=${categories['gifts']}`],
@@ -226,11 +239,21 @@ describe('somebody from another household', () => {
       ['post', '/shared-costs/rule/undo', { way: 'half', from: '2026-01-01', eachOwn: [categories['gifts']] }],
       ['delete', `/shared-costs/settled/${settledId}`],
       ['put', '/shared-costs/each-own', { ids: [categories['gifts']] }],
+      ['post', `/transactions/${rowId}/double`, { answer: 'fine' }],
+      ['delete', `/accounts/${await id('account')}`],
+      ['delete', `/auth/sessions/${sessionId}`],
+      ['delete', '/setup/invite'],
     ]
     for (const [method, path, body] of attempts) {
       const answer = method === 'get' ? await nina.get(path) : await nina.send(method, path, body)
       expect([method, path, answer.status]).toEqual([method, path, 404])
     }
+    for (const path of ['/imports', '/imports/preview']) {
+      const content = 'Datum;Text;Betrag\n01.12.2026;FREMD;-5.00\n'
+      const answer = await nina.upload(path, [['x.csv', content]], [{ accountId: await id('account'), mapping: guessMapping(content, 'utf-8') }])
+      expect([path, answer.status]).toEqual([path, 404])
+    }
+
     // Her own tag is all she has.
     expect((await nina.get('/tags')).body).toEqual([expect.objectContaining({ id: ninasTag, count: 0 })])
     expect((await nina.get(`/transactions?tag=${tagId}`)).body).toMatchObject({ rows: [], count: 0 })
@@ -240,6 +263,35 @@ describe('somebody from another household', () => {
       const text = JSON.stringify((await nina.get(path)).body)
       expect(text.includes('merchantName') || text.includes('"name"'), path).toBe(false)
     }
+    // These take no id. They make something of her own, whatever is in them, and nothing of the others changes.
+    const own: Record<string, [reason: string, body: object, path?: string]> = {
+      'post /accounts': ['a new account of her own', { name: 'x', kind: 'BANK', owner: 'me', iban: null }],
+      'post /bills/contracts': ['a new contract of her own', contract],
+      'post /bills/decision': ['a key, kept with her own household', { key: 'x', decision: 'reset' }],
+      'post /bills/worth': ['a key, kept with her own household', { key: 'x', score: 1 }],
+      'post /savings/decline': ['a key, kept with her own household', { key: 'x' }],
+      'post /goals': ['a new goal of her own', goal],
+      'post /simulator/scenarios': ['a new experiment of her own', scenario],
+      'post /tags': ['a new tag of her own', { name: 'y' }],
+      'post /shared-costs/settled': ['a new payment of her own', { amount: 5, byMe: true, date: '2026-12-01' }],
+      'delete /shared-costs/rule': ['the rule of her own household', {}],
+      'put /forecast': ['the plan of her own household', {}],
+      'post /transactions/sort-again': ['her own rows', {}],
+      'post /setup/invite': ['the free place in her own household', {}],
+      'post /check-ins/:month/step': ['her own check-in', { step: 'rate' }, '/check-ins/2026-11/step'],
+      'post /check-ins/:month/finish-rating': ['her own check-in', {}, '/check-ins/2026-11/finish-rating'],
+      'post /check-ins/:month/goal': ['her own check-in', { goal: 'x' }, '/check-ins/2026-11/goal'],
+    }
+    for (const [route, [, body, path]] of Object.entries(own)) {
+      const [method, pattern] = route.split(' ') as ['post' | 'put' | 'delete', string]
+      expect([route, (await nina.send(method, path ?? pattern, body)).status < 500]).toEqual([route, true])
+    }
+    const reasons = { ...ABOUT_ONESELF, ...Object.fromEntries(Object.entries(own).map(([route, [reason]]) => [route, reason])) }
+    const covered = gaps(world, [...attempts, ['post', '/imports'], ['post', '/imports/preview']], reasons)
+    expect(covered.count).toBeGreaterThan(60)
+    expect(covered).toMatchObject(NO_GAPS)
+
     await prisma.household.delete({ where: { id: other.id } }).catch(async () => { await prisma.user.deleteMany({ where: { householdId: other.id } }); await prisma.household.delete({ where: { id: other.id } }) })
+    expect(await fingerprints()).toEqual(before)
   })
 })

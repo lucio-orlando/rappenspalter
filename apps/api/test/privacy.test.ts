@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { type CategoryDto, isSpending, lastDay } from '@rappen/core'
+import { type CategoryDto, guessMapping, isSpending, lastDay } from '@rappen/core'
+import { ABOUT_ONESELF, gaps, NO_GAPS } from './routes.js'
 import { type Person, startWorld, type World } from './world.js'
 
 /**
@@ -121,13 +122,19 @@ describe.each(pairs)('$viewer looking at $partner', ({ viewer, partner }) => {
     }
   })
 
-  it('gets 404, never 403, for everything that takes a row', async () => {
+  it('gets 404, never 403, for everything that takes a row or something else of the partner', async () => {
     const [row] = await privateRows(partner)
     const own = (await person(viewer).get('/transactions')).body.rows.find((r: { type: string }) => r.type === 'normal')
     const categoryId = own.splits[0].categoryId ?? (await person(viewer).get('/categories')).body[0].id
     const id = row!.id
     const split = { amount: row!.amount, categoryId }
-    const attempts: [string, 'get' | 'post' | 'put', string, object?][] = [
+    const theirs = { userId: world.seeded[partner].userId }
+    const ruleId = (await world.prisma.rule.create({ data: { ...theirs, householdId: world.seeded.householdId, merchantId: row!.merchantId!, categoryId, isPrivate: true } })).id
+    const batchId = (await world.prisma.importBatch.findFirstOrThrow({ where: { ...theirs, undoneAt: null } })).id
+    const accountId = (await world.prisma.account.findFirstOrThrow({ where: { ownerId: theirs.userId } })).id
+    const sessionId = (await world.prisma.session.findFirstOrThrow({ where: theirs })).id
+    const tagId = (await person(viewer).get('/tags')).body[0].id
+    const attempts: [string, 'get' | 'post' | 'put' | 'delete', string, object?][] = [
       ['one', 'get', `/transactions/${id}`],
       ['affected', 'get', `/transactions/${id}/affected?categoryId=${categoryId}`],
       ['splits', 'put', `/transactions/${id}/splits`, [split]],
@@ -143,18 +150,54 @@ describe.each(pairs)('$viewer looking at $partner', ({ viewer, partner }) => {
       ['paid for', 'post', '/transactions/paid-for', { ids: [id], paidFor: 'partner' }],
       ['paid for mixed', 'post', '/transactions/paid-for', { ids: [own.id, id], paidFor: null }],
       ['rating', 'post', '/check-ins/2026-11/ratings', { transactionId: id, score: 1 }],
+      ['double', 'post', `/transactions/${id}/double`, { answer: 'fine' }],
+      ['tag', 'post', `/tags/${tagId}/rows`, { add: [id], remove: [] }],
+      ['tag mixed', 'post', `/tags/${tagId}/rows`, { add: [own.id], remove: [id] }],
+      ['private rule', 'put', `/rules/${ruleId}`, { categoryId }],
+      ['private rule gone', 'delete', `/rules/${ruleId}`],
+      ['import', 'delete', `/imports/${batchId}`],
+      ['account', 'delete', `/accounts/${accountId}`],
+      ['login', 'delete', `/auth/sessions/${sessionId}`],
     ]
+    const ids = [id, ruleId, batchId, accountId, sessionId]
     const missing = '3b241101-e2bb-4255-8caf-4136c566a962'
     for (const [name, method, path, body] of attempts) {
       const call = (p: string, b?: object) => (method === 'get' ? person(viewer).get(p) : person(viewer).send(method, p, b))
       const real = await call(path, body)
       expect([name, real.status, real.body]).toEqual([name, 404, { code: 'not-found' }])
       // Exactly what a row that never existed gives.
-      const swap = (value: string) => value.replaceAll(id, missing)
+      const swap = (value: string) => ids.reduce((text, one) => text.replaceAll(one, missing), value)
       const fake = await call(swap(path), body && JSON.parse(swap(JSON.stringify(body))))
       expect([name, fake.status, fake.body]).toEqual([name, real.status, real.body])
     }
+    // A file for an account of the partner gets the same answer as one for an account that never existed.
+    const content = 'Datum;Text;Betrag\n01.12.2026;FREMD;-5.00\n'
+    for (const path of ['/imports', '/imports/preview']) {
+      const answers = []
+      for (const into of [accountId, missing]) answers.push(await person(viewer).upload(path, [['x.csv', content]], [{ accountId: into, mapping: guessMapping(content, 'utf-8') }]))
+      expect([path, ...answers.map((a) => [a.status, a.body])]).toEqual([path, [404, { code: 'not-found' }], [404, { code: 'not-found' }]])
+    }
     expect((await privateRows(partner)).map((r) => r.id)).toContain(id)
+    expect(await world.prisma.rule.count({ where: { id: ruleId } })).toBe(1)
+    await world.prisma.rule.delete({ where: { id: ruleId } })
+
+    const both = 'belongs to both, and takes neither a row nor anything else of one person'
+    const covered = gaps(world, [...attempts.map(([, method, path]) => [method, path] as const), ['post', '/imports'], ['post', '/imports/preview']], {
+      ...ABOUT_ONESELF,
+      ...Object.fromEntries(['post /bills/contracts', 'put /bills/contracts/:id', 'post /bills/contracts/:id/cancelled', 'delete /bills/contracts/:id', 'post /bills/decision', 'post /bills/worth',
+        'post /goals', 'put /goals/:id', 'delete /goals/:id', 'post /categories', 'put /categories/limits', 'put /categories/:id', 'put /categories/:id/hidden',
+        'post /savings/experiments', 'post /savings/experiments/:id/stop', 'post /savings/experiments/:id/exclude', 'post /savings/decline',
+        'post /simulator/scenarios', 'put /simulator/scenarios/:id', 'delete /simulator/scenarios/:id', 'post /tags', 'put /tags/:id', 'delete /tags/:id', 'put /forecast',
+        'put /shared-costs/rule', 'put /shared-costs/each-own', 'delete /shared-costs/rule', 'post /shared-costs/rule/undo', 'post /shared-costs/settled', 'delete /shared-costs/settled/:id'].map((route) => [route, both])),
+      'post /accounts': 'a new account of the caller',
+      'post /transactions/sort-again': 'changes only rows the caller may see: test above, "to sort again"',
+      'post /check-ins/:month/step': 'the check-in of the caller',
+      'post /check-ins/:month/finish-rating': 'the check-in of the caller',
+      'post /check-ins/:month/goal': 'a goal for both, without a row',
+      'post /setup/invite': 'needs a free place, so there is no partner yet',
+      'delete /setup/invite': 'needs a free place, so there is no partner yet',
+    })
+    expect(covered).toMatchObject(NO_GAPS)
   })
 
   it('cannot make a shared row of the partner private', async () => {
