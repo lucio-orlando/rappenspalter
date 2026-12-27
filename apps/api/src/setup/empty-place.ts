@@ -56,7 +56,7 @@ export async function emptyPlace(prisma: PrismaService, person: Person): Promise
     await tx.user.update({
       where: { id: userId },
       data: {
-        email: null, passwordHash: null, inviteHash: null, inviteExpires: null, totpKey: null, totpLast: null, totpNext: null, totpNextUntil: null,
+        email: null, passwordHash: null, passwordMark: null, inviteHash: null, inviteExpires: null, totpKey: null, totpLast: null, totpNext: null, totpNextUntil: null,
         salary: null, salaryPayments: 12, language: 'en', setupStep: 'accounts',
       },
     })

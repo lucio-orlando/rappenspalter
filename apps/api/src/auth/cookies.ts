@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import type { CookieOptions, Response } from 'express'
 import { isServer } from '../common/settings.js'
+import { seedOf } from './passwords.js'
 import { isSame, stamps } from './secrets.js'
 
 /** On a server the browser itself makes sure that no other name or unprotected page can set these. */
@@ -45,9 +46,9 @@ export const forget = (response: Response) => void response.clearCookie(sessionC
 // A browser that somebody has logged in with gets a mark for that person. It opens nothing.
 // It gives this browser its own count of wrong tries, so strangers cannot keep people out, and it tells which browser is new.
 // The mark contains the password's hash, so a new password makes all the others worthless.
-interface Person { id: string; passwordHash: string | null }
+interface Person { id: string; passwordHash: string | null; passwordMark: string | null }
 /** The seal of today first, then the one of the previous secret. */
-const sealsOf = (mark: string, { id, passwordHash }: Person) => stamps('device', `${mark}:${id}:${passwordHash}`)
+const sealsOf = (mark: string, person: Person) => stamps('device', `${mark}:${person.id}:${seedOf(person)}`)
 const marksIn = (cookies: string | undefined) => (read(cookies, deviceCookie()) ?? '').split('.').filter(Boolean).slice(0, MOST_PEOPLE)
 const ownMark = (cookies: string | undefined, person: Person) =>
   marksIn(cookies).find((entry) => {

@@ -4,7 +4,7 @@ import { PrismaService } from '../common/prisma.service.js'
 import { canMail, settings } from '../common/settings.js'
 import { Mailer } from '../mail/mailer.js'
 import { LoginLog } from './login-log.js'
-import { hashPassword, refuseWeak } from './passwords.js'
+import { hashPassword, newPassword, refuseWeak } from './passwords.js'
 import { knownAs, markKnown } from './cookies.js'
 import { forgetTries, LoginRateLimit, tries } from './rate-limit.js'
 import { fingerprint, newToken } from './secrets.js'
@@ -34,7 +34,7 @@ export class PasswordResets {
   async ask(emailInput: string, visitor: Visitor): Promise<void> {
     if (!canMail()) throw notFound()
     const email = emailInput.trim().toLowerCase()
-    const user = await this.prisma.user.findUnique({ where: { email }, select: { id: true, email: true, language: true, passwordHash: true } })
+    const user = await this.prisma.user.findUnique({ where: { email }, select: { id: true, email: true, language: true, passwordHash: true, passwordMark: true } })
     // Strangers who ask all the time must not keep people from their link.
     const known = user && knownAs(visitor.cookies, user)
     if (!(await this.limit.attempt(tries.forgot(email, known), known ? null : visitor.address))) throw new AppError('too-many-attempts')
@@ -62,12 +62,12 @@ export class PasswordResets {
     const passwordHash = await hashPassword(password)
     await this.prisma.$transaction(async (tx) => {
       if (!(await tx.passwordReset.deleteMany({ where: open })).count) throw new AppError('link-wrong')
-      await tx.user.update({ where: { id: user.id }, data: { passwordHash } })
+      await tx.user.update({ where: { id: user.id }, data: newPassword(passwordHash) })
       await tx.session.deleteMany({ where: { userId: user.id } })
     })
     await forgetTries(this.prisma, tries.secondStep(user.id, null))
     await this.log.write(user.id, 'password-reset', visitor)
     this.mailer.sendLater(user, 'passwordChanged')
-    return markKnown(visitor.cookies, { id: user.id, passwordHash })
+    return markKnown(visitor.cookies, { id: user.id, ...newPassword(passwordHash) })
   }
 }

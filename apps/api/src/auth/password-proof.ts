@@ -14,13 +14,13 @@ export class PasswordProof {
   ) {}
 
   /** Gives back what is stored, so that a change can check that it is still the same. */
-  async check(userId: string, password: string, { address }: Visitor): Promise<string | null> {
+  async check(userId: string, password: string, { address }: Visitor): Promise<{ passwordHash: string | null; passwordMark: string | null }> {
     // Counted apart from the login, so that guessing here locks nobody out there.
     const who = tries.password(userId)
     if (!(await this.limit.attempt(who, address))) throw new AppError('too-many-attempts')
-    const { passwordHash } = await this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { passwordHash: true } })
-    if (!(await isPassword(passwordHash, password))) throw new AppError('password-wrong')
+    const stored = await this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { passwordHash: true, passwordMark: true } })
+    if (!(await isPassword(stored.passwordHash, password))) throw new AppError('password-wrong')
     await this.limit.succeeded(who, address)
-    return passwordHash
+    return stored
   }
 }

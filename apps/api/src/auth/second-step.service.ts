@@ -44,7 +44,7 @@ export class SecondStep {
     if (isServer() && !knownAs(visitor.cookies, user)) this.mailer.sendLater(user, 'newDevice', visitor.device, visitor.address)
     return login
   }
-  private whole = async (user: { id: string; passwordHash: string | null }, visitor: Visitor, stay: boolean): Promise<Login> => ({ ...(await this.sessions.open(user, visitor, { stay })), known: markKnown(visitor.cookies, user) })
+  private whole = async (user: { id: string; passwordHash: string | null; passwordMark: string | null }, visitor: Visitor, stay: boolean): Promise<Login> => ({ ...(await this.sessions.open(user, visitor, { stay })), known: markKnown(visitor.cookies, user) })
 
   /** A key for the app. The one in use stays until the new one has shown that it works. */
   async start(session: SessionRow, password: string, code: string, visitor: Visitor): Promise<NewSecondStepDto> {
@@ -103,7 +103,7 @@ export class SecondStep {
   }
 
   /** A browser they have used before counts alone, so that somebody who knows the password cannot keep them out. */
-  private async count(user: { id: string; passwordHash: string | null }, { cookies, address }: Visitor) {
+  private async count(user: { id: string; passwordHash: string | null; passwordMark: string | null }, { cookies, address }: Visitor) {
     const known = knownAs(cookies, user)
     const who = { what: tries.secondStep(user.id, known), address: known ? null : address }
     if (!(await this.limit.attempt(who.what, who.address))) throw new AppError('too-many-attempts')

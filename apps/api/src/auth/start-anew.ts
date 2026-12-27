@@ -1,6 +1,6 @@
 import type { PrismaService } from '../common/prisma.service.js'
 import { newResetLink } from './password-reset.service.js'
-import { hashPassword } from './passwords.js'
+import { hashPassword, newPassword } from './passwords.js'
 import { newToken } from './secrets.js'
 
 /**
@@ -12,7 +12,7 @@ export async function startAnew(prisma: PrismaService): Promise<{ name: string; 
   const people = await prisma.user.findMany({ where: { passwordHash: { not: null } }, select: { id: true, name: true, email: true }, orderBy: { name: 'asc' } })
   const hashes = await Promise.all(people.map(() => hashPassword(newToken())))
   await prisma.$transaction([
-    ...people.map(({ id }, i) => prisma.user.update({ where: { id }, data: { passwordHash: hashes[i]! } })),
+    ...people.map(({ id }, i) => prisma.user.update({ where: { id }, data: newPassword(hashes[i]!) })),
     prisma.user.updateMany({ data: { inviteHash: null, inviteExpires: null, totpKey: null, totpLast: null, totpNext: null, totpNextUntil: null } }),
     prisma.session.deleteMany(),
     prisma.passwordReset.deleteMany(),

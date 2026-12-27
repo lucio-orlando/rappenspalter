@@ -6,6 +6,7 @@ import { isServer } from '../common/settings.js'
 import { Mailer } from '../mail/mailer.js'
 import { type OpenedLogin, SESSION_DAYS, tokenIn } from './cookies.js'
 import { LoginLog } from './login-log.js'
+import { seedOf } from './passwords.js'
 import { LoginRateLimit, tries } from './rate-limit.js'
 import { fingerprint, newToken } from './secrets.js'
 import type { Visitor } from './visitor.js'
@@ -19,7 +20,7 @@ const LONGEST_HOURS = 12
 const HALFWAY_MINUTES = 10
 const MINUTE = 60_000
 
-const WITH_USER = { user: { select: { id: true, householdId: true, language: true, name: true, email: true, totpKey: true, passwordHash: true } } } as const
+const WITH_USER = { user: { select: { id: true, householdId: true, language: true, name: true, email: true, totpKey: true, passwordHash: true, passwordMark: true } } } as const
 
 /** Who is logged in where. The cookie holds a secret, the table only its fingerprint. */
 @Injectable()
@@ -35,15 +36,15 @@ export class Sessions {
    * Only while the password is still the one that was checked, and a second step has not appeared meanwhile.
    * The lock makes a new password wait, and then it ends this session too.
    */
-  async open({ id: userId, passwordHash }: { id: string; passwordHash: string | null }, { address, device }: Visitor, { stay = false, next = null }: { stay?: boolean; next?: LoginNext | null } = {}): Promise<OpenedLogin> {
+  async open({ id: userId, ...known }: { id: string; passwordHash: string | null; passwordMark: string | null }, { address, device }: Visitor, { stay = false, next = null }: { stay?: boolean; next?: LoginNext | null } = {}): Promise<OpenedLogin> {
     const now = Date.now()
     await this.prisma.session.deleteMany({ where: { expires: { lte: new Date(now) } } })
     const token = newToken()
     const minutes = next ? HALFWAY_MINUTES : stay ? SESSION_DAYS * 1440 : LONGEST_HOURS * 60
     const expires = new Date(now + minutes * MINUTE)
     const { id } = await this.prisma.$transaction(async (tx) => {
-      const [user] = await tx.$queryRaw<{ passwordHash: string | null; totpKey: string | null }[]>`select "passwordHash", "totpKey" from "User" where id = ${userId} for share`
-      if (!user || user.passwordHash !== passwordHash || (next === 'second-step' && user.totpKey)) throw new AppError('signed-out')
+      const [user] = await tx.$queryRaw<{ passwordHash: string | null; passwordMark: string | null; totpKey: string | null }[]>`select "passwordHash", "passwordMark", "totpKey" from "User" where id = ${userId} for share`
+      if (!user || seedOf(user) !== seedOf(known) || (next === 'second-step' && user.totpKey)) throw new AppError('signed-out')
       return tx.session.create({
         data: { userId, tokenHash: fingerprint(token), next, stay, device, address, createdAt: new Date(now), activeAt: new Date(now), seenAt: new Date(now), seenAddress: address, seenDevice: device, expires },
         select: { id: true },

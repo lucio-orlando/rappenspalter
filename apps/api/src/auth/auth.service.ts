@@ -10,7 +10,7 @@ import { DEMO_EMAILS } from '../demo/people.js'
 import { Mailer } from '../mail/mailer.js'
 import { knownAs, type Login, markKnown } from './cookies.js'
 import { LoginLog } from './login-log.js'
-import { hashPassword, isPassword, isWeak, refuseWeak } from './passwords.js'
+import { hashPassword, isPassword, isWeak, newPassword, refuseWeak, seedOf } from './passwords.js'
 import { PasswordProof } from './password-proof.js'
 import { LoginRateLimit, tries } from './rate-limit.js'
 import { SecondStep } from './second-step.service.js'
@@ -32,20 +32,23 @@ export class AuthService {
   ) {}
 
   /** The password was right, or somebody has just chosen it. What comes next depends on where the app runs. */
-  enter = (user: { id: string; passwordHash: string }, visitor: Visitor): Promise<Login> => this.sessions.open(user, visitor, { next: isServer() ? 'second-step' : null })
+  enter = (user: { id: string; passwordHash: string; passwordMark: null }, visitor: Visitor): Promise<Login> => this.sessions.open(user, visitor, { next: isServer() ? 'second-step' : null })
 
   async login(emailInput: string, password: string, stay: boolean, visitor: Visitor): Promise<Login> {
     const email = emailInput.trim().toLowerCase()
-    const user = await this.prisma.user.findUnique({ where: { email }, select: { id: true, householdId: true, name: true, email: true, language: true, passwordHash: true, totpKey: true } })
+    const user = await this.prisma.user.findUnique({ where: { email }, select: { id: true, householdId: true, name: true, email: true, language: true, passwordHash: true, passwordMark: true, totpKey: true } })
     // A browser they have used before counts alone, so that strangers who guess cannot keep them out.
     const known = user && knownAs(visitor.cookies, user)
     const who = tries.login(email, known), address = known ? null : visitor.address
     if (!(await this.limit.attempt(who, address))) throw new AppError('too-many-attempts')
-    if (!(await isPassword(user?.passwordHash, password)) || !user) {
+    const right = await isPassword(user?.passwordHash, password)
+    if (!right || !user) {
       if (user?.passwordHash) this.log.writeLater(user.id, 'wrong-password', visitor)
       throw new AppError('login-failed')
     }
     await this.limit.succeeded(who, address)
+    // Only if nobody has done it meanwhile, or chosen a new password.
+    if (right === 'outdated') await this.prisma.user.updateMany({ where: { id: user.id, passwordHash: user.passwordHash }, data: { passwordHash: await hashPassword(password), passwordMark: seedOf(user) } })
     // Chosen before the app moved to a server.
     if (isServer() && (await isWeak(password, [user.name, user.email]))) {
       await this.log.write(user.id, 'password-outdated', visitor, { mail: !known })
@@ -73,19 +76,21 @@ export class AuthService {
   /** Needs the old password, also at an open screen, and ends every other session. */
   async changePassword(session: SessionRow, current: string, next: string, visitor: Visitor): Promise<Login> {
     const { user } = session
-    const passwordHash = await this.proof.check(user.id, current, visitor)
+    const proved = await this.proof.check(user.id, current, visitor)
     await refuseWeak(next, user.name, user.email)
     const newHash = await hashPassword(next)
     await this.prisma.$transaction(async (tx) => {
       // A link from a mail may have been faster. Then that password stays.
-      if (!(await tx.user.updateMany({ where: { id: user.id, passwordHash }, data: { passwordHash: newHash } })).count) throw new AppError('signed-out')
+      const [now] = await tx.$queryRaw<{ passwordHash: string | null; passwordMark: string | null }[]>`select "passwordHash", "passwordMark" from "User" where id = ${user.id} for update`
+      if (!now || seedOf(now) !== seedOf(proved)) throw new AppError('signed-out')
+      await tx.user.update({ where: { id: user.id }, data: newPassword(newHash) })
       await tx.session.deleteMany({ where: { userId: user.id } })
       // A link that is still in a mailbox must not undo this.
       await tx.passwordReset.deleteMany({ where: { userId: user.id } })
     })
     await this.log.write(user.id, 'password-changed', visitor)
     this.mailer.sendLater(user, 'passwordChanged')
-    const changed = { id: user.id, passwordHash: newHash }
+    const changed = { id: user.id, ...newPassword(newHash) }
     return { ...(await this.sessions.open(changed, visitor, { stay: session.stay })), known: markKnown(visitor.cookies, changed) }
   }
 
@@ -100,7 +105,7 @@ export class AuthService {
 
   async demoLogin(email: string, visitor: Visitor): Promise<Login> {
     if (!isDemo() || isServer()) throw notFound()
-    const user = await this.prisma.user.findUnique({ where: { email }, select: { id: true, passwordHash: true } })
+    const user = await this.prisma.user.findUnique({ where: { email }, select: { id: true, passwordHash: true, passwordMark: true } })
     if (!user) throw notFound()
     // Nothing to protect: the people and their money are invented.
     return this.sessions.open(user, visitor, { stay: true })

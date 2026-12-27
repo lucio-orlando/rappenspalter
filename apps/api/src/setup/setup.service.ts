@@ -3,7 +3,7 @@ import type { InviteDto, SetupStep } from '@rappen/core'
 import { AuthService } from '../auth/auth.service.js'
 import type { Login } from '../auth/cookies.js'
 import { LoginLog } from '../auth/login-log.js'
-import { hashPassword, refuseWeak } from '../auth/passwords.js'
+import { hashPassword, newPassword, refuseWeak } from '../auth/passwords.js'
 import { LoginRateLimit, tries } from '../auth/rate-limit.js'
 import { SecondStep } from '../auth/second-step.service.js'
 import { codeStamp, codeStamps, isSame, newCode } from '../auth/secrets.js'
@@ -59,7 +59,7 @@ export class SetupService {
       await tx.user.create({ data: { householdId, name: partnerName, setupStep: 'accounts' } })
       return tx.user.create({ data: { householdId, name, email, passwordHash, setupStep: 'accounts' }, select: { id: true } })
     })
-    return this.auth.enter({ id: user.id, passwordHash }, visitor)
+    return this.auth.enter({ id: user.id, ...newPassword(passwordHash) }, visitor)
   }
 
   /** Whoever joins stays for good. So an open screen is not enough, except for somebody who has just logged in and is setting up. */
@@ -105,11 +105,11 @@ export class SetupService {
     const passwordHash = await hashPassword(password)
     const { count } = await this.prisma.user.updateMany({
       where: { id: invited.id, ...open },
-      data: { email, passwordHash, inviteHash: null, inviteExpires: null },
+      data: { email, ...newPassword(passwordHash), inviteHash: null, inviteExpires: null },
     })
     if (!count) throw new AppError('code-wrong')
     await this.tellInviter(invited, visitor)
-    return this.auth.enter({ id: invited.id, passwordHash }, visitor)
+    return this.auth.enter({ id: invited.id, ...newPassword(passwordHash) }, visitor)
   }
 
   /** If it was a stranger, the one who gave the code away has to hear of it at once. */
