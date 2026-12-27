@@ -120,3 +120,24 @@ Found after the setup was built. Until then there was only invented data. All si
 | L4 | Low | `app.ts` | The api answers under any host name, only the web address refuses. Seen | Refuse there too | fixed |
 | L5 | Low | `auth/rate-limit.ts` | The login limit is forgotten at a restart, and somebody can lock another person out for 15 minutes. Read | Keep it in the database, slow down instead of blocking | fixed. Somebody who keeps trying without a break can still make the other person wait up to a minute at a time |
 | L6 | Low | cookie | Cookies on `localhost` also reach other local apps on other ports. Seen | An address of its own | fixed: `rappenspalter.localhost` |
+
+## An attack before it goes public
+
+On 27 December 2026 somebody who had not written the code attacked the finished branch as a stranger, with a stolen session, with a known password, and as a curious partner. Afterwards they tried the fixes too. The real containers and a real network were not part of it.
+
+| # | Severity | What | Status |
+|---|---|---|---|
+| P1 | High | Whoever reads the mail got five new tries at the phone code with every new password, without an end. Seen | fixed: about 28 a day |
+| P2 | High | An open session and the password were enough for the same, and to throw the owner out. Seen | fixed: a new password needs the phone |
+| P3 | High | `new-secret` that broke off, and then the command it recommended, made both phones and all recovery codes worthless. Seen | fixed |
+| P4 | Medium | After storing a password more strongly, the old weak hash stayed in the database. Seen | fixed |
+| P5 | Medium | Many logins at once also kept known browsers out. Seen | fixed: they go first |
+| P6 | Medium | Strangers could push important events off "Login and security". Seen | fixed |
+| P7 | Medium | Guessing the password at an open session left no trace. Seen | fixed: five end it, with a mail |
+| P8 | Low | A fresh stolen session could go back into the setup and invite without the password. Seen | fixed |
+| P9 | Low | A restore that failed late left the app closed without saying so, and brought invitations back. Seen | fixed |
+| P10 | Low | The log of the server, and very slightly the time, showed who has an account. Seen | fixed. The rest of the time difference was about 0.01 ms on one computer |
+| P11 | Low | Some commands could bring a new version without a backup first, or report success with a file missing. Read and seen | fixed |
+| P12 | Low | Somebody can test whether an account number they already know is private in the app. Seen | accepted, see `DECISIONS.md` |
+
+No hidden row, shop or amount reached the partner in any reading route, filter or export, and no answer told a hidden row from one that does not exist.
