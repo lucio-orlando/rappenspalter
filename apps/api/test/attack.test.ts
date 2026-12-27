@@ -79,6 +79,8 @@ describe('somebody at an open session', () => {
   it('cannot go back into the setup to invite without the password', async () => {
     await house.anna.put('/setup/step', { step: null })
     await house.anna.put('/setup/step', { step: 'accounts' })
+    // Going through it again is a button under Household, and must work.
+    expect((await house.anna.get('/auth/me')).body.setup).toBe('accounts')
     expect((await house.anna.post('/setup/invite')).body).toEqual({ code: 'proof-needed' })
   })
 

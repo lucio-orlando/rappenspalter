@@ -65,8 +65,8 @@ export class SetupService {
   /** Whoever joins stays for good. So an open screen is not enough, except for somebody who has just logged in and is setting up. */
   private async prove(session: SessionRow, viewer: Viewer, { password, code }: { password: string; code: string }, visitor: Visitor) {
     if (password) return this.secondStep.prove(session, password, code, visitor)
-    const { setupStep } = await this.prisma.user.findUniqueOrThrow({ where: { id: viewer.userId }, select: { setupStep: true } })
-    if (setupStep === null || session.createdAt.getTime() + FRESH_MINUTES * 60_000 <= Date.now()) throw new AppError('proof-needed')
+    const { setupStep, setupDone } = await this.prisma.user.findUniqueOrThrow({ where: { id: viewer.userId }, select: { setupStep: true, setupDone: true } })
+    if (setupStep === null || setupDone || session.createdAt.getTime() + FRESH_MINUTES * 60_000 <= Date.now()) throw new AppError('proof-needed')
   }
 
   /** The place of the partner, while it is free. */
@@ -125,8 +125,9 @@ export class SetupService {
     if (!(await this.limit.attempt(tries.codes(visitor.address), visitor.address))) throw new AppError('too-many-attempts')
   }
 
-  /** Never back into a setup that is finished: inviting is easier during it. */
   async goTo(viewer: Viewer, step: SetupStep | null): Promise<void> {
-    await this.prisma.user.updateMany({ where: { id: viewer.userId, setupStep: { not: null } }, data: { setupStep: step } })
+    // Finished once is finished: somebody may go through it again, but inviting stays as strict as it is afterwards.
+    if (step) await this.prisma.user.updateMany({ where: { id: viewer.userId, setupStep: null }, data: { setupDone: true } })
+    await this.prisma.user.update({ where: { id: viewer.userId }, data: { setupStep: step, ...(step ? {} : { setupDone: true }) } })
   }
 }

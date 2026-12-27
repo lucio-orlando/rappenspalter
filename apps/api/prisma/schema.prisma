@@ -113,6 +113,8 @@ model User {
   inviteExpires  DateTime?
   /// Where the setup goes on. Null when it is finished.
   setupStep      String?
+  /// Finished once. It can be gone through again, but then without its exceptions.
+  setupDone Boolean @default(false)
   /// The key of the authenticator app, encrypted. Empty without a second step.
   totpKey        String?
   /// The half minute of the last code that was used. Each one opens the door once.

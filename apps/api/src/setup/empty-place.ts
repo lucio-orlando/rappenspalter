@@ -57,7 +57,7 @@ export async function emptyPlace(prisma: PrismaService, person: Person): Promise
       where: { id: userId },
       data: {
         email: null, passwordHash: null, passwordMark: null, inviteHash: null, inviteExpires: null, totpKey: null, totpLast: null, totpNext: null, totpNextUntil: null,
-        salary: null, salaryPayments: 12, language: 'en', setupStep: 'accounts',
+        salary: null, salaryPayments: 12, language: 'en', setupStep: 'accounts', setupDone: false,
       },
     })
   })
