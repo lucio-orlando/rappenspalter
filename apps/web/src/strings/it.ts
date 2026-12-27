@@ -23,7 +23,7 @@ export const t: Words = {
   app: 'Rappenspalter',
   promise: 'Dieci minuti al mese, e sapete cosa cambiare.',
   language: { title: 'Lingua', note: (partner) => `Solo per te. ${partner} ha la sua.` },
-  nav: { month: 'Mese', review: 'Ordina', savings: 'Risparmi', bills: 'Fatture', spending: 'Spese', ahead: 'Futuro', import: 'Importa', household: 'Famiglia', logout: 'Esci', main: 'Menu principale', skip: 'Vai al contenuto' },
+  nav: { month: 'Mese', review: 'Ordina', savings: 'Risparmi', bills: 'Fatture', spending: 'Spese', ahead: 'Futuro', import: 'Importa', safety: 'Sicurezza', household: 'Famiglia', logout: 'Esci', main: 'Menu principale', skip: 'Vai al contenuto' },
   common: {
     importFile: 'Importa un file',
     cancel: 'Annulla', close: 'Chiudi', save: 'Salva', undo: 'Annulla', retry: 'Riprova', back: 'Indietro', remove: 'Rimuovi', delete: 'Elimina', loading: 'Un momento',
@@ -94,7 +94,8 @@ export const t: Words = {
 
   safety: {
     title: 'Accesso e sicurezza', lead: 'La tua password, il telefono come seconda chiave e dove hai una sessione aperta.', open: 'Guarda',
-    secondStep: 'Il tuo telefono come seconda chiave', on: 'È attivo: per accedere servono la password e un codice del telefono.', off: 'Non è attivo: basta la password.',
+    secondStep: 'Il tuo telefono come seconda chiave', on: 'È attivo: per accedere servono la password e un codice del telefono.',
+    offer: 'Vuoi usare il telefono come seconda chiave? Così nessuno entra solo con la tua password, e per impostarlo basta un minuto.',
     codesLeft: (n) => (n === 1 ? 'Resta un codice di emergenza.' : `Restano ${n} codici di emergenza.`),
     setUp: 'Imposta', newPhone: 'Usa un altro telefono', newCodes: 'Crea nuovi codici di emergenza', turnOff: 'Disattiva', offBody: 'Dopo, per entrare basta la password.',
     prove: 'Prima dimostra che sei tu.', oldCodes: 'Il server ha un nuovo segreto. Crea nuovi codici di emergenza: quelli vecchi smetteranno di funzionare.', codeOrRecovery: 'Codice dell’app o codice di emergenza',

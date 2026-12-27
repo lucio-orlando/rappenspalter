@@ -52,7 +52,7 @@ function SecondStep({ data, isServer, oldCodes }: { data: SafetyDto; isServer: b
   }
   return (
     <Section title={s.secondStep}>
-      <p className="max-w-xl">{data.secondStep ? s.on : s.off}</p>
+      <p className="max-w-xl">{data.secondStep ? s.on : s.offer}</p>
       {data.secondStep && <p className={cx('mt-1 max-w-xl', data.codesLeft < 3 ? 'text-ochre' : 'text-quiet')}>{s.codesLeft(data.codesLeft)}</p>}
       {oldCodes && <p className="mt-1 max-w-xl text-ochre">{s.oldCodes}</p>}
       <div className="mt-4 flex flex-wrap gap-3">

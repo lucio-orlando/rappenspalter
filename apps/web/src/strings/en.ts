@@ -20,7 +20,7 @@ export const t = {
   app: 'Rappenspalter',
   promise: 'Ten minutes a month, and you know what to change.',
   language: { title: 'Language', note: (partner: string) => `Only for you. ${partner} has their own.` },
-  nav: { month: 'Month', review: 'Review', savings: 'Savings', bills: 'Bills', spending: 'Spending', ahead: 'Ahead', import: 'Import', household: 'Household', logout: 'Log out', main: 'Main', skip: 'Skip to content' },
+  nav: { month: 'Month', review: 'Review', savings: 'Savings', bills: 'Bills', spending: 'Spending', ahead: 'Ahead', import: 'Import', safety: 'Security', household: 'Household', logout: 'Log out', main: 'Main', skip: 'Skip to content' },
   common: {
     importFile: 'Import a file',
     cancel: 'Cancel', close: 'Close', save: 'Save', undo: 'Undo', retry: 'Try again', back: 'Back', remove: 'Remove', delete: 'Delete', loading: 'One moment',
@@ -92,7 +92,8 @@ export const t = {
 
   safety: {
     title: 'Login and security', lead: 'Your password, your phone as a second key, and where you are logged in.', open: 'Look at it',
-    secondStep: 'Your phone as a second key', on: 'It is on: a login needs your password and a code from your phone.', off: 'It is off: your password alone is enough.',
+    secondStep: 'Your phone as a second key', on: 'It is on: a login needs your password and a code from your phone.',
+    offer: 'Would you like your phone as a second key? Then nobody gets in with your password alone, and it takes one minute to set up.',
     codesLeft: (n: number) => (n === 1 ? 'One recovery code is left.' : `${n} recovery codes are left.`),
     setUp: 'Set it up', newPhone: 'Use another phone', newCodes: 'Make new recovery codes', turnOff: 'Turn it off', offBody: 'After this, your password alone is enough to get in.',
     prove: 'First show that it is you.', oldCodes: 'The server has a new secret. Please make new recovery codes: the old ones will stop working.', codeOrRecovery: 'Code from the app, or a recovery code',

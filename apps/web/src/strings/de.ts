@@ -19,7 +19,7 @@ export const t: Words = {
   app: 'Rappenspalter',
   promise: 'Zehn Minuten im Monat, und ihr wisst, was ihr ändern könnt.',
   language: { title: 'Sprache', note: (partner) => `Nur für dich. ${partner} wählt selbst.` },
-  nav: { month: 'Monat', review: 'Prüfen', savings: 'Sparen', bills: 'Rechnungen', spending: 'Ausgaben', ahead: 'Plan', import: 'Import', household: 'Haushalt', logout: 'Abmelden', main: 'Hauptmenü', skip: 'Zum Inhalt' },
+  nav: { month: 'Monat', review: 'Prüfen', savings: 'Sparen', bills: 'Rechnungen', spending: 'Ausgaben', ahead: 'Plan', import: 'Import', safety: 'Sicherheit', household: 'Haushalt', logout: 'Abmelden', main: 'Hauptmenü', skip: 'Zum Inhalt' },
   common: {
     importFile: 'Datei importieren',
     cancel: 'Abbrechen', close: 'Schliessen', save: 'Speichern', undo: 'Rückgängig', retry: 'Nochmals versuchen', back: 'Zurück', remove: 'Entfernen', delete: 'Löschen', loading: 'Einen Moment',
@@ -90,7 +90,8 @@ export const t: Words = {
 
   safety: {
     title: 'Login und Sicherheit', lead: 'Dein Passwort, dein Handy als zweiter Schlüssel und wo du angemeldet bist.', open: 'Ansehen',
-    secondStep: 'Dein Handy als zweiter Schlüssel', on: 'Eingeschaltet: Ein Login braucht dein Passwort und einen Code vom Handy.', off: 'Ausgeschaltet: Dein Passwort allein genügt.',
+    secondStep: 'Dein Handy als zweiter Schlüssel', on: 'Eingeschaltet: Ein Login braucht dein Passwort und einen Code vom Handy.',
+    offer: 'Möchtest du dein Handy als zweiten Schlüssel? Dann kommt niemand mehr nur mit deinem Passwort hinein, und das Einrichten dauert eine Minute.',
     codesLeft: (n) => (n === 1 ? 'Es ist noch ein Notfallcode übrig.' : `Es sind noch ${n} Notfallcodes übrig.`),
     setUp: 'Einrichten', newPhone: 'Anderes Handy benutzen', newCodes: 'Neue Notfallcodes erstellen', turnOff: 'Ausschalten', offBody: 'Danach genügt dein Passwort allein, um hineinzukommen.',
     prove: 'Zeig zuerst, dass du es bist.', oldCodes: 'Der Server hat ein neues Geheimnis. Bitte mach neue Notfallcodes, denn die alten gelten bald nicht mehr.', codeOrRecovery: 'Code aus der App oder ein Notfallcode',

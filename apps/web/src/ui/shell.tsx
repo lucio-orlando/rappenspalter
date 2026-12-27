@@ -77,6 +77,13 @@ export function DropAnywhere() {
 
 const SIDE_ITEM = 'relative flex whitespace-nowrap min-h-11 min-w-11 items-center justify-center px-2 text-small transition-colors duration-150 last:-mr-2 lg:justify-start lg:pl-6 lg:text-body'
 
+const Lock = () => (
+  <svg aria-hidden viewBox="0 0 20 20" className="size-5 lg:hidden" fill="none" stroke="currentColor" strokeWidth="1.75">
+    <rect x="4" y="9" width="12" height="8" />
+    <path d="M6.5 9V6.5a3.5 3.5 0 0 1 7 0V9" />
+  </svg>
+)
+
 function Logout() {
   const out = useLogout()
   return (
@@ -100,7 +107,7 @@ function Notices() {
 export function Shell() {
   const path = useRouterState({ select: (s) => s.location.pathname })
   const { data: months } = useQuery(monthsQuery)
-  const place = [['/year', t.year.title], ['/import', t.nav.import], ['/household', t.nav.household], ['/categories', t.categories.title], ['/learned', t.household.rules], ['/review', t.nav.review], ['/savings', t.nav.savings], ['/bills', t.nav.bills], ['/ahead', t.nav.ahead], ['/goals', t.goals.title], ['/what-if', t.whatIf.title], ['/rows', t.nav.spending], ['/trends', t.trends.title], ['/tags', t.tags.title], ['/shared-costs', t.shared.title]].find(([start]) => path.startsWith(start!))?.[1] ?? t.nav.month
+  const place = [['/year', t.year.title], ['/import', t.nav.import], ['/household', t.nav.household], ['/safety', t.safety.title], ['/categories', t.categories.title], ['/learned', t.household.rules], ['/review', t.nav.review], ['/savings', t.nav.savings], ['/bills', t.nav.bills], ['/ahead', t.nav.ahead], ['/goals', t.goals.title], ['/what-if', t.whatIf.title], ['/rows', t.nav.spending], ['/trends', t.trends.title], ['/tags', t.tags.title], ['/shared-costs', t.shared.title]].find(([start]) => path.startsWith(start!))?.[1] ?? t.nav.month
   useEffect(() => {
     document.title = `${place} – ${t.app}`
   }, [place])
@@ -139,10 +146,13 @@ export function Shell() {
           {[
             { to: '/import', label: t.nav.import },
             { to: '/household', label: t.nav.household },
-          ].map(({ to, label }) => (
+            { to: '/safety', label: t.nav.safety, icon: <Lock /> },
+          ].map(({ to, label, icon }) => (
             <Link key={to} to={to} aria-current={at(to) ? 'page' : undefined} className={cx(SIDE_ITEM, isHere(to) ? 'font-bold text-ink' : 'font-medium text-quiet hover:text-ink')}>
               {isHere(to) && <span className="hidden lg:block"><Marker /></span>}
-              {label}
+              {/* On a phone there is room for a picture only. */}
+              {icon}
+              <span className={cx(icon && 'max-lg:sr-only')}>{label}</span>
             </Link>
           ))}
           <Logout />

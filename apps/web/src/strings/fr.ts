@@ -32,7 +32,7 @@ export const written: Words = {
   app: 'Rappenspalter',
   promise: 'Dix minutes par mois, et vous savez quoi changer.',
   language: { title: 'Langue', note: (partner) => `Seulement pour toi. ${partner} a la sienne.` },
-  nav: { month: 'Mois', review: 'Trier', savings: 'Épargne', bills: 'Factures', spending: 'Dépenses', ahead: 'Prévoir', import: 'Importer', household: 'Ménage', logout: 'Quitter', main: 'Menu principal', skip: 'Aller au contenu' },
+  nav: { month: 'Mois', review: 'Trier', savings: 'Épargne', bills: 'Factures', spending: 'Dépenses', ahead: 'Prévoir', import: 'Importer', safety: 'Sécurité', household: 'Ménage', logout: 'Quitter', main: 'Menu principal', skip: 'Aller au contenu' },
   common: {
     importFile: 'Importer un fichier',
     cancel: 'Annuler', close: 'Fermer', save: 'Enregistrer', undo: 'Annuler', retry: 'Réessayer', back: 'Retour', remove: 'Retirer', delete: 'Supprimer', loading: 'Un instant',
@@ -103,7 +103,8 @@ export const written: Words = {
 
   safety: {
     title: 'Connexion et sécurité', lead: 'Ton mot de passe, ton téléphone comme deuxième clé, et où ta session est ouverte.', open: 'Regarder',
-    secondStep: 'Ton téléphone comme deuxième clé', on: 'C’est activé : pour entrer, il faut ton mot de passe et un code du téléphone.', off: 'Ce n’est pas activé : ton mot de passe suffit.',
+    secondStep: 'Ton téléphone comme deuxième clé', on: 'C’est activé : pour entrer, il faut ton mot de passe et un code du téléphone.',
+    offer: 'Veux-tu ton téléphone comme deuxième clé ? Personne n’entrera plus avec ton seul mot de passe, et il suffit d’une minute.',
     codesLeft: (n) => (n === 1 ? 'Il reste un code de secours.' : `Il reste ${n} codes de secours.`),
     setUp: 'Configurer', newPhone: 'Utiliser un autre téléphone', newCodes: 'Créer de nouveaux codes de secours', turnOff: 'Désactiver', offBody: 'Ensuite, ton mot de passe suffira pour entrer.',
     prove: 'Montre d’abord que c’est bien toi.', oldCodes: 'Le serveur a un nouveau secret. Crée de nouveaux codes de secours : les anciens ne marcheront bientôt plus.', codeOrRecovery: 'Code de l’app ou code de secours',

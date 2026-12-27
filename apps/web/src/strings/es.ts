@@ -22,7 +22,7 @@ export const t: Words = {
   app: 'Rappenspalter',
   promise: 'Diez minutos al mes, y sabéis qué cambiar.',
   language: { title: 'Idioma', note: (partner) => `Solo para ti. ${partner} tiene el suyo.` },
-  nav: { month: 'Mes', review: 'Ordenar', savings: 'Ahorro', bills: 'Facturas', spending: 'Gastos', ahead: 'Futuro', import: 'Importar', household: 'Hogar', logout: 'Salir', main: 'Menú principal', skip: 'Ir al contenido' },
+  nav: { month: 'Mes', review: 'Ordenar', savings: 'Ahorro', bills: 'Facturas', spending: 'Gastos', ahead: 'Futuro', import: 'Importar', safety: 'Seguridad', household: 'Hogar', logout: 'Salir', main: 'Menú principal', skip: 'Ir al contenido' },
   common: {
     importFile: 'Importar un archivo',
     cancel: 'Cancelar', close: 'Cerrar', save: 'Guardar', undo: 'Deshacer', retry: 'Intentar de nuevo', back: 'Atrás', remove: 'Quitar', delete: 'Eliminar', loading: 'Un momento',
@@ -93,7 +93,8 @@ export const t: Words = {
 
   safety: {
     title: 'Acceso y seguridad', lead: 'Tu contraseña, tu móvil como segunda llave y dónde tienes la sesión abierta.', open: 'Verlo',
-    secondStep: 'Tu móvil como segunda llave', on: 'Está activado: para entrar hacen falta tu contraseña y un código del móvil.', off: 'No está activado: basta con tu contraseña.',
+    secondStep: 'Tu móvil como segunda llave', on: 'Está activado: para entrar hacen falta tu contraseña y un código del móvil.',
+    offer: '¿Quieres usar tu móvil como segunda llave? Así nadie entra solo con tu contraseña, y configurarlo lleva un minuto.',
     codesLeft: (n) => (n === 1 ? 'Queda un código de emergencia.' : `Quedan ${n} códigos de emergencia.`),
     setUp: 'Configurar', newPhone: 'Usar otro móvil', newCodes: 'Crear códigos de emergencia nuevos', turnOff: 'Desactivar', offBody: 'Después bastará con tu contraseña para entrar.',
     prove: 'Primero demuestra que eres tú.', oldCodes: 'El servidor tiene un secreto nuevo. Crea códigos de emergencia nuevos: los antiguos dejarán de servir.', codeOrRecovery: 'Código de la app o código de emergencia',
