@@ -37,12 +37,7 @@ test('a limit is set and shows when it is tight', async ({ lea, marco }) => {
   await expect(lea.getByText('Limits saved.')).toBeVisible()
   const line = lines(lea).getByRole('link', { name: `Shopping: ${francs(spent - 10_000)} over the limit` })
   await expect(line).toBeVisible()
-  // The same for both.
-  await marco.goto('/month/2026-11')
-  await expect(lines(marco)).toContainText('Shopping')
-  await look(lea, 'a month over a limit')
-
-  // Undo puts the old amounts back, also when there was none.
+  // Undo puts the old amounts back, also when there was none. At once, as the message goes after a while.
   await lea.getByRole('button', { name: 'Undo' }).click()
   await expect(line).toHaveCount(0)
   expect((await category(lea, 'shopping')).limit).toBeNull()
@@ -55,6 +50,11 @@ test('a limit is set and shows when it is tight', async ({ lea, marco }) => {
   try {
     await put(lea, shopping.id, 10_000)
     await lea.reload()
+    await expect(line).toBeVisible()
+    // The same for both.
+    await marco.goto('/month/2026-11')
+    await expect(lines(marco)).toContainText('Shopping')
+    await look(lea, 'a month over a limit')
     await line.click()
     await expect(lea).toHaveURL(new RegExp(`/rows\\?.*month=2026-11.*category=${shopping.id}|/rows\\?.*category=${shopping.id}.*month=2026-11`))
 
