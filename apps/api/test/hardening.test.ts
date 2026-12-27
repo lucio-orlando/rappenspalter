@@ -43,7 +43,7 @@ describe('a stranger who only wants to annoy', () => {
 
   it('cannot stop somebody at a known browser from asking for a link', async () => {
     for (let i = 0; i < 4; i++) await eve().post('/auth/forgot', { email: 'anna@example.com' })
-    expect((await browser(world).post('/auth/forgot', { email: 'anna@example.com' })).status).toBe(429)
+    expect((await eve().post('/auth/forgot', { email: 'anna@example.com' })).status).toBe(429)
     expect((await house.anna.post('/auth/forgot', { email: 'anna@example.com' })).status).toBe(204)
   })
 

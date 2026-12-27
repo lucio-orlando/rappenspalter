@@ -28,7 +28,14 @@ const importRows = async (who: Person, accountId: string, rows: ParsedRow[]) => 
 describe('login', () => {
   beforeEach(() => world.forgetTries())
   /** A new one each time, like after a restart. */
-  const newLimit = async () => new (await import('../src/auth/rate-limit.js')).LoginRateLimit(world.prisma)
+  const newLimit = async () => {
+    const { LoginRateLimit, tries } = await import('../src/auth/rate-limit.js')
+    const limit = new LoginRateLimit(world.prisma)
+    return {
+      attempt: (email: string, address: string, now: number) => limit.attempt(tries.login(email, null), address, now),
+      succeeded: (email: string, address: string) => limit.succeeded(tries.login(email, null), address),
+    }
+  }
 
   it('lets no more guesses through when they all come at once', async () => {
     const guess = () => request(world.server).post('/api/auth/login').set(HEADER).send({ email: 'lea@example.com', password: 'wrong' })
@@ -42,7 +49,8 @@ describe('login', () => {
     const limit = await newLimit()
     for (let i = 0; i < 40; i++) expect(await limit.attempt(`somebody${i}@example.com`, `address${i}`, 0)).toBe(true)
     expect(await limit.attempt('lea@example.com', 'home', 16 * 60_000)).toBe(true)
-    expect(await world.prisma.loginTries.count()).toBe(2)
+    // Hers: from this network, from everywhere, and the network itself.
+    expect(await world.prisma.loginTries.count()).toBe(3)
     for (let i = 0; i < 50; i++) {
       expect(await limit.attempt('lea@example.com', 'home', 20 * 60_000)).toBe(true)
       await limit.succeeded('lea@example.com', 'home')
@@ -74,7 +82,7 @@ describe('login', () => {
     for (let i = 0; i < 30; i++) expect(await limit.attempt(`somebody${i}@example.com`, 'home', 0)).toBe(true)
     expect(await limit.attempt('lea@example.com', 'home', 1000)).toBe(false)
     // What was refused does not count as a try.
-    expect(await world.prisma.loginTries.count()).toBe(31)
+    expect(await world.prisma.loginTries.count()).toBe(61)
     expect(await limit.attempt('lea@example.com', 'elsewhere', 1000)).toBe(true)
     expect(await limit.attempt('marco@example.com', 'home', 15_000)).toBe(true)
   })

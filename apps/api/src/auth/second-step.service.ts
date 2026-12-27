@@ -7,7 +7,7 @@ import { Mailer } from '../mail/mailer.js'
 import { knownAs, type Login, markKnown } from './cookies.js'
 import { LoginLog } from './login-log.js'
 import { PasswordProof } from './password-proof.js'
-import { CODE, forgetTries, LoginRateLimit, tries } from './rate-limit.js'
+import { forgetTries, LoginRateLimit, tries } from './rate-limit.js'
 import { codeStamp, newCode, seal, unseal } from './secrets.js'
 import { type SessionRow, Sessions } from './sessions.js'
 import { addressFor, newKey, stepOf } from './totp.js'
@@ -65,7 +65,7 @@ export class SecondStep {
     const key = totpNext && totpNextUntil && totpNextUntil.getTime() > Date.now() ? unseal(totpNext, session.userId) : null
     const step = key && stepOf(key, code.replace(/\s/g, ''), Date.now())
     if (!step) throw new AppError('phone-code-wrong')
-    await this.limit.succeeded(who.name, who.address)
+    await this.limit.succeeded(who.what, who.address)
     const codes = await this.prisma.$transaction(async (tx) => {
       const { count } = await tx.user.updateMany({ where: { ...this.mayChange(session), totpNext }, data: { totpKey: totpNext, totpLast: step, totpNext: null, totpNextUntil: null } })
       if (!count) throw new AppError('phone-code-wrong')
@@ -103,8 +103,8 @@ export class SecondStep {
   /** A browser they have used before counts alone, so that somebody who knows the password cannot keep them out. */
   private async count(user: { id: string; passwordHash: string | null }, { cookies, address }: Visitor) {
     const known = knownAs(cookies, user)
-    const who = { name: tries.secondStep(user.id, known), address: known ? null : address }
-    if (!(await this.limit.attempt(who.name, who.address, Date.now(), CODE))) throw new AppError('too-many-attempts')
+    const who = { what: tries.secondStep(user.id, known), address: known ? null : address }
+    if (!(await this.limit.attempt(who.what, who.address))) throw new AppError('too-many-attempts')
     return who
   }
 
@@ -114,13 +114,13 @@ export class SecondStep {
     const digits = typed.replace(/\s/g, '')
     const isApp = /^\d{6}$/.test(digits)
     if (isApp ? await this.useStep(user, digits) : await this.useRecovery(user.id, typed)) {
-      await this.limit.succeeded(who.name, who.address)
+      await this.limit.succeeded(who.what, who.address)
       if (isApp) return
       await this.log.write(user.id, 'recovery-code', visitor)
       return this.mailer.sendLater(user, 'recoveryCode', await this.prisma.recoveryCode.count({ where: { userId: user.id } }))
     }
     // Whoever gets this far had the right password.
-    if (await this.limit.isUsedUp(who.name, CODE)) this.mailer.sendLater(user, 'wrongCodes')
+    if (await this.limit.isUsedUp(who.what)) this.mailer.sendLater(user, 'wrongCodes')
     await this.log.write(user.id, 'wrong-code', visitor)
     throw new AppError('phone-code-wrong')
   }

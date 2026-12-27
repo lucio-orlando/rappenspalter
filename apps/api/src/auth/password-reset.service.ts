@@ -6,7 +6,7 @@ import { Mailer } from '../mail/mailer.js'
 import { LoginLog } from './login-log.js'
 import { hashPassword, refuseWeak } from './passwords.js'
 import { knownAs, markKnown } from './cookies.js'
-import { forgetTries, LoginRateLimit, RESET, tries } from './rate-limit.js'
+import { forgetTries, LoginRateLimit, tries } from './rate-limit.js'
 import { fingerprint, newToken } from './secrets.js'
 import type { Visitor } from './visitor.js'
 
@@ -37,7 +37,7 @@ export class PasswordResets {
     const user = await this.prisma.user.findUnique({ where: { email }, select: { id: true, email: true, language: true, passwordHash: true } })
     // Strangers who ask all the time must not keep people from their link.
     const known = user && knownAs(visitor.cookies, user)
-    if (!(await this.limit.attempt(tries.forgot(email, known), known ? null : visitor.address, Date.now(), RESET))) throw new AppError('too-many-attempts')
+    if (!(await this.limit.attempt(tries.forgot(email, known), known ? null : visitor.address))) throw new AppError('too-many-attempts')
     if (user?.passwordHash) void this.write(user, visitor).catch(() => this.logger.error('A link was not made'))
   }
   private async write(user: { id: string; email: string | null; language: string }, visitor: Visitor) {
