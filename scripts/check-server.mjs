@@ -10,7 +10,7 @@ import { portIsOpen, root } from './lib.mjs'
 const PROJECT = 'rappenspalter-check', HTTPS = 4943, HTTP = 4980, INSIDE = 4988
 const { accounts, api, ask, change, close, folder, HOST, inFolder, jar, login, must, phone, psql, rappen, setUpPhone, site, unpack } = newServer({ project: PROJECT, https: HTTPS, http: HTTP })
 // At the same time, with containers of their own.
-const others = ['check-backup.mjs', 'check-break-in.mjs', 'check-old-server.mjs'].map((file) => promisify(execFile)(process.execPath, [path.join(root, 'scripts', file)], { maxBuffer: 1e8 }).then(({ stdout }) => ({ stdout }), (error) => ({ error })))
+const others = ['check-backup.mjs', 'check-break-in.mjs', 'check-old-server.mjs', 'check-demo.mjs'].map((file) => promisify(execFile)(process.execPath, [path.join(root, 'scripts', file)], { maxBuffer: 1e8 }).then(({ stdout }) => ({ stdout }), (error) => ({ error })))
 try {
   await step('setup makes safe settings, once', () => {
     unpack()

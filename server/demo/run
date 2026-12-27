@@ -1,0 +1,55 @@
+#!/bin/sh
+# The demo for everybody. See docs/demo.md.
+#   ./server/demo/run start demo.example.ch    the first time. Later without the name, also after an update
+#   ./server/demo/run stop
+#   ./server/demo/run delete                   everything the demo has: database, certificate and settings
+set -eu
+cd "$(dirname "$0")"
+fail() { printf '%s\n' "$@" >&2; exit 1; }
+random() { openssl rand -hex 24; }
+setting() { sed -n "s/^$1=//p" .env | tail -1; }
+compose() {
+  [ -f .env ] || fail "First: ./server/demo/run start demo.example.ch"
+  if [ "$(setting BEHIND_PROXY)" = yes ]; then docker compose --env-file .env -f compose.yaml -f ../compose.behind-proxy.yaml "$@"
+  else docker compose --env-file .env -f compose.yaml "$@"; fi
+}
+settings() {
+  [ -n "$1" ] || fail "Which address will the demo have? For example: ./server/demo/run start demo.example.ch"
+  case $1 in *[!A-Za-z0-9.:-]*) fail "Only the name, without https:// and without a path." ;; esac
+  umask 077
+  cat > .env <<SETTINGS
+DEMO_URL=https://$1
+# "yes" when another proxy on this server already does https. It then sends everything to 127.0.0.1:APP_PORT.
+BEHIND_PROXY=no
+APP_PORT=8081
+SESSION_SECRET=$(random)
+DB_OWNER_PASSWORD=$(random)
+DB_MIGRATE_PASSWORD=$(random)
+DB_APP_PASSWORD=$(random)
+DB_BACKUP_PASSWORD=$(random)
+SETTINGS
+}
+# The same small roles as on a real server. The passwords go through a pipe, so that no list of programs shows them.
+roles() {
+  {
+    for name in owner migrate app backup; do
+      printf "\\\\set %s '%s'\n" "$name" "$(setting "DB_$(printf %s "$name" | tr a-z A-Z)_PASSWORD")"
+    done
+    cat ../db/roles.sql
+  } | compose exec -T db psql -v ON_ERROR_STOP=1 -q -U rappen -d rappenspalter > /dev/null
+}
+
+case ${1:-} in
+  settings) [ ! -e .env ] || fail "server/demo/.env exists already."; settings "${2:-}" ;;
+  start)
+    [ -e .env ] || settings "${2:-}"
+    compose build
+    compose up -d --wait db
+    roles
+    compose up -d --wait --remove-orphans api web
+    printf '%s\n' "The demo runs: $(setting DEMO_URL)" ;;
+  stop) compose stop ;;
+  logs) compose logs --tail 200 ;;
+  delete) compose down -v --remove-orphans; rm .env ;;
+  *) sed -n '2,5s/^# *//p' "$0"; exit 1 ;;
+esac

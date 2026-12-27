@@ -1,0 +1,87 @@
+# The demo for everybody, with invented people only. Use ./server/demo/run, and read docs/demo.md first.
+# It shares images and rules with ../compose.yaml, and nothing else: its own network, database and secrets.
+name: ${PROJECT:-rappenspalter-demo}
+
+x-safe: &safe
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  pids_limit: 200
+  logging: { driver: local, options: { max-size: 10m, max-file: "3" } }
+
+services:
+  db:
+    <<: *safe
+    build: { context: ../.., dockerfile: server/Dockerfile, target: db }
+    mem_limit: 512m
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    environment:
+      POSTGRES_USER: rappen
+      POSTGRES_PASSWORD: ${DB_OWNER_PASSWORD:?use ./server/demo/run}
+      POSTGRES_DB: rappenspalter
+    volumes: ["db:/var/lib/postgresql"]
+    networks: [inside]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U rappen -d rappenspalter"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  migrate:
+    <<: *safe
+    restart: "no"
+    mem_limit: 1g
+    build: { context: ../.., dockerfile: server/Dockerfile, target: build }
+    working_dir: /app/apps/api
+    command: ["node_modules/.bin/prisma", "migrate", "deploy"]
+    environment:
+      DATABASE_URL: postgresql://rappen_migrate:${DB_MIGRATE_PASSWORD}@db:5432/rappenspalter
+    networks: [inside]
+    depends_on: { db: { condition: service_healthy } }
+
+  api:
+    <<: *safe
+    build: { context: ../.., dockerfile: server/Dockerfile, target: api }
+    read_only: true
+    tmpfs: [/tmp]
+    mem_limit: 768m
+    environment:
+      LISTEN: 0.0.0.0
+      PORT: 4711
+      DATABASE_URL: postgresql://rappen_app:${DB_APP_PASSWORD}@db:5432/rappenspalter
+      # Together with a PUBLIC_URL the app refuses to start.
+      DEMO_MODE: "true"
+      DEMO_URL: ${DEMO_URL:?use ./server/demo/run}
+      SESSION_SECRET: ${SESSION_SECRET:?use ./server/demo/run}
+      TZ: ${TZ:-Europe/Zurich}
+    networks: [inside, outside]
+    depends_on: { migrate: { condition: service_completed_successfully } }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4711/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+
+  web:
+    <<: *safe
+    build: { context: ../.., dockerfile: server/Dockerfile, target: web }
+    read_only: true
+    mem_limit: 256m
+    cap_add: [NET_BIND_SERVICE]
+    environment:
+      SITE: ${DEMO_URL}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:${HTTPS_PORT:-443}"
+    volumes: ["caddy:/data", "caddy-config:/config"]
+    networks: [outside]
+    depends_on: { api: { condition: service_healthy } }
+
+networks:
+  inside: { internal: true }
+  outside:
+    enable_ipv6: ${IPV6:-true}
+volumes:
+  db:
+  caddy:
+  caddy-config:
