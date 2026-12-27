@@ -123,6 +123,9 @@ test('one answer for all rows of a shop, and another one for a single row', asyn
     await inspect(lea, `review with a row that goes elsewhere, at ${width}`)
   }
   await lea.getByRole('button', { name: 'All categories' }).click()
+  // When a subcategory is proposed, the picker opens where that one is. Which shop comes first depends on the day.
+  const back = lea.getByRole('dialog').getByRole('button', { name: 'Back to all categories' })
+  if (await back.isVisible()) await back.click()
   await mainOption(lea.getByRole('dialog'), 'Travel').click()
   await lea.getByRole('dialog').getByRole('option').first().click()
   const sent = lea.waitForRequest('**/api/transactions/category')
@@ -286,7 +289,10 @@ for (const [width, height] of [[390, 844], [360, 740]] as const) {
       return [box.y >= 0, box.y + box.height <= bar.y - 12]
     }
     expect(await clear(more)).toEqual([true, true])
+    // With many rows above them, some choices are half behind the bar until somebody scrolls.
+    await lea.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
     await inspect(lea, 'review on a phone, folded')
+    await lea.evaluate(() => window.scrollTo(0, 0))
     await more.click()
     const parts = lea.getByRole('group', { name: 'More exactly, if you like' })
     await expect(parts.getByRole('button')).toHaveCount(13)
