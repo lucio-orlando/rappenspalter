@@ -67,20 +67,23 @@ restore() {
   tmp=$(mktemp -d)
   trap 'rm -rf "$tmp"' EXIT
   trap 'exit 1' INT TERM
-  case $file in
-    *.age)
-      [ -s "$key" ] || fail "The key is missing: ./server/rappen restore $file path/to/backup-key.txt"
-      compose run --rm --no-deps -T -v "$(real "$key"):/key:ro" -u 0:0 --cap-add DAC_READ_SEARCH backup open /key < "$file" > "$tmp/dump" || fail "This key does not open this file. Nothing was changed." ;;
-    *) cp "$file" "$tmp/dump" ;;
-  esac
+  # It goes straight into the database, so that no file on this server ever holds it opened.
+  read_backup() {
+    case $file in
+      *.age) compose run --rm --no-deps -T -v "$(real "$key"):/key:ro" -u 0:0 --cap-add DAC_READ_SEARCH backup open /key < "$file" ;;
+      *) cat "$file" ;;
+    esac || : > "$tmp/failed"
+  }
+  case $file in *.age) [ -s "$key" ] || fail "The key is missing: ./server/rappen restore $file path/to/backup-key.txt" ;; esac
   compose up -d --wait db
   stamp=$(date +%Y%m%d%H%M%S)
   say "Reading the backup …"
   # Into a new database first. The one in use stays as it is until everything is there.
   printf 'create database "restore_%s";\n' "$stamp" | sql postgres
-  if ! compose exec -T db pg_restore --exit-on-error --no-owner --no-privileges -U rappen -d "restore_$stamp" < "$tmp/dump"; then
+  read_backup | compose exec -T db pg_restore --exit-on-error --no-owner --no-privileges -U rappen -d "restore_$stamp" || : > "$tmp/failed"
+  if [ -e "$tmp/failed" ]; then
     printf 'drop database "restore_%s";\n' "$stamp" | sql postgres
-    fail "The backup could not be read. Nothing was changed."
+    fail "The backup could not be read, or this key does not open it. Nothing was changed."
   fi
   compose exec -T db grants "restore_$stamp" >/dev/null
   # Old logins and links must not come back to life.
@@ -94,27 +97,50 @@ restore() {
   if ! printf '%s\n' \
     "select pg_terminate_backend(pid) from pg_stat_activity where datname in ('rappenspalter', 'restore_$stamp') and pid <> pg_backend_pid();" \
     "begin;" "alter database rappenspalter rename to \"before_$stamp\";" "alter database \"restore_$stamp\" rename to rappenspalter;" "commit;" | sql postgres >/dev/null; then
-    start
+    up
     fail "The backup could not be put in place. Nothing was changed, and the app runs as before."
   fi
-  start
+  up
   say "" "Restored. What was there before is kept as the database before_$stamp." "When all is well, delete it: ./server/rappen forget-before"
   case $file in *.age) say "Now take the key away from this server again: rm $key" ;; esac
 }
 real() { (cd "$(dirname "$1")" && printf '%s/%s' "$(pwd)" "$(basename "$1")"); }
-start() { compose up -d --build --wait --remove-orphans; say "Running: $(setting PUBLIC_URL)"; }
+up() { compose up -d --build --wait --remove-orphans; say "Running: $(setting PUBLIC_URL)"; }
+ask_db() { compose exec -T db psql -v ON_ERROR_STOP=1 -U rappen -d rappenspalter -Atc "$1" < /dev/null; }
+backup_now() { compose run --rm --no-deps -T backup once < /dev/null; }
+
+# Before a new version changes the database. $1: always, or waiting (only when it has changes to make). $2: maybe --without-backup
+backup_first() {
+  case ${2:-} in '') ;; --without-backup) return 0 ;; *) fail "Unknown: $2" ;; esac
+  # The database as it is, not yet the new image.
+  compose up -d --wait --no-recreate db || fail "The database does not start. Nothing was changed."
+  filled=$(ask_db "select to_regclass('public.\"_prisma_migrations\"') is not null") || fail "The database does not answer. Nothing was changed."
+  [ "$filled" = t ] || return 0
+  if [ "$1" = waiting ]; then
+    done=$(ask_db 'select migration_name from "_prisma_migrations" where finished_at is not null and rolled_back_at is null') || fail "The database does not answer. Nothing was changed."
+    new=$(compose run --rm --no-deps -T migrate ls prisma/migrations < /dev/null) || fail "The new version cannot be read. Nothing was changed."
+    waiting=no
+    for name in $new; do
+      case $name in *.toml) continue ;; esac
+      printf '%s\n' "$done" | grep -qxF "$name" || waiting=yes
+    done
+    [ "$waiting" = yes ] || return 0
+  fi
+  say "A backup first …"
+  backup_now || fail "No backup could be made. Nothing was changed. ./server/rappen logs backup may say why. To go on without one: ./server/rappen $command --without-backup"
+}
 
 command=${1:-}
 [ $# -eq 0 ] || shift
 # Paths are meant from where the command was typed.
 case $command in
   setup) setup "$@" ;;
-  start) start ;;
-  update) compose build --pull && start ;;
+  start) compose build && backup_first waiting "$@" && up ;;
+  update) compose build --pull && backup_first always "$@" && up ;;
   stop) compose stop ;;
   status) compose ps ;;
   logs) compose logs --tail 200 "$@" ;;
-  backup) compose run --rm --no-deps -T backup once ;;
+  backup) backup_now ;;
   restore) from=${OLDPWD:-.}; f=${1:-} k=${2:-}; case $f in /* | '') ;; *) f=$from/$f ;; esac; case $k in /* | '') ;; *) k=$from/$k ;; esac; restore "$f" "$k" ;;
   forget-before)
     # Asked first, on its own: a failure in the middle of a pipe would go unnoticed.
@@ -128,13 +154,14 @@ case $command in
     say "" "A backup is made first. Type yes to go on, anything else to stop:"
     read -r answer || answer=
     [ "$answer" = yes ] || fail "Nothing was changed."
-    compose run --rm --no-deps -T backup once < /dev/null || fail "Without a backup nothing is deleted. Nothing was changed."
+    backup_now || fail "Without a backup nothing is deleted. Nothing was changed."
     compose exec -T api node dist/auth/cli.js empty-place "$1" --yes < /dev/null ;;
   *) cat <<'HELP'
 ./server/rappen …
   setup NAME                   makes the settings, for example: setup money.example.ch
-  start                        builds and starts everything
-  update                       the same, with the newest images for the database, https and Node.js
+  start                        builds and starts everything, with a backup first when the database will change
+  update                       makes a backup, then puts the version in this folder in place
+                               (--without-backup, for both, when there is no other way)
   stop, status, logs           what they say
   backup                       makes a backup now (one is made every day)
   restore FILE [KEY]           puts a backup in place, and keeps what was there before

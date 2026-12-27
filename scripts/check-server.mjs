@@ -1,12 +1,13 @@
 // pnpm check:server: puts the server package together in a folder of its own, with Docker, and treats it like the internet would.
 // Invented data only. Everything it starts has the project name below, and is removed at the end.
 import assert from 'node:assert/strict'
-import { execFileSync, spawn, spawnSync } from 'node:child_process'
-import { appendFileSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { execFile, execFileSync, spawn, spawnSync } from 'node:child_process'
+import { appendFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import http from 'node:http'
 import https from 'node:https'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { promisify } from 'node:util'
 import { portIsOpen, root } from './lib.mjs'
 
 const PROJECT = 'rappenspalter-check', HTTPS = 4943, HTTP = 4980, INSIDE = 4988
@@ -66,6 +67,9 @@ const login = async (more) => {
 const accounts = async () => (await api('GET', '/accounts')).json().map((a) => a.name).sort()
 const psql = (query, role = 'rappen') => spawnSync('docker', ['exec', `${PROJECT}-db-1`, 'psql', '-U', role, '-d', 'rappenspalter', '-Atc', query], { encoding: 'utf8' })
 
+const change = (from, to) => writeFileSync(inFolder('.env'), readFileSync(inFolder('.env'), 'utf8').replace(from, to), { mode: 0o600 })
+// The backup script alone, at the same time. It has containers of its own.
+const backupScript = promisify(execFile)(process.execPath, [path.join(root, 'scripts/check-backup.mjs')]).then(({ stdout }) => ({ stdout }), (error) => ({ error }))
 try {
   assert.equal(docker('ps', '-aq', '--filter', `label=com.docker.compose.project=${PROJECT}`), '', 'something from an earlier check is still there')
   execFileSync('sh', ['-c', `git archive HEAD | tar x -C "${folder}"`], { cwd: root })
@@ -166,6 +170,45 @@ try {
     assert.equal(psql("select count(*) from pg_database where datname like 'before%'").stdout.trim(), '0')
   })
 
+  await step('a new version makes a backup before it changes anything, and stops without one', async () => {
+    const api1 = () => docker('inspect', '-f', '{{.Id}}', `${PROJECT}-api-1`)
+    const running = api1(), [good] = /^BACKUP_TO=.*$/m.exec(readFileSync(inFolder('.env'), 'utf8'))
+    // The new version has a migration.
+    const added = 'apps/api/prisma/migrations/29990101000000_check'
+    mkdirSync(path.join(folder, added))
+    writeFileSync(path.join(folder, added, 'migration.sql'), 'create table "CheckOnly" (id int);')
+    const isThere = () => psql(`select to_regclass('public."CheckOnly"') is not null`).stdout.trim()
+    change(good, 'BACKUP_TO=age1wrong')
+    for (const command of ['update', 'start']) {
+      const stopped = rappen(command)
+      assert.deepEqual([command, stopped.ok, /Nothing was changed/.test(stopped.out), isThere(), api1() === running], [command, false, true, 'f', true])
+    }
+    change('BACKUP_TO=age1wrong', good)
+    assert.match(must('start'), /A backup first[^]*Backup: rappenspalter-/)
+    assert.equal(isThere(), 't')
+    // Nothing is waiting now.
+    assert.doesNotMatch(must('start'), /A backup first/)
+    assert.match(must('update'), /A backup first[^]*Backup: rappenspalter-/)
+    change(good, 'BACKUP_TO=age1wrong')
+    assert.doesNotMatch(must('update', '--without-backup'), /A backup first/)
+    change('BACKUP_TO=age1wrong', good)
+    must('start')
+    psql('drop table "CheckOnly"')
+  })
+
+  await step('an opened backup never lies on the disk', () => {
+    const script = readFileSync(inFolder('rappen'), 'utf8') + readFileSync(inFolder('backup.sh'), 'utf8')
+    assert.doesNotMatch(script, />\s*"?\$tmp\/dump/)
+  })
+
+  await step('the app knows when the last good backup was made', async () => {
+    must('backup')
+    const { backup } = (await api('GET', '/auth/me')).json()
+    assert.deepEqual([backup.late, Date.now() - Date.parse(backup.at) < 60_000], [false, true])
+    // And it cannot reach the files.
+    assert.doesNotMatch(docker('inspect', '-f', '{{json .Mounts}}', `${PROJECT}-api-1`), /backups/)
+  })
+
   await step('the commands for a lost password and a lost phone work', async () => {
     const [, token] = /https:\/\/money\.localhost:4943\/reset#([\w-]+)/.exec(must('reset-link', 'anna@example.com'))
     assert.equal((await api('POST', '/auth/reset', { token, password: `${PASSWORD}!` })).status, 204)
@@ -199,6 +242,9 @@ try {
     assert.equal((await through('POST', '/auth/code', { code: await phone() }, '6.6.6.6, 203.0.113.9')).status, 204)
     assert.equal((await through('GET', '/auth/safety', undefined, '203.0.113.9')).json().sessions[0].address, '203.0.113.9')
   })
+  const { stdout, error } = await backupScript
+  if (error) throw error
+  process.stdout.write(stdout)
   console.log('\n  The server package works.\n')
 } catch (error) {
   console.error(`\n  FAILED: ${error.message}\n`)
@@ -206,6 +252,7 @@ try {
   if (process.env.RAPPEN_KEEP) throw error
   console.error(rappen('logs').out.slice(-3000))
 } finally {
+  await backupScript
   spawnSync('docker', ['compose', '-p', PROJECT, 'down', '-v', '--rmi', 'local', '--remove-orphans'], { cwd: inFolder(), stdio: 'ignore' })
   rmSync(folder, { recursive: true, force: true })
 }
