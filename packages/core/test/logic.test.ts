@@ -15,7 +15,7 @@ const paid = (dates: string[], amounts: number[] | number, merchant = 'M', categ
   dates.map((d, i) => row(d, -(Array.isArray(amounts) ? amounts[i]! : amounts), merchant, category))
 
 describe('reserve', () => {
-  it('gives CHF 390 a month and a CHF 420 start for the example in the brief', () => {
+  it('gives CHF 390 a month and a CHF 420 start for the example of a year', () => {
     const due = Array<number>(12).fill(0)
     due[1] = 120000; due[5] = 60000; due[11] = 288000
     expect(reserveFor(due)).toEqual({ monthly: 39000, startBalance: 42000 })

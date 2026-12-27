@@ -1,82 +1,58 @@
 # Rappenspalter
 
-Ten minutes a month, and you know what to change. A private web app for two people who share a household: import your bank files, sort what is new, and agree on one thing to change.
+[![Check](https://github.com/lucio-orlando/rappenspalter/actions/workflows/check.yml/badge.svg)](https://github.com/lucio-orlando/rappenspalter/actions/workflows/check.yml)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-2f6b4f)](LICENSE)
 
-It runs on your own computer, or [on your own server](docs/server.md). There is no bank connection, no account anywhere, and nothing is sent out. Only a server sends mail, about your login and never about money.
+**Ten minutes a month, and you know what to change.** A private web app for two people who share a household. You import your bank files, sort what is new, and agree on one thing to change.
 
-## Install
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screens/overview-dark.png">
+  <img alt="The month: what was kept, where the money went, and what changed" src="docs/screens/overview.png">
+</picture>
+
+It runs on your own computer or your own server. There is no bank connection and no account anywhere, and your data goes to nobody. The name is Swiss German for somebody who splits every cent.
+
+<!-- When the demo is online: **[Try the live demo](https://demo.example.ch)**: two invented people, and a copy that is yours alone. -->
+
+## What it does
+
+| | |
+|---|---|
+| <img alt="Review: one question per shop" src="docs/screens/review.png"> | **Sorts itself.** It reads camt.053 and CSV files, recognises Swiss shops, and asks once about the rest. It finds transfers between your accounts, card bills, and charges that came twice. |
+| <img alt="Trends: twelve months at a glance" src="docs/screens/trends.png"> | **Shows what changed.** Month, trends, year, regular bills, and a forecast. Small changes count as noise and stay out of the way. |
+| <img alt="Check-in: was it worth it?" src="docs/screens/check-in.png"> | **Leads to a decision.** Once a month both say what was worth it, without seeing the other's answer first. Then you try one change for three months, and the app shows what it saved. |
+
+Each of you can keep a purchase private, for example a present. The other sees the total of the month, once it is closed, and nothing that gives the purchase away.
+
+<img alt="On a phone" src="docs/screens/phone.png" width="260">
+
+## What is interesting inside
+
+- **Sharing totals without leaking what is hidden.** Leaving out a row is easy. The card bill, the search, a learned rule and the error message give it away too. [How it works](docs/architecture.md#1-sharing-totals-without-giving-away-what-is-hidden)
+- **Importing the same file twice.** Overlapping files, reused bank references, and two identical coffees that are both real. [How it works](docs/architecture.md#2-the-same-file-twice-and-no-booking-twice)
+- **A login that survives a stolen password.** Sessions that can be ended one by one, a required second step, and limits that slow strangers down without locking the owner out. [How it works](docs/architecture.md#3-a-login-that-survives-a-stolen-password)
+- **Tests that look for gaps by themselves.** A new route that changes something fails the tests until somebody writes down who may use it. The server package is put together in Docker, updated from an old version, broken into and restored.
+
+TypeScript throughout: React, NestJS, Prisma, PostgreSQL. Vitest and Playwright. Docker Compose and Caddy on a server.
+
+**Read on:** [Architecture](docs/architecture.md) · [Decisions, and what they cost](docs/decisions/README.md) · [Threat model](docs/threat-model.md) · [Audit](docs/audit.md)
+
+## Try it
 
 You need [Node.js](https://nodejs.org) 22.12 or newer. The database comes along by itself.
 
 ```
 corepack enable pnpm
 pnpm install
-pnpm start
+pnpm demo
 ```
 
-Then open http://rappenspalter.localhost:4700. The first time, it leads you through the setup, step by step:
+Then open http://rappenspalter.localhost:4710 and look around as Lea or Marco, two invented people with 14 months of invented money.
 
-1. **You:** name, email, and a password
-2. **Partner:** their name. They join later with a code and choose their own password.
-3. **Accounts:** which ones you want to import, and whose they are
-4. **Settings:** what your partner can see, light or dark
-5. **First file:** where to find it in your e-banking, and the import itself
-6. **Salary:** what you earn and what a usual month costs, for the forecast
-7. **Ready:** the code for your partner, and how a month works
+For your own household it is `pnpm start`, and a setup leads you through the rest. [Using it](docs/using.md) has the details, [On your own server](docs/server.md) the way to the internet, and [A demo for everybody](docs/demo.md) a public demo.
 
-Everything but the first two can wait, and the setup goes on where you left it. You can open it again under Household.
+## State
 
-Stop with Ctrl+C, start again with `pnpm start`. If the address is taken, the next free one is shown.
+Made for one household. It knows Swiss banks and shops best, counts in Swiss francs only, and is for exactly two people. It has not been checked by an outside security company, and the [threat model](docs/threat-model.md) says where its protection ends.
 
-## A new version
-
-1. Stop the app with Ctrl+C, and make a backup (see below).
-2. Get the new files into this folder, then run `pnpm install` and `pnpm start`.
-
-Your data stays. `pnpm start` builds the app and brings the database up to date by itself.
-
-The app knows many more shops now. For bookings from before, open Review or Categories once: if a line says that rows can go to a better place, choose "See where" and then "Sort them". What you chose or taught yourselves stays, and there is an Undo.
-
-## What it does
-
-- **Month:** what you kept, where it went, and what changed.
-- **Import and Review:** files from the bank, most shops sorted by themselves, the rest asked once per shop. A single row can get another category, and rows can get tags.
-- **Check-in:** what was worth it, and one goal for next month.
-- **Trends** (under Spending): what came in and went out over 6, 12 or 24 months, each category with what changed, down to subcategories and shops. Point at any graph, or tap it, for the numbers of a month.
-- **Tags** (under Spending): what a holiday cost in all, across categories, also tagged afterwards.
-- **Limits** (on Month): a monthly amount for flexible costs, mentioned only when it gets tight.
-- **Goals** (under Ahead): what to put aside each month for something, and whether the forecast has room for it.
-- **Between you** (under Spending): who paid what for both, half each or by salary, and who owes whom.
-- **Year in review** (from Month): what you kept, what changed, and what was worth it.
-- **Savings and Bills:** ideas to try for three months, and what to put aside for yearly bills.
-- **Forecast and What if** (under Ahead): the next 12 months, and what a change would do to them.
-
-## Just looking around
-
-`pnpm demo` opens a second, separate copy with two invented people and 14 months of invented money.
-
-## Good to know
-
-- **English, German, Italian, Spanish or French:** each person picks a language under Household, and it follows the account. What you write yourselves (your own categories, goals, account names) stays as you wrote it.
-- **Categories are yours to change,** under Household. There are 29 with 182 subcategories from the start, such as Travel: Hotel, in five languages. Add your own, rename them, or hide what you never need. Money for an ETF or pillar 3a goes to "Invested": it is not spent, so it stays part of what you kept.
-- **Without activity you are logged out after 15 minutes.** "Stay logged in" on the login page keeps you in for 14 days. Only use it if nobody else uses the computer.
-- **Use your own account on the computer.** The database has its own random password, but whoever can open your files can read `.data/`, and with it everything in the app, hidden rows too.
-- **The address is `rappenspalter.localhost`,** so that other apps on this computer never get your login. `localhost` leads there. Should an older Safari not find it, use Chrome, Edge or Firefox.
-- **A forgotten password:** `pnpm reset-password you@example.ch` on this computer prints a link for a new one, while the app runs. A server sends the link by mail.
-- **Login and security** (in the menu) shows where you are logged in and what happened. There you can also add your phone as a second key. On a server that is required.
-- **After the update of 24 December everybody logs in once more,** and a code for your partner that was not used yet has to be made again.
-- **Your data is in `.data/` in this folder** (or in Docker, if Docker was running at the first start). It is not encrypted, so use an encrypted disk.
-- **Backup without Docker:** stop the app, run `pnpm db:stop`, and copy the whole folder `.data`. The database does not open without the file `db-password` in it.
-- **`pnpm start` is meant for one computer.** For the internet there is a package of its own: [docs/server.md](docs/server.md).
-
-| Command | What it does |
-|---|---|
-| `pnpm start` | Your own household |
-| `pnpm demo`, `pnpm demo:reset` | The demo, and the demo from the beginning |
-| `pnpm reset-password EMAIL` | A link for a new password |
-| `pnpm move-out` | Your household in one file, to take it to a server |
-| `pnpm db:stop` | Stops the database |
-| `pnpm clean` | Deletes demo and test data. Your household stays. |
-| `pnpm clean --everything` | Deletes everything, your household too |
-| `pnpm check` | All tests |
-| `pnpm check:server` | Puts the server package together with Docker and tests it |
+[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md) · [MIT licence](LICENSE)

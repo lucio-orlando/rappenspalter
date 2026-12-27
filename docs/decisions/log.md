@@ -1,6 +1,6 @@
-# Decisions
+# Log of decisions
 
-One line each: what, then why. The newest ideas are at the end of each block.
+One line each: what, then why, in the order they were made. Some were replaced later, and say so. The ten that matter most are explained in [their own files](README.md).
 
 ## Stack
 - **TypeScript 6, not 7.** typescript-eslint does not support 7 yet, and linting matters more here than compile speed.
@@ -17,7 +17,7 @@ One line each: what, then why. The newest ideas are at the end of each block.
 - **A shop the app surely knows by name is never matched as a transfer.** Otherwise a CHF 50 refund could pair up with a CHF 50 gift. Banks, brokers, pension funds, cash and pay can be: the other side may be an account that is imported here. Words such as Miete or Ferien do not count, because people write them on their own transfers.
 - **Two payments with varying amounts are not proposed as a bill in flexible categories.** Two visits to Ikea half a year apart are not a contract.
 - **Small changes are noise.** "What changed" starts at CHF 40, a category suggestion at CHF 50 above usual.
-- **Income has its own category kind**, next to the brief's fixed and flexible, so that salaries need no special case.
+- **Income has its own category kind**, next to fixed and flexible, so that salaries need no special case.
 - **An excluded month extends the experiment by one month**, so a run always has three real ones.
 
 ## Privacy
@@ -25,7 +25,7 @@ One line each: what, then why. The newest ideas are at the end of each block.
 - **Transfers cannot be hidden and only shared rows are matched as transfers.** Otherwise the visible half would give away the hidden one.
 - **The partner's own card bills are not shown.** Bill minus visible purchases would reveal the hidden sum.
 - **The partner's accounts are not listed** in the household screen, and their imports neither.
-- **The private total appears when both have finished rating.** That moment is what "closed" means in the brief.
+- **The private total appears when both have finished rating.** That moment is what "closed" means.
 - **Household numbers come from shared rows plus closed private totals.** Both people always see the same number.
 
 ## Check-in and savings
@@ -75,7 +75,6 @@ Ranked by money or time saved in a year against the effort, and by how well they
 - **The date belongs to a bank reference.** Banks use the same reference every month for standing orders and QR bills.
 - **Years outside 1970 to 2099 are errors.** One mistyped year would stretch every overview.
 - **Text is never cut.** Long names wrap, and a long amount gets smaller, so there is nothing to hover over on a phone.
-- **`docs/screens` holds five sizes in light and dark.** Large, but it is the record of what was looked at.
 
 ## Setup (23 December 2026)
 - **`pnpm start` is your own household, `pnpm demo` stays the demo.** Two databases, two addresses, two logins. Real and invented money never meet.
@@ -212,7 +211,7 @@ Ranked by money or time saved in a year against the effort, and by how well they
 - **What somebody taught always wins over the list.**
 - **The direction counts.** Money back from a shop lowers its category, it is no income.
 - **Shops that have closed stay in the list,** because old files still name them.
-- **The lists come mostly from general knowledge,** checked on the web where possible, and from few real statements. The texts in the tests are invented, so the numbers in `PROGRESS.md` say little about a certain bank.
+- **The lists come mostly from general knowledge,** checked on the web where possible, and from few real statements. The texts in the tests are invented, so they say little about a certain bank.
 - **`packages/core/src/booking-key.ts` is frozen, mistakes included.** Its key recognises a row that was imported before. Any other result would bring old rows a second time with the next overlapping file. So it has its own copy of the old words and shares no code with the new list.
 - **A shop the household already has keeps its name,** because rules, bills and history hang on it. New names are for new shops.
 - **Known price: a shop is written the way it came first.** If the partner has a hidden row from "Goldschmied Weber", an invented file with "Goldschmied-Weber" would show the other spelling. That needs a guess of the exact shop and a forged file. Building names from the key would cost every shop its accents and signs.
@@ -265,7 +264,7 @@ Ranked by money or time saved in a year against the effort, and by how well they
 - **Not in this step:** passkeys, and rules in PostgreSQL itself between the two people. `LedgerReader` stays that wall.
 
 ## Four reviews (24 December 2026)
-Security, bugs, clean code, and how it is to use. Each by a reviewer who had not written the code.
+Security, bugs, clean code, and how it is to use, each looked at separately.
 - **A card bill of the partner is hidden together with its card.** Before, the row of a shared account could tell that a private card exists. Known price: until the file of the card is imported, the app cannot know, and the bill is visible as spending.
 - **"It pays a credit card" is a button now,** only on own rows. The app cannot recognise every bill, and one it misses counts every purchase twice.
 - **Another login loads the page anew,** in every window of the browser. Clearing by hand would forget one thing one day.
@@ -302,7 +301,7 @@ From a comparison with another app. Each point was reproduced first, then fixed.
 - **The secret of a long login is not renewed while it runs.** It would catch a copied cookie when the old one is used again. But a browser that crashes, or a computer that is restored, comes back with an old cookie that it once had, and that looks exactly like a thief. Its owner would be logged out by accident, with a false alarm. So the copy is noticed by browser and address, and it ends after 14 days at the latest.
 - **Every route that changes something needs a test for strangers and for the partner, or a written reason.** The list of routes comes from the router, so a new one cannot be forgotten.
 - **Images are named by their content.** `update` alone brings no security updates any more; they come as pull requests. The price is that somebody has to merge them.
-- **The workflow uses only two actions, both from GitHub and both pinned.** pnpm is installed with npm, as in the Dockerfile.
+- **The workflows use only actions from GitHub, all pinned.** pnpm is installed with npm, as in the Dockerfile.
 - **Passwords cost 64 MB and three passes.** Measured in a container with half a processor: 0.12 seconds for one, 0.6 for three at once. Three run at once, twenty wait, and the rest are told to come back later. Without that limit, many logins at once would use up the memory of the api.
 - **Every check takes both strengths,** the old and the new, whoever it is about. Otherwise the time would tell who has an account, and whose password is still stored the old way.
 - **Hashing a password anew does not make browsers unknown.** Marks belong to a fingerprint of its first hash (`passwordMark`), which stays until somebody chooses another password. Only a fingerprint: with the old hash still in the database, the stronger one next to it would be for nothing. The browser that logs in keeps its mark; each other browser from before counts as new once, which means one mail.
@@ -321,3 +320,10 @@ From a comparison with another app. Each point was reproduced first, then fixed.
 - **One line for each thing, and it says how it is now.** Accounts and "Who sees what" open in their place, the rest leads to its page.
 - **"Login and security" follows three questions:** how you log in, where you are logged in, what happened. This browser is the first in the list, so that the others can be compared with it.
 - **A backup that is late comes first on that page,** because the notice on every other page leads there. Otherwise backups are last.
+
+## Ready to be read by others (27 December 2026)
+- **A few pictures in the repository, not every screen at every size.** `pnpm screens` still makes them all, into `.data/screens`, to look at.
+- **The open demo asks people not to import their own files, and does not forbid it.** The import is half of the app. What they import is gone after a day.
+- **Demo households are told apart by the address of their people,** which holds the id of the household. No extra column for something that no real household ever needs.
+- **Coverage is a command, not a gate.** A number that must be reached leads to tests for the number. `@vitest/coverage-v8` is new for it: it comes from the makers of Vitest and is used in development only.
+- **CodeQL runs on every push.** The one extra right it needs is to write its findings on the Security page.

@@ -1,5 +1,7 @@
 # Audit
 
+What was found by looking for it, and what became of it. Paths are those of that day.
+
 Written on 23 December 2026 before any change, from reading all code, running the demo, and probing the api with throwaway tests. "Seen" means it was reproduced; "read" means it follows from the code.
 
 Status is updated as findings are fixed. Severity: **critical** (data exposed or lost for sure), **high** (wrong money, or an easy attack), **medium** (wrong in a plausible situation), **low** (rough edge).
@@ -97,7 +99,7 @@ Read as a stranger would, from the first commit of the day to the last.
 | R3 | Low | `zod.pipe.ts` | A request with 300’000 nested brackets gave a 500: my check for unstorable text also walked through fields that nobody reads. Seen | fixed |
 | R4 | Low | `toast.tsx`, `check-in.tsx` | "Undo" in a message was 40 px wide; the finished check-in jumped while loading. Found by the new checks | fixed |
 
-An independent reviewer then read the same changes. Six more findings, no critical or high one:
+A second, separate review of the same changes found six more, none critical or high:
 
 | # | Severity | Where | What, and how to reproduce | Status |
 |---|---|---|---|---|
@@ -123,7 +125,7 @@ Found after the setup was built. Until then there was only invented data. All si
 
 ## An attack before it goes public
 
-On 27 December 2026 somebody who had not written the code attacked the finished branch as a stranger, with a stolen session, with a known password, and as a curious partner. Afterwards they tried the fixes too. The real containers and a real network were not part of it.
+On 27 December 2026 the finished branch was attacked on purpose: as a stranger, with a stolen session, with a known password, and as a curious partner. Afterwards the fixes were attacked too. The real containers and a real network were not part of it.
 
 | # | Severity | What | Status |
 |---|---|---|---|
@@ -138,6 +140,6 @@ On 27 December 2026 somebody who had not written the code attacked the finished 
 | P9 | Low | A restore that failed late left the app closed without saying so, and brought invitations back. Seen | fixed |
 | P10 | Low | The log of the server, and very slightly the time, showed who has an account. Seen | fixed. The rest of the time difference was about 0.01 ms on one computer |
 | P11 | Low | Some commands could bring a new version without a backup first, or report success with a file missing. Read and seen | fixed |
-| P12 | Low | Somebody can test whether an account number they already know is private in the app. Seen | accepted, see `DECISIONS.md` |
+| P12 | Low | Somebody can test whether an account number they already know is private in the app. Seen | accepted, see the [log](decisions/log.md) |
 
 No hidden row, shop or amount reached the partner in any reading route, filter or export, and no answer told a hidden row from one that does not exist.
