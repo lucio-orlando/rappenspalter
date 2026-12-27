@@ -32,6 +32,8 @@ export interface MeDto {
   /** After this long without activity the session ends. Null for those who asked to stay logged in. */
   idleMinutes: number | null
   secondStep: boolean
+  /** The recovery codes stop working soon, or have stopped: the server has a new secret. */
+  oldCodes: boolean
   server: boolean
   /** The last good backup of a server, null on the own computer. */
   backup: { at: string | null; late: boolean } | null

@@ -28,6 +28,8 @@ export function problemsWithSettings(): string[] {
   const url = parsed(read('PUBLIC_URL'))
   if (url?.protocol !== 'https:' || url.pathname !== '/' || url.search || url.hash || url.username) problems.push('PUBLIC_URL must be an address like https://money.example, with https and nothing behind the name')
   if (isWeakSecret(secret)) problems.push('SESSION_SECRET must be random and have at least 32 characters, for example from: openssl rand -hex 32')
+  const previous = read('SESSION_SECRET_PREVIOUS')
+  if (previous && (isWeakSecret(previous) || previous === secret)) problems.push('SESSION_SECRET_PREVIOUS must be the secret from before, or empty')
   if (isDemo()) problems.push('DEMO_MODE must be off, or everybody can log in without a password')
   if (read('SETUP_CODE').length < 12) problems.push('SETUP_CODE must have at least 12 characters, or a stranger could set up this server first')
   if (read('SMTP_URL')) {

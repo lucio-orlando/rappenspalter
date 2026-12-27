@@ -120,7 +120,7 @@ export class AuthService {
   }
 
   async safety(session: SessionRow): Promise<SafetyDto> {
-    const [sessions, events, codesLeft] = await Promise.all([this.sessions.list(session.userId), this.log.latest(session.userId), this.prisma.recoveryCode.count({ where: { userId: session.userId } })])
+    const [sessions, events, codesLeft] = await Promise.all([this.sessions.list(session.userId), this.log.latest(session.userId), this.secondStep.codesLeft(session.userId)])
     const rows = sessions.map(({ createdAt, activeAt, ...s }) => ({ ...s, since: createdAt.toISOString(), activeAt: activeAt.toISOString(), here: s.id === session.id }))
     return {
       secondStep: !!session.user.totpKey,
@@ -144,6 +144,7 @@ export class AuthService {
       setup: mine.setupStep as SetupStep | null,
       idleMinutes: session.stay ? null : IDLE_MINUTES,
       secondStep: !!session.user.totpKey,
+      oldCodes: await this.secondStep.hasOldCodes(viewer.userId),
       server: isServer(),
       backup: await this.backups.state(),
       today,

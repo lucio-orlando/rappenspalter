@@ -97,7 +97,7 @@ export const t: Words = {
     secondStep: 'Il tuo telefono come seconda chiave', on: 'È attivo: per accedere servono la password e un codice del telefono.', off: 'Non è attivo: basta la password.',
     codesLeft: (n) => (n === 1 ? 'Resta un codice di emergenza.' : `Restano ${n} codici di emergenza.`),
     setUp: 'Imposta', newPhone: 'Usa un altro telefono', newCodes: 'Crea nuovi codici di emergenza', turnOff: 'Disattiva', offBody: 'Dopo, per entrare basta la password.',
-    prove: 'Prima dimostra che sei tu.', codeOrRecovery: 'Codice dell’app o codice di emergenza',
+    prove: 'Prima dimostra che sei tu.', oldCodes: 'Il server ha un nuovo segreto. Crea nuovi codici di emergenza: quelli vecchi smetteranno di funzionare.', codeOrRecovery: 'Codice dell’app o codice di emergenza',
     devices: 'Dove hai una sessione aperta', here: 'qui', since: (at, address) => `da ${at}, indirizzo ${address}`,
     end: 'Chiudi', endOne: (device) => `Chiudi la sessione su ${device}`, ended: 'Quella sessione è chiusa.', devicesNote: '«Esci» nel menu le chiude tutte insieme.',
     backups: 'Backup', lastBackup: (at) => `L’ultimo riuscito è del ${at}. Se ne fa uno ogni giorno.`, noBackup: 'Non ce n’è ancora nessuno. Il primo viene fatto subito dopo l’avvio.', backupLate: 'Da più di un giorno non c’è un backup riuscito. Chi gestisce il server dovrebbe controllare.',

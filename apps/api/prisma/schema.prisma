@@ -500,6 +500,8 @@ model Session {
 /// For the day the phone is gone. A used one is deleted.
 model RecoveryCode {
   codeHash String @id
+  /// The name of the secret it was made with, see `secretName`. Without that secret it is worth nothing.
+  secret   String?
   userId   String
   user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 

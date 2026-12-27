@@ -95,7 +95,7 @@ export const t = {
     secondStep: 'Your phone as a second key', on: 'It is on: a login needs your password and a code from your phone.', off: 'It is off: your password alone is enough.',
     codesLeft: (n: number) => (n === 1 ? 'One recovery code is left.' : `${n} recovery codes are left.`),
     setUp: 'Set it up', newPhone: 'Use another phone', newCodes: 'Make new recovery codes', turnOff: 'Turn it off', offBody: 'After this, your password alone is enough to get in.',
-    prove: 'First show that it is you.', codeOrRecovery: 'Code from the app, or a recovery code',
+    prove: 'First show that it is you.', oldCodes: 'The server has a new secret. Please make new recovery codes: the old ones will stop working.', codeOrRecovery: 'Code from the app, or a recovery code',
     devices: 'Where you are logged in', here: 'here', since: (at: string, address: string) => `since ${at}, from ${address}`,
     end: 'Log out', endOne: (device: string) => `Log out ${device}`, ended: 'That login has ended.', devicesNote: '“Log out” in the menu ends all of them at once.',
     backups: 'Backups', lastBackup: (at: string) => `The last good one is from ${at}. One is made every day.`, noBackup: 'There is none yet. The first one is made right after the start.', backupLate: 'There has been no good backup for more than a day. Whoever runs the server should look at it.',

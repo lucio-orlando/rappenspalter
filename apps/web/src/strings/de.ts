@@ -93,7 +93,7 @@ export const t: Words = {
     secondStep: 'Dein Handy als zweiter Schlüssel', on: 'Eingeschaltet: Ein Login braucht dein Passwort und einen Code vom Handy.', off: 'Ausgeschaltet: Dein Passwort allein genügt.',
     codesLeft: (n) => (n === 1 ? 'Es ist noch ein Notfallcode übrig.' : `Es sind noch ${n} Notfallcodes übrig.`),
     setUp: 'Einrichten', newPhone: 'Anderes Handy benutzen', newCodes: 'Neue Notfallcodes erstellen', turnOff: 'Ausschalten', offBody: 'Danach genügt dein Passwort allein, um hineinzukommen.',
-    prove: 'Zeig zuerst, dass du es bist.', codeOrRecovery: 'Code aus der App oder ein Notfallcode',
+    prove: 'Zeig zuerst, dass du es bist.', oldCodes: 'Der Server hat ein neues Geheimnis. Bitte mach neue Notfallcodes, denn die alten gelten bald nicht mehr.', codeOrRecovery: 'Code aus der App oder ein Notfallcode',
     devices: 'Wo du angemeldet bist', here: 'hier', since: (at, address) => `seit ${at}, von ${address}`,
     end: 'Abmelden', endOne: (device) => `${device} abmelden`, ended: 'Dieses Login ist beendet.', devicesNote: '«Abmelden» im Menü beendet alle auf einmal.',
     backups: 'Backups', lastBackup: (at) => `Das letzte gute ist vom ${at}. Jeden Tag kommt eines dazu.`, noBackup: 'Es gibt noch keines. Das erste entsteht gleich nach dem Start.', backupLate: 'Seit mehr als einem Tag gibt es kein gutes Backup. Wer den Server betreibt, sollte nachsehen.',

@@ -29,7 +29,7 @@ export function SafetyScreen() {
   return (
     <div className="max-w-3xl">
       <ScreenTitle className="mb-10">{s.title}</ScreenTitle>
-      <SecondStep data={data} isServer={me.server} />
+      <SecondStep data={data} isServer={me.server} oldCodes={me.oldCodes} />
       <Section title={t.login.password}><ChangePassword /></Section>
       <Devices sessions={data.sessions} />
       <Events events={data.events} />
@@ -39,7 +39,7 @@ export function SafetyScreen() {
 }
 
 type Task = 'phone' | 'codes' | 'off'
-function SecondStep({ data, isServer }: { data: SafetyDto; isServer: boolean }) {
+function SecondStep({ data, isServer, oldCodes }: { data: SafetyDto; isServer: boolean; oldCodes: boolean }) {
   const [task, setTask] = useState<Task | null>(null)
   // These codes are shown once. A click beside the window must not take them away.
   const [hasCodes, setHasCodes] = useState(false)
@@ -54,6 +54,7 @@ function SecondStep({ data, isServer }: { data: SafetyDto; isServer: boolean }) 
     <Section title={s.secondStep}>
       <p className="max-w-xl">{data.secondStep ? s.on : s.off}</p>
       {data.secondStep && <p className={cx('mt-1 max-w-xl', data.codesLeft < 3 ? 'text-ochre' : 'text-quiet')}>{s.codesLeft(data.codesLeft)}</p>}
+      {oldCodes && <p className="mt-1 max-w-xl text-ochre">{s.oldCodes}</p>}
       <div className="mt-4 flex flex-wrap gap-3">
         <Button onClick={() => setTask('phone')}>{data.secondStep ? s.newPhone : s.setUp}</Button>
         {data.secondStep && <Button onClick={() => setTask('codes')}>{s.newCodes}</Button>}

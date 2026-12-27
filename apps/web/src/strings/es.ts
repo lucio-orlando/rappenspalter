@@ -96,7 +96,7 @@ export const t: Words = {
     secondStep: 'Tu móvil como segunda llave', on: 'Está activado: para entrar hacen falta tu contraseña y un código del móvil.', off: 'No está activado: basta con tu contraseña.',
     codesLeft: (n) => (n === 1 ? 'Queda un código de emergencia.' : `Quedan ${n} códigos de emergencia.`),
     setUp: 'Configurar', newPhone: 'Usar otro móvil', newCodes: 'Crear códigos de emergencia nuevos', turnOff: 'Desactivar', offBody: 'Después bastará con tu contraseña para entrar.',
-    prove: 'Primero demuestra que eres tú.', codeOrRecovery: 'Código de la app o código de emergencia',
+    prove: 'Primero demuestra que eres tú.', oldCodes: 'El servidor tiene un secreto nuevo. Crea códigos de emergencia nuevos: los antiguos dejarán de servir.', codeOrRecovery: 'Código de la app o código de emergencia',
     devices: 'Dónde tienes la sesión abierta', here: 'aquí', since: (at, address) => `desde el ${at}, dirección ${address}`,
     end: 'Cerrar', endOne: (device) => `Cerrar la sesión en ${device}`, ended: 'Esa sesión se ha cerrado.', devicesNote: '«Salir» en el menú las cierra todas a la vez.',
     backups: 'Copias de seguridad', lastBackup: (at) => `La última correcta es del ${at}. Se hace una cada día.`, noBackup: 'Todavía no hay ninguna. La primera se hace justo después de arrancar.', backupLate: 'Hace más de un día que no hay una copia correcta. Quien lleva el servidor debería mirarlo.',

@@ -6,7 +6,7 @@ import { LoginLog } from '../auth/login-log.js'
 import { hashPassword, refuseWeak } from '../auth/passwords.js'
 import { LoginRateLimit, tries } from '../auth/rate-limit.js'
 import { SecondStep } from '../auth/second-step.service.js'
-import { codeStamp, isSame, newCode } from '../auth/secrets.js'
+import { codeStamp, codeStamps, isSame, newCode } from '../auth/secrets.js'
 import type { SessionRow } from '../auth/sessions.js'
 import type { Visitor } from '../auth/visitor.js'
 import { AppError, notFound } from '../common/errors.js'
@@ -95,7 +95,7 @@ export class SetupService {
 
   async join(code: string, email: string, password: string, visitor: Visitor): Promise<Login> {
     await this.countCode(visitor)
-    const open = { inviteHash: codeStamp('invitation', code), inviteExpires: { gt: new Date() }, passwordHash: null }
+    const open = { inviteHash: { in: codeStamps('invitation', code) }, inviteExpires: { gt: new Date() }, passwordHash: null }
     const invited = await this.prisma.user.findFirst({ where: open, select: { id: true, name: true, householdId: true } })
     if (!invited) throw new AppError('code-wrong')
     await this.limit.succeeded(tries.codes(visitor.address), visitor.address)

@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import type { CookieOptions, Response } from 'express'
 import { isServer } from '../common/settings.js'
-import { isSame, stamp } from './secrets.js'
+import { isSame, stamps } from './secrets.js'
 
 /** On a server the browser itself makes sure that no other name or unprotected page can set these. */
 const nameOf = (name: string) => (isServer() ? `__Host-${name}` : name)
@@ -46,18 +46,20 @@ export const forget = (response: Response) => void response.clearCookie(sessionC
 // It gives this browser its own count of wrong tries, so strangers cannot keep people out, and it tells which browser is new.
 // The mark contains the password's hash, so a new password makes all the others worthless.
 interface Person { id: string; passwordHash: string | null }
-const sealOf = (mark: string, { id, passwordHash }: Person) => stamp('device', `${mark}:${id}:${passwordHash}`)
+/** The seal of today first, then the one of the previous secret. */
+const sealsOf = (mark: string, { id, passwordHash }: Person) => stamps('device', `${mark}:${id}:${passwordHash}`)
 const marksIn = (cookies: string | undefined) => (read(cookies, deviceCookie()) ?? '').split('.').filter(Boolean).slice(0, MOST_PEOPLE)
 const ownMark = (cookies: string | undefined, person: Person) =>
   marksIn(cookies).find((entry) => {
     const [mark = '', seal = ''] = entry.split('~')
-    return isSame(seal, sealOf(mark, person))
+    return sealsOf(mark, person).some((good) => isSame(seal, good))
   })
 /** The name of this browser for this person, or null when it is new to them. */
 export const knownAs = (cookies: string | undefined, person: Person) => ownMark(cookies, person)?.split('~')[0] ?? null
 /** Keeps the marks of others who use the same browser. */
 export function markKnown(cookies: string | undefined, person: Person): string {
   const own = ownMark(cookies, person)
-  const mark = randomBytes(9).toString('hex')
-  return [own ?? `${mark}~${sealOf(mark, person)}`, ...marksIn(cookies).filter((entry) => entry !== own)].slice(0, MOST_PEOPLE).join('.')
+  // Its name stays, and the seal is always one of today.
+  const mark = own?.split('~')[0] ?? randomBytes(9).toString('hex')
+  return [`${mark}~${sealsOf(mark, person)[0]}`, ...marksIn(cookies).filter((entry) => entry !== own)].slice(0, MOST_PEOPLE).join('.')
 }

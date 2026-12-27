@@ -8,7 +8,7 @@ import { knownAs, type Login, markKnown } from './cookies.js'
 import { LoginLog } from './login-log.js'
 import { PasswordProof } from './password-proof.js'
 import { forgetTries, LoginRateLimit, tries } from './rate-limit.js'
-import { codeStamp, newCode, seal, unseal } from './secrets.js'
+import { codeStamp, codeStamps, currentSecret, newCode, seal, secretName, secretNames, unseal } from './secrets.js'
 import { type SessionRow, Sessions } from './sessions.js'
 import { addressFor, newKey, stepOf } from './totp.js'
 import type { Visitor } from './visitor.js'
@@ -119,7 +119,7 @@ export class SecondStep {
       await this.limit.succeeded(who.what, who.address)
       if (isApp) return
       await this.log.write(user.id, 'recovery-code', visitor)
-      return this.mailer.sendLater(user, 'recoveryCode', await this.prisma.recoveryCode.count({ where: { userId: user.id } }))
+      return this.mailer.sendLater(user, 'recoveryCode', await this.codesLeft(user.id))
     }
     // Whoever gets this far had the right password.
     if (await this.limit.isUsedUp(who.what)) {
@@ -138,13 +138,18 @@ export class SecondStep {
     return (await this.prisma.user.updateMany({ where: { id, totpKey, OR: [{ totpLast: null }, { totpLast: { lt: step } }] }, data: { totpLast: step } })).count > 0
   }
   private async useRecovery(userId: string, typed: string): Promise<boolean> {
-    return (await this.prisma.recoveryCode.deleteMany({ where: { userId, codeHash: codeStamp('recovery', typed) } })).count > 0
+    return (await this.prisma.recoveryCode.deleteMany({ where: { userId, codeHash: { in: codeStamps('recovery', typed) } } })).count > 0
   }
+
+  /** Those that still open. */
+  codesLeft = (userId: string) => this.prisma.recoveryCode.count({ where: { userId, secret: { in: secretNames() } } })
+  /** Some were made with a secret that has gone or is about to go. */
+  hasOldCodes = async (userId: string) => (await this.prisma.recoveryCode.count({ where: { userId, secret: { not: secretName(currentSecret()) } } })) > 0
 
   private async replaceCodes(tx: Tx, userId: string): Promise<string[]> {
     const codes = Array.from({ length: RECOVERY_CODES }, newCode)
     await tx.recoveryCode.deleteMany({ where: { userId } })
-    await tx.recoveryCode.createMany({ data: codes.map((code) => ({ userId, codeHash: codeStamp('recovery', code) })) })
+    await tx.recoveryCode.createMany({ data: codes.map((code) => ({ userId, codeHash: codeStamp('recovery', code), secret: secretName(currentSecret()) })) })
     return codes
   }
 }

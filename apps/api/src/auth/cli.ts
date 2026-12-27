@@ -1,21 +1,38 @@
 // For whoever runs the server, when nothing else helps:
 //   node dist/auth/cli.js reset-link <email>           prints a link to choose a new password
 //   node dist/auth/cli.js remove-second-step <email>   the next login sets up a new one
+//   node dist/auth/cli.js events <email>               everything that happened to this login, as far back as it is kept
 //   node dist/auth/cli.js empty-place <email> [--yes]  says what would go; with --yes, it goes
+//   node dist/auth/cli.js old-codes                    who still has recovery codes from before a new secret
+//   node dist/auth/cli.js start-anew --yes             after a break-in: nothing old opens anything, and everybody gets a link
 import { PrismaService } from '../common/prisma.service.js'
 import { emptyPlace, whatWouldGo } from '../setup/empty-place.js'
 import { newResetLink } from './password-reset.service.js'
 import { removeSecondStep } from './second-step.service.js'
+import { currentSecret, secretName } from './secrets.js'
+import { startAnew } from './start-anew.js'
 
 const [what, email = '', answer] = process.argv.slice(2)
 const say = (text: string) => void process.stdout.write(`${text}\n`)
 const prisma = new PrismaService()
-try {
+/** For everybody together, so without an email. */
+async function forAll(): Promise<boolean> {
+  if (what === 'old-codes') {
+    for (const { name } of await prisma.user.findMany({ where: { recoveryCodes: { some: { secret: { not: secretName(currentSecret()) } } } }, select: { name: true } })) say(name)
+  } else if (what === 'start-anew' && email === '--yes') {
+    say('Every login, code and phone from before is worthless now. Each person begins with their own link. It works once, for 30 minutes:')
+    for (const { name, email: to, link } of await startAnew(prisma)) say(`\n${name} (${to})\n${link}`)
+  } else return false
+  return true
+}
+async function forOne() {
   const user = await prisma.user.findUnique({ where: { email: email.trim().toLowerCase() }, select: { id: true, householdId: true, passwordHash: true } })
-  if (!['reset-link', 'remove-second-step', 'empty-place'].includes(what ?? '')) throw new Error('Use: reset-link <email> | remove-second-step <email> | empty-place <email> [--yes]')
+  if (!['reset-link', 'remove-second-step', 'empty-place', 'events'].includes(what ?? '')) throw new Error('Use: old-codes | start-anew --yes | events <email> | reset-link <email> | remove-second-step <email> | empty-place <email> [--yes]')
   if (!user?.passwordHash) throw new Error('Nobody with this email has joined.')
   if (what === 'reset-link') say(`This link works once, for 30 minutes:\n${await newResetLink(prisma, user.id)}`)
-  else if (what === 'empty-place') {
+  else if (what === 'events') {
+    for (const { at, kind, address, device } of await prisma.loginEvent.findMany({ where: { userId: user.id }, orderBy: { at: 'asc' } })) say(`${at.toISOString()}  ${kind.padEnd(18)} ${address}  ${device}`)
+  } else if (what === 'empty-place') {
     if (answer === '--yes') {
       await emptyPlace(prisma, user)
       say('The place is free. The other person can make a new code for it.')
@@ -25,6 +42,9 @@ try {
     await prisma.session.deleteMany({ where: { userId: user.id } })
     say('The second step is gone. The next login sets up a new one.')
   }
+}
+try {
+  if (!(await forAll())) await forOne()
 } catch (error) {
   process.stderr.write(`${error instanceof Error ? error.message : 'That did not work.'}\n`)
   process.exitCode = 1

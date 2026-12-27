@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
 import { type ReactNode, useEffect, useState } from 'react'
-import { monthsQuery } from '../lib/queries.ts'
+import { meQuery, monthsQuery } from '../lib/queries.ts'
 import { handOver } from '../lib/dropped-files.ts'
 import { useLogout } from '../lib/session.ts'
 import { useToast } from './toast.tsx'
@@ -86,6 +86,17 @@ function Logout() {
   )
 }
 
+/** What somebody should know wherever they are, with the way to the page that says more. */
+function Notices() {
+  const { data: me } = useQuery(meQuery)
+  const notices = [me?.backup?.late && t.safety.backupLate, me?.oldCodes && t.safety.oldCodes].filter((text) => !!text)
+  return notices.map((text) => (
+    <p key={text as string} role="status" className="mb-8 max-w-3xl border-l-4 border-ochre pl-4">
+      {text} <Link to="/safety" className="inline-flex min-h-11 items-center underline underline-offset-4 md:min-h-0">{t.safety.title}</Link>
+    </p>
+  ))
+}
+
 export function Shell() {
   const path = useRouterState({ select: (s) => s.location.pathname })
   const { data: months } = useQuery(monthsQuery)
@@ -138,6 +149,7 @@ export function Shell() {
         </div>
       </header>
       <main id="content" className="min-w-0 px-5 pt-6 pb-32 md:px-10 md:pt-10 lg:pt-12 lg:pb-24">
+        {!at('/safety') && <Notices />}
         <Outlet />
       </main>
       <DropAnywhere />

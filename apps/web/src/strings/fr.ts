@@ -106,7 +106,7 @@ export const written: Words = {
     secondStep: 'Ton téléphone comme deuxième clé', on: 'C’est activé : pour entrer, il faut ton mot de passe et un code du téléphone.', off: 'Ce n’est pas activé : ton mot de passe suffit.',
     codesLeft: (n) => (n === 1 ? 'Il reste un code de secours.' : `Il reste ${n} codes de secours.`),
     setUp: 'Configurer', newPhone: 'Utiliser un autre téléphone', newCodes: 'Créer de nouveaux codes de secours', turnOff: 'Désactiver', offBody: 'Ensuite, ton mot de passe suffira pour entrer.',
-    prove: 'Montre d’abord que c’est bien toi.', codeOrRecovery: 'Code de l’app ou code de secours',
+    prove: 'Montre d’abord que c’est bien toi.', oldCodes: 'Le serveur a un nouveau secret. Crée de nouveaux codes de secours : les anciens ne marcheront bientôt plus.', codeOrRecovery: 'Code de l’app ou code de secours',
     devices: 'Où ta session est ouverte', here: 'ici', since: (at, address) => `depuis le ${at}, adresse ${address}`,
     end: 'Fermer', endOne: (device) => `Fermer la session sur ${device}`, ended: 'Cette session est fermée.', devicesNote: '« Se déconnecter » dans le menu les ferme toutes à la fois.',
     backups: 'Sauvegardes', lastBackup: (at) => `La dernière réussie date du ${at}. Une nouvelle est faite chaque jour.`, noBackup: 'Il n’y en a pas encore. La première est faite juste après le démarrage.', backupLate: 'Il n’y a pas de sauvegarde réussie depuis plus d’un jour. La personne qui gère le serveur devrait regarder.',
