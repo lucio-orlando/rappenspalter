@@ -122,7 +122,7 @@ export class AuthService {
   }
 
   async me(viewer: Viewer, session: SessionRow): Promise<MeDto> {
-    const users = await this.prisma.user.findMany({ where: { householdId: viewer.householdId }, select: { id: true, name: true, passwordHash: true, setupStep: true } })
+    const users = await this.prisma.user.findMany({ where: { householdId: viewer.householdId }, select: { id: true, name: true, passwordHash: true, setupStep: true, inviteHash: true, inviteExpires: true } })
     const [mine, partner] = [users.find((u) => u.id === viewer.userId)!, users.find((u) => u.id !== viewer.userId)]
     const today = this.clock.today()
     return {
@@ -131,6 +131,7 @@ export class AuthService {
       language: viewer.language,
       partnerName: partner?.name ?? '',
       partnerJoined: !!partner?.passwordHash,
+      inviteUntil: partner?.inviteHash && partner.inviteExpires! > new Date() ? partner.inviteExpires!.toISOString() : null,
       setup: mine.setupStep as SetupStep | null,
       idleMinutes: session.stay ? null : IDLE_MINUTES,
       secondStep: !!session.user.totpKey,

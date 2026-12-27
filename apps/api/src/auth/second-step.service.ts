@@ -94,7 +94,8 @@ export class SecondStep {
     await this.log.write(session.userId, 'second-step-off', visitor)
   }
 
-  private async prove(session: SessionRow, password: string, code: string, visitor: Visitor) {
+  /** Asked for again at an open screen before anything that changes who gets in. */
+  async prove(session: SessionRow, password: string, code: string, visitor: Visitor) {
     await this.proof.check(session.userId, password, visitor)
     if (session.user.totpKey) await this.check(session.user, code, visitor)
   }

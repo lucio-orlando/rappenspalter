@@ -1,9 +1,11 @@
-import { Body, Controller, HttpCode, Post, Put, Res } from '@nestjs/common'
+import { Body, Controller, Delete, HttpCode, Post, Put, Res } from '@nestjs/common'
 import { PASSWORD_MINIMUM, SETUP_STEPS } from '@rappen/core'
 import type { Response } from 'express'
 import { z } from 'zod'
-import { Public } from '../auth/auth.guard.js'
+import { Proof } from '../auth/auth.controller.js'
+import { CurrentSession, Public } from '../auth/auth.guard.js'
 import { remember } from '../auth/cookies.js'
+import type { SessionRow } from '../auth/sessions.js'
 import { FromVisitor, type Visitor } from '../auth/visitor.js'
 import { CurrentViewer, type Viewer } from '../common/viewer.js'
 import { ZodPipe } from '../common/zod.pipe.js'
@@ -35,8 +37,14 @@ export class SetupController {
   }
 
   @Post('invite')
-  invite(@CurrentViewer() viewer: Viewer) {
-    return this.setup.invite(viewer)
+  invite(@CurrentViewer() viewer: Viewer, @CurrentSession() session: SessionRow, @Body(new ZodPipe(Proof)) proof: z.infer<typeof Proof>, @FromVisitor() visitor: Visitor) {
+    return this.setup.invite(viewer, session, proof, visitor)
+  }
+
+  @HttpCode(204)
+  @Delete('invite')
+  withdraw(@CurrentViewer() viewer: Viewer, @FromVisitor() visitor: Visitor) {
+    return this.setup.withdraw(viewer, visitor)
   }
 
   @HttpCode(204)

@@ -20,7 +20,7 @@ const Speak = z.object({ language: z.enum(LANGUAGES.map(([code]) => code)) })
 const Email = z.object({ email: z.string().max(200) })
 const Reset = z.object({ token: z.string().max(100), password: zNewPassword })
 const Code = z.object({ code: z.string().max(40) })
-const Proof = z.object({ password: z.string().max(200).default(''), code: z.string().max(40).default('') })
+export const Proof = z.object({ password: z.string().max(200).default(''), code: z.string().max(40).default('') })
 
 @Controller('auth')
 export class AuthController {

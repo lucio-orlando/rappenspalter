@@ -25,6 +25,8 @@ export interface MeDto {
   partnerName: string
   /** False until the partner has chosen a password. */
   partnerJoined: boolean
+  /** The end of a code for the partner that nobody has used yet. */
+  inviteUntil: string | null
   /** Where the setup goes on, null when it is finished. */
   setup: SetupStep | null
   /** After this long without activity the session ends. Null for those who asked to stay logged in. */
@@ -55,7 +57,7 @@ export interface SessionStateDto {
   next: LoginNext | null
 }
 
-export const LOGIN_EVENTS = ['login', 'wrong-password', 'wrong-code', 'recovery-code', 'password-changed', 'reset-asked', 'password-reset', 'second-step-on', 'second-step-off', 'new-codes', 'logged-out'] as const
+export const LOGIN_EVENTS = ['login', 'wrong-password', 'wrong-code', 'recovery-code', 'password-changed', 'reset-asked', 'password-reset', 'second-step-on', 'second-step-off', 'new-codes', 'logged-out', 'invited', 'invite-withdrawn', 'partner-joined'] as const
 export type LoginEventKind = (typeof LOGIN_EVENTS)[number]
 
 /** Everything about the own login on one page. */
@@ -524,4 +526,4 @@ export type CategoriesDto = CategoryDto[]
 /** Everything that can go wrong in a way a person can act on. */
 export type ErrorCode =
   | 'login-failed' | 'too-many-attempts' | 'signed-out' | 'not-found' | 'invalid' | 'file-too-large' | 'splits-do-not-balance'
-  | 'transfer-is-shared' | 'import-not-ready' | 'already-running' | 'baseline-too-short' | 'not-ready' | 'code-wrong' | 'setup-code-wrong' | 'phone-code-wrong' | 'password-wrong' | 'password-weak' | 'password-outdated' | 'link-wrong' | 'email-taken' | 'name-taken' | 'balance-changed' | 'too-late-to-undo' | 'unexpected'
+  | 'transfer-is-shared' | 'import-not-ready' | 'already-running' | 'baseline-too-short' | 'not-ready' | 'code-wrong' | 'setup-code-wrong' | 'phone-code-wrong' | 'password-wrong' | 'proof-needed' | 'password-weak' | 'password-outdated' | 'link-wrong' | 'email-taken' | 'name-taken' | 'balance-changed' | 'too-late-to-undo' | 'unexpected'

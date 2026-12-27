@@ -18,6 +18,7 @@ const STATUS: Record<ErrorCode, HttpStatus> = {
   'setup-code-wrong': HttpStatus.BAD_REQUEST,
   'phone-code-wrong': HttpStatus.BAD_REQUEST,
   'password-wrong': HttpStatus.BAD_REQUEST,
+  'proof-needed': HttpStatus.BAD_REQUEST,
   'password-weak': HttpStatus.BAD_REQUEST,
   'password-outdated': HttpStatus.FORBIDDEN,
   'link-wrong': HttpStatus.BAD_REQUEST,

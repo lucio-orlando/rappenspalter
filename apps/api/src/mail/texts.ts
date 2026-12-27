@@ -9,6 +9,7 @@ interface Texts {
   recoveryCode: (left: number) => Mail
   wrongCodes: () => Mail
   newCodes: () => Mail
+  partnerJoined: (device: string, address: string) => Mail
 }
 
 // Nothing about money, shops, or the other person: mail travels through many hands.
@@ -21,6 +22,7 @@ export const mails: Record<Language, Texts> = {
     recoveryCode: (left) => ({ subject: 'A recovery code was used', text: `Somebody logged in to your Rappenspalter with one of your recovery codes. Codes left: ${left}.\n\nIt was not you? Change your password now, and make new recovery codes.` }),
     wrongCodes: () => ({ subject: 'Somebody knows your password', text: 'Somebody typed your password correctly and then several wrong codes, from a browser that is not known here. They did not get in.\n\nIt was not you? Then somebody knows your password. Change it now.' }),
     newCodes: () => ({ subject: 'New recovery codes', text: 'New recovery codes were made for your Rappenspalter login. The old ones do not work any more.\n\nIt was not you? Change your password now.' }),
+    partnerJoined: (device, address) => ({ subject: 'The other person has joined', text: `Somebody has joined your Rappenspalter with the code you made: ${device}, from ${address}.\n\nWas it the person you gave the code to? Then all is well.\n\nIt was somebody else? Then a stranger has that place. Whoever runs the server can empty it: ./server/rappen empty-place.` }),
   },
   de: {
     reset: (link, minutes) => ({ subject: 'Neues Passwort wählen', text: `Jemand möchte für dein Login bei Rappenspalter ein neues Passwort.\n\nWarst du das? Öffne diesen Link und wähle eines. Er gilt einmal und ${minutes} Minuten lang:\n${link}\n\nDu warst es nicht? Dann musst du nichts tun. Dein Passwort bleibt, wie es ist.` }),
@@ -30,6 +32,7 @@ export const mails: Record<Language, Texts> = {
     recoveryCode: (left) => ({ subject: 'Ein Notfallcode wurde benutzt', text: `Jemand hat sich mit einem deiner Notfallcodes bei Rappenspalter angemeldet. Übrige Codes: ${left}.\n\nDu warst es nicht? Ändere jetzt dein Passwort und erstelle neue Notfallcodes.` }),
     wrongCodes: () => ({ subject: 'Jemand kennt vielleicht dein Passwort', text: 'Jemand hat dein Passwort richtig eingegeben und danach mehrere falsche Codes, in einem Browser, der hier nicht bekannt ist. Hineingekommen ist niemand.\n\nDu warst es nicht? Dann kennt jemand dein Passwort. Ändere es jetzt.' }),
     newCodes: () => ({ subject: 'Neue Notfallcodes', text: 'Für dein Login bei Rappenspalter wurden neue Notfallcodes erstellt. Die alten gelten nicht mehr.\n\nDu warst es nicht? Ändere jetzt dein Passwort.' }),
+    partnerJoined: (device, address) => ({ subject: 'Die andere Person ist dabei', text: `Jemand ist mit deinem Code deinem Rappenspalter beigetreten: ${device}, von ${address}.\n\nWar es die Person, der du den Code gegeben hast? Dann ist alles gut.\n\nEs war jemand anderes? Dann hat eine fremde Person diesen Platz. Wer den Server betreibt, kann ihn leeren: ./server/rappen empty-place.` }),
   },
   it: {
     reset: (link, minutes) => ({ subject: 'Scegli una nuova password', text: `Qualcuno ha chiesto una nuova password per il tuo accesso a Rappenspalter.\n\nEri tu? Apri questo link e scegline una. Funziona una volta sola, per ${minutes} minuti:\n${link}\n\nNon eri tu? Non devi fare nulla. La tua password resta com’è.` }),
@@ -39,6 +42,7 @@ export const mails: Record<Language, Texts> = {
     recoveryCode: (left) => ({ subject: 'È stato usato un codice di emergenza', text: `Qualcuno è entrato nel tuo Rappenspalter con uno dei tuoi codici di emergenza. Codici rimasti: ${left}.\n\nNon eri tu? Cambia subito la password e crea nuovi codici.` }),
     wrongCodes: () => ({ subject: 'Forse qualcuno conosce la tua password', text: 'Qualcuno ha inserito la tua password giusta e poi diversi codici sbagliati, con un browser che qui non è conosciuto. Non è entrato.\n\nNon eri tu? Allora qualcuno conosce la tua password. Cambiala subito.' }),
     newCodes: () => ({ subject: 'Nuovi codici di emergenza', text: 'Per il tuo accesso a Rappenspalter sono stati creati nuovi codici di emergenza. Quelli vecchi non valgono più.\n\nNon eri tu? Cambia subito la password.' }),
+    partnerJoined: (device, address) => ({ subject: 'L’altra persona è entrata', text: `Qualcuno è entrato nel tuo Rappenspalter con il codice che hai creato: ${device}, da ${address}.\n\nEra la persona a cui hai dato il codice? Allora va tutto bene.\n\nEra qualcun altro? Allora quel posto è occupato da una persona estranea. Chi gestisce il server può liberarlo: ./server/rappen empty-place.` }),
   },
   es: {
     reset: (link, minutes) => ({ subject: 'Elige una contraseña nueva', text: `Alguien ha pedido una contraseña nueva para tu acceso a Rappenspalter.\n\n¿Has sido tú? Abre este enlace y elige una. Funciona una sola vez, durante ${minutes} minutos:\n${link}\n\n¿No has sido tú? No hagas nada. Tu contraseña sigue igual.` }),
@@ -48,6 +52,7 @@ export const mails: Record<Language, Texts> = {
     recoveryCode: (left) => ({ subject: 'Se ha usado un código de emergencia', text: `Alguien ha entrado en tu Rappenspalter con uno de tus códigos de emergencia. Códigos que quedan: ${left}.\n\n¿No has sido tú? Cambia ahora tu contraseña y crea códigos nuevos.` }),
     wrongCodes: () => ({ subject: 'Puede que alguien sepa tu contraseña', text: 'Alguien ha escrito bien tu contraseña y después varios códigos equivocados, con un navegador que aquí no se conoce. No ha entrado.\n\n¿No has sido tú? Entonces alguien sabe tu contraseña. Cámbiala ahora.' }),
     newCodes: () => ({ subject: 'Códigos de emergencia nuevos', text: 'Se han creado códigos de emergencia nuevos para tu acceso a Rappenspalter. Los antiguos ya no valen.\n\n¿No has sido tú? Cambia ahora tu contraseña.' }),
+    partnerJoined: (device, address) => ({ subject: 'La otra persona ya está dentro', text: `Alguien ha entrado en tu Rappenspalter con el código que creaste: ${device}, desde ${address}.\n\n¿Era la persona a la que diste el código? Entonces todo está bien.\n\n¿Era otra persona? Entonces alguien ajeno ocupa ese lugar. Quien lleva el servidor puede vaciarlo: ./server/rappen empty-place.` }),
   },
   fr: {
     reset: (link, minutes) => ({ subject: 'Choisis un nouveau mot de passe', text: `Quelqu’un a demandé un nouveau mot de passe pour ton accès à Rappenspalter.\n\nC’était toi ? Ouvre ce lien et choisis-en un. Il fonctionne une seule fois, pendant ${minutes} minutes :\n${link}\n\nCe n’était pas toi ? Ne fais rien. Ton mot de passe reste le même.` }),
@@ -57,6 +62,7 @@ export const mails: Record<Language, Texts> = {
     recoveryCode: (left) => ({ subject: 'Un code de secours a été utilisé', text: `Quelqu’un s’est connecté à ton Rappenspalter avec un de tes codes de secours. Codes restants : ${left}.\n\nCe n’était pas toi ? Change ton mot de passe maintenant et crée de nouveaux codes.` }),
     wrongCodes: () => ({ subject: 'Quelqu’un connaît peut-être ton mot de passe', text: 'Quelqu’un a saisi correctement ton mot de passe, puis plusieurs codes faux, avec un navigateur inconnu ici. Personne n’est entré.\n\nCe n’était pas toi ? Alors quelqu’un connaît ton mot de passe. Change-le maintenant.' }),
     newCodes: () => ({ subject: 'Nouveaux codes de secours', text: 'De nouveaux codes de secours ont été créés pour ton accès à Rappenspalter. Les anciens ne sont plus valables.\n\nCe n’était pas toi ? Change ton mot de passe maintenant.' }),
+    partnerJoined: (device, address) => ({ subject: 'L’autre personne est là', text: `Quelqu’un a rejoint ton Rappenspalter avec le code que tu as créé : ${device}, depuis ${address}.\n\nC’était la personne à qui tu as donné le code ? Alors tout va bien.\n\nC’était quelqu’un d’autre ? Alors une personne inconnue occupe cette place. La personne qui gère le serveur peut la libérer : ./server/rappen empty-place.` }),
   },
 }
 export type MailKind = keyof Texts
