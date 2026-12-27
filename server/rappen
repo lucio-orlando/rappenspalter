@@ -7,6 +7,33 @@ fail() { printf '%s\n' "$*" >&2; exit 1; }
 random() { openssl rand -hex "$1"; }
 setting() { sed -n "s/^$1=//p" .env | tail -1; }
 
+# Changes settings, all or none: change_settings NAME VALUE [NAME VALUE …]. An empty value stays as an empty line.
+change_settings() {
+  umask 077
+  cp .env .env.new
+  while [ $# -gt 0 ]; do
+    grep -v "^$1=" .env.new > .env.newer || :
+    printf '%s=%s\n' "$1" "$2" >> .env.newer
+    mv .env.newer .env.new
+    shift 2
+  done
+}
+use_settings() { mv .env.new .env; }
+new_setup_code() { printf '%s-%s-%s' "$(random 3)" "$(random 3)" "$(random 3)"; }
+confirm() {
+  say "" "$1 Type yes to go on, anything else to stop:"
+  read -r answer || answer=
+  [ "$answer" = yes ] || fail "Nothing was changed."
+}
+make_backup_key() {
+  umask 077
+  [ ! -e backup-key.txt ] || fail "server/backup-key.txt is still here. Put it in your password manager and delete it here first. Nothing was changed."
+  docker build -q -f Dockerfile --target backup -t rappenspalter-backup-tool .. >/dev/null
+  docker run --rm --network none rappenspalter-backup-tool new-key > backup-key.txt
+  public=$(sed -n 's/^# public key: //p' backup-key.txt)
+  [ -n "$public" ] || { rm -f backup-key.txt; fail "No key could be made."; }
+}
+
 compose() {
   [ -f .env ] || fail "First: ./server/rappen setup your.domain.ch"
   if [ "$(setting BEHIND_PROXY)" = yes ]; then docker compose -f compose.yaml -f compose.behind-proxy.yaml "$@"
@@ -23,11 +50,8 @@ setup() {
   umask 077
   mkdir -p backups
   say "Making a key for the backups …"
-  docker build -q -f Dockerfile --target backup -t rappenspalter-backup-tool .. >/dev/null
-  docker run --rm --network none rappenspalter-backup-tool new-key > backup-key.txt
-  public=$(sed -n 's/^# public key: //p' backup-key.txt)
-  [ -n "$public" ] || { rm -f backup-key.txt; fail "No key could be made."; }
-  code="$(random 3)-$(random 3)-$(random 3)"
+  make_backup_key
+  code=$(new_setup_code)
   cat > .env <<SETTINGS
 # Settings of this server. Keep them secret, and keep a copy together with the key of the backups.
 PUBLIC_URL=https://$host
@@ -48,7 +72,8 @@ APP_PORT=8080
 KEEP_DAYS=30
 TZ=Europe/Zurich
 
-# Made for this server. Do not change them. A new SESSION_SECRET would lock out every phone.
+# Made for this server. Never change them by hand, or phones and the database stop fitting. There are commands for it:
+# ./server/rappen new-secret, new-db-passwords and new-backup-key.
 SESSION_SECRET=$(random 32)
 DB_OWNER_PASSWORD=$(random 24)
 DB_APP_PASSWORD=$(random 24)
@@ -130,6 +155,49 @@ backup_first() {
   backup_now || fail "No backup could be made. Nothing was changed. ./server/rappen logs backup may say why. To go on without one: ./server/rappen $command --without-backup"
 }
 
+# The database learns its new passwords, and then the settings do. $@: more settings to change at the same time.
+new_db_passwords() {
+  compose up -d --wait --no-recreate db || fail "The database does not start. Nothing was changed."
+  owner=$(random 24) app=$(random 24)
+  change_settings DB_OWNER_PASSWORD "$owner" DB_APP_PASSWORD "$app" "$@"
+  # Both or neither, and not as an argument, where other programs could read it.
+  printf "begin; alter role rappen password '%s'; alter role rappen_app password '%s'; commit;\n" "$owner" "$app" | sql postgres || { rm -f .env.new; fail "The database did not take the new passwords. Nothing was changed."; }
+  use_settings
+}
+new_secret() {
+  [ -z "$(setting SESSION_SECRET_PREVIOUS)" ] || fail "The last change is not finished. First: ./server/rappen forget-old-secret"
+  change_settings SESSION_SECRET_PREVIOUS "$(setting SESSION_SECRET)" SESSION_SECRET "$(random 32)"
+  use_settings
+  up
+  say "" "The new secret is in use, and nobody was logged out. Put a new copy of server/.env in your password manager." \
+    "Both of you now make new recovery codes: the app says so. After two weeks: ./server/rappen forget-old-secret"
+}
+forget_old_secret() {
+  [ -n "$(setting SESSION_SECRET_PREVIOUS)" ] || fail "There is no old secret."
+  who=$(compose exec -T api node dist/auth/cli.js old-codes < /dev/null) || fail "The app does not answer. Nothing was changed."
+  if [ -n "$who" ]; then say "These people still have old recovery codes, which will stop working:" "$who"; else say "Everybody has new recovery codes."; fi
+  confirm "The old secret goes. An invitation from before the change goes with it."
+  change_settings SESSION_SECRET_PREVIOUS ""
+  use_settings
+  up
+}
+after_break_in() {
+  say "This ends every login, link and invitation. It makes both passwords, both phones and all recovery codes worthless," \
+    "and gives this server new secrets. Your data stays. Do you have a copy for later? See \"After a break-in\" in docs/server.md."
+  confirm "Both of you then begin with a link that is shown here."
+  compose build
+  # Closed first: whoever is inside must not see the new links being made.
+  compose stop web api backup
+  backup_first always "$@"
+  new_db_passwords SESSION_SECRET "$(random 32)" SESSION_SECRET_PREVIOUS "" SETUP_CODE "$(new_setup_code)"
+  compose up -d --wait db
+  compose run --rm -T api node dist/auth/cli.js start-anew --yes < /dev/null || fail "NOT finished. The app stays closed. Run it again: ./server/rappen after-break-in"
+  up
+  say "" "Somebody whose link has run out gets another one: ./server/rappen reset-link EMAIL" \
+    "Still to do by hand: a new password for the mail account in SMTP_URL, and ./server/rappen new-backup-key if the old key was ever on this server." \
+    "Then put a new copy of server/.env in your password manager."
+}
+
 command=${1:-}
 [ $# -eq 0 ] || shift
 # Paths are meant from where the command was typed.
@@ -147,13 +215,22 @@ case $command in
     old=$(compose exec -T db psql -U rappen -d postgres -Atc "select format('drop database %I with (force);', datname) from pg_database where datname like 'before\_%'") || fail "The database does not answer. Nothing was deleted."
     printf '%s\n' "$old" | sql postgres || fail "Not everything could be deleted."
     say "Only the current database is left." ;;
-  reset-link | remove-second-step) compose exec -T api node dist/auth/cli.js "$command" "$@" ;;
+  new-secret) new_secret ;;
+  forget-old-secret) forget_old_secret ;;
+  new-db-passwords) new_db_passwords; up; say "The database has new passwords. Put a new copy of server/.env in your password manager." ;;
+  new-backup-key)
+    make_backup_key
+    change_settings BACKUP_TO "$public"
+    use_settings
+    up
+    backup_now || fail "The new key is in place, but no backup could be made: ./server/rappen logs backup"
+    say "" "From now on, server/backup-key.txt opens the backups. Put it in your password manager, next to the old one, and delete it here." "Older backups still need the old key." ;;
+  after-break-in) after_break_in "$@" ;;
+  reset-link | remove-second-step | events) compose exec -T api node dist/auth/cli.js "$command" "$@" ;;
   empty-place)
     [ -n "${1:-}" ] || fail "Whose place? ./server/rappen empty-place stranger@example.com"
     compose exec -T api node dist/auth/cli.js empty-place "$1" < /dev/null || exit 1
-    say "" "A backup is made first. Type yes to go on, anything else to stop:"
-    read -r answer || answer=
-    [ "$answer" = yes ] || fail "Nothing was changed."
+    confirm "A backup is made first."
     backup_now || fail "Without a backup nothing is deleted. Nothing was changed."
     compose exec -T api node dist/auth/cli.js empty-place "$1" --yes < /dev/null ;;
   *) cat <<'HELP'
@@ -168,7 +245,13 @@ case $command in
   forget-before                deletes what a restore has kept
   reset-link EMAIL             a link for a new password, when there is no mail
   remove-second-step EMAIL     when the phone and the recovery codes are gone
+  events EMAIL                 everything that happened to a login, as far back as it is kept
   empty-place EMAIL            when a stranger has joined in place of your partner (asks first)
+  new-secret                   replaces SESSION_SECRET, and nobody is logged out
+  forget-old-secret            the end of that change, two weeks later (asks first)
+  new-db-passwords             replaces both passwords of the database
+  new-backup-key               from now on, another key opens the backups
+  after-break-in               nothing old opens anything any more (asks first), see docs/server.md
 HELP
   ;;
 esac

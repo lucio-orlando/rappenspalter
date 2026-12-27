@@ -52,6 +52,8 @@ services:
       DATABASE_URL: postgresql://rappen_app:${DB_APP_PASSWORD}@db:5432/rappenspalter
       PUBLIC_URL: ${PUBLIC_URL:?run ./server/rappen setup first}
       SESSION_SECRET: ${SESSION_SECRET:?run ./server/rappen setup first}
+      # Only during a planned change, see ./server/rappen new-secret
+      SESSION_SECRET_PREVIOUS: ${SESSION_SECRET_PREVIOUS:-}
       SETUP_CODE: ${SETUP_CODE:?run ./server/rappen setup first}
       SMTP_URL: ${SMTP_URL:-}
       MAIL_FROM: ${MAIL_FROM:-}

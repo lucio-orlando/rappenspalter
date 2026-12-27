@@ -1,81 +1,19 @@
 // pnpm check:server: puts the server package together in a folder of its own, with Docker, and treats it like the internet would.
-// Invented data only. Everything it starts has the project name below, and is removed at the end.
 import assert from 'node:assert/strict'
 import { execFile, execFileSync, spawn, spawnSync } from 'node:child_process'
-import { appendFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
-import http from 'node:http'
-import https from 'node:https'
-import { tmpdir } from 'node:os'
+import { mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { promisify } from 'node:util'
+import { docker, newServer, PASSWORD, step } from './check-server-lib.mjs'
 import { portIsOpen, root } from './lib.mjs'
 
 const PROJECT = 'rappenspalter-check', HTTPS = 4943, HTTP = 4980, INSIDE = 4988
-const HOST = `money.localhost:${HTTPS}`
-const PASSWORD = 'violet tractor sings 88 waltzes'
-const { codeAt } = await import(path.join(root, 'apps/api/dist/auth/totp.js'))
-
-const folder = mkdtempSync(path.join(tmpdir(), 'rappen-server-'))
-const inFolder = (...parts) => path.join(folder, 'server', ...parts)
-const rappen = (...args) => {
-  const { status, stdout, stderr } = spawnSync(inFolder('rappen'), args, { cwd: folder, encoding: 'utf8', timeout: 400_000 })
-  return { ok: status === 0, out: stdout + stderr }
-}
-const must = (...args) => {
-  const { ok, out } = rappen(...args)
-  assert.ok(ok, `rappen ${args.join(' ')}\n${out.slice(-3000)}`)
-  return out
-}
-const docker = (...args) => execFileSync('docker', args, { encoding: 'utf8' })
-const step = async (name, work) => {
-  const from = Date.now()
-  await work()
-  console.log(`  ok  ${name} (${((Date.now() - from) / 1000).toFixed(1)} s)`)
-}
-
-/** Speaks to the server like a browser. */
-function ask(method, url, { body, headers = {}, jar } = {}) {
-  const { protocol, port, pathname } = new URL(url)
-  const data = body && JSON.stringify(body)
-  return new Promise((resolve, reject) => {
-    const request = (protocol === 'https:' ? https : http).request(
-      { agent: false, host: '127.0.0.1', port, path: pathname, method, servername: 'money.localhost', rejectUnauthorized: false, headers: { Host: HOST, 'x-rappen': '1', ...(data ? { 'content-type': 'application/json', 'content-length': Buffer.byteLength(data) } : {}), ...(jar?.size ? { cookie: [...jar].map(([k, v]) => `${k}=${v}`).join('; ') } : {}), ...headers } },
-      (response) => {
-        let text = ''
-        for (const cookie of response.headers['set-cookie'] ?? []) jar?.set(...cookie.split(';')[0].split(/=(.*)/s).slice(0, 2))
-        response.on('data', (chunk) => (text += chunk)).on('end', () => resolve({ status: response.statusCode, headers: response.headers, text, json: () => JSON.parse(text) }))
-      },
-    )
-    request.on('error', reject)
-    request.end(data)
-  })
-}
-const site = `https://${HOST}`
-const jar = new Map()
-const api = (method, where, body, more = {}) => ask(method, `${site}/api${where}`, { body, jar, ...more })
-let key = '', used = 0
-const phone = async () => {
-  const step = Math.max(Math.floor(Date.now() / 30_000) - 1, used + 1)
-  while (step > Math.floor(Date.now() / 30_000) + 1) await new Promise((r) => setTimeout(r, 500))
-  used = step
-  return codeAt(key, step * 30_000)
-}
-const login = async (more) => {
-  assert.equal((await api('POST', '/auth/login', { email: 'anna@example.com', password: PASSWORD }, more)).status, 204)
-  assert.equal((await api('POST', '/auth/code', { code: await phone() }, more)).status, 204)
-}
-const accounts = async () => (await api('GET', '/accounts')).json().map((a) => a.name).sort()
-const psql = (query, role = 'rappen') => spawnSync('docker', ['exec', `${PROJECT}-db-1`, 'psql', '-U', role, '-d', 'rappenspalter', '-Atc', query], { encoding: 'utf8' })
-
-const change = (from, to) => writeFileSync(inFolder('.env'), readFileSync(inFolder('.env'), 'utf8').replace(from, to), { mode: 0o600 })
-// The backup script alone, at the same time. It has containers of its own.
-const backupScript = promisify(execFile)(process.execPath, [path.join(root, 'scripts/check-backup.mjs')]).then(({ stdout }) => ({ stdout }), (error) => ({ error }))
+const { accounts, api, ask, change, close, folder, HOST, inFolder, jar, login, must, phone, psql, rappen, setUpPhone, site, unpack } = newServer({ project: PROJECT, https: HTTPS, http: HTTP })
+// At the same time, with containers of their own.
+const others = ['check-backup.mjs', 'check-break-in.mjs'].map((file) => promisify(execFile)(process.execPath, [path.join(root, 'scripts', file)], { maxBuffer: 1e8 }).then(({ stdout }) => ({ stdout }), (error) => ({ error })))
 try {
-  assert.equal(docker('ps', '-aq', '--filter', `label=com.docker.compose.project=${PROJECT}`), '', 'something from an earlier check is still there')
-  execFileSync('sh', ['-c', `git archive HEAD | tar x -C "${folder}"`], { cwd: root })
-
   await step('setup makes safe settings, once', () => {
-    must('setup', HOST)
+    unpack()
     const env = readFileSync(inFolder('.env'), 'utf8')
     assert.equal(statSync(inFolder('.env')).mode & 0o077, 0)
     assert.equal(statSync(inFolder('backup-key.txt')).mode & 0o077, 0)
@@ -83,7 +21,6 @@ try {
     assert.doesNotMatch(env, /AGE-SECRET-KEY-/)
     assert.equal(rappen('setup', HOST).ok, false)
     assert.equal(readFileSync(inFolder('.env'), 'utf8'), env)
-    appendFileSync(inFolder('.env'), `PROJECT=${PROJECT}\nHTTP_PORT=${HTTP}\nHTTPS_PORT=${HTTPS}\n`)
   })
   await step('everything starts', () => must('start'))
 
@@ -122,8 +59,7 @@ try {
     const [, setupCode] = /^SETUP_CODE=(.*)$/m.exec(readFileSync(inFolder('.env'), 'utf8'))
     assert.equal((await api('POST', '/setup', { ...anna, setupCode })).status, 204)
     assert.equal((await api('GET', '/accounts')).status, 401)
-    key = (await api('POST', '/auth/second-step/start', {})).json().key
-    assert.equal((await api('POST', '/auth/second-step/confirm', { code: await phone() })).json().codes.length, 10)
+    assert.equal((await setUpPhone()).length, 10)
     assert.equal((await api('POST', '/accounts', { name: 'Before', kind: 'BANK', owner: 'me', iban: null })).status, 201)
     assert.deepEqual(await accounts(), ['Before'])
   })
@@ -222,9 +158,7 @@ try {
     must('restore', 'my-household.dump')
     assert.equal((await api('POST', '/auth/login', { email: 'anna@example.com', password: PASSWORD })).status, 204)
     assert.equal((await api('GET', '/auth/session')).json().next, 'second-step')
-    key = (await api('POST', '/auth/second-step/start', {})).json().key
-    used = 0
-    assert.equal((await api('POST', '/auth/second-step/confirm', { code: await phone() })).status, 200)
+    assert.equal((await setUpPhone()).length, 10)
     assert.deepEqual(await accounts(), ['Again', 'Before'])
   })
 
@@ -242,9 +176,11 @@ try {
     assert.equal((await through('POST', '/auth/code', { code: await phone() }, '6.6.6.6, 203.0.113.9')).status, 204)
     assert.equal((await through('GET', '/auth/safety', undefined, '203.0.113.9')).json().sessions[0].address, '203.0.113.9')
   })
-  const { stdout, error } = await backupScript
-  if (error) throw error
-  process.stdout.write(stdout)
+  for (const { stdout, error } of await Promise.all(others)) {
+    if (error) process.stdout.write(error.stdout ?? '')
+    if (error) throw error
+    process.stdout.write(stdout)
+  }
   console.log('\n  The server package works.\n')
 } catch (error) {
   console.error(`\n  FAILED: ${error.message}\n`)
@@ -252,7 +188,6 @@ try {
   if (process.env.RAPPEN_KEEP) throw error
   console.error(rappen('logs').out.slice(-3000))
 } finally {
-  await backupScript
-  spawnSync('docker', ['compose', '-p', PROJECT, 'down', '-v', '--rmi', 'local', '--remove-orphans'], { cwd: inFolder(), stdio: 'ignore' })
-  rmSync(folder, { recursive: true, force: true })
+  await Promise.all(others)
+  close()
 }
