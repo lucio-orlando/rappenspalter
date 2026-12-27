@@ -5,7 +5,7 @@ import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { newServer, step } from './check-server-lib.mjs'
 import { root } from './lib.mjs'
 
-const OLD = '5c0c7555117879da03a1dba551f507755b6507d0'
+const OLD = '2e8ccc216f32cbd25ebc6e750fa741da5f805d60'
 const PROJECT = 'rappenspalter-old'
 const server = newServer({ project: PROJECT, https: 4973, http: 4974 })
 const { accounts, api, close, folder, inFolder, login, moveIn, must, rappen } = server
