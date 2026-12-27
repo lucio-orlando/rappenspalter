@@ -3,7 +3,7 @@
 set -eu
 cd "$(dirname "$0")"
 say() { printf '%s\n' "$*"; }
-fail() { printf '%s\n' "$*" >&2; exit 1; }
+fail() { printf '%s\n' "$@" >&2; exit 1; }
 random() { openssl rand -hex "$1"; }
 setting() { sed -n "s/^$1=//p" .env | tail -1; }
 
@@ -112,6 +112,8 @@ restore() {
     esac || : > "$tmp/failed"
   }
   case $file in *.age) [ -s "$key" ] || fail "The key is missing: ./server/rappen restore $file path/to/backup-key.txt" ;; esac
+  # Everything that can fail without touching anything comes first.
+  compose build || fail "The app could not be built. Nothing was changed."
   compose up -d --wait db
   stamp=$(date +%Y%m%d%H%M%S)
   say "Reading the backup …"
@@ -123,8 +125,8 @@ restore() {
     fail "The backup could not be read, or this key does not open it. Nothing was changed."
   fi
   roles "restore_$stamp" || { printf 'drop database "restore_%s";\n' "$stamp" | sql postgres; fail "The backup could not be prepared. Nothing was changed."; }
-  # Old logins and links must not come back to life.
-  printf 'do $$ begin if to_regclass($q$"Session"$q$) is not null then delete from "Session"; delete from "PasswordReset"; end if; end $$;\n' | sql "restore_$stamp"
+  # Old logins, links and invitations must not come back to life.
+  printf 'do $$ begin if to_regclass($q$"Session"$q$) is not null then delete from "Session"; delete from "PasswordReset"; update "User" set "inviteHash" = null, "inviteExpires" = null; end if; end $$;\n' | sql "restore_$stamp"
   case $file in *.age) ;; *)
     # From another computer: its phone keys were made with another secret and would never fit.
     printf 'do $$ begin if to_regclass($q$"Session"$q$) is not null then update "User" set "totpKey" = null, "totpLast" = null, "totpNext" = null; delete from "RecoveryCode"; end if; end $$;\n' | sql "restore_$stamp" ;;
@@ -137,21 +139,28 @@ restore() {
     up
     fail "The backup could not be put in place. Nothing was changed, and the app runs as before."
   fi
-  up
-  say "" "Restored. What was there before is kept as the database before_$stamp." "When all is well, delete it: ./server/rappen forget-before"
+  up "The backup is in place, and what was there before is kept as the database before_$stamp. Only the app is still closed."
+  say "" "Restored. Passwords, phones and recovery codes are those from the day of the backup, also a password that you have replaced since. What was there before is kept as the database before_$stamp." "When all is well, delete it: ./server/rappen forget-before"
   case $file in *.age) say "Now take the key away from this server again: rm $key" ;; esac
 }
 real() { (cd "$(dirname "$1")" && printf '%s/%s' "$(pwd)" "$(basename "$1")"); }
-up() {
-  compose build
-  compose up -d --wait db
+# Each step says so when it fails, because the shell does not stop by itself inside a condition.
+start_all() {
+  compose build || return 1
+  compose up -d --wait db || return 1
   # Once so that the new version may change the tables, and once for the tables that it has added.
-  roles rappenspalter || fail "The roles in the database could not be set up. The app was not started anew."
-  compose run --rm -T migrate < /dev/null || fail "The database could not be brought to the new version. ./server/rappen logs db may say why."
-  roles rappenspalter
-  compose up -d --wait --remove-orphans
+  roles rappenspalter || return 1
+  compose run --rm -T migrate < /dev/null || return 1
+  roles rappenspalter || return 1
+  compose up -d --wait --remove-orphans || return 1
+}
+up() {
+  start_all || fail "" "NOT finished: the app did not start with everything new. The reason stands above, or in ./server/rappen logs." \
+    "${1:-What was changed so far stays, and nothing is lost.} When the reason is gone, this finishes it: ./server/rappen start"
   say "Running: $(setting PUBLIC_URL)"
 }
+# Before settings change: whatever can fail without them fails now. A new version in this folder gets its backup here too.
+ready() { compose build && backup_first waiting "$@"; }
 ask_db() { compose exec -T db psql -v ON_ERROR_STOP=1 -U rappen -d rappenspalter -Atc "$1" < /dev/null; }
 backup_now() { roles rappenspalter && compose run --rm --no-deps -T backup once < /dev/null; }
 
@@ -185,7 +194,12 @@ new_db_passwords() {
   use_settings
 }
 new_secret() {
-  [ -z "$(setting SESSION_SECRET_PREVIOUS)" ] || fail "The last change is not finished. First: ./server/rappen forget-old-secret"
+  if [ -n "$(setting SESSION_SECRET_PREVIOUS)" ]; then
+    # Perhaps the app never ran with both. Then forgetting the old one would make every phone worthless.
+    up
+    fail "" "The last change was still open, so no new secret was made. The app runs with it now." "Finish that change first: ./server/rappen forget-old-secret"
+  fi
+  ready "$@"
   change_settings SESSION_SECRET_PREVIOUS "$(setting SESSION_SECRET)" SESSION_SECRET "$(random 32)"
   use_settings
   up
@@ -194,7 +208,11 @@ new_secret() {
 }
 forget_old_secret() {
   [ -n "$(setting SESSION_SECRET_PREVIOUS)" ] || fail "There is no old secret."
-  who=$(compose exec -T api node dist/auth/cli.js old-codes < /dev/null) || fail "The app does not answer. Nothing was changed."
+  # The app has to have run with both secrets, or the phones are still sealed with the old one.
+  running=$(compose exec -T api printenv SESSION_SECRET < /dev/null) || fail "The app does not run. First: ./server/rappen start. Nothing was changed."
+  [ "$running" = "$(setting SESSION_SECRET)" ] || fail "The app does not run with the new secret yet. First: ./server/rappen start. Nothing was changed."
+  who=$(compose exec -T api node dist/auth/cli.js old-codes < /dev/null) || fail "The old secret is still needed, or the app does not answer. First: ./server/rappen start. Nothing was changed."
+  ready "$@"
   if [ -n "$who" ]; then say "These people still have old recovery codes, which will stop working:" "$who"; else say "Everybody has new recovery codes."; fi
   confirm "The old secret goes. An invitation from before the change goes with it."
   change_settings SESSION_SECRET_PREVIOUS ""
@@ -240,10 +258,11 @@ case $command in
     old=$(compose exec -T db psql -U rappen -d postgres -Atc "select format('drop database %I with (force);', datname) from pg_database where datname like 'before\_%'") || fail "The database does not answer. Nothing was deleted."
     printf '%s\n' "$old" | sql postgres || fail "Not everything could be deleted."
     say "Only the current database is left." ;;
-  new-secret) new_secret ;;
-  forget-old-secret) forget_old_secret ;;
-  new-db-passwords) new_db_passwords; up; say "The database has new passwords. Put a new copy of server/.env in your password manager." ;;
+  new-secret) new_secret "$@" ;;
+  forget-old-secret) forget_old_secret "$@" ;;
+  new-db-passwords) ready "$@"; new_db_passwords; up; say "The database has new passwords. Put a new copy of server/.env in your password manager." ;;
   new-backup-key)
+    ready "$@"
     make_backup_key
     change_settings BACKUP_TO "$public"
     use_settings
