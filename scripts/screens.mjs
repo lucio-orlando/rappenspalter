@@ -1,4 +1,5 @@
-// pnpm screens [name …]: every screen at five sizes, light and dark, into docs/screens.
+// pnpm screens [name …]: every screen at five sizes, light and dark, into .data/screens, to look at.
+// pnpm screens --readme: the few in the README, into docs/screens.
 import { mkdirSync, rmSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
@@ -8,7 +9,15 @@ import { startTestStack } from './stack.mjs'
 
 const { chromium } = createRequire(path.join(root, 'apps/web/package.json'))('@playwright/test')
 const only = process.argv.slice(2).filter((a) => !a.startsWith('--'))
-const out = process.env.RAPPEN_SCREENS_DIR ?? path.join(root, 'docs/screens')
+/** Each is one window, not the whole page: file, width, height, colours. */
+const README = {
+  overview: [['overview', 1440, 1130, 'light'], ['overview-dark', 1440, 1130, 'dark'], ['link-preview', 1280, 640, 'light'], ['phone', 390, 844, 'light']],
+  review: [['review', 1024, 768, 'light']],
+  trends: [['trends', 1024, 960, 'light']],
+  'check-in-3-rate': [['check-in', 1024, 768, 'light']],
+}
+const forReadme = process.argv.includes('--readme')
+const out = process.env.RAPPEN_SCREENS_DIR ?? path.join(root, forReadme ? 'docs/screens' : '.data/screens')
 const SIZES = [[360, 740], [390, 844], [768, 1024], [1024, 768], [1440, 900]]
 
 if (!process.argv.includes('--no-build')) buildAll()
@@ -41,6 +50,16 @@ try {
       await new Promise(requestAnimationFrame)
     })
   const shot = async (page, name, { full = true } = {}) => {
+    if (forReadme) {
+      for (const [file, width, height, colorScheme] of README[name] ?? []) {
+        await page.setViewportSize({ width, height })
+        await page.emulateMedia({ colorScheme })
+        await settle(page)
+        await drawn(page)
+        await page.screenshot({ path: path.join(out, `${file}.png`) })
+      }
+      return
+    }
     if (only.length && !only.some((o) => name.startsWith(o))) return
     for (const [width, height] of SIZES) {
       for (const colorScheme of ['light', 'dark']) {
