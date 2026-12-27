@@ -98,8 +98,9 @@ export class SecondStep {
 
   /** Asked for again at an open screen before anything that changes who gets in. */
   async prove(session: SessionRow, password: string, code: string, visitor: Visitor) {
-    await this.proof.check(session.userId, password, visitor)
+    const stored = await this.proof.check(session, password, visitor)
     if (session.user.totpKey) await this.check(session.user, code, visitor)
+    return stored
   }
 
   /** A browser they have used before counts alone, so that somebody who knows the password cannot keep them out. */

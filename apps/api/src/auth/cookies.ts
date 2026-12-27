@@ -47,20 +47,35 @@ export const forget = (response: Response) => void response.clearCookie(sessionC
 // It gives this browser its own count of wrong tries, so strangers cannot keep people out, and it tells which browser is new.
 // The mark contains the password's hash, so a new password makes all the others worthless.
 interface Person { id: string; passwordHash: string | null; passwordMark: string | null }
-/** The seal of today first, then the one of the previous secret. */
-const sealsOf = (mark: string, person: Person) => stamps('device', `${mark}:${person.id}:${seedOf(person)}`)
-const marksIn = (cookies: string | undefined) => (read(cookies, deviceCookie()) ?? '').split('.').filter(Boolean).slice(0, MOST_PEOPLE)
+/** The seal of today first, then the one of the previous secret, then those from before passwords were hashed anew. */
+const sealsOf = (mark: string, person: Person) => [seedOf(person), person.passwordHash].flatMap((seed) => stamps('device', `${mark}:${person.id}:${seed}`))
+/** A mark that a link from a mail has given. It helps with the password only: whoever reads the mail must not get new tries at the phone. */
+const BY_MAIL = 'm-'
+const LONGEST = 100
+const NOBODY: Person = { id: '-', passwordHash: '-', passwordMark: null }
+const marksIn = (cookies: string | undefined) => (read(cookies, deviceCookie()) ?? '').split('.').filter((entry) => entry && entry.length <= LONGEST).slice(0, MOST_PEOPLE)
 const ownMark = (cookies: string | undefined, person: Person) =>
   marksIn(cookies).find((entry) => {
     const [mark = '', seal = ''] = entry.split('~')
     return sealsOf(mark, person).some((good) => isSame(seal, good))
   })
-/** The name of this browser for this person, or null when it is new to them. */
-export const knownAs = (cookies: string | undefined, person: Person) => ownMark(cookies, person)?.split('~')[0] ?? null
+/** The name of this browser for this person if it helps with the password, or null. The same work is done for people who do not exist. */
+export function knownForPassword(cookies: string | undefined, person: Person | null): string | null {
+  const name = ownMark(cookies, person ?? NOBODY)?.split('~')[0]
+  return (person && name) || null
+}
+/** The name of a browser in which this person has finished a login, or null when it is new to them. */
+export function knownAs(cookies: string | undefined, person: Person | null): string | null {
+  const name = knownForPassword(cookies, person)
+  return name?.startsWith(BY_MAIL) ? null : name
+}
+/** The same mark with a seal of today. It helps with no more than before. */
+export const sealAgain = (cookies: string | undefined, person: Person) => markKnown(cookies, person, !knownAs(cookies, person))
 /** Keeps the marks of others who use the same browser. */
-export function markKnown(cookies: string | undefined, person: Person): string {
+export function markKnown(cookies: string | undefined, person: Person, byMail = false): string {
   const own = ownMark(cookies, person)
   // Its name stays, and the seal is always one of today.
-  const mark = own?.split('~')[0] ?? randomBytes(9).toString('hex')
+  const name = own?.split('~')[0]
+  const mark = name && (byMail || !name.startsWith(BY_MAIL)) ? name : `${byMail ? BY_MAIL : ''}${randomBytes(9).toString('hex')}`
   return [`${mark}~${sealsOf(mark, person)[0]}`, ...marksIn(cookies).filter((entry) => entry !== own)].slice(0, MOST_PEOPLE).join('.')
 }

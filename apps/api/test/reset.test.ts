@@ -122,7 +122,7 @@ describe('the command on the server', () => {
 
 describe('a password on a server', () => {
   it('has to be hard to guess, also a new one', async () => {
-    const change = (next: string) => house.anna.put('/auth/password', { current: GOOD, next })
+    const change = (next: string) => house.anna.put('/auth/password', { current: GOOD, next, code: house.nextCode() })
     for (const weak of ['Passwort123!', 'qwertzuiop12', 'annaannaanna', 'schweiz2026!', 'Sommer2026!!', 'Zuerich2026!']) expect([weak, (await change(weak)).body]).toEqual([weak, { code: 'password-weak' }])
     expect((await change(BETTER)).status).toBe(204)
     expect((await house.anna.get('/auth/me')).status).toBe(200)

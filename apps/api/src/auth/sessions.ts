@@ -19,6 +19,7 @@ const LONGEST_HOURS = 12
 /** To find the phone and type a code. */
 const HALFWAY_MINUTES = 10
 const MINUTE = 60_000
+const MOST_DEVICES = 5
 
 const WITH_USER = { user: { select: { id: true, householdId: true, language: true, name: true, email: true, totpKey: true, passwordHash: true, passwordMark: true } } } as const
 
@@ -70,7 +71,8 @@ export class Sessions {
    */
   async seen(session: SessionRow, visitor: Visitor): Promise<void> {
     const { address, device } = visitor
-    const isNew = device !== session.device && !session.otherDevices.includes(device)
+    // A handful is enough to notice. More would only bury the rest.
+    const isNew = session.otherDevices.length < MOST_DEVICES && device !== session.device && !session.otherDevices.includes(device)
     // Of several requests at the same time only one reports it.
     if (isNew && (await this.prisma.session.updateMany({ where: { id: session.id, NOT: { otherDevices: { has: device } } }, data: { otherDevices: { push: device } } })).count) {
       await this.log.write(session.userId, 'session-moved', visitor)

@@ -9,7 +9,7 @@ const DAYS = 90
 /** Somebody who keeps guessing must not fill the disk. */
 const MOST = 300
 /** What others can cause: strangers, and those who have the password. Each is counted apart, so that it does not push out the rest. */
-const NOISE: LoginEventKind[][] = [['wrong-password', 'wrong-code'], ['password-only', 'password-outdated']]
+const NOISE: LoginEventKind[][] = [['wrong-password', 'wrong-code'], ['password-only', 'password-outdated'], ['reset-asked'], ['session-moved']]
 const MOST_NOISE = 100
 const SHOWN = 30, SHOWN_NOISE = 20
 /** Everything that is not said to be of one kind of noise. */
@@ -47,7 +47,7 @@ export class LoginLog implements OnModuleInit, OnModuleDestroy {
   async write(userId: string, kind: LoginEventKind, { address, device }: Pick<Visitor, 'address' | 'device'>, more: { id?: string; hiddenUntil?: Date; mail?: boolean } = {}) {
     const now = Date.now()
     // Also for the log of the server, so that a guard like fail2ban can see it. No name and no email.
-    if (kind === 'wrong-password' || kind === 'wrong-code') this.log.warn(`${kind} from ${address}`)
+    if (kind === 'wrong-password' || kind === 'wrong-code') this.warn(kind, { address })
     await this.prisma.loginEvent.create({ data: { ...more, userId, kind, device, address, at: new Date(now) } })
     await this.forgetOld()
     const group = groupOf(kind)
@@ -55,6 +55,8 @@ export class LoginLog implements OnModuleInit, OnModuleDestroy {
     const [oldest] = await this.prisma.loginEvent.findMany({ where: same, orderBy: { at: 'desc' }, skip: isNoise(group) ? MOST_NOISE : MOST, take: 1, select: { at: true } })
     if (oldest) await this.prisma.loginEvent.deleteMany({ where: { ...same, at: { lte: oldest.at } } })
   }
+
+  warn = (kind: LoginEventKind, { address }: Pick<Visitor, 'address'>) => this.log.warn(`${kind} from ${address}`)
 
   /** Does not wait, so that nobody can tell from the time whether a person exists. */
   writeLater(userId: string, kind: LoginEventKind, visitor: Visitor) {

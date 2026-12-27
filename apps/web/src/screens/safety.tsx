@@ -30,7 +30,7 @@ export function SafetyScreen() {
     <div className="max-w-3xl">
       <ScreenTitle className="mb-10">{s.title}</ScreenTitle>
       <SecondStep data={data} isServer={me.server} oldCodes={me.oldCodes} />
-      <Section title={t.login.password}><ChangePassword /></Section>
+      <Section title={t.login.password}><ChangePassword needsCode={data.secondStep} /></Section>
       <Devices sessions={data.sessions} />
       <Events events={data.events} />
       {me.backup && <Backups backup={me.backup} />}

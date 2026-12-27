@@ -8,10 +8,9 @@ import { canMail, isDemo, isServer, passwordMinimum } from '../common/settings.j
 import type { Viewer } from '../common/viewer.js'
 import { DEMO_EMAILS } from '../demo/people.js'
 import { Mailer } from '../mail/mailer.js'
-import { knownAs, type Login, markKnown } from './cookies.js'
+import { knownAs, knownForPassword, type Login, markKnown, sealAgain } from './cookies.js'
 import { LoginLog } from './login-log.js'
-import { hashPassword, isPassword, isWeak, newPassword, refuseWeak, seedOf } from './passwords.js'
-import { PasswordProof } from './password-proof.js'
+import { hashPassword, isPassword, isWeak, newPassword, refuseWeak, seedOf, TooBusy } from './passwords.js'
 import { LoginRateLimit, tries } from './rate-limit.js'
 import { SecondStep } from './second-step.service.js'
 import { IDLE_MINUTES, type SessionRow, Sessions } from './sessions.js'
@@ -20,7 +19,6 @@ import type { Visitor } from './visitor.js'
 @Injectable()
 export class AuthService {
   constructor(
-    private readonly proof: PasswordProof,
     private readonly prisma: PrismaService,
     private readonly limit: LoginRateLimit,
     private readonly clock: Clock,
@@ -38,17 +36,26 @@ export class AuthService {
     const email = emailInput.trim().toLowerCase()
     const user = await this.prisma.user.findUnique({ where: { email }, select: { id: true, householdId: true, name: true, email: true, language: true, passwordHash: true, passwordMark: true, totpKey: true } })
     // A browser they have used before counts alone, so that strangers who guess cannot keep them out.
-    const known = user && knownAs(visitor.cookies, user)
+    const known = knownForPassword(visitor.cookies, user)
     const who = tries.login(email, known), address = known ? null : visitor.address
     if (!(await this.limit.attempt(who, address))) throw new AppError('too-many-attempts')
-    const right = await isPassword(user?.passwordHash, password)
+    const right = await isPassword(user?.passwordHash, password, known ? 'known' : 'stranger').catch(async (error: unknown) => {
+      if (error instanceof TooBusy) await this.limit.givenBack(who, address)
+      throw error
+    })
     if (!right || !user) {
       if (user?.passwordHash) this.log.writeLater(user.id, 'wrong-password', visitor)
+      // The same line, or a guard that reads them would show who lives here.
+      else this.log.warn('wrong-password', visitor)
       throw new AppError('login-failed')
     }
     await this.limit.succeeded(who, address)
     // Only if nobody has done it meanwhile, or chosen a new password.
-    if (right === 'outdated') await this.prisma.user.updateMany({ where: { id: user.id, passwordHash: user.passwordHash }, data: { passwordHash: await hashPassword(password), passwordMark: seedOf(user) } })
+    // When it is too busy for that, the next login does it.
+    const anew = right === 'outdated' && (await hashPassword(password).catch(() => null))
+    if (anew) await this.prisma.user.updateMany({ where: { id: user.id, passwordHash: user.passwordHash }, data: { passwordHash: anew, passwordMark: seedOf(user) } })
+    // Its mark may be sealed the way it was before, and must still fit after this.
+    const mark = known ? { known: sealAgain(visitor.cookies, user) } : {}
     // Chosen before the app moved to a server.
     if (isServer() && (await isWeak(password, [user.name, user.email]))) {
       await this.log.write(user.id, 'password-outdated', visitor, { mail: !known })
@@ -58,8 +65,8 @@ export class AuthService {
     const next = user.totpKey ? 'code' : isServer() ? 'second-step' : null
     if (!next) return this.secondStep.complete({ user }, visitor, stay)
     const half = await this.sessions.open(user, visitor, { stay, next })
-    await this.log.halfway(user.id, half.id, half.expires, visitor, !known)
-    return half
+    await this.log.halfway(user.id, half.id, half.expires, visitor, !knownAs(visitor.cookies, user))
+    return { ...half, ...mark }
   }
 
   async state(cookies: string | undefined): Promise<SessionStateDto> {
@@ -73,11 +80,12 @@ export class AuthService {
     if (session) await this.sessions.end(session.id, session.userId)
   }
 
-  /** Needs the old password, also at an open screen, and ends every other session. */
-  async changePassword(session: SessionRow, current: string, next: string, visitor: Visitor): Promise<Login> {
+  /** Needs the old password and the phone, also at an open screen, and ends every other session. */
+  async changePassword(session: SessionRow, current: string, next: string, code: string, visitor: Visitor): Promise<Login> {
     const { user } = session
-    const proved = await this.proof.check(user.id, current, visitor)
+    // First, because a code from the phone works only once.
     await refuseWeak(next, user.name, user.email)
+    const proved = await this.secondStep.prove(session, current, code, visitor)
     const newHash = await hashPassword(next)
     await this.prisma.$transaction(async (tx) => {
       // A link from a mail may have been faster. Then that password stays.

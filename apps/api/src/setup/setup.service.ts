@@ -125,7 +125,8 @@ export class SetupService {
     if (!(await this.limit.attempt(tries.codes(visitor.address), visitor.address))) throw new AppError('too-many-attempts')
   }
 
+  /** Never back into a setup that is finished: inviting is easier during it. */
   async goTo(viewer: Viewer, step: SetupStep | null): Promise<void> {
-    await this.prisma.user.update({ where: { id: viewer.userId }, data: { setupStep: step } })
+    await this.prisma.user.updateMany({ where: { id: viewer.userId, setupStep: { not: null } }, data: { setupStep: step } })
   }
 }

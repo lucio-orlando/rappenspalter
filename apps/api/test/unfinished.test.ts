@@ -52,7 +52,7 @@ describe('a right password without the code', () => {
     const thief = eve()
     await thief.login(GOOD)
     await thief.post('/auth/leave')
-    await house.anna.put('/auth/password', { current: GOOD, next: BETTER })
+    await house.anna.put('/auth/password', { current: GOOD, next: BETTER, code: house.nextCode() })
     await minutesPass(11)
     expect(await kinds()).toContain('password-only')
   })

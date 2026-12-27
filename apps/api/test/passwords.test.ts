@@ -14,7 +14,7 @@ const UMLAUT = 'zwölf grüne Türme über Zürich 47'
 
 describe('the same password from another keyboard', () => {
   it('fits, whichever way it sends an umlaut', async () => {
-    expect((await house.anna.put('/auth/password', { current: GOOD, next: UMLAUT.normalize('NFD') })).status).toBe(204)
+    expect((await house.anna.put('/auth/password', { current: GOOD, next: UMLAUT.normalize('NFD'), code: house.nextCode() })).status).toBe(204)
     for (const form of ['NFC', 'NFD', 'NFKC', 'NFKD']) expect([form, (await browser(world).login(UMLAUT.normalize(form))).status]).toEqual([form, 204])
   })
 
@@ -30,10 +30,11 @@ describe('a hash from before', () => {
   it('is made anew at the next login, and changes nothing else', async () => {
     const old = await hash(GOOD)
     await world.prisma.user.updateMany({ where: { name: 'Anna' }, data: { passwordHash: old, passwordMark: null } })
-    // Her browser is known with the old hash, and stays so.
-    const { markKnown, knownAs } = await import('../src/auth/cookies.js')
+    // Her browser was marked by the version before, which put the hash itself under the seal. It stays known.
+    const { knownAs } = await import('../src/auth/cookies.js')
+    const { stamp } = await import('../src/auth/secrets.js')
     const { id } = await world.prisma.user.findFirstOrThrow({ where: { name: 'Anna' } })
-    const mark = markKnown(undefined, { id, passwordHash: old, passwordMark: null })
+    const mark = `0123456789abcdef01~${stamp('device', `0123456789abcdef01:${id}:${old}`)}`
     house.anna.jar.set('__Host-rappen_device', mark)
     const before = (await house.anna.get('/auth/me')).status
     expect((await house.anna.login('wrong')).status).toBe(401)
@@ -43,13 +44,15 @@ describe('a hash from before', () => {
     expect([before, ...answers.map((a) => a.status)]).toEqual([200, 204, 204])
     expect(await stored()).toMatch(STRONG)
     const anna = await world.prisma.user.findFirstOrThrow({ where: { name: 'Anna' } })
-    expect(knownAs(`__Host-rappen_device=${mark}`, anna)).toBe(mark.split('~')[0])
+    const now = () => `__Host-rappen_device=${house.anna.jar.get('__Host-rappen_device')}`
+    expect(knownAs(now(), anna)).toBe('0123456789abcdef01')
     await house.anna.login(GOOD)
     expect((await house.anna.post('/auth/code', { code: house.nextCode() })).status).toBe(204)
     expect(server.mailbox.mails).toHaveLength(0)
     // A new password makes the marks worthless, as before.
-    expect((await house.anna.put('/auth/password', { current: GOOD, next: BETTER })).status).toBe(204)
-    expect(knownAs(`__Host-rappen_device=${mark}`, await world.prisma.user.findFirstOrThrow({ where: { name: 'Anna' } }))).toBeNull()
+    const last = now()
+    expect((await house.anna.put('/auth/password', { current: GOOD, next: BETTER, code: house.nextCode() })).status).toBe(204)
+    expect(knownAs(last, await world.prisma.user.findFirstOrThrow({ where: { name: 'Anna' } }))).toBeNull()
   })
 
   it('is as strong as wanted from the start for a new password', async () => {
@@ -60,14 +63,14 @@ describe('a hash from before', () => {
 it('does not run more than three checks at once, and sends the rest away before the memory is full', async () => {
   const { hashPassword, isPassword } = await import('../src/auth/passwords.js')
   const good = await hashPassword(GOOD)
-  const answers = await Promise.allSettled(Array.from({ length: 60 }, () => isPassword(good, GOOD)))
+  const answers = await Promise.allSettled(Array.from({ length: 60 }, () => isPassword(good, GOOD, 'stranger')))
   const done = answers.filter((a) => a.status === 'fulfilled')
-  expect(done.length).toBeGreaterThanOrEqual(23)
+  expect(done.length).toBeGreaterThanOrEqual(13)
   expect(done.length).toBeLessThan(60)
   expect(done.every((a) => a.value !== false)).toBe(true)
   expect(answers.flatMap((a) => (a.status === 'rejected' ? [(a.reason as { code: string }).code] : [])).every((code) => code === 'too-many-attempts')).toBe(true)
   // And afterwards everything is as before.
-  expect(await isPassword(good, 'wrong')).toBe(false)
+  expect(await isPassword(good, 'wrong', 'known')).toBe(false)
 }, 30_000)
 
 it('takes as long for nobody, an old hash and a new one', async () => {
@@ -75,7 +78,7 @@ it('takes as long for nobody, an old hash and a new one', async () => {
   const [old, strong] = [await hash(GOOD), await hashPassword(GOOD)]
   const time = async (stored: string | null) => {
     const all: number[] = []
-    for (let i = 0; i < 25; i++) { const from = performance.now(); await isPassword(stored, 'wrong'); all.push(performance.now() - from) }
+    for (let i = 0; i < 25; i++) { const from = performance.now(); await isPassword(stored, 'wrong', 'known'); all.push(performance.now() - from) }
     return all.sort((a, b) => a - b)[12]!
   }
   await time(null)

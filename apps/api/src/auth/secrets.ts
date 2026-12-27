@@ -36,10 +36,12 @@ export function seal(value: string, owner: string): string {
   const sealed = Buffer.concat([cipher.update(value, 'utf8'), cipher.final()])
   return Buffer.concat([iv, cipher.getAuthTag(), sealed]).toString('base64url')
 }
+/** False while it only opens with the previous secret. */
+export const isSealedNow = (value: string, owner: string) => unseal(value, owner, [currentSecret()]) !== null
 /** Null when it was changed, or sealed with another secret. */
-export function unseal(value: string, owner: string): string | null {
+export function unseal(value: string, owner: string, with_ = secrets()): string | null {
   const bytes = Buffer.from(value, 'base64url')
-  for (const secret of secrets()) {
+  for (const secret of with_) {
     try {
       const decipher = createDecipheriv('aes-256-gcm', keyFor(secret), bytes.subarray(0, 12), { authTagLength: 16 }).setAAD(Buffer.from(owner)).setAuthTag(bytes.subarray(12, 28))
       return Buffer.concat([decipher.update(bytes.subarray(28)), decipher.final()]).toString('utf8')

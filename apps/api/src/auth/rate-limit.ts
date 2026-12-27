@@ -96,6 +96,19 @@ export class LoginRateLimit {
     return (await this.prisma.loginTries.findUnique({ where: { key: keyOf('email', name) }, select: { count: true } }))?.count === pace.free
   }
 
+  /** The same once it is used up. */
+  async isOver({ name, pace }: Counted): Promise<boolean> {
+    return ((await this.prisma.loginTries.findUnique({ where: { key: keyOf('email', name) }, select: { count: true } }))?.count ?? 0) >= pace.free
+  }
+
+  /** Nothing was tried after all. Only this one place comes back, not those before it. */
+  async givenBack(what: Counted, address: string | null): Promise<void> {
+    const networks = address === null ? [] : networksOf(address)
+    const own = what.everywhere && address !== null ? networks.map((network) => keyOf('network', `${network}|${what.name}`)) : [keyOf('email', what.name)]
+    await this.prisma.loginTries.updateMany({ where: { key: { in: [...own, ...networks.map((network) => keyOf('address', network))] }, count: { gt: 0 } }, data: { count: { decrement: 1 } } })
+    if (what.everywhere && address !== null) await this.prisma.$executeRaw`update "LoginTries" set "last" = "last" - make_interval(secs => ${what.everywhere.every}::int) where "key" = ${keyOf('everywhere', what.name)}`
+  }
+
   async succeeded(what: Counted, address: string | null): Promise<void> {
     const networks = address === null ? [] : networksOf(address)
     const own = what.everywhere && address !== null ? networks.map((network) => keyOf('network', `${network}|${what.name}`)) : [keyOf('email', what.name)]
@@ -119,6 +132,8 @@ export const tries = {
   reset: (address: string): Counted => ({ name: `reset from ${networkOf(address)}`, pace: LOGIN }),
   codes: (address: string): Counted => ({ name: `codes from ${networkOf(address)}`, pace: LOGIN }),
   /** Not a try, but counted the same way: at most one such mail a day. */
+  /** Whoever chooses a new password because somebody was guessing codes gets new tries, but only once a day. */
+  newTries: (userId: string): Counted => ({ name: `new tries for ${userId}`, pace: ONCE_A_DAY }),
   mail: (kind: string, userId: string): Counted => ({ name: `mail ${kind} to ${userId}`, pace: ONCE_A_DAY }),
 }
 export const forgetTries = (prisma: PrismaService, { name }: Counted) => prisma.loginTries.deleteMany({ where: { key: keyOf('email', name) } })

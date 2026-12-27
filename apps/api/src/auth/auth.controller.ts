@@ -15,7 +15,7 @@ import { FromVisitor, type Visitor } from './visitor.js'
 const zPassword = z.string().min(1).max(200)
 const zNewPassword = z.string().min(PASSWORD_MINIMUM).max(200)
 const Login = z.object({ email: z.string().min(1).max(200), password: zPassword, stay: z.boolean().default(false) })
-const NewPassword = z.object({ current: zPassword, next: zNewPassword })
+const NewPassword = z.object({ current: zPassword, next: zNewPassword, code: z.string().max(40).default('') })
 const Speak = z.object({ language: z.enum(LANGUAGES.map(([code]) => code)) })
 const Email = z.object({ email: z.string().max(200) })
 const Reset = z.object({ token: z.string().max(100), password: zNewPassword })
@@ -135,8 +135,8 @@ export class AuthController {
 
   @HttpCode(204)
   @Put('password')
-  async changePassword(@CurrentSession() session: SessionRow, @Body(new ZodPipe(NewPassword)) { current, next }: z.infer<typeof NewPassword>, @FromVisitor() visitor: Visitor, @Res({ passthrough: true }) response: Response) {
-    remember(response, await this.auth.changePassword(session, current, next, visitor))
+  async changePassword(@CurrentSession() session: SessionRow, @Body(new ZodPipe(NewPassword)) { current, next, code }: z.infer<typeof NewPassword>, @FromVisitor() visitor: Visitor, @Res({ passthrough: true }) response: Response) {
+    remember(response, await this.auth.changePassword(session, current, next, code, visitor))
   }
 
   @HttpCode(204)

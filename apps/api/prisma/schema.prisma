@@ -107,7 +107,7 @@ model User {
   email          String?       @unique
   name           String
   passwordHash   String?
-  /// The first hash of this password, when it was hashed anew since. Null after every new password. See `seedOf`.
+  /// A fingerprint of the first hash of this password, when it was hashed anew since. Null after every new password. See `seedOf`.
   passwordMark   String?
   inviteHash     String?       @unique
   inviteExpires  DateTime?

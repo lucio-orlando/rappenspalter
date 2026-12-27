@@ -19,7 +19,7 @@ describe('a stranger who only wants to annoy', () => {
     const id = await annasId()
     for (const name of ['reset of anna@example.com', `second step of ${id}`, `password of ${id}`]) for (let i = 0; i < 5; i++) await eve().login('wrong', name)
     expect((await browser(world).post('/auth/forgot', { email: 'anna@example.com' })).status).toBe(204)
-    expect((await house.anna.put('/auth/password', { current: GOOD, next: BETTER })).status).toBe(204)
+    expect((await house.anna.put('/auth/password', { current: GOOD, next: BETTER, code: house.nextCode() })).status).toBe(204)
     const phone = browser(world)
     await phone.login(BETTER)
     expect((await phone.post('/auth/code', { code: house.nextCode() })).status).toBe(204)
@@ -104,7 +104,7 @@ describe('somebody who knows the password', () => {
     const thief = eve()
     await thief.login(GOOD)
     await thief.post('/auth/code', { code: house.nextCode() })
-    await house.anna.put('/auth/password', { current: GOOD, next: BETTER })
+    await house.anna.put('/auth/password', { current: GOOD, next: BETTER, code: house.nextCode() })
     await until(() => server.mailbox.mails.some((m) => /password was changed/i.test(m.text)))
     server.mailbox.mails.length = 0
     await thief.login(BETTER)
@@ -128,7 +128,7 @@ describe('at the same moment as a new password', () => {
     await reset(before.userId)
     const visitor = { address: '203.0.113.7', device: 'x', cookies }
     await expect(sessions.open(before.user, visitor)).rejects.toThrow()
-    await expect(auth.changePassword(before, GOOD, 'eleven purple trams at midnight', visitor)).rejects.toThrow()
+    await expect(auth.changePassword(before, GOOD, 'eleven purple trams at midnight', house.nextCode(), visitor)).rejects.toThrow()
     expect(await world.prisma.session.count({ where: { userId: before.userId } })).toBe(0)
     expect((await browser(world).login(BETTER)).status).toBe(204)
   })
