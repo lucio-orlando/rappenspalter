@@ -309,7 +309,7 @@ From a comparison with another app. Each point was reproduced first, then fixed.
 - **The database has four roles.** The start account of PostgreSQL cannot lose its rights, so nothing uses it over the network any more. Migrations, the app and backups each have a role of their own. `server/db/roles.sql` can be repeated and also moves older servers over, tried from the version of 24 December.
 - **A mark from a link by mail helps with the password only.** Otherwise whoever reads the mail got five new tries at the phone with every new password. For the same reason a new password clears the wrong codes only once a day.
 - **A new password needs the phone too.** Without it, a password and an open session were enough to throw the owner out, and to try codes without an end.
-- **Five wrong passwords at an open session end that session.** Its owner logs in again, somebody who only found the screen open cannot. Each wrong one stands in "Login and security".
+- **Five wrong passwords at an open session end that session.** Its owner logs in again, somebody who only found the screen open cannot. Each wrong one stands in "Login and security", and the end is also a mail. They are counted in the session itself, so waiting in between does not help.
 - **When too many passwords are being checked, known browsers go first,** and a try that was never checked does not count.
 - **Every kind of event that others can cause has its own places on the page,** so none of them pushes the important ones out.
 - **Left as it is: somebody can test whether a bank account number that they already know is private in the app,** because the same account cannot be added twice. Allowing it twice would count its money twice.

@@ -498,6 +498,8 @@ model Session {
   seenDevice  String
   /// Browsers other than the one that logged in. Each is reported once.
   otherDevices String[] @default([])
+  /// Since the last right one. Five end the session.
+  wrongPasswords Int @default(0)
   /// The end, whatever happens.
   expires   DateTime @db.Timestamptz(3)
 

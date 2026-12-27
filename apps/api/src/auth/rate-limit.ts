@@ -96,11 +96,6 @@ export class LoginRateLimit {
     return (await this.prisma.loginTries.findUnique({ where: { key: keyOf('email', name) }, select: { count: true } }))?.count === pace.free
   }
 
-  /** The same once it is used up. */
-  async isOver({ name, pace }: Counted): Promise<boolean> {
-    return ((await this.prisma.loginTries.findUnique({ where: { key: keyOf('email', name) }, select: { count: true } }))?.count ?? 0) >= pace.free
-  }
-
   /** Nothing was tried after all. Only this one place comes back, not those before it. */
   async givenBack(what: Counted, address: string | null): Promise<void> {
     const networks = address === null ? [] : networksOf(address)

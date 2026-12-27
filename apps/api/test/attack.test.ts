@@ -59,6 +59,23 @@ describe('somebody at an open session', () => {
     expect(await kinds()).toContain('session-ended')
   })
 
+  it('is out after five wrong passwords however slowly, and the owner hears of it once', async () => {
+    const phone = browser(world)
+    await phone.login(GOOD)
+    await phone.post('/auth/code', { code: house.nextCode() })
+    const guess = async (who: typeof phone) => {
+      // As if a quarter of an hour had passed since the last one.
+      await world.prisma.loginTries.deleteMany()
+      return (await who.post('/auth/second-step/start', { password: 'wrong', code: '1' })).status
+    }
+    for (let i = 0; i < 5; i++) expect(await guess(phone)).toBe(400)
+    expect((await phone.get('/auth/me')).status).toBe(401)
+    await until(() => server.mailbox.mails.some((m) => /wrong password/.test(m.text)))
+    // One mistake somewhere else does not end that login too.
+    expect(await guess(house.anna)).toBe(400)
+    expect((await house.anna.get('/auth/me')).status).toBe(200)
+  })
+
   it('cannot go back into the setup to invite without the password', async () => {
     await house.anna.put('/setup/step', { step: null })
     await house.anna.put('/setup/step', { step: 'accounts' })
