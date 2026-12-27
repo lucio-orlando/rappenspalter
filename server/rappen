@@ -39,6 +39,16 @@ compose() {
   if [ "$(setting BEHIND_PROXY)" = yes ]; then docker compose -f compose.yaml -f compose.behind-proxy.yaml "$@"
   else docker compose -f compose.yaml "$@"; fi
 }
+# Who may do what: roles DATABASE [FILE WITH SETTINGS]. The passwords go through a pipe, so that no list of programs shows them.
+roles() {
+  {
+    for name in owner migrate app backup; do
+      upper=$(printf %s "$name" | tr a-z A-Z)
+      printf "\\\\set %s '%s'\n" "$name" "$(sed -n "s/^DB_${upper}_PASSWORD=//p" "${2:-.env}" | tail -1)"
+    done
+    cat db/roles.sql
+  } | sql "$1" > /dev/null
+}
 sql() { compose exec -T db psql -v ON_ERROR_STOP=1 -q -U rappen -d "$1"; }
 
 setup() {
@@ -76,7 +86,9 @@ TZ=Europe/Zurich
 # ./server/rappen new-secret, new-db-passwords and new-backup-key.
 SESSION_SECRET=$(random 32)
 DB_OWNER_PASSWORD=$(random 24)
+DB_MIGRATE_PASSWORD=$(random 24)
 DB_APP_PASSWORD=$(random 24)
+DB_BACKUP_PASSWORD=$(random 24)
 BACKUP_TO=$public
 OWNER=$(id -u):$(id -g)
 SETTINGS
@@ -110,7 +122,7 @@ restore() {
     printf 'drop database "restore_%s";\n' "$stamp" | sql postgres
     fail "The backup could not be read, or this key does not open it. Nothing was changed."
   fi
-  compose exec -T db grants "restore_$stamp" >/dev/null
+  roles "restore_$stamp" || { printf 'drop database "restore_%s";\n' "$stamp" | sql postgres; fail "The backup could not be prepared. Nothing was changed."; }
   # Old logins and links must not come back to life.
   printf 'do $$ begin if to_regclass($q$"Session"$q$) is not null then delete from "Session"; delete from "PasswordReset"; end if; end $$;\n' | sql "restore_$stamp"
   case $file in *.age) ;; *)
@@ -130,9 +142,18 @@ restore() {
   case $file in *.age) say "Now take the key away from this server again: rm $key" ;; esac
 }
 real() { (cd "$(dirname "$1")" && printf '%s/%s' "$(pwd)" "$(basename "$1")"); }
-up() { compose up -d --build --wait --remove-orphans; say "Running: $(setting PUBLIC_URL)"; }
+up() {
+  compose build
+  compose up -d --wait db
+  # Once so that the new version may change the tables, and once for the tables that it has added.
+  roles rappenspalter || fail "The roles in the database could not be set up. The app was not started anew."
+  compose run --rm -T migrate < /dev/null || fail "The database could not be brought to the new version. ./server/rappen logs db may say why."
+  roles rappenspalter
+  compose up -d --wait --remove-orphans
+  say "Running: $(setting PUBLIC_URL)"
+}
 ask_db() { compose exec -T db psql -v ON_ERROR_STOP=1 -U rappen -d rappenspalter -Atc "$1" < /dev/null; }
-backup_now() { compose run --rm --no-deps -T backup once < /dev/null; }
+backup_now() { roles rappenspalter && compose run --rm --no-deps -T backup once < /dev/null; }
 
 # Before a new version changes the database. $1: always, or waiting (only when it has changes to make). $2: maybe --without-backup
 backup_first() {
@@ -158,10 +179,9 @@ backup_first() {
 # The database learns its new passwords, and then the settings do. $@: more settings to change at the same time.
 new_db_passwords() {
   compose up -d --wait --no-recreate db || fail "The database does not start. Nothing was changed."
-  owner=$(random 24) app=$(random 24)
-  change_settings DB_OWNER_PASSWORD "$owner" DB_APP_PASSWORD "$app" "$@"
-  # Both or neither, and not as an argument, where other programs could read it.
-  printf "begin; alter role rappen password '%s'; alter role rappen_app password '%s'; commit;\n" "$owner" "$app" | sql postgres || { rm -f .env.new; fail "The database did not take the new passwords. Nothing was changed."; }
+  change_settings DB_OWNER_PASSWORD "$(random 24)" DB_MIGRATE_PASSWORD "$(random 24)" DB_APP_PASSWORD "$(random 24)" DB_BACKUP_PASSWORD "$(random 24)" "$@"
+  # All or none.
+  roles rappenspalter .env.new || { rm -f .env.new; fail "The database did not take the new passwords. Nothing was changed."; }
   use_settings
 }
 new_secret() {
@@ -200,6 +220,11 @@ after_break_in() {
 
 command=${1:-}
 [ $# -eq 0 ] || shift
+# A server from an older version has no passwords for these two yet.
+if [ -f .env ] && [ -z "$(setting DB_MIGRATE_PASSWORD)" ]; then
+  change_settings DB_MIGRATE_PASSWORD "$(random 24)" DB_BACKUP_PASSWORD "$(random 24)"
+  use_settings
+fi
 # Paths are meant from where the command was typed.
 case $command in
   setup) setup "$@" ;;
@@ -251,7 +276,7 @@ case $command in
   empty-place EMAIL            when a stranger has joined in place of your partner (asks first)
   new-secret                   replaces SESSION_SECRET, and nobody is logged out
   forget-old-secret            the end of that change, two weeks later (asks first)
-  new-db-passwords             replaces both passwords of the database
+  new-db-passwords             replaces all passwords of the database
   new-backup-key               from now on, another key opens the backups
   after-break-in               nothing old opens anything any more (asks first), see docs/server.md
 HELP

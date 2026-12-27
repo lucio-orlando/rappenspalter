@@ -72,9 +72,9 @@ export function newServer({ project: PROJECT, https: HTTPS, http: HTTP }) {
 
   const change = (from, to) => writeFileSync(inFolder('.env'), readFileSync(inFolder('.env'), 'utf8').replace(from, to), { mode: 0o600 })
 
-  /** The files of the last commit, with settings that do not get in the way of anything else on this computer. */
-  const unpack = () => {
-    execFileSync('sh', ['-c', `git archive HEAD | tar x -C "${folder}"`], { cwd: root })
+  /** The files of the last commit or of another one, with settings that do not get in the way of anything else on this computer. */
+  const unpack = (version = 'HEAD') => {
+    execFileSync('sh', ['-c', `git archive ${version} | tar x -C "${folder}"`], { cwd: root })
     must('setup', HOST)
     appendFileSync(inFolder('.env'), `PROJECT=${PROJECT}\nHTTP_PORT=${HTTP}\nHTTPS_PORT=${HTTPS}\n`)
   }

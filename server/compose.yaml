@@ -11,12 +11,14 @@ services:
   db:
     <<: *safe
     build: { context: .., dockerfile: server/Dockerfile, target: db }
+    mem_limit: 1g
+    pids_limit: 200
     cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
     environment:
+      # The start account. No other container knows its password, see server/db/roles.sql
       POSTGRES_USER: rappen
       POSTGRES_PASSWORD: ${DB_OWNER_PASSWORD:?run ./server/rappen setup first}
       POSTGRES_DB: rappenspalter
-      APP_PASSWORD: ${DB_APP_PASSWORD:?run ./server/rappen setup first}
     volumes: ["db:/var/lib/postgresql"]
     # No port: only the containers below can reach it.
     networks: [inside]
@@ -30,11 +32,13 @@ services:
   migrate:
     <<: *safe
     restart: "no"
+    mem_limit: 1g
+    pids_limit: 200
     build: { context: .., dockerfile: server/Dockerfile, target: build }
     working_dir: /app/apps/api
     command: ["node_modules/.bin/prisma", "migrate", "deploy"]
     environment:
-      DATABASE_URL: postgresql://rappen:${DB_OWNER_PASSWORD}@db:5432/rappenspalter
+      DATABASE_URL: postgresql://rappen_migrate:${DB_MIGRATE_PASSWORD:?run ./server/rappen start}@db:5432/rappenspalter
     networks: [inside]
     depends_on: { db: { condition: service_healthy } }
 
@@ -70,6 +74,8 @@ services:
     <<: *safe
     build: { context: .., dockerfile: server/Dockerfile, target: web }
     read_only: true
+    mem_limit: 256m
+    pids_limit: 200
     cap_add: [NET_BIND_SERVICE]
     environment:
       SITE: ${PUBLIC_URL}
@@ -86,12 +92,15 @@ services:
     build: { context: .., dockerfile: server/Dockerfile, target: backup }
     user: ${OWNER:-0:0}
     read_only: true
+    mem_limit: 512m
+    pids_limit: 50
     tmpfs: [/tmp]
     command: [daily]
     environment:
       PGHOST: db
-      PGUSER: rappen
-      PGPASSWORD: ${DB_OWNER_PASSWORD}
+      # May read everything, and change nothing but the time of the last good backup.
+      PGUSER: rappen_backup
+      PGPASSWORD: ${DB_BACKUP_PASSWORD:?run ./server/rappen start}
       PGDATABASE: rappenspalter
       BACKUP_TO: ${BACKUP_TO:?run ./server/rappen setup first}
       KEEP_DAYS: ${KEEP_DAYS:-30}
