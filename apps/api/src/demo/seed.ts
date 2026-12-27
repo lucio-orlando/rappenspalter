@@ -83,11 +83,14 @@ export async function seedDemo(app: Services, options: SeedOptions = { marcoIsDo
   const today = app.get(Clock).today()
   const last = lastCompleteMonth(today)
   const passwordHash = await hash(DEMO_PASSWORD)
-  const { id: householdId } = await prisma.household.create({ data: { ...(options.house ? { id: options.house } : {}), name: 'Lea and Marco' }, select: { id: true } })
-  const person = (email: string, name: string) =>
-    prisma.user.create({ data: { householdId, email, name, passwordHash }, select: { id: true } })
-  const lea: Viewer = { householdId, userId: (await person(demoEmail('lea', options.house), 'Lea')).id, language: 'en' }
-  const marco: Viewer = { householdId, userId: (await person(demoEmail('marco', options.house), 'Marco')).id, language: 'en' }
+  const email = { lea: demoEmail('lea', options.house), marco: demoEmail('marco', options.house) }
+  // All at once: a household without its people would never be recognised as one of the demo.
+  const { id: householdId, users } = await prisma.household.create({
+    data: { ...(options.house ? { id: options.house } : {}), name: 'Lea and Marco', users: { create: [{ email: email.lea, name: 'Lea', passwordHash }, { email: email.marco, name: 'Marco', passwordHash }] } },
+    select: { id: true, users: { select: { id: true, email: true } } },
+  })
+  const viewer = (who: string): Viewer => ({ householdId, userId: users.find((u) => u.email === who)!.id, language: 'en' })
+  const [lea, marco] = [viewer(email.lea), viewer(email.marco)]
   const viewers = { lea, marco }
 
   const categories = await createStandardCategories(prisma, householdId)

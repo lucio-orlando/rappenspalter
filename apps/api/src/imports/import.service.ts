@@ -7,6 +7,7 @@ import {
 } from '@rappen/core'
 import { AppError, notFound } from '../common/errors.js'
 import { PrismaService, type Tx } from '../common/prisma.service.js'
+import { isOpenDemo } from '../common/settings.js'
 import { accountsOf, rulesFor, type Viewer } from '../common/viewer.js'
 import type { Prisma } from '../generated/prisma/client.js'
 import { OFFERED } from '../household/categories.service.js'
@@ -16,6 +17,8 @@ import { asRule, ruleSelect } from '../ledger/same-rules.js'
 
 /** Decades of bookings. Everybody waits while a file is read. */
 const MAX_ROWS = 30_000
+/** For one household of the open demo, which begins with far fewer. */
+const MAX_DEMO_ROWS = 5_000
 export const MAX_FILE_BYTES = 10 * 1024 * 1024
 
 export interface UploadedFile {
@@ -199,6 +202,7 @@ export class ImportService {
         })
       : []
     const { fresh, already } = splitKnown(account.id, parsed, known.map(({ importBatch, ...row }) => ({ ...row, sameFormat: importBatch?.format === format })))
+    if (isOpenDemo() && (await tx.transaction.count({ where: { householdId: viewer.householdId } })) + fresh.length > MAX_DEMO_ROWS) throw new AppError('file-too-large')
     const { id: batchId } = await tx.importBatch.create({
       data: {
         householdId: viewer.householdId, accountId: account.id, userId: viewer.userId, fileName: file.name.slice(0, 200), fileHash, format,

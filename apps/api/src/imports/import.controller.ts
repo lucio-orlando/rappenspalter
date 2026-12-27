@@ -8,6 +8,7 @@ import { z } from 'zod'
 import { AppError } from '../common/errors.js'
 import { Exists } from '../common/exists.guard.js'
 import { LocksItself } from '../common/one-at-a-time.js'
+import { isOpenDemo } from '../common/settings.js'
 import { CurrentViewer, type Viewer } from '../common/viewer.js'
 import { zId } from '../common/zod.pipe.js'
 import { ImportService, MAX_FILE_BYTES } from './import.service.js'
@@ -38,10 +39,12 @@ const readPlan = (json: unknown): ImportPlanItem[] => {
 }
 /** Files are held in memory, so the request as a whole has a limit too. Checked before anything is read. */
 const MAX_UPLOAD_BYTES = 40 * 1024 * 1024
+/** Strangers share the memory of the open demo. */
+const MAX_DEMO_BYTES = 2 * 1024 * 1024
 class UploadSize implements CanActivate {
   async canActivate(context: ExecutionContext) {
     const request = context.switchToHttp().getRequest<Request>()
-    if (Number(request.headers['content-length']) <= MAX_UPLOAD_BYTES) return true
+    if (Number(request.headers['content-length']) <= (isOpenDemo() ? MAX_DEMO_BYTES : MAX_UPLOAD_BYTES)) return true
     // Let the rest run into nothing. Answering while the browser still sends looks like a broken connection.
     request.resume()
     await finished(request).catch(() => undefined)

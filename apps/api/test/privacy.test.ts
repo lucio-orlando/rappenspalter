@@ -99,7 +99,8 @@ const snapshot = async (viewer: Person, list: string[]) => {
   for (const url of list) {
     const response = await viewer.raw(url)
     expect([url, response.status]).toEqual([url, 200])
-    result[url] = response.text
+    // The time of the viewer's own last request, written down once a minute. Nothing else may differ.
+    result[url] = url === '/auth/safety' ? response.text.replace(/"seenAt":"[^"]+"/g, '"seenAt":"now"') : response.text
   }
   return result
 }

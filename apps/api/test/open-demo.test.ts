@@ -85,3 +85,52 @@ it('takes away what is older than a day, and never a household that is not from 
   expect(left.filter((h) => h.name === 'Lea and Marco')).toHaveLength(1)
   expect((await visitor.call('get', '/auth/me')).status).toBe(200)
 })
+
+it('counts one customer with many IPv6 networks as one, a little more generously', async () => {
+  const states: number[] = []
+  for (let i = 0; i < 11; i++) states.push((await browser(`2001:db8:7:${i.toString(16)}::1`).as('lea')).status)
+  expect([states.slice(0, 10).every((s) => s === 204), states[10]]).toEqual([true, 429])
+})
+
+it('does not let one browser log in again and again', async () => {
+  const visitor = browser('203.0.113.5')
+  const states: number[] = []
+  for (let i = 0; i < 32; i++) states.push((await visitor.as(i % 2 ? 'lea' : 'marco')).status)
+  expect([states.slice(0, 31).every((s) => s === 204), states[31]]).toEqual([true, 429])
+})
+
+it('lets somebody in although an old household cannot be removed', async () => {
+  const { OpenDemo } = await import('../src/demo/open-demo.service.js')
+  const demo = world.app.get(OpenDemo)
+  const [stuck, old] = [browser('203.0.113.6'), browser('203.0.113.7')]
+  await stuck.as('lea')
+  await old.as('lea')
+  const [stuckId, oldId] = [stuck.jar.get('__Host-rappen_house')!, old.jar.get('__Host-rappen_house')!]
+  await world.prisma.household.updateMany({ where: { id: { in: [stuckId, oldId] } }, data: { createdAt: new Date(Date.now() - 25 * 3_600_000) } })
+  const exclusively = world.prisma.exclusively.bind(world.prisma)
+  world.prisma.exclusively = (id, work) => (id === stuckId ? Promise.reject(new Error('too large')) : exclusively(id, work))
+  try {
+    expect((await browser('203.0.113.8').as('lea')).status).toBe(204)
+    await demo.cleanUp()
+  } finally {
+    world.prisma.exclusively = exclusively
+  }
+  expect(await world.prisma.household.count({ where: { id: oldId } })).toBe(0)
+  await demo.cleanUp()
+  expect(await world.prisma.household.count({ where: { id: stuckId } })).toBe(0)
+})
+
+it('keeps files small', async () => {
+  const visitor = browser('203.0.113.9')
+  await visitor.as('lea')
+  const { toCamt053 } = await import('../src/demo/files.js')
+  const send = (content: Buffer) =>
+    request(world.server).post('/api/imports').set({ ...HOST, ...HEADER, Origin: SITE, Cookie: [...visitor.jar].map(([k, v]) => `${k}=${v}`).join('; ') }).field('plan', JSON.stringify([{ accountId: null, mapping: null }])).attach('files', content, 'a.xml')
+  expect((await send(Buffer.alloc(3 * 1024 * 1024, 'x'))).status).toBe(413)
+  const { iban } = await world.prisma.account.findFirstOrThrow({ where: { householdId: visitor.jar.get('__Host-rappen_house')!, ownerId: null } })
+  const rows = (n: number) => Array.from({ length: n }, (_, i) => ({ date: '2026-12-01' as const, amount: -100 - i, text: 'SHOP', bankRef: null, currency: 'CHF' }))
+  expect((await send(toCamt053(iban!, rows(20)))).status).toBeLessThan(300)
+  const many = toCamt053(iban!, rows(5000))
+  expect(many.length).toBeLessThan(2 * 1024 * 1024)
+  expect((await send(many)).status).toBe(413)
+})
