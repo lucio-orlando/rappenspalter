@@ -309,8 +309,8 @@ importers:
   apps/web:
     dependencies:
       '@fontsource-variable/familjen-grotesk':
-        specifier: ^5.3.1
-        version: 5.3.1
+        specifier: ^6.0.0
+        version: 6.0.0
       '@rappen/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -575,8 +575,8 @@ packages:
   '@floating-ui/utils@0.2.13':
     resolution: {integrity: sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg==}
 
-  '@fontsource-variable/familjen-grotesk@5.3.1':
-    resolution: {integrity: sha512-BePmNYuVVU2kAVccQLLwEFksm/yCPQr8AElWWJ8Jt/O7sU+tTLNFRBpru4wd5JzGTLvh3jULAQ6dCsY08+t+eA==}
+  '@fontsource-variable/familjen-grotesk@6.0.0':
+    resolution: {integrity: sha512-hWPT/ZYeoq5FqlNn5V+gWbS9coZgfDX3JAO5hkpG2enSdJs8Gf06NcJTH78vMucI8XHcQFGQy+aPnvqLVLU5Xw==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -4001,7 +4001,7 @@ snapshots:
 
   '@floating-ui/utils@0.2.13': {}
 
-  '@fontsource-variable/familjen-grotesk@5.3.1': {}
+  '@fontsource-variable/familjen-grotesk@6.0.0': {}
 
   '@humanfs/core@0.19.2':
     dependencies:
