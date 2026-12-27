@@ -33,7 +33,7 @@ test('one person chooses German, the other keeps English', async ({ lea, marco, 
   await lea.goto('/household')
   await expect(lea.locator('html')).toHaveAttribute('lang', 'en-CH')
   await lea.getByRole('combobox', { name: 'Language' }).selectOption('de')
-  await expect(lea.getByRole('heading', { level: 2, name: 'Sprache' })).toBeVisible()
+  await expect(lea.getByRole('heading', { level: 2, name: 'Nur für dich' })).toBeVisible()
   await expect(lea.locator('html')).toHaveAttribute('lang', 'de-CH')
   await expect(lea.getByRole('combobox', { name: 'Sprache' })).toHaveValue('de')
   await lea.goto('/categories')
@@ -82,6 +82,8 @@ for (const [language, { t }] of Object.entries(WORDS)) {
       for (const path of SCREENS) {
         await guest.goto(path)
         await expect(guest.locator('html')).toHaveAttribute('lang', new RegExp(`^${language}`))
+        // What is folded must fit as well.
+        if (path === '/household') for (const name of [t.household.accounts, t.household.privacy]) await guest.getByRole('main').getByRole('button', { name }).click()
         found.push(...(await everySize(guest, path)))
       }
       if (who === 'lea') {

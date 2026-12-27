@@ -5,6 +5,7 @@ import { api } from '../lib/api.ts'
 import { meQuery, safetyQuery } from '../lib/queries.ts'
 import { dayYear, t } from '../strings.ts'
 import { Button, cx, ErrorNote, Loading, Placeholder, ScreenTitle, Section } from '../ui/basics.tsx'
+import { Setting, Settings } from '../ui/settings.tsx'
 import { Dialog } from '../ui/dialog.tsx'
 import { useToast } from '../ui/toast.tsx'
 import { ChangePassword } from './change-password.tsx'
@@ -12,7 +13,7 @@ import { type Proof, Prove } from './prove.tsx'
 import { RecoveryCodes, SetUp } from './second-step.tsx'
 
 const s = t.safety
-const FEW = 8
+const FEW = 5
 
 /** In the time zone of the reader. */
 const when = (iso: string) => {
@@ -29,17 +30,18 @@ export function SafetyScreen() {
   return (
     <div className="max-w-3xl">
       <ScreenTitle className="mb-10">{s.title}</ScreenTitle>
-      <SecondStep data={data} isServer={me.server} oldCodes={me.oldCodes} />
-      <Section title={t.login.password}><ChangePassword needsCode={data.secondStep} /></Section>
+      {/* What is wrong comes first: the notice on every other page leads here. */}
+      {me.backup?.late && <Backups backup={me.backup} />}
+      <Login data={data} isServer={me.server} oldCodes={me.oldCodes} />
       <Devices sessions={data.sessions} />
       <Events events={data.events} />
-      {me.backup && <Backups backup={me.backup} />}
+      {me.backup && !me.backup.late && <Backups backup={me.backup} />}
     </div>
   )
 }
 
 type Task = 'phone' | 'codes' | 'off'
-function SecondStep({ data, isServer, oldCodes }: { data: SafetyDto; isServer: boolean; oldCodes: boolean }) {
+function Login({ data, isServer, oldCodes }: { data: SafetyDto; isServer: boolean; oldCodes: boolean }) {
   const [task, setTask] = useState<Task | null>(null)
   // These codes are shown once. A click beside the window must not take them away.
   const [hasCodes, setHasCodes] = useState(false)
@@ -51,15 +53,19 @@ function SecondStep({ data, isServer, oldCodes }: { data: SafetyDto; isServer: b
     void client.invalidateQueries({ queryKey: meQuery.queryKey })
   }
   return (
-    <Section title={s.secondStep}>
-      <p className="max-w-xl">{data.secondStep ? s.on : s.offer}</p>
-      {data.secondStep && <p className={cx('mt-1 max-w-xl', data.codesLeft < 3 ? 'text-ochre' : 'text-quiet')}>{s.codesLeft(data.codesLeft)}</p>}
-      {oldCodes && <p className="mt-1 max-w-xl text-ochre">{s.oldCodes}</p>}
-      <div className="mt-4 flex flex-wrap gap-3">
-        <Button onClick={() => setTask('phone')}>{data.secondStep ? s.newPhone : s.setUp}</Button>
-        {data.secondStep && <Button onClick={() => setTask('codes')}>{s.newCodes}</Button>}
-        {data.secondStep && !isServer && <Button kind="quiet" className="mx-0" onClick={() => setTask('off')}>{s.turnOff}</Button>}
-      </div>
+    <Section title={s.login}>
+      <Settings>
+        <Setting title={t.login.password}><ChangePassword needsCode={data.secondStep} /></Setting>
+        <Setting title={s.secondStep} note={data.secondStep ? s.on : s.offer}>
+          {data.secondStep && !isServer && <Button kind="quiet" className="mx-0" onClick={() => setTask('off')}>{s.turnOff}</Button>}
+          <Button onClick={() => setTask('phone')}>{data.secondStep ? s.newPhone : s.setUp}</Button>
+        </Setting>
+        {data.secondStep && (
+          <Setting title={s.codes} note={<><span className={cx('block', data.codesLeft < 3 && 'text-ochre')}>{s.codesLeft(data.codesLeft)}</span>{oldCodes && <span className="block text-ochre">{s.oldCodes}</span>}</>}>
+            <Button onClick={() => setTask('codes')}>{s.newCodes}</Button>
+          </Setting>
+        )}
+      </Settings>
       <Dialog open={task !== null} onClose={hasCodes ? null : done} title={task === 'codes' ? s.newCodes : task === 'off' ? s.turnOff : data.secondStep ? s.newPhone : s.setUp}>
         {task && <Change key={task} task={task} needsCode={data.secondStep} onCodes={() => setHasCodes(true)} onDone={done} />}
       </Dialog>
@@ -95,17 +101,19 @@ function Devices({ sessions }: { sessions: SafetyDto['sessions'] }) {
     onError: toast.fail,
     onSettled: () => client.invalidateQueries({ queryKey: safetyQuery.queryKey }),
   })
+  // This browser first, so that the others can be compared with it.
+  const sorted = [...sessions].sort((a, b) => Number(b.here) - Number(a.here))
   return (
     <Section title={s.devices}>
       <ul className="border-t border-rule">
-        {sessions.map((x) => (
-          <li key={x.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-b border-rule py-3">
+        {sorted.map((x) => (
+          <li key={x.id} className="flex items-center justify-between gap-x-6 border-b border-rule py-3">
             <div className="min-w-0">
               <p className="font-semibold break-words">{x.device}{x.here && <span className="font-normal text-green"> ({s.here})</span>}</p>
               <p className="text-small break-words text-quiet">{s.since(when(x.since), x.address)}</p>
               <p className={cx('text-small break-words', x.seenDevice === x.device ? 'text-quiet' : 'text-ochre')}>{s.lastUsed(when(x.seenAt), x.seenDevice === x.device ? x.seenAddress : `${x.seenAddress}, ${x.seenDevice}`)}</p>
             </div>
-            {!x.here && <Button kind="quiet" className="mx-0" disabled={end.isPending} aria-label={s.endOne(x.device)} onClick={() => end.mutate(x.id)}>{s.end}</Button>}
+            {!x.here && <Button kind="quiet" className="ml-0 shrink-0" disabled={end.isPending} aria-label={s.endOne(x.device)} onClick={() => end.mutate(x.id)}>{s.end}</Button>}
           </li>
         ))}
       </ul>

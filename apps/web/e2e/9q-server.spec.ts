@@ -129,7 +129,7 @@ test('a login asks for the phone, and shows up on the page about security', asyn
   await expect(other).toHaveURL(`${HOME}/`)
 
   await guest.goto(`${HOME}/household`)
-  await guest.getByRole('link', { name: 'Look at it' }).click()
+  await guest.getByRole('link', { name: /^Login and security/ }).click()
   await expect(title(guest)).toHaveText('Login and security')
   await expect(guest.getByText('9 recovery codes are left.')).toBeVisible()
   await expect(guest.getByText('Recovery code used')).toBeVisible()

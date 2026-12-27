@@ -89,7 +89,8 @@ export const t: Words = {
   },
 
   safety: {
-    title: 'Login und Sicherheit', lead: 'Dein Passwort, dein Handy als zweiter Schlüssel und wo du angemeldet bist.', open: 'Ansehen',
+    title: 'Login und Sicherheit', lead: 'Dein Passwort, dein Handy als zweiter Schlüssel und wo du angemeldet bist.',
+    login: 'So meldest du dich an', codes: 'Notfallcodes',
     secondStep: 'Dein Handy als zweiter Schlüssel', on: 'Eingeschaltet: Ein Login braucht dein Passwort und einen Code vom Handy.',
     offer: 'Möchtest du dein Handy als zweiten Schlüssel? Dann kommt niemand mehr nur mit deinem Passwort hinein, und das Einrichten dauert eine Minute.',
     codesLeft: (n) => (n === 1 ? 'Es ist noch ein Notfallcode übrig.' : `Es sind noch ${n} Notfallcodes übrig.`),
@@ -551,7 +552,7 @@ export const t: Words = {
     hide: 'Ausblenden', show: 'Wieder zeigen', hidden: 'Ausgeblendet', wasHidden: (name) => `${name} ist ausgeblendet.`, shown: (name) => `${name} ist wieder da.`,
     hideHint: 'Sie wird nicht mehr angeboten, und neue Buchungen kommen nicht mehr hinein. Was darin ist, bleibt und zählt weiter.',
     partCount: (n) => count(n, 'Unterkategorie', 'Unterkategorien'), someOf: (n, all) => `${n} von ${all}`, edit: 'Umbenennen oder ausblenden', rename: 'Umbenennen',
-    parts: 'Unterkategorien', rest: 'Ohne Unterkategorie', change: 'Kategorien ändern', count: (n) => `${n} Kategorien, für euch beide die gleichen.`,
+    parts: 'Unterkategorien', rest: 'Ohne Unterkategorie', count: (n) => `${n} Kategorien, für euch beide die gleichen.`,
   },
 
   sortAgain: {
@@ -567,7 +568,6 @@ export const t: Words = {
 
   learned: {
     count: (n) => (n === 1 ? '1 Geschäft ordnet sich von selbst ein.' : `${n} Geschäfte ordnen sich von selbst ein.`),
-    open: 'Ansehen und ändern',
     lead: 'Neue Buchungen dieser Geschäfte ordnen sich von selbst ein. Tippe auf eines, um das Ziel zu ändern.',
     search: 'Geschäft oder Kategorie suchen',
     none: (typed) => `Hier gibt es nichts zu «${typed}».`,
@@ -586,6 +586,7 @@ export const t: Words = {
     rules: 'Was die App gelernt hat', noAccounts: 'Noch kein Konto. Die erste Datei, die du importierst, eröffnet eines.', noRules: 'Noch nichts. Wähle «Immer», wenn du eine Buchung einordnest.', ruleRange: (min, max) => (min !== null && max !== null ? `${chf(min)} bis ${chf(max)}` : max !== null ? `bis ${chf(max)}` : `ab ${chf(min ?? 0)}`), forget: 'Vergessen', ruleBy: (partner) => `von ${partner}`, forgotten: 'Vergessen. Was schon eingeordnet ist, bleibt so.',
     look: 'Aussehen', themes: { system: 'Wie das Gerät', light: 'Hell', dark: 'Dunkel' }, privacy: 'Wer was sieht',
     changePassword: 'Passwort ändern', changePasswordBody: 'Überall sonst wirst du abgemeldet.', currentPassword: 'Aktuelles Passwort', newPassword: 'Neues Passwort', savePassword: 'Neues Passwort speichern', passwordChanged: 'Dein Passwort ist geändert. Überall sonst bist du abgemeldet.',
+    money: 'Euer Geld', onlyYou: 'Nur für dich',
     signedInAs: (name) => `Angemeldet als ${name}`,
   },
 }

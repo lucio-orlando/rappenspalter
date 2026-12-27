@@ -91,7 +91,8 @@ export const t = {
   },
 
   safety: {
-    title: 'Login and security', lead: 'Your password, your phone as a second key, and where you are logged in.', open: 'Look at it',
+    title: 'Login and security', lead: 'Your password, your phone as a second key, and where you are logged in.',
+    login: 'How you log in', codes: 'Recovery codes',
     secondStep: 'Your phone as a second key', on: 'It is on: a login needs your password and a code from your phone.',
     offer: 'Would you like your phone as a second key? Then nobody gets in with your password alone, and it takes one minute to set up.',
     codesLeft: (n: number) => (n === 1 ? 'One recovery code is left.' : `${n} recovery codes are left.`),
@@ -553,7 +554,7 @@ export const t = {
     hide: 'Hide it', show: 'Show it again', hidden: 'Hidden', wasHidden: (name: string) => `${name} is hidden.`, shown: (name: string) => `${name} is back.`,
     hideHint: 'It is not offered any more, and new rows are not sorted into it. Rows that are in it stay and still count.',
     partCount: (n: number) => count(n, 'subcategory', 'subcategories'), someOf: (n: number, all: number | string) => `${n} of ${all}`, edit: 'Rename or hide', rename: 'Rename',
-    parts: 'Subcategories', rest: 'Without a subcategory', change: 'Change categories', count: (n: number) => `${n} categories, the same for both of you.`,
+    parts: 'Subcategories', rest: 'Without a subcategory', count: (n: number) => `${n} categories, the same for both of you.`,
   },
 
   sortAgain: {
@@ -569,7 +570,6 @@ export const t = {
 
   learned: {
     count: (n: number) => (n === 1 ? '1 shop sorts itself.' : `${n} shops sort themselves.`),
-    open: 'See and change',
     lead: 'New rows from these shops sort themselves. Tap one to change where it goes.',
     search: 'Find a shop or category',
     none: (typed: string) => `Nothing here for “${typed}”.`,
@@ -588,6 +588,7 @@ export const t = {
     rules: 'What the app has learned', noAccounts: 'No account yet. The first file you import opens one.', noRules: 'Nothing yet. Choose “Always” when you sort a row.', ruleRange: (min: number | null, max: number | null) => (min !== null && max !== null ? `${chf(min)} to ${chf(max)}` : max !== null ? `up to ${chf(max)}` : `from ${chf(min ?? 0)}`), forget: 'Forget', ruleBy: (partner: string) => `by ${partner}`, forgotten: 'Forgotten. Rows that are already sorted stay as they are.',
     look: 'Look', themes: { system: 'Like the device', light: 'Light', dark: 'Dark' }, privacy: 'Who sees what',
     changePassword: 'Change password', changePasswordBody: 'You will be logged out everywhere else.', currentPassword: 'Current password', newPassword: 'New password', savePassword: 'Save the new password', passwordChanged: 'Your password is changed. Everywhere else you are logged out.',
+    money: 'Your money', onlyYou: 'Only for you',
     signedInAs: (name: string) => `Signed in as ${name}`,
   },
 }

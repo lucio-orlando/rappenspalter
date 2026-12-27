@@ -93,7 +93,8 @@ export const t: Words = {
   },
 
   safety: {
-    title: 'Accesso e sicurezza', lead: 'La tua password, il telefono come seconda chiave e dove hai una sessione aperta.', open: 'Guarda',
+    title: 'Accesso e sicurezza', lead: 'La tua password, il telefono come seconda chiave e dove hai una sessione aperta.',
+    login: 'Come accedi', codes: 'Codici di emergenza',
     secondStep: 'Il tuo telefono come seconda chiave', on: 'È attivo: per accedere servono la password e un codice del telefono.',
     offer: 'Vuoi usare il telefono come seconda chiave? Così nessuno entra solo con la tua password, e per impostarlo basta un minuto.',
     codesLeft: (n) => (n === 1 ? 'Resta un codice di emergenza.' : `Restano ${n} codici di emergenza.`),
@@ -555,7 +556,7 @@ export const t: Words = {
     hide: 'Nascondi', show: 'Mostra di nuovo', hidden: 'Nascosta', wasHidden: (name) => `${name}: categoria nascosta.`, shown: (name) => `${name} è tornata.`,
     hideHint: 'Non viene più proposta, e i movimenti nuovi non ci vanno più. Quelli che contiene restano e contano ancora.',
     partCount: (n) => count(n, 'sottocategoria', 'sottocategorie'), someOf: (n, all) => `${n} di ${all}`, edit: 'Rinomina o nascondi', rename: 'Rinomina',
-    parts: 'Sottocategorie', rest: 'Senza sottocategoria', change: 'Cambia le categorie', count: (n) => `${n} categorie, le stesse per voi due.`,
+    parts: 'Sottocategorie', rest: 'Senza sottocategoria', count: (n) => `${n} categorie, le stesse per voi due.`,
   },
 
   sortAgain: {
@@ -571,7 +572,6 @@ export const t: Words = {
 
   learned: {
     count: (n) => (n === 1 ? '1 negozio si assegna da solo.' : `${n} negozi si assegnano da soli.`),
-    open: 'Guarda e modifica',
     lead: 'I nuovi movimenti di questi negozi si assegnano da soli. Tocca un negozio per cambiare dove va.',
     search: 'Cerca un negozio o una categoria',
     none: (typed) => `Qui non c’è niente per «${typed}».`,
@@ -590,6 +590,7 @@ export const t: Words = {
     rules: 'Cosa ha imparato l’app', noAccounts: 'Ancora nessun conto. Il primo file che importi ne apre uno.', noRules: 'Ancora niente. Scegli «Sempre» quando assegni un movimento.', ruleRange: (min, max) => (min !== null && max !== null ? `da ${chf(min)} a ${chf(max)}` : max !== null ? `fino a ${chf(max)}` : `da ${chf(min ?? 0)}`), forget: 'Dimentica', ruleBy: (partner) => `di ${partner}`, forgotten: 'Dimenticata. I movimenti già assegnati restano come sono.',
     look: 'Aspetto', themes: { system: 'Come il dispositivo', light: 'Chiaro', dark: 'Scuro' }, privacy: 'Chi vede cosa',
     changePassword: 'Cambia la password', changePasswordBody: 'In tutti gli altri posti la sessione verrà chiusa.', currentPassword: 'Password attuale', newPassword: 'Nuova password', savePassword: 'Salva la nuova password', passwordChanged: 'La tua password è cambiata. In tutti gli altri posti la sessione è chiusa.',
+    money: 'I vostri soldi', onlyYou: 'Solo per te',
     signedInAs: (name) => `Accesso come ${name}`,
   },
 }

@@ -162,7 +162,7 @@ Ranked by money or time saved in a year against the effort, and by how well they
 - **The CSV has its headings in the person's language.**
 
 ## What the app has learned (23 December 2026)
-- **A page of its own.** The list grows with every shop, and Household is for settings. There it is one sentence and a button.
+- **A page of its own.** The list grows with every shop, and Household is for settings. There it is one line that leads to it.
 - **Up to 15 shops are a plain list, more are folded into their categories.** Search looks at shops and categories and always gives a plain list.
 - **Changing a shop also moves the rows it has sorted,** and the window says how many. What somebody picked by hand stays. There is an Undo.
 - **Only the person who taught a shop can change or forget it,** as before. The partner can look at it.
@@ -314,3 +314,10 @@ From a comparison with another app. Each point was reproduced first, then fixed.
 - **Every kind of event that others can cause has its own places on the page,** so none of them pushes the important ones out.
 - **Left as it is: somebody can test whether a bank account number that they already know is private in the app,** because the same account cannot be added twice. Allowing it twice would count its money twice.
 - **"Login and security" is in the menu.** On a phone it is a picture, because there is no room for another word.
+
+## Household and Security, in order
+
+- **Household has two groups: "Your money" and "Only for you".** It was nine blocks of the same weight, and one could not tell that the language is only one's own. The first group is not called "For both of you", because an own account in it would look as if the other person could see it.
+- **One line for each thing, and it says how it is now.** Accounts and "Who sees what" open in their place, the rest leads to its page.
+- **"Login and security" follows three questions:** how you log in, where you are logged in, what happened. This browser is the first in the list, so that the others can be compared with it.
+- **A backup that is late comes first on that page,** because the notice on every other page leads there. Otherwise backups are last.

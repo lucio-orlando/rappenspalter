@@ -20,13 +20,16 @@ export function PickLanguage({ onLeave }: { onLeave?: () => void }) {
   return <div className="w-36"><LanguageSelect onChoose={leave} /></div>
 }
 
-export function ChooseLanguage({ partner }: { partner: string }) {
+/** For the account of whoever is logged in. */
+export function OwnLanguage() {
   const toast = useToast()
   const change = useMutation({ mutationFn: choose, onError: toast.fail })
-  return (
-    <Section title={t.language.title}>
-      <div className="max-w-60"><LanguageSelect disabled={change.isPending} onChoose={change.mutate} /></div>
-      <p className="mt-2 text-small text-quiet">{t.language.note(partner)}</p>
-    </Section>
-  )
+  return <div className="w-60 max-w-full"><LanguageSelect disabled={change.isPending} onChoose={change.mutate} /></div>
 }
+
+export const ChooseLanguage = ({ partner }: { partner: string }) => (
+  <Section title={t.language.title}>
+    <OwnLanguage />
+    <p className="mt-2 text-small text-quiet">{t.language.note(partner)}</p>
+  </Section>
+)

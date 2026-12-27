@@ -7,7 +7,7 @@ const rules = async (page: Page) => (await (await page.request.get('/api/rules')
 test('the household only says how much was learned, and leads to the list', async ({ lea }) => {
   await lea.goto('/household')
   await expect(lea.getByText(`${(await rules(lea)).length} shops sort themselves.`)).toBeVisible()
-  await lea.getByRole('link', { name: 'See and change' }).click()
+  await lea.getByRole('link', { name: /^What the app has learned/ }).click()
   await expect(lea.getByRole('heading', { level: 1 })).toHaveText('What the app has learned')
   await inspect(lea, 'learned')
 })

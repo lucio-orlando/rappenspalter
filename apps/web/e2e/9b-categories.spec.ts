@@ -8,7 +8,7 @@ const fold = (page: Page, name: string) => page.getByRole('main').getByRole('but
 
 test('own categories and subcategories: add, rename, hide', async ({ lea, marco, problems }) => {
   await lea.goto('/household')
-  await lea.getByRole('link', { name: 'Change categories' }).click()
+  await lea.getByRole('link', { name: /^Categories/ }).click()
   await expect(lea.getByRole('heading', { level: 1 })).toHaveText('Categories')
   await look(lea, 'categories')
 

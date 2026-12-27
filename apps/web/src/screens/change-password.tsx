@@ -16,7 +16,7 @@ export function ChangePassword({ needsCode }: { needsCode: boolean }) {
   const [open, setOpen] = useState(false)
   return (
     <>
-      <Button kind="quiet" onClick={() => setOpen(true)}>{h.changePassword}</Button>
+      <Button onClick={() => setOpen(true)}>{h.changePassword}</Button>
       <Dialog open={open} onClose={() => setOpen(false)} title={h.changePassword} lead={h.changePasswordBody}>
         <ChangeForm needsCode={needsCode} done={() => setOpen(false)} />
       </Dialog>

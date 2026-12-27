@@ -20,6 +20,7 @@ for (const who of ['lea', 'maxi', 'noa']) {
     const found: string[] = []
     for (const path of [...SCREENS, ...(who === 'maxi' ? ['/check-in/2026-10', '/rows?month=2026'] : [])]) {
       await guest.goto(path)
+      if (path === '/household') for (const fold of await guest.getByRole('main').getByRole('button', { name: /^(Accounts|Who sees what)/ }).all()) await fold.click()
       found.push(...(await everySize(guest, path)))
     }
     expect(found).toEqual([])

@@ -102,7 +102,8 @@ export const written: Words = {
   },
 
   safety: {
-    title: 'Connexion et sécurité', lead: 'Ton mot de passe, ton téléphone comme deuxième clé, et où ta session est ouverte.', open: 'Regarder',
+    title: 'Connexion et sécurité', lead: 'Ton mot de passe, ton téléphone comme deuxième clé, et où ta session est ouverte.',
+    login: 'Comment tu te connectes', codes: 'Codes de secours',
     secondStep: 'Ton téléphone comme deuxième clé', on: 'C’est activé : pour entrer, il faut ton mot de passe et un code du téléphone.',
     offer: 'Veux-tu ton téléphone comme deuxième clé ? Personne n’entrera plus avec ton seul mot de passe, et il suffit d’une minute.',
     codesLeft: (n) => (n === 1 ? 'Il reste un code de secours.' : `Il reste ${n} codes de secours.`),
@@ -564,7 +565,7 @@ export const written: Words = {
     hide: 'Masquer', show: 'Afficher de nouveau', hidden: 'Masquée', wasHidden: (name) => `${name} : catégorie masquée.`, shown: (name) => `${name} est de retour.`,
     hideHint: 'Elle n’est plus proposée, et les nouvelles écritures n’y vont plus. Celles qui s’y trouvent restent et comptent toujours.',
     partCount: (n) => count(n, 'sous-catégorie', 'sous-catégories'), someOf: (n, all) => `${n} sur ${all}`, edit: 'Renommer ou masquer', rename: 'Renommer',
-    parts: 'Sous-catégories', rest: 'Sans sous-catégorie', change: 'Modifier les catégories', count: (n) => `${n} catégories, les mêmes pour vous deux.`,
+    parts: 'Sous-catégories', rest: 'Sans sous-catégorie', count: (n) => `${n} catégories, les mêmes pour vous deux.`,
   },
 
   sortAgain: {
@@ -580,7 +581,6 @@ export const written: Words = {
 
   learned: {
     count: (n) => (n === 1 ? '1 commerce se classe tout seul.' : `${n} commerces se classent tout seuls.`),
-    open: 'Voir et modifier',
     lead: 'Les nouvelles écritures de ces commerces se classent toutes seules. Touche un commerce pour changer sa catégorie.',
     search: 'Chercher un commerce ou une catégorie',
     none: (typed) => `Il n’y a rien ici pour « ${typed} ».`,
@@ -599,6 +599,7 @@ export const written: Words = {
     rules: 'Ce que l’app a appris', noAccounts: 'Pas encore de compte. Le premier fichier que tu importes en ouvre un.', noRules: 'Encore rien. Choisis « Toujours » quand tu classes une écriture.', ruleRange: (min, max) => (min !== null && max !== null ? `${chf(min)} à ${chf(max)}` : max !== null ? `jusqu’à ${chf(max)}` : `dès ${chf(min ?? 0)}`), forget: 'Oublier', ruleBy: (partner) => `par ${partner}`, forgotten: 'Oublié. Les écritures déjà classées restent comme elles sont.',
     look: 'Apparence', themes: { system: 'Comme l’appareil', light: 'Clair', dark: 'Sombre' }, privacy: 'Qui voit quoi',
     changePassword: 'Changer le mot de passe', changePasswordBody: 'Partout ailleurs, ta session sera fermée.', currentPassword: 'Mot de passe actuel', newPassword: 'Nouveau mot de passe', savePassword: 'Enregistrer le nouveau mot de passe', passwordChanged: 'Ton mot de passe est changé. Partout ailleurs, ta session est fermée.',
+    money: 'Votre argent', onlyYou: 'Seulement pour toi',
     signedInAs: (name) => `Session ouverte : ${name}`,
   },
 }
