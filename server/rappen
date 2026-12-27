@@ -122,6 +122,14 @@ case $command in
     printf '%s\n' "$old" | sql postgres || fail "Not everything could be deleted."
     say "Only the current database is left." ;;
   reset-link | remove-second-step) compose exec -T api node dist/auth/cli.js "$command" "$@" ;;
+  empty-place)
+    [ -n "${1:-}" ] || fail "Whose place? ./server/rappen empty-place stranger@example.com"
+    compose exec -T api node dist/auth/cli.js empty-place "$1" < /dev/null || exit 1
+    say "" "A backup is made first. Type yes to go on, anything else to stop:"
+    read -r answer || answer=
+    [ "$answer" = yes ] || fail "Nothing was changed."
+    compose run --rm --no-deps -T backup once < /dev/null || fail "Without a backup nothing is deleted. Nothing was changed."
+    compose exec -T api node dist/auth/cli.js empty-place "$1" --yes < /dev/null ;;
   *) cat <<'HELP'
 ./server/rappen …
   setup NAME                   makes the settings, for example: setup money.example.ch
@@ -133,6 +141,7 @@ case $command in
   forget-before                deletes what a restore has kept
   reset-link EMAIL             a link for a new password, when there is no mail
   remove-second-step EMAIL     when the phone and the recovery codes are gone
+  empty-place EMAIL            when a stranger has joined in place of your partner (asks first)
 HELP
   ;;
 esac
