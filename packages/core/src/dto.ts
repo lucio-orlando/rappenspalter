@@ -57,7 +57,7 @@ export interface SessionStateDto {
   next: LoginNext | null
 }
 
-export const LOGIN_EVENTS = ['login', 'wrong-password', 'wrong-code', 'recovery-code', 'password-changed', 'reset-asked', 'password-reset', 'second-step-on', 'second-step-off', 'new-codes', 'logged-out', 'invited', 'invite-withdrawn', 'partner-joined'] as const
+export const LOGIN_EVENTS = ['login', 'wrong-password', 'wrong-code', 'password-only', 'password-outdated', 'recovery-code', 'password-changed', 'reset-asked', 'password-reset', 'second-step-on', 'second-step-off', 'new-codes', 'logged-out', 'invited', 'invite-withdrawn', 'partner-joined'] as const
 export type LoginEventKind = (typeof LOGIN_EVENTS)[number]
 
 /** Everything about the own login on one page. */

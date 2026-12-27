@@ -523,6 +523,10 @@ model LoginEvent {
   kind    String
   device  String
   address String
+  /// Half a login: it has the id of its session, and is deleted when that login is finished in time.
+  hiddenUntil DateTime? @db.Timestamptz(3)
+  /// A mail about it is still due.
+  mail        Boolean   @default(false)
 
   @@index([userId, at])
   @@index([at])

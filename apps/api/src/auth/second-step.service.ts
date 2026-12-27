@@ -33,6 +33,7 @@ export class SecondStep {
     await this.check(half.user, code, visitor)
     // Two answers to one half login: only the first gets in.
     if (!(await this.sessions.end(half.id, half.userId))) throw new AppError('signed-out')
+    await this.log.finished(half.id)
     return this.complete(half, visitor, half.stay)
   }
 
@@ -72,6 +73,7 @@ export class SecondStep {
       await tx.session.deleteMany({ where: { userId: session.userId } })
       return this.replaceCodes(tx, session.userId)
     })
+    await this.log.finished(session.id)
     await this.log.write(session.userId, 'second-step-on', visitor)
     this.mailer.sendLater(session.user, 'secondStepChanged')
     return { login: await this.whole(session.user, visitor, session.stay), codes }
@@ -120,7 +122,11 @@ export class SecondStep {
       return this.mailer.sendLater(user, 'recoveryCode', await this.prisma.recoveryCode.count({ where: { userId: user.id } }))
     }
     // Whoever gets this far had the right password.
-    if (await this.limit.isUsedUp(who.what)) this.mailer.sendLater(user, 'wrongCodes')
+    if (await this.limit.isUsedUp(who.what)) {
+      // Always sent, and it says more than the one about an unfinished login, which is then not needed today.
+      await this.log.mayTellAboutPassword(user.id)
+      this.mailer.sendLater(user, 'wrongCodes')
+    }
     await this.log.write(user.id, 'wrong-code', visitor)
     throw new AppError('phone-code-wrong')
   }

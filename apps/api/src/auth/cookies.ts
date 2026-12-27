@@ -31,6 +31,8 @@ export interface Login {
   /** Whom this browser has let in before, see `knownAs`. */
   known?: string
 }
+/** Its row in the database, for whoever opened it. */
+export interface OpenedLogin extends Login { id: string; expires: Date }
 
 /** Without a lifetime, the browser forgets the cookie when it closes. */
 export function remember(response: Response, { token, stay, known }: Login) {

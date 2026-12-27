@@ -45,9 +45,16 @@ export class AuthService {
     }
     await this.limit.succeeded(who, address)
     // Chosen before the app moved to a server.
-    if (isServer() && (await isWeak(password, [user.name, user.email]))) throw new AppError('password-outdated')
+    if (isServer() && (await isWeak(password, [user.name, user.email]))) {
+      await this.log.write(user.id, 'password-outdated', visitor, { mail: !known })
+      void this.log.reportUnfinished().catch(() => undefined)
+      throw new AppError('password-outdated')
+    }
     const next = user.totpKey ? 'code' : isServer() ? 'second-step' : null
-    return next ? this.sessions.open(user, visitor, { stay, next }) : this.secondStep.complete({ user }, visitor, stay)
+    if (!next) return this.secondStep.complete({ user }, visitor, stay)
+    const half = await this.sessions.open(user, visitor, { stay, next })
+    await this.log.halfway(user.id, half.id, half.expires, visitor, !known)
+    return half
   }
 
   async state(cookies: string | undefined): Promise<SessionStateDto> {

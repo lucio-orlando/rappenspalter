@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common'
 import type { LoginNext } from '@rappen/core'
 import { AppError } from '../common/errors.js'
 import { PrismaService } from '../common/prisma.service.js'
-import { type Login, SESSION_DAYS, tokenIn } from './cookies.js'
+import { type OpenedLogin, SESSION_DAYS, tokenIn } from './cookies.js'
 import { fingerprint, newToken } from './secrets.js'
 import type { Visitor } from './visitor.js'
 
@@ -26,20 +26,22 @@ export class Sessions {
    * Only while the password is still the one that was checked, and a second step has not appeared meanwhile.
    * The lock makes a new password wait, and then it ends this session too.
    */
-  async open({ id: userId, passwordHash }: { id: string; passwordHash: string | null }, { address, device }: Visitor, { stay = false, next = null }: { stay?: boolean; next?: LoginNext | null } = {}): Promise<Login> {
+  async open({ id: userId, passwordHash }: { id: string; passwordHash: string | null }, { address, device }: Visitor, { stay = false, next = null }: { stay?: boolean; next?: LoginNext | null } = {}): Promise<OpenedLogin> {
     const now = Date.now()
     await this.prisma.session.deleteMany({ where: { expires: { lte: new Date(now) } } })
     const token = newToken()
     const minutes = next ? HALFWAY_MINUTES : stay ? SESSION_DAYS * 1440 : LONGEST_HOURS * 60
-    await this.prisma.$transaction(async (tx) => {
+    const expires = new Date(now + minutes * MINUTE)
+    const { id } = await this.prisma.$transaction(async (tx) => {
       const [user] = await tx.$queryRaw<{ passwordHash: string | null; totpKey: string | null }[]>`select "passwordHash", "totpKey" from "User" where id = ${userId} for share`
       if (!user || user.passwordHash !== passwordHash || (next === 'second-step' && user.totpKey)) throw new AppError('signed-out')
-      await tx.session.create({
-        data: { userId, tokenHash: fingerprint(token), next, stay, device, address, createdAt: new Date(now), activeAt: new Date(now), expires: new Date(now + minutes * MINUTE) },
+      return tx.session.create({
+        data: { userId, tokenHash: fingerprint(token), next, stay, device, address, createdAt: new Date(now), activeAt: new Date(now), expires },
+        select: { id: true },
       })
     })
     // Halfway in, nothing is kept when the browser closes.
-    return { token, stay: stay && !next }
+    return { id, expires, token, stay: stay && !next }
   }
 
   /** Null when there is none, it is forged, it has ended, or nobody was there for too long. */
