@@ -255,3 +255,19 @@ it('lists accounts of the viewer only', async () => {
   expect(await names(lea)).toEqual(['Joint', 'Lea', 'Visa'])
   expect(await names(marco)).toEqual(['Joint', 'Marco'])
 })
+
+it('tells the database how much there is now, or it plans as if the tables were empty and takes minutes', async () => {
+  const { startWorld, emptyHousehold, row } = await import('./world.js')
+  const own = await startWorld()
+  const home = await emptyHousehold(own)
+  // What happens by itself at a bad moment: rows are gone, and it looks before anything new is there.
+  await own.prisma.$executeRawUnsafe('analyze "Transaction", "Split"')
+  const known = async () => Number((await own.prisma.$queryRawUnsafe<{ n: number }[]>(`select min(reltuples) n from pg_class where relname in ('Transaction', 'Split')`))[0]!.n)
+  expect(await known()).toBe(0)
+  const rows = Array.from({ length: 150 }, (_, i) => row('2026-11-05', -100 - i, `SHOP ${i}`))
+  await home.importCsv(home.lea, 'lea', rows, '/imports/preview')
+  expect(await known()).toBe(0)
+  expect((await home.importCsv(home.lea, 'lea', rows)).body.total.fresh).toBe(150)
+  expect(await known()).toBeGreaterThan(100)
+  await own.stop()
+})

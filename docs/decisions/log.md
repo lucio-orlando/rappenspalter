@@ -327,3 +327,4 @@ From a comparison with another app. Each point was reproduced first, then fixed.
 - **Demo households are told apart by the address of their people,** which holds the id of the household. No extra column for something that no real household ever needs.
 - **Coverage is a command, not a gate.** A number that must be reached leads to tests for the number. `@vitest/coverage-v8` is new for it: it comes from the makers of Vitest and is used in development only.
 - **CodeQL runs on every push.** The one extra right it needs is to write its findings on the Security page.
+- **After an import of 100 rows or more, PostgreSQL counts the tables anew.** It does so by itself only after about a minute. Until then it could take a table for empty, and one page took 30 seconds instead of one. Found because the tests on GitHub ran into it. The role of the app got the right to do this for two tables.

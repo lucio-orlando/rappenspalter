@@ -46,6 +46,9 @@ case ${1:-} in
     compose build
     compose up -d --wait db
     roles
+    # Once so that the migrations may work, and once for the tables that they have made.
+    compose run --rm -T migrate < /dev/null
+    roles
     compose up -d --wait --remove-orphans api web
     printf '%s\n' "The demo runs: $(setting DEMO_URL)" ;;
   stop) compose stop ;;

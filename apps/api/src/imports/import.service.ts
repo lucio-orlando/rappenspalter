@@ -19,6 +19,8 @@ import { asRule, ruleSelect } from '../ledger/same-rules.js'
 const MAX_ROWS = 30_000
 /** For one household of the open demo, which begins with far fewer. */
 const MAX_DEMO_ROWS = 5_000
+/** From so many new rows on, the database should know at once. */
+const MANY_ROWS = 100
 export const MAX_FILE_BYTES = 10 * 1024 * 1024
 
 export interface UploadedFile {
@@ -79,7 +81,7 @@ export class ImportService {
    */
   async run(viewer: Viewer, files: UploadedFile[], plan: ImportPlanItem[], commit: boolean): Promise<ImportResultDto> {
     try {
-      return await this.prisma.exclusively(viewer.householdId, async (tx) => {
+      const done = await this.prisma.exclusively(viewer.householdId, async (tx) => {
         const accounts = await tx.account.findMany({
           where: accountsOf(viewer),
           select: accountSelect,
@@ -104,6 +106,10 @@ export class ImportService {
         if (!commit) throw new PreviewOnly({ ...result, files: results.map((r) => (r.status === 'ready' ? { ...r, batchId: null } : r)) })
         return result
       })
+      // PostgreSQL plans by what it last counted, and looks again only after a minute or so. Until then it may take the
+      // tables for empty and compare every row with every other. Without it everything is still right, only slower.
+      if (done.total.fresh >= MANY_ROWS) await this.prisma.$executeRaw`analyze (skip_locked) "Transaction", "Split"`.catch(() => undefined)
+      return done
     } catch (error) {
       if (error instanceof PreviewOnly) return error.result
       throw error

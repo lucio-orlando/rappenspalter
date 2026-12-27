@@ -43,6 +43,8 @@ try {
     const ports = docker('ps', '--filter', `label=com.docker.compose.project=${PROJECT}`, '--format', '{{.Names}} {{.Ports}}').split('\n').filter((line) => line.includes('->'))
     assert.deepEqual(ports.map((line) => line.split(' ')[0]), [`${PROJECT}-web-1`])
     assert.match(psql('drop table "User"', 'rappen_app').stderr, /must be owner/)
+    assert.doesNotMatch(psql('analyze "Transaction", "Split"', 'rappen_app').stderr, /permission denied/)
+    assert.match(psql('analyze "User"', 'rappen_app').stderr, /permission denied/)
   })
   await step('it never starts as a server for real people at the same time', () => {
     const { status, stderr } = spawnSync('docker', ['exec', '-e', 'PUBLIC_URL=https://money.example', `${PROJECT}-api-1`, 'node', 'dist/main.js'], { encoding: 'utf8' })
