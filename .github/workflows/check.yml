@@ -1,0 +1,54 @@
+name: Check
+on:
+  push: { branches: [main] }
+  pull_request:
+  # Also when nobody works on it: a package can become unsafe without a change here.
+  schedule: [{ cron: '17 4 * * 1' }]
+
+# Nothing here may write to the repository, and there are no secrets in it.
+permissions: { contents: read }
+concurrency: { group: 'check-${{ github.ref }}', cancel-in-progress: true }
+
+jobs:
+  check:
+    name: Types, lint, tests, browser
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env: { RAPPEN_DB: local }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
+      # The version that package.json names.
+      - run: npm install -g "$(node -p "require('./package.json').packageManager")"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+        working-directory: apps/web
+      - run: pnpm check
+
+  server:
+    name: Server package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
+      - run: npm install -g "$(node -p "require('./package.json').packageManager")"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run build
+      - run: pnpm check:server
+
+  audit:
+    name: Known holes in packages
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
+      - run: npm install -g "$(node -p "require('./package.json').packageManager")"
+      - run: pnpm audit
