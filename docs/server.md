@@ -71,7 +71,7 @@ Keep the recovery codes with your important papers. They are for the day the pho
 |---|---|
 | **Backups** | One a day, encrypted and read back completely, in `server/backups`. Those older than 30 days go, but the newest 14 always stay. After a failure the next try comes an hour later. "Login and security" shows both of you when the last good one was made. After 26 hours without one, the app warns on every page and sends one mail. |
 | **A copy elsewhere** | See "Backups on another device". Do this: a server that is gone takes its backups with it. |
-| **Restore** | `./server/rappen restore server/backups/NAME.dump.age backup-key.txt`. What was there before is kept until `./server/rappen forget-before`. Copy the key here for this only, and delete it afterwards. |
+| **Restore** | `./server/rappen restore server/backups/NAME.dump.age backup-key.txt`. What was there before is kept until `./server/rappen forget-before`. Passwords, phones and recovery codes are then those from the day of the backup. Copy the key here for this only, and delete it afterwards. |
 | **A new version** | Step 1 again, then `./server/rappen update`. It makes a backup first and stops if that fails. If there is no other way: `./server/rappen update --without-backup`. |
 | **Security updates** | They come with a new version of the app, see "Security updates" below. `update` alone brings none. Keep the server itself up to date too. |
 | **Forgotten password, no mail** | `./server/rappen reset-link anna@example.ch` |
@@ -113,7 +113,7 @@ restrict,command="rrsync -ro /home/you/rappenspalter/server/backups" ssh-ed25519
 
 ## New secrets
 
-Every now and then, or when somebody who had access should not have it any more. Each command does it safely, and afterwards you put a new copy of `server/.env` in your password manager.
+Every now and then, or when somebody who had access should not have it any more. Each command does it safely. If one breaks off, it says so, and `./server/rappen start` finishes it. Afterwards you put a new copy of `server/.env` in your password manager.
 
 | | |
 |---|---|

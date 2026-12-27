@@ -305,6 +305,12 @@ From a comparison with another app. Each point was reproduced first, then fixed.
 - **The workflow uses only two actions, both from GitHub and both pinned.** pnpm is installed with npm, as in the Dockerfile.
 - **Passwords cost 64 MB and three passes.** Measured in a container with half a processor: 0.12 seconds for one, 0.6 for three at once. Three run at once, twenty wait, and the rest are told to come back later. Without that limit, many logins at once would use up the memory of the api.
 - **Every check takes both strengths,** the old and the new, whoever it is about. Otherwise the time would tell who has an account, and whose password is still stored the old way.
-- **Hashing a password anew does not make browsers unknown.** Marks belong to the first hash of a password (`passwordMark`), which stays until somebody chooses another password.
+- **Hashing a password anew does not make browsers unknown.** Marks belong to a fingerprint of its first hash (`passwordMark`), which stays until somebody chooses another password. Only a fingerprint: with the old hash still in the database, the stronger one next to it would be for nothing. The browser that logs in keeps its mark; each other browser from before counts as new once, which means one mail.
 - **The database has four roles.** The start account of PostgreSQL cannot lose its rights, so nothing uses it over the network any more. Migrations, the app and backups each have a role of their own. `server/db/roles.sql` can be repeated and also moves older servers over, tried from the version of 24 December.
+- **A mark from a link by mail helps with the password only.** Otherwise whoever reads the mail got five new tries at the phone with every new password. For the same reason a new password clears the wrong codes only once a day.
+- **A new password needs the phone too.** Without it, a password and an open session were enough to throw the owner out, and to try codes without an end.
+- **Five wrong passwords at an open session end that session.** Its owner logs in again, somebody who only found the screen open cannot. Each wrong one stands in "Login and security".
+- **When too many passwords are being checked, known browsers go first,** and a try that was never checked does not count.
+- **Every kind of event that others can cause has its own places on the page,** so none of them pushes the important ones out.
+- **Left as it is: somebody can test whether a bank account number that they already know is private in the app,** because the same account cannot be added twice. Allowing it twice would count its money twice.
 - **"Login and security" is in the menu.** On a phone it is a picture, because there is no room for another word.
