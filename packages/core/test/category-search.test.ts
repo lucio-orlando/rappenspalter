@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { type CategoryDto, type CategoryKey, categoryName, type Language, LANGUAGES, matchesWords, OTHER_WORDS, searchCategories, shownName, standardCategories } from '../src/index.js'
 
 const standard = (language: Language = 'en'): CategoryDto[] => standardCategories.map((c) => ({
-  id: c.key, key: c.key, kind: c.kind, parentId: c.parentKey, hidden: false, name: shownName({ key: c.key, name: c.name, parentId: c.parentKey }, language),
+  id: c.key, key: c.key, kind: c.kind, parentId: c.parentKey, hidden: false, limit: null, name: shownName({ key: c.key, name: c.name, parentId: c.parentKey }, language),
 }))
-const part = (parentId: string, name: string, hidden = false): CategoryDto => ({ id: `${parentId}/${name}`, key: `own-${name}`, name, kind: 'FLEXIBLE', parentId, hidden })
+const part = (parentId: string, name: string, hidden = false): CategoryDto => ({ id: `${parentId}/${name}`, key: `own-${name}`, name, kind: 'FLEXIBLE', parentId, hidden, limit: null })
 const all = [...standard(), part('health', 'Zahnärztin')]
 const find = (query: string, list = all, allowed: (c: CategoryDto) => boolean = (c) => !c.hidden) => searchCategories(list, query, allowed)
 
@@ -33,7 +33,7 @@ describe('searching a category', () => {
   })
   it('finds every standard category by its name in the language of the person', () => {
     for (const [language] of LANGUAGES) {
-      const list = standardCategories.map((c): CategoryDto => ({ id: c.key, key: c.key, kind: c.kind, parentId: c.parentKey, hidden: false, name: categoryName(c.key, language) }))
+      const list = standardCategories.map((c): CategoryDto => ({ id: c.key, key: c.key, kind: c.kind, parentId: c.parentKey, hidden: false, limit: null, name: categoryName(c.key, language) }))
       for (const c of list) expect([c.name, searchCategories(list, c.name, () => true).includes(c.id)]).toEqual([c.name, true])
     }
   })

@@ -4,7 +4,7 @@ import {
 } from '../src/index.js'
 
 const row = (date: string, amount: number, text: string, bankRef: string | null = null): ParsedRow => ({ date, amount, text, bankRef, currency: 'CHF' })
-const stored = (rows: ParsedRow[]) => rows.map((r) => ({ bankRef: r.bankRef, date: r.date, amount: r.amount, dedupeKey: dedupeKey('a', r) }))
+const stored = (rows: ParsedRow[]) => rows.map((r) => ({ bankRef: r.bankRef, date: r.date, amount: r.amount, sameFormat: true, dedupeKey: dedupeKey('a', r) }))
 const camt = (amount: string, text = 'MIETE') =>
   `<Document><BkToCstmrStmt><Stmt><Ntry><Amt Ccy="CHF">${amount}</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts>BOOK</Sts><BookgDt><Dt>2026-12-01</Dt></BookgDt><AddtlNtryInf>${text}</AddtlNtryInf></Ntry></Stmt></BkToCstmrStmt></Document>`
 const read = (...of: Parameters<typeof camt>) => parseCamt053(camt(...of))[0]!
@@ -51,7 +51,7 @@ describe('amounts and dates at the edge', () => {
     expect(['0000-01', '2026-13', '2026-12', '9999-12'].map(isMonth)).toEqual([false, false, true, false])
   })
   it('matches a transfer across the turn of the year', () => {
-    const t = (id: string, accountId: string, date: string, amount: number) => ({ id, accountId, date, amount, currency: 'CHF', isShop: false })
+    const t = (id: string, accountId: string, date: string, amount: number) => ({ id, accountId, date, amount, currency: 'CHF', isShop: false, isDecided: false })
     expect(matchTransfers([t('a', '1', '2026-12-30', -100), t('b', '2', '2027-01-02', 100)]).links).toEqual([{ outId: 'a', inId: 'b' }])
   })
 })

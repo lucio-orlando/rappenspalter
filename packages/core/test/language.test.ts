@@ -15,7 +15,7 @@ describe('the category tree', () => {
     expect([CATEGORY_TREE.length, CATEGORIES.length, parts.length, standardCategories.length]).toEqual([29, 29, 182, 211])
     expect(new Set(standardCategories.map((c) => c.key)).size).toBe(211)
     // None is without parts.
-    expect(CATEGORY_TREE.filter((main) => main.parts.length === 0)).toEqual([])
+    expect(CATEGORY_TREE.filter((main) => !main.parts.some(Boolean))).toEqual([])
   })
   it('lists the mains first, then the parts with the key and kind of their parent', () => {
     expect(standardCategories.findIndex((c) => c.parentKey)).toBe(29)
