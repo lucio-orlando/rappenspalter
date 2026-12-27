@@ -9,7 +9,7 @@ let server: Awaited<ReturnType<typeof startServer>>, world: World
 let house: Awaited<ReturnType<typeof annaMovesIn>>
 beforeAll(async () => { server = await startServer(); world = server.world })
 afterAll(() => server.stop())
-beforeEach(async () => { house = await annaMovesIn(world); await until(() => server.mailbox.mails.some((m) => /second step/.test(m.text))); server.mailbox.mails.length = 0 })
+beforeEach(async () => { server.mailbox.mails.length = 0; house = await annaMovesIn(world); await until(() => server.mailbox.mails.some((m) => /second step/.test(m.text))); server.mailbox.mails.length = 0 })
 afterEach(() => void vi.useRealTimers())
 
 const eve = () => browser(world, { address: '198.51.100.66' })

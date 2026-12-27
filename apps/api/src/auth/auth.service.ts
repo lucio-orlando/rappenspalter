@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common'
 import { type Language, lastCompleteMonth, type LoginEventKind, type LoginOptionsDto, type MeDto, type SafetyDto, type SessionStateDto, type SetupStep } from '@rappen/core'
+import { BackupWatch } from '../common/backup-watch.js'
 import { Clock } from '../common/clock.js'
 import { AppError, notFound } from '../common/errors.js'
 import { PrismaService } from '../common/prisma.service.js'
@@ -27,6 +28,7 @@ export class AuthService {
     private readonly secondStep: SecondStep,
     private readonly log: LoginLog,
     private readonly mailer: Mailer,
+    private readonly backups: BackupWatch,
   ) {}
 
   /** The password was right, or somebody has just chosen it. What comes next depends on where the app runs. */
@@ -143,6 +145,7 @@ export class AuthService {
       idleMinutes: session.stay ? null : IDLE_MINUTES,
       secondStep: !!session.user.totpKey,
       server: isServer(),
+      backup: await this.backups.state(),
       today,
       lastCompleteMonth: lastCompleteMonth(today),
     }

@@ -13,6 +13,7 @@ import { BillsController } from './bills/bills.controller.js'
 import { BillsService } from './bills/bills.service.js'
 import { CheckInController } from './checkins/checkin.controller.js'
 import { CheckInService } from './checkins/checkin.service.js'
+import { BackupWatch } from './common/backup-watch.js'
 import { Clock } from './common/clock.js'
 import { ErrorFilter } from './common/error.filter.js'
 import { ForecastController } from './forecast/forecast.controller.js'
@@ -61,7 +62,7 @@ import { TagsService } from './tags/tags.service.js'
 })
 export class CommonModule {}
 
-@Module({ imports: [CommonModule], controllers: [AuthController, SetupController], providers: [AuthService, SetupService, LoginRateLimit, Sessions, PasswordProof, SecondStep, PasswordResets, LoginLog, Mailer], exports: [Sessions] })
+@Module({ imports: [CommonModule], controllers: [AuthController, SetupController], providers: [AuthService, SetupService, LoginRateLimit, Sessions, PasswordProof, SecondStep, PasswordResets, LoginLog, Mailer, BackupWatch], exports: [Sessions] })
 export class AuthModule {}
 
 @Module({

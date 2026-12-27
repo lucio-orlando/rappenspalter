@@ -33,6 +33,8 @@ export interface MeDto {
   idleMinutes: number | null
   secondStep: boolean
   server: boolean
+  /** The last good backup of a server, null on the own computer. */
+  backup: { at: string | null; late: boolean } | null
   today: string
   lastCompleteMonth: string
 }

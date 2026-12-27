@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { NewSecondStepDto, SafetyDto } from '@rappen/core'
+import type { MeDto, NewSecondStepDto, SafetyDto } from '@rappen/core'
 import { type ReactNode, useState } from 'react'
 import { api } from '../lib/api.ts'
 import { meQuery, safetyQuery } from '../lib/queries.ts'
@@ -33,6 +33,7 @@ export function SafetyScreen() {
       <Section title={t.login.password}><ChangePassword /></Section>
       <Devices sessions={data.sessions} />
       <Events events={data.events} />
+      {me.backup && <Backups backup={me.backup} />}
     </div>
   )
 }
@@ -127,6 +128,16 @@ function Events({ events }: { events: SafetyDto['events'] }) {
       )}
       {!all && events.length > FEW && <Button kind="quiet" className="mt-2" onClick={() => setAll(true)}>{s.more(events.length - FEW)}</Button>}
       <p className="mt-3 text-small text-quiet">{s.eventsNote}</p>
+    </Section>
+  )
+}
+
+/** For both, because it is the money of both. The files themselves are not here. */
+function Backups({ backup: { at, late } }: { backup: NonNullable<MeDto['backup']> }) {
+  return (
+    <Section title={s.backups}>
+      <p className="max-w-xl">{at ? s.lastBackup(when(at)) : s.noBackup}</p>
+      {late && <p className="mt-1 max-w-xl text-ochre">{s.backupLate}</p>}
     </Section>
   )
 }

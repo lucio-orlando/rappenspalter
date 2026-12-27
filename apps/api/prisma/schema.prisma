@@ -531,3 +531,13 @@ model LoginEvent {
   @@index([userId, at])
   @@index([at])
 }
+
+/// One row. The backup container writes the time of the last good one, so that the app never needs the files.
+model BackupState {
+  id       Int       @id @default(1)
+  /// When this was first looked at, for a server that has none yet.
+  since    DateTime  @default(now()) @db.Timestamptz(3)
+  lastGood DateTime? @db.Timestamptz(3)
+  /// When people heard that it is late.
+  told     DateTime? @db.Timestamptz(3)
+}
