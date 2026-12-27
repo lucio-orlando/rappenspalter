@@ -25,14 +25,14 @@ const join = async (code: string, email = 'ben@example.com') => post('/setup/joi
 
 describe('a new installation', () => {
   it('says that nobody lives here yet, and takes the first household', async () => {
-    expect(await options()).toEqual({ demo: [], fresh: true, invited: false, server: false, mail: false, passwordMinimum: 10 })
+    expect(await options()).toEqual({ demo: [], fresh: true, invited: false, server: false, mail: false, passwordMinimum: 10, openDemo: false })
     const created = await post('/setup', ANNA)
     expect(created.status).toBe(204)
     expect(created.headers['set-cookie']![0]).toMatch(/HttpOnly.*SameSite=Strict/)
     const anna = as(cookieOf(created))
     expect((await anna.get('/auth/me')).body).toMatchObject({ name: 'Anna', partnerName: 'Ben', partnerJoined: false, setup: 'accounts' })
     expect((await anna.get('/categories')).body).toHaveLength(standardCategories.length)
-    expect(await options()).toEqual({ demo: [], fresh: false, invited: true, server: false, mail: false, passwordMinimum: 10 })
+    expect(await options()).toEqual({ demo: [], fresh: false, invited: true, server: false, mail: false, passwordMinimum: 10, openDemo: false })
     expect((await post('/auth/login', { email: 'anna@example.com', password: ANNA.password })).status).toBe(204)
   })
 

@@ -28,6 +28,15 @@ describe('a public server', () => {
     // What is wrong is named, never repeated.
     expect(all.join()).not.toContain('my-own-secret')
   })
+  it('keeps a demo on the internet apart from every real household', async () => {
+    const demo = { PUBLIC_URL: '', SETUP_CODE: '', DEMO_MODE: 'true', DEMO_URL: 'https://demo.example' }
+    expect(await problems(demo)).toEqual([])
+    for (const [name, value] of [['DEMO_URL', 'http://demo.example'], ['DEMO_URL', 'https://demo.example/app'], ['DEMO_MODE', 'false'], ['SESSION_SECRET', 'short']] as const) {
+      const found = await problems({ ...demo, [name]: value })
+      expect([name, value, found.length, found[0]?.startsWith(name)]).toEqual([name, value, 1, true])
+    }
+    expect((await problems({ DEMO_URL: 'https://demo.example', DEMO_MODE: 'true' })).join()).toMatch(/DEMO_URL must be empty.*DEMO_MODE must be off/)
+  })
   it('refuses to start then', async () => {
     const restore = withEnv({ ...SERVER, DEMO_MODE: 'true' })
     try {

@@ -1,14 +1,17 @@
 import { randomBytes } from 'node:crypto'
 import type { CookieOptions, Response } from 'express'
-import { isServer } from '../common/settings.js'
+import { isOnline } from '../common/settings.js'
 import { seedOf } from './passwords.js'
 import { isSame, stamps } from './secrets.js'
 
 /** On a server the browser itself makes sure that no other name or unprotected page can set these. */
-const nameOf = (name: string) => (isServer() ? `__Host-${name}` : name)
+const nameOf = (name: string) => (isOnline() ? `__Host-${name}` : name)
 const sessionCookie = () => nameOf(process.env['COOKIE_NAME'] ?? 'rappen_session')
 const deviceCookie = () => nameOf(`${process.env['COOKIE_NAME'] ?? 'rappen'}_device`)
-const options = (): CookieOptions => ({ httpOnly: true, sameSite: 'strict', secure: isServer(), path: '/' })
+const options = (): CookieOptions => ({ httpOnly: true, sameSite: 'strict', secure: isOnline(), path: '/' })
+
+/** Which household of the open demo belongs to this browser. */
+const houseCookie = () => nameOf('rappen_house')
 
 const DAY = 86_400_000
 /** For those who ask to stay logged in. */
@@ -24,6 +27,9 @@ function read(header: string | undefined, name: string): string | undefined {
   return undefined
 }
 export const tokenIn = (cookies: string | undefined) => read(cookies, sessionCookie())
+
+export const houseIn = (cookies: string | undefined) => read(cookies, houseCookie())
+export const rememberHouse = (response: Response, house: string) => void response.cookie(houseCookie(), house, { ...options(), maxAge: DAY })
 
 /** A secret for a browser, and whether it keeps it when it closes. */
 export interface Login {

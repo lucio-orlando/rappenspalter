@@ -11,7 +11,7 @@ import type { SessionRow } from '../auth/sessions.js'
 import type { Visitor } from '../auth/visitor.js'
 import { AppError, notFound } from '../common/errors.js'
 import { PrismaService } from '../common/prisma.service.js'
-import { isServer, settings } from '../common/settings.js'
+import { isOpenDemo, isServer, settings } from '../common/settings.js'
 import type { Viewer } from '../common/viewer.js'
 import { createStandardCategories } from '../household/categories.service.js'
 import { Mailer } from '../mail/mailer.js'
@@ -43,7 +43,7 @@ export class SetupService {
 
   /** Only the very first visitor of an installation can do this, on a server with the code from its settings. Afterwards it does not exist any more. */
   async create({ name, email, password, partnerName, setupCode }: NewHousehold, visitor: Visitor): Promise<Login> {
-    if (await this.prisma.user.count()) throw notFound()
+    if (isOpenDemo() || (await this.prisma.user.count())) throw notFound()
     if (isServer()) {
       await this.countCode(visitor)
       if (!isSame(setupCode.trim(), settings.setupCode())) throw new AppError('setup-code-wrong')

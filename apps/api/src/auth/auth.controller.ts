@@ -6,7 +6,7 @@ import { CurrentViewer, type Viewer } from '../common/viewer.js'
 import { ZodPipe } from '../common/zod.pipe.js'
 import { CurrentSession, Halfway, Public } from './auth.guard.js'
 import { AuthService } from './auth.service.js'
-import { forget, remember, rememberBrowser, tokenIn } from './cookies.js'
+import { forget, remember, rememberBrowser, rememberHouse, tokenIn } from './cookies.js'
 import { PasswordResets } from './password-reset.service.js'
 import { SecondStep } from './second-step.service.js'
 import { type SessionRow, Sessions } from './sessions.js'
@@ -105,7 +105,9 @@ export class AuthController {
   @HttpCode(204)
   @Post('demo')
   async demo(@Body(new ZodPipe(Email)) { email }: z.infer<typeof Email>, @FromVisitor() visitor: Visitor, @Res({ passthrough: true }) response: Response) {
-    remember(response, await this.auth.demoLogin(email, visitor))
+    const { house, ...login } = await this.auth.demoLogin(email, visitor)
+    remember(response, login)
+    if (house) rememberHouse(response, house)
   }
 
   @HttpCode(204)

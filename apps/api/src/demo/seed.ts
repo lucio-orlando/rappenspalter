@@ -1,7 +1,7 @@
 import 'reflect-metadata'
 import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import type { INestApplicationContext } from '@nestjs/common'
+import type { Type } from '@nestjs/common'
 import { hash } from '@node-rs/argon2'
 import {
   addDays, type CategoryKey, cleanMerchant, guessMapping, type ImportPlanItem, lastCompleteMonth, lastDay, type Month,
@@ -10,7 +10,7 @@ import {
 import { BillsService } from '../bills/bills.service.js'
 import { CheckInService } from '../checkins/checkin.service.js'
 import { Clock } from '../common/clock.js'
-import { PrismaService } from '../common/prisma.service.js'
+import { PrismaService, type Tx } from '../common/prisma.service.js'
 import type { Viewer } from '../common/viewer.js'
 import { createStandardCategories } from '../household/categories.service.js'
 import { ImportService } from '../imports/import.service.js'
@@ -20,7 +20,7 @@ import { SharedCostsService } from '../shared-costs/shared-costs.service.js'
 import { TagsService } from '../tags/tags.service.js'
 import { DEMO_MONTHS, type DemoAccount, generateDemo } from './generate.js'
 import { toBankCsv, toCamt053, toCardCsv } from './files.js'
-import { DEMO_EMAILS } from './people.js'
+import { demoEmail } from './people.js'
 
 export const DEMO_PASSWORD = 'rappenspalter'
 
@@ -55,32 +55,39 @@ const TASTE: Record<string, [lea: WorthAnswer, marco: WorthAnswer]> = {
 export interface SeedOptions {
   /** Marco has already rated the latest month. Off for tests that play both sides. */
   marcoIsDone: boolean
+  /** The id of the household, when there are several. */
+  house?: string
 }
+/** Where the services come from. */
+export interface Services { get: <T>(service: Type<T>) => T }
 
-export async function clearAll(prisma: PrismaService): Promise<void> {
+/** Everything, or one household. */
+export const clearAll = (prisma: PrismaService, house?: string): Promise<void> => prisma.$transaction((tx) => clearIn(tx, house))
+
+/** The same for somebody who already holds the lock of the household: another connection would wait for it forever. */
+export async function clearIn(tx: Tx, house?: string): Promise<void> {
+  const of = house ? { householdId: house } : {}
   // Children first: a category or a person in use refuses to be deleted.
-  await prisma.$transaction([
-    prisma.rating.deleteMany(),
-    prisma.checkIn.deleteMany(),
-    prisma.transaction.deleteMany(),
-    prisma.rule.deleteMany(),
-    prisma.experiment.deleteMany(),
-    prisma.importBatch.deleteMany(),
-    prisma.account.deleteMany(),
-    prisma.household.deleteMany(),
-  ])
+  await tx.rating.deleteMany({ where: { user: of } })
+  await tx.checkIn.deleteMany({ where: of })
+  await tx.transaction.deleteMany({ where: of })
+  await tx.rule.deleteMany({ where: of })
+  await tx.experiment.deleteMany({ where: of })
+  await tx.importBatch.deleteMany({ where: of })
+  await tx.account.deleteMany({ where: of })
+  await tx.household.deleteMany({ where: house ? { id: house } : {} })
 }
 
-export async function seedDemo(app: INestApplicationContext, options: SeedOptions = { marcoIsDone: true }) {
+export async function seedDemo(app: Services, options: SeedOptions = { marcoIsDone: true }) {
   const prisma = app.get(PrismaService)
   const today = app.get(Clock).today()
   const last = lastCompleteMonth(today)
   const passwordHash = await hash(DEMO_PASSWORD)
-  const { id: householdId } = await prisma.household.create({ data: { name: 'Lea and Marco' }, select: { id: true } })
+  const { id: householdId } = await prisma.household.create({ data: { ...(options.house ? { id: options.house } : {}), name: 'Lea and Marco' }, select: { id: true } })
   const person = (email: string, name: string) =>
     prisma.user.create({ data: { householdId, email, name, passwordHash }, select: { id: true } })
-  const lea: Viewer = { householdId, userId: (await person(DEMO_EMAILS.lea, 'Lea')).id, language: 'en' }
-  const marco: Viewer = { householdId, userId: (await person(DEMO_EMAILS.marco, 'Marco')).id, language: 'en' }
+  const lea: Viewer = { householdId, userId: (await person(demoEmail('lea', options.house), 'Lea')).id, language: 'en' }
+  const marco: Viewer = { householdId, userId: (await person(demoEmail('marco', options.house), 'Marco')).id, language: 'en' }
   const viewers = { lea, marco }
 
   const categories = await createStandardCategories(prisma, householdId)
@@ -164,7 +171,7 @@ export async function seedDemo(app: INestApplicationContext, options: SeedOption
   return { householdId, lea, marco, accounts, months, today }
 }
 
-async function seedPlans(app: INestApplicationContext, lea: Viewer, marco: Viewer, months: Month[], category: (key: CategoryKey) => string) {
+async function seedPlans(app: Services, lea: Viewer, marco: Viewer, months: Month[], category: (key: CategoryKey) => string) {
   const prisma = app.get(PrismaService)
   const bills = app.get(BillsService)
   const { series } = await bills.bills(lea)
@@ -204,7 +211,7 @@ async function seedPlans(app: INestApplicationContext, lea: Viewer, marco: Viewe
   await worth('Spotify', null, 2)
 }
 
-async function seedCheckIns(app: INestApplicationContext, lea: Viewer, marco: Viewer, months: Month[], options: SeedOptions) {
+async function seedCheckIns(app: Services, lea: Viewer, marco: Viewer, months: Month[], options: SeedOptions) {
   const prisma = app.get(PrismaService)
   const checkIns = app.get(CheckInService)
   const random = seededRandom(77)

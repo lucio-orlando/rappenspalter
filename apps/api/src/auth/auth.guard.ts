@@ -2,7 +2,7 @@ import { type CanActivate, createParamDecorator, type ExecutionContext, Injectab
 import { Reflector } from '@nestjs/core'
 import { isLanguage, type LoginNext } from '@rappen/core'
 import { AppError } from '../common/errors.js'
-import { isServer, settings } from '../common/settings.js'
+import { isOnline, settings } from '../common/settings.js'
 import type { Viewer, ViewerRequest } from '../common/viewer.js'
 import { type SessionRow, Sessions } from './sessions.js'
 import { visitorOf } from './visitor.js'
@@ -31,7 +31,7 @@ export class AuthGuard implements CanActivate {
       // A custom header cannot be sent across origins without permission, which stops forged requests.
       if (request.headers['x-rappen'] !== '1') throw new AppError('invalid')
       const { origin } = request.headers
-      if (isServer() && origin !== undefined && origin !== settings.origin()) throw new AppError('invalid')
+      if (isOnline() && origin !== undefined && origin !== settings.origin()) throw new AppError('invalid')
     }
     if (this.reflector.getAllAndOverride<boolean>(PUBLIC, [context.getHandler(), context.getClass()])) return true
 

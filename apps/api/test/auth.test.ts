@@ -51,7 +51,7 @@ it('has a demo login in demo mode only', async () => {
   process.env['DEMO_MODE'] = 'false'
   try {
     expect((await request(world.server).post('/api/auth/demo').set(HEADER).send({ email: 'lea@example.com' })).status).toBe(404)
-    expect((await request(world.server).get('/api/auth/options')).body).toEqual({ demo: [], fresh: false, invited: false, server: false, mail: false, passwordMinimum: 10 })
+    expect((await request(world.server).get('/api/auth/options')).body).toEqual({ demo: [], fresh: false, invited: false, server: false, mail: false, passwordMinimum: 10, openDemo: false })
   } finally {
     process.env['DEMO_MODE'] = 'true'
   }

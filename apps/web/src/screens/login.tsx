@@ -43,6 +43,7 @@ export function LoginScreen() {
           {demo.length > 0 && (
             <div className="mt-6 border-b border-rule pb-8">
               <p className="text-quiet">{t.login.demoBody}</p>
+              {options?.openDemo && <p className="mt-2 text-quiet">{t.login.openDemo}</p>}
               <div className="mt-4 grid grid-cols-1 gap-3">
                 {demo.map((person, i) => (
                   <Button key={person.email} kind={i === 0 ? 'primary' : 'secondary'} disabled={enter.isPending} onClick={() => enter.mutate({ demo: person.email })}>

@@ -4,11 +4,12 @@ import { BackupWatch } from '../common/backup-watch.js'
 import { Clock } from '../common/clock.js'
 import { AppError, notFound } from '../common/errors.js'
 import { PrismaService } from '../common/prisma.service.js'
-import { canMail, isDemo, isServer, passwordMinimum } from '../common/settings.js'
+import { canMail, isDemo, isOpenDemo, isServer, passwordMinimum } from '../common/settings.js'
 import type { Viewer } from '../common/viewer.js'
+import { OpenDemo } from '../demo/open-demo.service.js'
 import { DEMO_EMAILS } from '../demo/people.js'
 import { Mailer } from '../mail/mailer.js'
-import { knownAs, knownForPassword, type Login, markKnown, sealAgain } from './cookies.js'
+import { houseIn, knownAs, knownForPassword, type Login, markKnown, sealAgain } from './cookies.js'
 import { LoginLog } from './login-log.js'
 import { hashPassword, isPassword, isWeak, newPassword, refuseWeak, seedOf, TooBusy } from './passwords.js'
 import { LoginRateLimit, tries } from './rate-limit.js'
@@ -27,6 +28,7 @@ export class AuthService {
     private readonly log: LoginLog,
     private readonly mailer: Mailer,
     private readonly backups: BackupWatch,
+    private readonly openDemo: OpenDemo,
   ) {}
 
   /** The password was right, or somebody has just chosen it. What comes next depends on where the app runs. */
@@ -103,16 +105,22 @@ export class AuthService {
   }
 
   async options(): Promise<LoginOptionsDto> {
+    const here = { server: isServer(), mail: canMail(), passwordMinimum: passwordMinimum(), openDemo: isOpenDemo() }
+    if (here.openDemo) return { ...here, demo: [{ name: 'Lea', email: DEMO_EMAILS.lea }, { name: 'Marco', email: DEMO_EMAILS.marco }], fresh: false, invited: false }
     const [people, waiting, demo] = await Promise.all([
       this.prisma.user.count(),
       this.prisma.user.count({ where: { passwordHash: null } }),
       isDemo() ? this.prisma.user.findMany({ where: { email: { in: Object.values(DEMO_EMAILS) } }, select: { name: true, email: true }, orderBy: { name: 'asc' } }) : [],
     ])
-    return { demo: demo.map(({ name, email }) => ({ name, email: email! })), fresh: people === 0, invited: waiting > 0, server: isServer(), mail: canMail(), passwordMinimum: passwordMinimum() }
+    return { ...here, demo: demo.map(({ name, email }) => ({ name, email: email! })), fresh: people === 0, invited: waiting > 0 }
   }
 
-  async demoLogin(email: string, visitor: Visitor): Promise<Login> {
+  async demoLogin(email: string, visitor: Visitor): Promise<Login & { house?: string }> {
     if (!isDemo() || isServer()) throw notFound()
+    if (isOpenDemo()) {
+      const user = await this.openDemo.enter(email, houseIn(visitor.cookies), visitor.address)
+      return { ...(await this.sessions.open(user, visitor, { stay: true })), house: user.householdId }
+    }
     const user = await this.prisma.user.findUnique({ where: { email }, select: { id: true, passwordHash: true, passwordMark: true } })
     if (!user) throw notFound()
     // Nothing to protect: the people and their money are invented.

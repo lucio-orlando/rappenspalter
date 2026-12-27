@@ -52,6 +52,8 @@ export interface LoginOptionsDto {
   /** Can send mail, so a forgotten password can be replaced. */
   mail: boolean
   passwordMinimum: number
+  /** The demo on the internet, where every visitor gets a household of their own. */
+  openDemo: boolean
 }
 
 /** What a login still needs after the password: a code, or a second step that does not exist yet. */

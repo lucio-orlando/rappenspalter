@@ -75,6 +75,7 @@ export const written: Words = {
     title: 'C’est bon de te revoir.',
     email: 'E-mail', password: 'Mot de passe', submit: 'Se connecter',
     demo: 'Fais un tour', demoBody: 'Lea et Marco sont inventés, et leur argent aussi.',
+    openDemo: 'Cette copie n’est qu’à toi, et elle est supprimée après un jour. N’importe pas tes propres fichiers, s’il te plaît.',
     as: (name) => `Continuer comme ${name}`, or: 'Ou avec ton mot de passe',
     forgot: 'Mot de passe oublié ?',
     stay: 'Garder la session ouverte 14 jours', stayHint: 'Seulement si personne d’autre n’utilise cet ordinateur.',

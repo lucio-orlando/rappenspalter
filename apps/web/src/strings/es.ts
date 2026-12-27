@@ -65,6 +65,7 @@ export const t: Words = {
     title: 'Qué bien verte.',
     email: 'Correo electrónico', password: 'Contraseña', submit: 'Entrar',
     demo: 'Echa un vistazo', demoBody: 'Lea y Marco son inventados, y su dinero también.',
+    openDemo: 'Esta copia es solo tuya y se borra después de un día. Por favor, no importes archivos tuyos.',
     as: (name) => `Continuar como ${name}`, or: 'O con tu contraseña',
     forgot: '¿Has olvidado tu contraseña?',
     stay: 'Mantener la sesión abierta 14 días', stayHint: 'Solo si nadie más usa este ordenador.',

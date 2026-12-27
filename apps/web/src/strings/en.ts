@@ -63,6 +63,7 @@ export const t = {
     title: 'Good to see you.',
     email: 'Email', password: 'Password', submit: 'Log in',
     demo: 'Have a look around', demoBody: 'Lea and Marco are invented, and so is their money.',
+    openDemo: 'This copy is yours alone, and it is deleted after a day. Please do not import files of your own.',
     as: (name: string) => `Continue as ${name}`, or: 'Or with your password',
     forgot: 'Forgot your password?',
     stay: 'Stay logged in for 14 days', stayHint: 'Only if nobody else uses this computer.',
