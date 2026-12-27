@@ -1,0 +1,23 @@
+version: 2
+updates:
+  # One day, like minimumReleaseAge in pnpm-workspace.yaml: pnpm refuses anything newer.
+  # Security updates do not wait for it.
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 1 }
+    groups:
+      packages: { patterns: ['*'], update-types: [minor, patch] }
+  # Node.js, Caddy and PostgreSQL. Without this nobody would hear of a newer image.
+  - package-ecosystem: docker
+    directory: /server
+    schedule: { interval: weekly }
+    cooldown: { default-days: 1 }
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 1 }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 1 }
