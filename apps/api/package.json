@@ -10,9 +10,9 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@nestjs/common": "12.7.4",
-    "@nestjs/core": "12.7.4",
-    "@nestjs/platform-express": "12.7.4",
+    "@nestjs/common": "12.7.6",
+    "@nestjs/core": "12.7.6",
+    "@nestjs/platform-express": "12.7.6",
     "@node-rs/argon2": "^2.2.2",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
@@ -22,14 +22,14 @@
     "@zxcvbn-ts/language-de": "^4.1.2",
     "@zxcvbn-ts/language-en": "^4.1.2",
     "multer": "^2.5.0",
-    "nodemailer": "^11.1.0",
+    "nodemailer": "^11.4.0",
     "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@nestjs/testing": "12.7.4",
+    "@nestjs/testing": "12.7.6",
     "@swc/core": "^1.16.32",
     "@types/express": "^5.0.0",
     "@types/multer": "^2.0.0",
