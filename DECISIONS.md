@@ -252,7 +252,7 @@ Ranked by money or time saved in a year against the effort, and by how well they
 - **The phone is required on a server,** not offered. Passwords leak, and this is everything two people earn and spend. An authenticator app instead of codes by SMS or mail, because those can be redirected.
 - **The way back is by mail, but the mailbox alone opens nothing:** the phone is still asked for. The last way back is a command on the server.
 - **The link has its secret behind the `#`,** which browsers never send, so no log can contain it.
-- **Waiting, not locking out,** still. New: a browser somebody has used before counts alone, so strangers who guess cannot keep them out. Its mark ends with a new password.
+- **Waiting, not locking out,** still. A browser somebody has used before counts alone, so strangers who guess cannot keep them out. Its mark ends with a new password. (At first this did not hold for a new browser. See "Before it goes public".)
 - **Codes have longer waits than passwords.** Six digits are few, and whoever types one already has the password. That also sends a mail.
 - **Passwords are judged by zxcvbn with word lists in the app,** plus Swiss places. No question to a service outside. No rules like "one digit, one sign", because they lead to "Passwort123!".
 - **Weak passwords from before do not open a server.** The app says so and leads to a new one.
@@ -279,3 +279,22 @@ Security, bugs, clean code, and how it is to use. Each by a reviewer who had not
 - **An Undo for many rows stays until it is closed.** Five seconds are too short to see what went wrong with 119 of them.
 - **Trends starts with what changed most.** The largest is the rent, every month.
 - **Left as it is:** "Savings" for the experiments, although goals are about saving too; now there is a link between them. Rows, bookings and transactions are still used side by side.
+
+## Before it goes public (27 December 2026)
+From a comparison with another app. Each point was reproduced first, then fixed.
+- **Making a code for the partner needs the password and the phone.** Whoever joins stays for good, so an open screen is not enough. During the setup it goes without, for five minutes after a complete login.
+- **The one who invited hears of the join by mail, with browser and address.** It is the only case in which one person sees an address of the other. The point is to notice a stranger, and that is impossible without it.
+- **Emptying a place is a command on the server, not a button.** With a button, one partner could throw the other out. What the stranger owned goes, what the other person owns stays, and a backup comes first.
+- **A right password without the code is written down at once and hidden for ten minutes.** If the login is finished, it is deleted. So neither leaving, nor closing the browser, nor a new password can wipe it out. The mail goes out later from a timer, so the answer takes as long as before.
+- **One such mail a day.** The one about five wrong codes always goes, and takes the place of the other for that day.
+- **Wrong tries count per email and network,** and a stranger slows down only themselves. On top there is one wide count per email for all networks: 100 at once, then one every nine seconds. That is at most about 9'700 tries a day, against passwords that take more than ten thousand million.
+- **With IPv6 a network is a /64, and a /48 counts too,** because one customer can get that many. Otherwise one connection could use up the wide count.
+- **Known price: somebody with some twenty networks or more can use up the wide count,** and then a new browser waits. Known browsers do not. A count that nobody can use up would be no limit.
+- **Codes from the phone still have one count per person, not per network.** There are only a million, and whoever types one already has the password. Somebody who knows a password can therefore delay its owner on a new browser. The mail says so, and a new password ends it.
+- **At most fifteen links for a new password at once, and then fifteen a day, for each person.**
+- **A backup counts only when it was read back completely,** in memory and at the same time as it is encrypted. This finds a dump that broke off. It does not prove that the rows are right.
+- **The backup container writes the time into the database, and the app reads it.** So the app needs no access to the files.
+- **A restore goes straight into the database.** Before, the opened backup lay in a folder for temporary files for a moment.
+- **Two ways to replace the secret, on purpose.** A planned change must interrupt nobody, and after a break-in nothing old may work. One command for both would do one of them badly.
+- **Recovery codes cannot be made anew without their owner,** because only a stamp of them is stored. So the app asks for new ones, and says so until it is done.
+- **After a break-in passwords are replaced by random ones that nobody knows,** not emptied. An empty one would mean that the place is free.
