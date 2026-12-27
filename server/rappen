@@ -204,7 +204,7 @@ command=${1:-}
 case $command in
   setup) setup "$@" ;;
   start) compose build && backup_first waiting "$@" && up ;;
-  update) compose build --pull && backup_first always "$@" && up ;;
+  update) compose build && backup_first always "$@" && up ;;
   stop) compose stop ;;
   status) compose ps ;;
   logs) compose logs --tail 200 "$@" ;;

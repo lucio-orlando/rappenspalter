@@ -2,6 +2,7 @@
 // Part of pnpm check:server. Everything it starts has the name below, and is removed at the end.
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { root } from './lib.mjs'
 
@@ -18,6 +19,9 @@ const files = () => sh('ls -A /backups').split('\n').filter(Boolean)
 const ok = (text) => console.log(`  ok  ${text}`)
 
 export function checkBackup() {
+  const pins = ['compose.yaml', 'server/Dockerfile'].map((file) => /postgres:\S+@sha256:\w{64}/.exec(readFileSync(path.join(root, file), 'utf8'))?.[0])
+  assert.equal(pins[0], pins[1], 'compose.yaml and server/Dockerfile name different versions of PostgreSQL')
+  ok('every image is named by its content, and PostgreSQL is the same everywhere')
   try {
     execFileSync('docker', ['build', '-q', '-f', 'server/Dockerfile', '--target', 'backup', '-t', IMAGE, '.'], { cwd: root, stdio: ['ignore', 'ignore', 'inherit'] })
     must(['run', '-d', '--name', NAME, '--network', 'none', '--entrypoint', 'docker-entrypoint.sh', '--tmpfs', '/backups', '-e', 'POSTGRES_USER=rappen', '-e', 'POSTGRES_PASSWORD=x', '-e', 'POSTGRES_DB=postgres', IMAGE, 'postgres'])

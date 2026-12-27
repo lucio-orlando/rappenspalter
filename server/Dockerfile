@@ -1,5 +1,11 @@
 # Everything a server needs, built from this folder. Used by compose.yaml next to it.
-FROM node:24-alpine AS base
+# Every image is named by its content, so that a server never runs something nobody has tested.
+# Newer ones come as a change to these lines, see "Security updates" in docs/server.md.
+FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS node
+FROM caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0 AS caddy
+FROM postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5 AS postgres
+
+FROM node AS base
 RUN apk add --no-cache openssl && npm install -g pnpm@12.30.1
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
@@ -16,7 +22,7 @@ RUN node scripts/build.mjs
 FROM base AS packages
 RUN pnpm install --frozen-lockfile --prod --filter "@rappen/api..."
 
-FROM node:24-alpine AS api
+FROM node AS api
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=packages /app ./
@@ -26,16 +32,16 @@ USER node
 WORKDIR /app/apps/api
 CMD ["node", "--enable-source-maps", "dist/main.js"]
 
-FROM caddy:2-alpine AS web
+FROM caddy AS web
 COPY server/Caddyfile /etc/caddy/Caddyfile
 COPY --from=build /app/apps/web/dist /srv
 
 # Its scripts are inside, because the rights of files on the server differ from place to place.
-FROM postgres:18-alpine AS db
+FROM postgres AS db
 COPY --chmod=755 server/db/10-app-role.sh /docker-entrypoint-initdb.d/10-app-role.sh
 COPY --chmod=755 server/db/grants.sh /usr/local/bin/grants
 
-FROM postgres:18-alpine AS backup
+FROM postgres AS backup
 RUN apk add --no-cache age
 COPY server/backup.sh /usr/local/bin/backup
 ENTRYPOINT ["/bin/sh", "/usr/local/bin/backup"]

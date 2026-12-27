@@ -1,6 +1,6 @@
 // pnpm move-out: your own household in one file, to take it to a server. Changes nothing here.
 import { spawnSync } from 'node:child_process'
-import { chmodSync, existsSync, openSync, rmSync, statSync } from 'node:fs'
+import { chmodSync, existsSync, openSync, readFileSync, rmSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { ensureDb, HOME_DB } from './db.mjs'
 import { root } from './lib.mjs'
@@ -11,10 +11,11 @@ try {
   const { url } = await ensureDb(HOME_DB)
   const { port, password, username } = new URL(url)
   // The small database that comes with the app has no tool for this, so it is taken from the PostgreSQL image.
+  const [, image] = /^\s+image: (postgres\S+)$/m.exec(readFileSync(path.join(root, 'compose.yaml'), 'utf8'))
   const out = openSync(file, 'wx', 0o600)
   const { status } = spawnSync(
     'docker',
-    ['run', '--rm', '--add-host', 'host.docker.internal:host-gateway', '-e', 'PGPASSWORD', 'postgres:18-alpine', 'pg_dump', '--format=custom', '-h', 'host.docker.internal', '-p', port, '-U', username, HOME_DB],
+    ['run', '--rm', '--add-host', 'host.docker.internal:host-gateway', '-e', 'PGPASSWORD', image, 'pg_dump', '--format=custom', '-h', 'host.docker.internal', '-p', port, '-U', username, HOME_DB],
     { env: { ...process.env, PGPASSWORD: password }, stdio: ['ignore', out, 'inherit'] },
   )
   if (status !== 0 || statSync(file).size === 0) {

@@ -73,7 +73,7 @@ Keep the recovery codes with your important papers. They are for the day the pho
 | **A copy elsewhere** | See "Backups on another device". Do this: a server that is gone takes its backups with it. |
 | **Restore** | `./server/rappen restore server/backups/NAME.dump.age backup-key.txt`. What was there before is kept until `./server/rappen forget-before`. Copy the key here for this only, and delete it afterwards. |
 | **A new version** | Step 1 again, then `./server/rappen update`. It makes a backup first and stops if that fails. If there is no other way: `./server/rappen update --without-backup`. |
-| **Security updates** | `./server/rappen update` once a month, also without a new version. Keep the server itself up to date too. |
+| **Security updates** | They come with a new version of the app, see "Security updates" below. `update` alone brings none. Keep the server itself up to date too. |
 | **Forgotten password, no mail** | `./server/rappen reset-link anna@example.ch` |
 | **Phone and recovery codes gone** | `./server/rappen remove-second-step anna@example.ch`. Set up the new phone at once. |
 | **A stranger took your partner's place** | `./server/rappen empty-place stranger@example.com`. It first says what would go, makes a backup, and asks. Their logins, accounts and private rows go. What you own stays, and the place is free for a new code. |
@@ -81,6 +81,16 @@ Keep the recovery codes with your important papers. They are for the day the pho
 | **Is it well?** | `./server/rappen status` and `./server/rappen logs` |
 
 A new server: do steps 1 and 2, put your old `.env` in place of the new one, start, and restore the newest backup. With another `SESSION_SECRET`, phones and recovery codes would not fit any more, and `remove-second-step` helps.
+
+## Security updates
+
+The app names Node.js, Caddy and PostgreSQL by their exact content. So your server runs what was tested, and nobody can slip something else in under the same name. The price: **`./server/rappen update` on its own no longer fetches newer ones.** They arrive like this:
+
+1. Once a week, Dependabot on GitHub proposes newer images and packages as pull requests. The checks run on each one.
+2. When they are green, you merge it.
+3. You bring the new version to the server: step 1 at the top, then `./server/rappen update`.
+
+Do this once a month, and at once when GitHub shows a security warning. If nobody merges, the server grows old without a word, so put a date in your calendar. For Docker and the system: `apt upgrade`, or automatic updates of your distribution.
 
 ## Backups on another device
 
