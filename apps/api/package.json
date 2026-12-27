@@ -36,6 +36,7 @@
     "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.0.0",
     "@types/supertest": "^7.0.0",
+    "@vitest/coverage-v8": "5.1.2",
     "prisma": "7.10.1",
     "supertest": "^7.3.2",
     "unplugin-swc": "^2.0.0",
