@@ -6,7 +6,7 @@ Guessing passwords has to be hopeless. But a lock after five wrong tries is a gi
 
 ## The decision
 
-Wrong tries make the next one wait, per email and network. A browser that has logged in before has a count of its own, so strangers cannot slow it down. Codes from the phone have one count per person, because there are only a million of them.
+Wrong tries make the next one wait, per email and network. A browser that has logged in before has a count of its own, so strangers cannot slow it down. Codes from the phone have one count for all unknown browsers of a person, whatever network they are in, because there are only a million of them.
 
 ## What else was possible
 

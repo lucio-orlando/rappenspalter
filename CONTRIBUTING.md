@@ -4,7 +4,7 @@ This is a private project that is open to read. Bug reports and small fixes are 
 
 ## Start
 
-You need Node.js 22.12 or newer. Docker is only needed for `pnpm check:server`.
+You need a Mac or Linux and Node.js 22.12 or newer. Docker is only needed for `pnpm check:server`.
 
 ```
 corepack enable pnpm
@@ -12,7 +12,7 @@ pnpm install
 pnpm demo
 ```
 
-The database comes along. With `RAPPEN_DB=local` in front of a command it never uses Docker.
+The database comes along. With `RAPPEN_DB=local` in front of the first command it does not use Docker.
 
 ## Before you send something
 
@@ -25,8 +25,8 @@ The database comes along. With `RAPPEN_DB=local` in front of a command it never 
 
 ## Rules the code relies on
 
-- Bookings are read through `LedgerReader` only. Lint checks it.
-- `packages/core` knows no clock, no database and no network. Lint checks that too.
+- Bookings are read through `LedgerReader` only. Lint checks it for Prisma, not for raw SQL.
+- `packages/core` knows no clock, no database and no network. Lint refuses `Date`, `process`, `fetch` and `Math.random` there.
 - `packages/core/src/booking-key.ts` never changes, see [why](docs/decisions/04-a-frozen-key-for-bookings.md).
 - A migration that has run is never edited.
 - What somebody may not see answers 404, never 403.

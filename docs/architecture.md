@@ -33,13 +33,13 @@ On your own computer there is no Caddy and no backup container. One small Node s
 
 Each person can hide a purchase, or show only its total. Leaving out the row is the easy part. The hard part is everything that gives it away indirectly:
 
-- **The card bill.** The bill, minus the purchases one can see, is the hidden sum. So a card bill is visible to the owner of the card only.
+- **The card bill.** The bill, minus the purchases one can see, is the hidden sum. So the partner does not see the bill of a private card, on whatever account it was paid. One case stays open: until the file of the card is imported, the app cannot know, and a bill on the joint account shows.
 - **The transfer.** A transfer has two halves. If one were hidden, the other would point at it. So only shared rows are matched, and a transfer cannot be hidden.
-- **The monthly private total.** It appears when both have finished the month. Before that, watching it change would show each hidden purchase as it arrives.
+- **The monthly private total.** For purchases marked "total only". It appears when both have finished the month. Before that, watching it change would show each hidden purchase as it arrives.
 - **Learned rules.** "Migros, CHF 360 to 540" is a rule that gives a purchase away. A rule from a hidden row stays with its author. If it sorted a row that both see, that looks like a choice made by hand.
 - **Errors.** Something that belongs to the partner answers 404, exactly like something that does not exist.
 
-All of it sits in one class, [`LedgerReader`](../apps/api/src/ledger/ledger.reader.ts). A lint rule stops other code from reading bookings directly. The tests log in as one partner and look for the other's hidden rows in every answer. See [decision 2](decisions/02-one-gate-for-reading.md).
+All of it sits in one class, [`LedgerReader`](../apps/api/src/ledger/ledger.reader.ts). A lint rule stops other code from reading bookings through Prisma. The few places that need to are named, and raw SQL is for the eye of whoever reads the change. The tests log in as one partner and look for the other's hidden rows in every answer. See [decision 2](decisions/02-one-gate-for-reading.md).
 
 ### 2. The same file twice, and no booking twice
 
@@ -57,7 +57,7 @@ See [`dedupe.ts`](../packages/core/src/dedupe.ts) and decisions [3](decisions/03
 
 On a server, the password is only the first half. The second is a code from the phone, and it is required.
 
-- **Somebody has the password:** they still need the phone. The owner gets a mail, and there are few tries at the code.
+- **Somebody has the password:** they still need the phone. The owner gets a mail, if a mail server is set up, and there are few tries at the code.
 - **Somebody has the mailbox:** a new password does not open the app either, and gives no new tries at the code beyond one round a day.
 - **Somebody found an open screen:** a new password needs the old one and the phone. Five wrong passwords end that session.
 - **Somebody copied the cookie:** another browser or system is reported by mail. One click ends the login, because it is a row in the database.

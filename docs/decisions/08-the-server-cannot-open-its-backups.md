@@ -6,7 +6,7 @@ The server makes a backup every day. Whoever breaks in should not find years of 
 
 ## The decision
 
-Backups are encrypted with [age](https://age-encryption.org) for a public key. The private key is shown once, at the setup, and belongs in a password manager. Every backup is read back once before it counts. The app reports one that is late.
+Backups are encrypted with [age](https://age-encryption.org) for a public key. The setup writes the private key into a file and says to move it to a password manager. Every backup is read through completely while it is made, before it counts. The app reports one that is late.
 
 ## What else was possible
 
@@ -15,4 +15,4 @@ Backups are encrypted with [age](https://age-encryption.org) for a public key. T
 
 ## The price
 
-Whoever loses the key has lost the backups. No one can help then. The guide says so more than once.
+Until somebody moves the key away, it lies on the server like any other file. Whoever loses the key has lost the backups. No one can help then. The guide says so more than once.

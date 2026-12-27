@@ -1,6 +1,6 @@
 # Threat model
 
-What is protected, from whom, and where it ends. All of it was thought through and tried within this project. No outside company has checked it.
+What is protected, from whom, and where it ends. The mails need a mail server in the settings. Without one, all of this stands only on the page "Login and security". All of it was thought through and tried within this project. No outside company has checked it.
 
 ## What is worth protecting
 
@@ -16,12 +16,12 @@ What is protected, from whom, and where it ends. All of it was thought through a
 | **A stranger on the internet** | Reach the login page and try things | https only. Passwords that are hard to guess, checked against word lists. A code from the phone. Waiting times that grow. The same answer for an unknown email as for a wrong password. A code for the first setup |
 | **Somebody with a leaked password** | Get past the first step | The phone. Few tries at its code. A mail to the owner |
 | **Somebody in the mailbox** | Ask for a new password | Still the phone. The link works once, and its secret is behind the `#`, where no log sees it |
-| **Somebody at an open screen** | Read what is on it | 15 minutes without activity end the login. A new password, a new phone or an invitation needs the password and the phone again |
-| **Somebody with a copied cookie** | Use that login | The cookie cannot be read by scripts. Another browser or system is reported. Each login can be ended alone, and none lasts longer than 14 days |
+| **Somebody at an open screen** | Read what is on it | 15 minutes without activity end the login, unless somebody chose "Stay logged in". A new password, a new phone or an invitation needs the password and the phone again |
+| **Somebody with a copied cookie** | Use that login | The cookie cannot be read by scripts. Another browser or system is reported, at most once a day. Each login can be ended alone, and none lasts longer than 14 days |
 | **Another website** | Make the browser send requests | SameSite cookies, a header that other sites cannot send, a check of the origin, strict rules for what the page may load |
 | **The partner** | Everything a member of the household can | One class decides what each person sees, in rows, sums, searches, files and errors |
 | **Somebody inside the app's container** | Use the rights of the app | No root, no writing to the container, a database role that cannot change tables. **They can still read every booking** |
-| **Somebody who steals the backups** | Copy the files | They are encrypted, and the key is not on the server |
+| **Somebody who steals the backups** | Copy the files | They are encrypted, and the key is not on the server, once its owner has moved it away as the guide says |
 | **A hijacked package** | Run code while building or in the app | A lock file, no package younger than a day, images named by their content, weekly checks |
 
 ## What it does not protect from

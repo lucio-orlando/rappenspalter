@@ -6,7 +6,7 @@ Two people share totals, but each can hide a purchase, for example a present. Th
 
 ## The decision
 
-Every read of a booking for the screen goes through [`LedgerReader`](../../apps/api/src/ledger/ledger.reader.ts). Each method takes the person who asks. A lint rule fails the build when other code reads the tables directly. The few files that need to are listed there by name.
+Every read of a booking for the screen goes through [`LedgerReader`](../../apps/api/src/ledger/ledger.reader.ts). Whatever it gives back for the screen depends on the person who asks. A lint rule fails the check when other code reads these tables through Prisma. The few files that need to are listed there by name. Raw SQL gets past the rule, so there is little of it.
 
 ## What else was possible
 

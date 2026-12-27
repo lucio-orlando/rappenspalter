@@ -22,7 +22,7 @@ It runs on your own computer or your own server. There is no bank connection and
 | <img alt="Trends: twelve months at a glance" src="docs/screens/trends.png"> | **Shows what changed.** Month, trends, year, regular bills, and a forecast. Small changes count as noise and stay out of the way. |
 | <img alt="Check-in: was it worth it?" src="docs/screens/check-in.png"> | **Leads to a decision.** Once a month both say what was worth it, without seeing the other's answer first. Then you try one change for three months, and the app shows what it saved. |
 
-Each of you can keep a purchase private, for example a present. The other sees the total of the month, once it is closed, and nothing that gives the purchase away.
+Each of you can keep a purchase private, for example a present. You choose: the other sees it only as part of a total, once the month is closed, or not at all.
 
 <img alt="On a phone" src="docs/screens/phone.png" width="260">
 
@@ -39,7 +39,7 @@ TypeScript throughout: React, NestJS, Prisma, PostgreSQL. Vitest and Playwright.
 
 ## Try it
 
-You need [Node.js](https://nodejs.org) 22.12 or newer. The database comes along by itself.
+You need a Mac or Linux and [Node.js](https://nodejs.org) 22.12 or newer. The database comes along by itself.
 
 ```
 corepack enable pnpm
