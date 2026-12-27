@@ -15,7 +15,10 @@ export async function whatWouldGo(prisma: PrismaService, person: Person): Promis
   await refuseTheOnlyOne(prisma, person)
   const { id: userId } = person
   const [accounts, rows, files, rules, checkIns] = await Promise.all([
-    prisma.account.count({ where: { ownerId: userId } }), prisma.transaction.count({ where: theirRows(userId) }), prisma.importBatch.count({ where: { userId } }),
+    prisma.account.count({ where: { ownerId: userId } }),
+    // eslint-disable-next-line no-restricted-syntax -- a number for whoever runs the server, who can read everything anyway
+    prisma.transaction.count({ where: theirRows(userId) }),
+    prisma.importBatch.count({ where: { userId } }),
     prisma.rule.count({ where: { userId } }), prisma.checkIn.count({ where: { userId } }),
   ])
   const some = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
