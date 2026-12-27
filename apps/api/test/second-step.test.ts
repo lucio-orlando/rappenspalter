@@ -130,7 +130,8 @@ describe('a login on a server', () => {
     const eve = browser(world, { address: '198.51.100.9' })
     for (let i = 0; i < 6; i++) await eve.login('wrong')
     expect((await eve.login(GOOD)).status).toBe(429)
-    expect((await browser(world).login(GOOD)).status).toBe(429)
+    // Only the stranger waits: Anna gets in elsewhere, also with a browser that is new.
+    expect((await browser(world).login(GOOD)).status).toBe(204)
     // Anna has been here with this browser before.
     expect((await house.anna.login(GOOD)).status).toBe(204)
     for (let i = 0; i < 5; i++) await house.anna.login('wrong')
