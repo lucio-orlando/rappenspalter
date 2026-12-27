@@ -1,5 +1,5 @@
 import { Dialog as Radix } from 'radix-ui'
-import { type ReactNode, useRef } from 'react'
+import { type ReactNode, useEffect, useRef } from 'react'
 import { t } from '../strings.ts'
 import { Button, cx } from './basics.tsx'
 
@@ -21,12 +21,24 @@ export const Actions = ({ onCancel, disabled, describedBy, children }: { onCance
 /** A sheet from below on a phone, a panel in the middle on larger screens. Without `onClose` only what is in it leads on. `tall` keeps its height whatever is in it, so that it does not jump. */
 export function Dialog({ open, onClose, title, lead, tall, children, onOpenAutoFocus, onCloseAutoFocus }: { open: boolean; onClose: (() => void) | null; title: string; lead?: ReactNode; tall?: boolean; children: ReactNode; onOpenAutoFocus?: (event: Event) => void; onCloseAutoFocus?: (event: Event) => void }) {
   const before = useRef<Element | null>(null)
+  const content = useRef<HTMLDivElement>(null)
+  // A button that is switched off while it saves loses the focus, and then no key reaches the window. The top one answers.
+  useEffect(() => {
+    if (!open || !onClose) return
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.isComposing || event.target !== document.body) return
+      if ([...document.querySelectorAll('[role=dialog]')].at(-1) === content.current) onClose()
+    }
+    document.addEventListener('keydown', escape)
+    return () => document.removeEventListener('keydown', escape)
+  }, [open, onClose])
   return (
     <Radix.Root open={open} onOpenChange={(next) => !next && onClose?.()}>
       <Radix.Portal>
         {/* As high as the window, so that a second one also covers the first. */}
         <Radix.Overlay className="fixed inset-0 z-50 animate-fade bg-veil" onMouseDown={(event) => event.preventDefault()} {...(onClose && { onClick: onClose })} />
         <Radix.Content
+          ref={content}
           {...(lead ? {} : { 'aria-describedby': undefined })}
           // With one window on top of another, Radix let the lower one answer. Here Escape closes the one with the focus,
           // and a click closes the one whose veil it hits.
