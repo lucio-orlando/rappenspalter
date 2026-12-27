@@ -44,7 +44,7 @@ export class SecondStep {
     if (isServer() && !knownAs(visitor.cookies, user)) this.mailer.sendLater(user, 'newDevice', visitor.device, visitor.address)
     return login
   }
-  private whole = async (user: { id: string; passwordHash: string | null; passwordMark: string | null }, visitor: Visitor, stay: boolean): Promise<Login> => ({ ...(await this.sessions.open(user, visitor, { stay })), known: markKnown(visitor.cookies, user) })
+  private whole = async (user: { id: string; passwordHash: string | null; passwordMark: string | null; totpKey: string | null }, visitor: Visitor, stay: boolean): Promise<Login> => ({ ...(await this.sessions.open(user, visitor, { stay })), known: markKnown(visitor.cookies, user) })
 
   /** A key for the app. The one in use stays until the new one has shown that it works. */
   async start(session: SessionRow, password: string, code: string, visitor: Visitor): Promise<NewSecondStepDto> {
@@ -76,7 +76,7 @@ export class SecondStep {
     await this.log.finished(session.id)
     await this.log.write(session.userId, 'second-step-on', visitor)
     this.mailer.sendLater(session.user, 'secondStepChanged')
-    return { login: await this.whole(session.user, visitor, session.stay), codes }
+    return { login: await this.whole({ ...session.user, totpKey: totpNext }, visitor, session.stay), codes }
   }
 
   async newCodes(session: SessionRow, password: string, code: string, visitor: Visitor): Promise<string[]> {

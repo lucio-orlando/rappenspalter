@@ -33,10 +33,10 @@ export class Sessions {
   ) {}
 
   /**
-   * Only while the password is still the one that was checked, and a second step has not appeared meanwhile.
+   * Only while the password and the phone are still those that were checked, and a second step has not appeared meanwhile.
    * The lock makes a new password wait, and then it ends this session too.
    */
-  async open({ id: userId, ...known }: { id: string; passwordHash: string | null; passwordMark: string | null }, { address, device }: Visitor, { stay = false, next = null }: { stay?: boolean; next?: LoginNext | null } = {}): Promise<OpenedLogin> {
+  async open({ id: userId, ...known }: { id: string; passwordHash: string | null; passwordMark: string | null; totpKey?: string | null }, { address, device }: Visitor, { stay = false, next = null }: { stay?: boolean; next?: LoginNext | null } = {}): Promise<OpenedLogin> {
     const now = Date.now()
     await this.prisma.session.deleteMany({ where: { expires: { lte: new Date(now) } } })
     const token = newToken()
@@ -44,7 +44,7 @@ export class Sessions {
     const expires = new Date(now + minutes * MINUTE)
     const { id } = await this.prisma.$transaction(async (tx) => {
       const [user] = await tx.$queryRaw<{ passwordHash: string | null; passwordMark: string | null; totpKey: string | null }[]>`select "passwordHash", "passwordMark", "totpKey" from "User" where id = ${userId} for share`
-      if (!user || seedOf(user) !== seedOf(known) || (next === 'second-step' && user.totpKey)) throw new AppError('signed-out')
+      if (!user || seedOf(user) !== seedOf(known) || (known.totpKey !== undefined && user.totpKey !== known.totpKey) || (next === 'second-step' && user.totpKey)) throw new AppError('signed-out')
       return tx.session.create({
         data: { userId, tokenHash: fingerprint(token), next, stay, device, address, createdAt: new Date(now), activeAt: new Date(now), seenAt: new Date(now), seenAddress: address, seenDevice: device, expires },
         select: { id: true },

@@ -146,3 +146,14 @@ it('new recovery codes, and a recovery code as proof, are told by mail', async (
   await until(() => server.mailbox.mails.some((m) => /recovery codes were made/.test(m.text)) && server.mailbox.mails.some((m) => /with one of your recovery codes|recovery code was used/i.test(m.text)))
   expect((await house.anna.get('/auth/safety')).body.events.map((e: any) => e.kind)).toContain('recovery-code')
 })
+
+it('a login does not go through when the phone was replaced after its code was checked', async () => {
+  const { SecondStep } = await import('../src/auth/second-step.service.js')
+  const user = await world.prisma.user.findFirstOrThrow({ where: { name: 'Anna' } })
+  // Checked with the old phone, and before the session opens, Anna has set up a new one and thrown everybody out.
+  await world.prisma.user.update({ where: { id: user.id }, data: { totpKey: 'a new one' } })
+  await world.prisma.session.deleteMany()
+  const visitor = { address: '198.51.100.66', device: 'x', cookies: undefined }
+  await expect(world.app.get(SecondStep, { strict: false }).complete({ user }, visitor)).rejects.toMatchObject({ code: 'signed-out' })
+  expect(await world.prisma.session.count()).toBe(0)
+})
