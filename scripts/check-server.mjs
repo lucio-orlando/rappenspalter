@@ -45,6 +45,9 @@ try {
   await step('containers have no root, no rights, and no way to change themselves', () => {
     const user = docker('exec', `${PROJECT}-api-1`, 'id', '-un').trim()
     assert.equal(user, 'node')
+    const limits = docker('ps', '-aq', '--filter', `label=com.docker.compose.project=${PROJECT}`).trim().split('\n').map((id) => docker('inspect', '--format', '{{.Name}} {{.HostConfig.Memory}} {{.HostConfig.PidsLimit}}', id).trim().split(' '))
+    assert.ok(limits.length >= 5)
+    for (const [name, memory, processes] of limits) assert.ok(Number(memory) > 0 && Number(processes) > 0, `${name} has no limits`)
     assert.notEqual(spawnSync('docker', ['exec', `${PROJECT}-api-1`, 'touch', '/app/x']).status, 0)
     assert.match(psql('drop table "User"', 'rappen_app').stderr, /must be owner/)
     assert.match(psql('create table x (id int)', 'rappen_app').stderr, /permission denied/)

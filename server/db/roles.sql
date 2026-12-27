@@ -24,6 +24,8 @@ select format('alter routine %s owner to rappen_migrate', oid::regprocedure) fro
 where pronamespace = 'public'::regnamespace and proowner <> 'rappen_migrate'::regrole \gexec
 
 revoke all on schema public from public;
+-- The first migration asks for the schema, and PostgreSQL wants this right even when the schema is there.
+select format('grant create on database %I to rappen_migrate', current_database()) \gexec
 grant usage, create on schema public to rappen_migrate;
 grant usage on schema public to rappen_app;
 grant select, insert, update, delete on all tables in schema public to rappen_app;
