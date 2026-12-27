@@ -41,6 +41,7 @@ compose() {
 }
 # Who may do what: roles DATABASE [FILE WITH SETTINGS]. The passwords go through a pipe, so that no list of programs shows them.
 roles() {
+  [ -s db/roles.sql ] || { say "server/db/roles.sql is missing. Copy the whole folder again." >&2; return 1; }
   {
     for name in owner migrate app backup; do
       upper=$(printf %s "$name" | tr a-z A-Z)
@@ -196,6 +197,7 @@ new_db_passwords() {
 new_secret() {
   if [ -n "$(setting SESSION_SECRET_PREVIOUS)" ]; then
     # Perhaps the app never ran with both. Then forgetting the old one would make every phone worthless.
+    ready "$@"
     up
     fail "" "The last change was still open, so no new secret was made. The app runs with it now." "Finish that change first: ./server/rappen forget-old-secret"
   fi
@@ -211,9 +213,9 @@ forget_old_secret() {
   # The app has to have run with both secrets, or the phones are still sealed with the old one.
   running=$(compose exec -T api printenv SESSION_SECRET < /dev/null) || fail "The app does not run. First: ./server/rappen start. Nothing was changed."
   [ "$running" = "$(setting SESSION_SECRET)" ] || fail "The app does not run with the new secret yet. First: ./server/rappen start. Nothing was changed."
-  who=$(compose exec -T api node dist/auth/cli.js old-codes < /dev/null) || fail "The old secret is still needed, or the app does not answer. First: ./server/rappen start. Nothing was changed."
+  who=$(compose exec -T api node dist/auth/cli.js old-codes < /dev/null) || fail "Nothing was changed."
   ready "$@"
-  if [ -n "$who" ]; then say "These people still have old recovery codes, which will stop working:" "$who"; else say "Everybody has new recovery codes."; fi
+  if [ -n "$who" ]; then say "These people have old recovery codes or an old phone, which will not work any more:" "$who"; else say "Everybody has new recovery codes."; fi
   confirm "The old secret goes. An invitation from before the change goes with it."
   change_settings SESSION_SECRET_PREVIOUS ""
   use_settings

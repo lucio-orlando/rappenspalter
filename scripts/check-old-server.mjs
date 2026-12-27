@@ -1,7 +1,7 @@
 // Part of pnpm check:server. A server that began with the version before everything was hardened: the update must keep all of it.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { newServer, step } from './check-server-lib.mjs'
 import { root } from './lib.mjs'
 
@@ -74,6 +74,9 @@ try {
   await step('a failure in the roles changes nothing and stops the start', () => {
     const file = inFolder('db/roles.sql'), text = readFileSync(file, 'utf8')
     writeFileSync(file, text.replace('commit;', 'select * from nothing_like_this;\ncommit;'))
+    assert.equal(rappen('start').ok, false)
+    // The same for a folder that was only copied in part.
+    rmSync(file)
     assert.equal(rappen('start').ok, false)
     writeFileSync(file, text)
     must('start')
