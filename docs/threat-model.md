@@ -38,7 +38,7 @@ What is protected, from whom, and where it ends. The mails need a mail server in
 
 ## What was tried
 
-The app was attacked on purpose before it was allowed near the internet: as a stranger, with a stolen session, with a known password, and as a curious partner. That gave 12 findings, 11 fixed and one accepted. They are in the [audit](audit.md) with everything found before.
+The app was attacked on purpose before it was allowed near the internet: as a stranger, with a stolen session, with a known password, and as a curious partner. That gave 12 findings, 11 fixed and one accepted. The accepted one is the account number above.
 
 Not tried: a real mail provider, a certificate from Let's Encrypt, IPv6 from outside, and a test by a professional.
 

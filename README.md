@@ -35,7 +35,7 @@ Each of you can keep a purchase private, for example a present. You choose: the 
 
 TypeScript throughout: React, NestJS, Prisma, PostgreSQL. Vitest and Playwright. Docker Compose and Caddy on a server.
 
-**Read on:** [Architecture](docs/architecture.md) · [Decisions, and what they cost](docs/decisions/README.md) · [Threat model](docs/threat-model.md) · [Audit](docs/audit.md)
+**Read on:** [Architecture](docs/architecture.md) · [Decisions, and what they cost](docs/decisions/README.md) · [Threat model](docs/threat-model.md)
 
 ## Try it
 

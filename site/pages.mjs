@@ -21,7 +21,6 @@ export const SECTIONS = [
     ['architecture', 'docs/architecture.md', 'Architecture'],
     ['decisions', 'docs/decisions/README.md', 'Decisions'],
     ['threat-model', 'docs/threat-model.md', 'Threat model'],
-    ['audit', 'docs/audit.md', 'Security review'],
     ['second-wall', 'docs/plan-second-wall.md', 'A second wall'],
     ['log', 'docs/decisions/log.md', 'Decision log'],
   ] },
