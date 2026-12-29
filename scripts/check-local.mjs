@@ -95,7 +95,9 @@ const app = async () => {
     assert.deepEqual([(await api('GET', '/auth/options')).json().fresh, (await api('GET', '/auth/options')).json().server], [true, false])
   })
   await step('only this computer reaches it, and only under its own name', async () => {
-    const ports = docker('ps', '--filter', `label=com.docker.compose.project=${APP}`, '--format', '{{.Names}} {{.Ports}}').split('\n').filter((line) => line.includes('->'))
+    // Docker on Linux also names ports that are only open between the containers. Those have no arrow.
+    const ports = docker('ps', '--filter', `label=com.docker.compose.project=${APP}`, '--format', '{{.Names}}, {{.Ports}}').split('\n')
+      .flatMap((line) => line.split(', ').slice(1).filter((port) => port.includes('->')).map((port) => `${line.split(', ')[0]} ${port}`))
     assert.deepEqual(ports, [`${APP}-web-1 127.0.0.1:${PORT}->8080/tcp`])
     const other = await ask(PORT, 'GET', '/login', { host: `localhost:${PORT}` })
     assert.deepEqual([other.status, other.headers.location], [307, `http://rappenspalter.localhost:${PORT}/login`])
