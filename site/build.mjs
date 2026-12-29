@@ -5,7 +5,7 @@ import http from 'node:http'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Marked } from 'marked'
-import { INSIDE, SECTIONS } from './pages.mjs'
+import { INSIDE, LISTS, PARTS, QUESTIONS } from './pages.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const root = path.resolve(here, '..')
@@ -19,14 +19,19 @@ const plain = (html) => html.replace(/<[^>]+>/g, '').replaceAll('&lt;', '<').rep
 /** The same names as on GitHub, so that a link works in both places. */
 const slugOf = (text) => text.toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').trim().replace(/\s/g, '-')
 
-const inMenu = SECTIONS.flatMap((section) => section.pages.map(([slug, file, name]) => ({ slug, file, name, section: section.title })))
+const inMenu = PARTS.flatMap((part) => part.groups.flatMap((group) => group.pages.map(([slug, file, name]) => ({ slug, file, name, part: part.title }))))
 const pages = [...inMenu, ...INSIDE.map(([slug, file, name, belongsTo]) => ({ slug, file, name, belongsTo }))]
 const bySource = new Map(pages.map((page) => [page.file, page]))
 
 /** Reads one page. Links to other pages become links on the site, links to code lead to GitHub. */
 function render(page, problems, pictures) {
-  const headings = [], links = [], used = new Map()
+  const headings = [], links = [], rows = [], used = new Map()
   let tables = 0
+  const idOf = (text) => {
+    const base = slugOf(text), before = used.get(base) ?? 0
+    used.set(base, before + 1)
+    return before ? `${base}-${before}` : base
+  }
   const to = (href) => {
     if (/^(https?:|mailto:)/.test(href)) return href
     const [target, hash = ''] = href.split('#')
@@ -42,12 +47,23 @@ function render(page, problems, pictures) {
   const marked = new Marked({
     renderer: {
       heading({ tokens, depth }) {
-        const inner = this.parser.parseInline(tokens), text = plain(inner)
-        const base = slugOf(text), before = used.get(base) ?? 0
-        used.set(base, before + 1)
-        const id = before ? `${base}-${before}` : base
+        const inner = this.parser.parseInline(tokens), text = plain(inner), id = idOf(text)
         headings.push({ id, text, depth })
-        return depth === 1 ? `<h1 id="${id}">${inner}</h1>\n` : `<h${depth} id="${id}"><a class="anchor" href="#${id}">${inner}</a></h${depth}>\n`
+        if (depth === 1) return `<h1 id="${id}">${inner}</h1>\n`
+        // A step gets its number in a square, like the one that marks the page in the menu.
+        const shown = inner.replace(/^(\d+)\. /, '<span class="step">$1<span class="unseen">.</span></span> ')
+        return `<h${depth} id="${id}"><a class="anchor" href="#${id}">${shown}</a></h${depth}>\n`
+      },
+      codespan({ text }) {
+        const [, method, rest] = /^(GET|POST|PUT|DELETE) (\/.*)$/.exec(text) ?? []
+        return `<code>${method ? `<b class="${method.toLowerCase()}">${method}</b> ${escape(rest)}` : escape(text)}</code>`
+      },
+      // As on GitHub: > [!TIP], > [!NOTE] or > [!WARNING]
+      blockquote({ tokens }) {
+        const html = this.parser.parse(tokens)
+        const [, kind] = /^<p>\[!(TIP|NOTE|WARNING)\]/.exec(html) ?? []
+        if (!kind) return `<blockquote>${html}</blockquote>\n`
+        return `<div class="note ${kind.toLowerCase()}"><p class="note-name">${{ TIP: 'Tip', NOTE: 'Good to know', WARNING: 'Careful' }[kind]}</p>${html.replace(/^<p>\[![A-Z]+\]\s*/, '<p>')}</div>\n`
       },
       link({ href, tokens }) {
         return `<a href="${escape(to(href))}">${this.parser.parseInline(tokens)}</a>`
@@ -66,33 +82,49 @@ function render(page, problems, pictures) {
         return codeBlock(text)
       },
       table(token) {
-        const cells = (row, tag) => `<tr>${row.map((cell) => (cell.text ? `<${tag}>${this.parser.parseInline(cell.tokens)}</${tag}>` : '<td></td>')).join('')}</tr>`
-        const head = token.header.some((cell) => cell.text) ? `<thead>${cells(token.header, 'th')}</thead>` : ''
-        return `<div class="wide" tabindex="0" role="region" aria-label="${escape(`${headings.at(-1)?.text ?? page.name}, table ${++tables}`)}"><table>${head}<tbody>${token.rows.map((row) => cells(row, 'td')).join('')}</tbody></table></div>\n`
+        // On a phone every line becomes a block, so the names of the columns go along. The roles keep it a table for a screen reader.
+        const names = token.header.map((cell) => plain(this.parser.parseInline(cell.tokens)))
+        const head = names.some(Boolean) ? `<thead role="rowgroup"><tr role="row">${names.map((name) => `<th role="columnheader">${escape(name)}</th>`).join('')}</tr></thead>` : ''
+        const lines = token.rows.map((row) => {
+          const cells = row.map((cell) => this.parser.parseInline(cell.tokens))
+          const name = plain(cells[0])
+          // Lines with a name of their own can be found and linked to.
+          const own = /^<(code|strong)>/.test(cells[0]) && idOf(`row ${name}`)
+          if (own) rows.push({ id: own, name, isCode: cells[0].startsWith('<code>'), text: plain(cells.slice(1).join(' ')), heading: headings.at(-1)?.text })
+          return `<tr role="row"${own ? ` id="${own}"` : ''}>${cells.map((cell, i) => `<td role="cell"${i && names.length > 2 && names[i] && cell ? ` data-name="${escape(names[i])}"` : ''}>${cell}</td>`).join('')}</tr>`
+        })
+        return `<div class="wide" tabindex="0" role="region" aria-label="${escape(`${headings.at(-1)?.text ?? page.name}, table ${++tables}`)}"><table role="table">${head}<tbody role="rowgroup">${lines.join('')}</tbody></table></div>\n`
       },
     },
   })
   const html = marked.parse(read(page.file))
-  return { ...page, html, headings, links, title: headings.find((h) => h.depth === 1)?.text ?? page.name }
+  return { ...page, html, headings, links, rows, title: headings.find((h) => h.depth === 1)?.text ?? page.name }
 }
 const codeBlock = (text) => `<div class="code"><pre tabindex="0"><code>${escape(text)}</code></pre><button type="button" class="copy" hidden>Copy</button></div>\n`
 
-/** For the search: one entry for each heading, with the text below it. */
-function searchEntries({ slug, title, html }) {
-  return html.split(/(?=<h[1-3] id=")/).flatMap((part) => {
-    const [, id, heading] = /^<h[1-3] id="([^"]+)">([^]*?)<\/h[1-3]>/.exec(part) ?? []
-    if (!id) return []
-    const text = plain(part.replace(/^<h[1-3][^]*?<\/h[1-3]>/, '').replace(/<button[^]*?<\/button>/g, '').replace(/<svg[^]*?<\/svg>/g, '').replace(/<\/(p|li|td|th|tr|div)>/g, ' ')).replace(/\s+/g, ' ').trim()
-    const name = plain(heading)
-    return [{ to: name === title ? `${slug}.html` : `${slug}.html#${id}`, page: title, name, text }]
-  })
+/** For the search: one entry for each heading with the text below it, and one for each line of a table that has a name. */
+function searchEntries({ slug, title, html, name: inMenuName, headings, rows, belongsTo }) {
+  const { part } = inMenu.find((page) => page.slug === (belongsTo ?? slug))
+  const where = `${part}, ${belongsTo ? title : inMenuName}`
+  const parts = html.split(/(?=<h[1-4] id=")/).filter((text) => /^<h[1-4] id="/.test(text))
+  return [
+    ...parts.map((text, i) => {
+      const { id, text: name, depth } = headings[i]
+      const words = plain(text.replace(/^<h[1-4][^]*?<\/h[1-4]>/, '').replace(/<tr role="row" id=[^]*?<\/tr>|<button[^]*?<\/button>|<svg[^]*?<\/svg>/g, '').replace(/<\/(p|li|td|th|tr|div|pre)>/g, ' ')).replace(/\s+/g, ' ').trim()
+      return { to: depth === 1 ? `${slug}.html` : `${slug}.html#${id}`, where, name: name.replace(/^\d+\. /, ''), text: words, ...(depth === 1 ? { page: 1, also: inMenuName } : {}) }
+    }),
+    ...rows.map(({ id, name, isCode, text, heading }) => ({ to: `${slug}.html#${id}`, where: heading && heading !== title ? `${where}, ${heading}` : where, name, text, line: 1, ...(isCode ? { code: 1 } : {}) })),
+  ]
 }
 
 const COIN = '<svg viewBox="0 0 32 32" aria-hidden="true"><path class="coin-green" d="M14.5 4a12 12 0 0 0 0 24z"/><path class="coin-ochre" d="M17.5 7a10.5 10.5 0 0 1 0 21z"/></svg>'
-const link = ({ slug, name }, current) => `<li><a href="${slug}.html"${slug === current ? ' aria-current="page"' : ''}>${escape(name)}</a></li>`
-const menu = (current) => SECTIONS.map(({ title }) => `<h2>${title}</h2><ul>${inMenu.filter((page) => page.section === title).map((page) => link(page, current)).join('')}</ul>`).join('')
+const link = (slug, name, current) => `<li><a href="${slug}.html"${slug === current ? ' aria-current="page"' : ''}>${escape(name)}</a></li>`
+const groupsOf = (part, current, tag) => part.groups.map((group) => `${group.title ? `<${tag}>${group.title}</${tag}>` : ''}<ul>${group.pages.map(([slug, , name]) => link(slug, name, current)).join('')}</ul>`).join('')
+const partOf = (slug) => PARTS.find((part) => part.groups.some((group) => group.pages.some(([name]) => name === slug)))
+const questions = (i) => `<ul>${QUESTIONS[i].map(([text, to]) => `<li><a href="${to}">${escape(text)}</a></li>`).join('')}</ul>`
 
-function shell({ title, description, current, main, aside = '', kind }) {
+function shell({ title, description, current, main, side = '', toc = '', kind }) {
+  const here = partOf(current)
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -114,36 +146,56 @@ function shell({ title, description, current, main, aside = '', kind }) {
 </head>
 <body class="${kind}">
 <a class="skip" href="#main">Skip to content</a>
-<header>
+<header class="bar">
 <a class="name" href="index.html"${current === 'index' ? ' aria-current="page"' : ''}>${COIN}<span>${NAME}</span></a>
+<nav class="parts" aria-label="Parts">${PARTS.map((part) => `<a href="${part.groups[0].pages[0][0]}.html"${part === here ? ' aria-current="true"' : ''}>${part.title}</a>`).join('')}</nav>
+<button type="button" class="find" hidden>Search <kbd>/</kbd></button>
+<button type="button" class="theme" hidden></button>
 <button type="button" class="menu-button" aria-expanded="false" aria-controls="menu" hidden>Menu</button>
-<div id="menu">
-<div class="search" hidden><label for="search">Search</label><input id="search" type="search" autocomplete="off" spellcheck="false"><div id="found" aria-live="polite"></div></div>
-<nav aria-label="Pages">${menu(current)}</nav>
-<div class="outside"><a href="${REPOSITORY}">GitHub</a><button type="button" class="theme" hidden></button></div>
-</div>
 </header>
+<nav id="menu" aria-label="Menu" hidden>${PARTS.map((part) => `<section><h2>${part.title}</h2>${groupsOf(part, current, 'h3')}</section>`).join('')}<button type="button" class="theme"></button></nav>
+<div class="page">
+${side}
 <main id="main" tabindex="-1">
 ${main}
 </main>
-${aside}
+${toc}
+</div>
+<footer class="all">
+<nav aria-label="All pages">${PARTS.map((part) => `<section><h2>${part.title}</h2><ul>${part.groups.flatMap((group) => group.pages).map(([slug, , name]) => link(slug, name)).join('')}</ul></section>`).join('')}</nav>
+<p><a href="${REPOSITORY}">Code on GitHub</a></p>
+</footer>
+<dialog class="finder" aria-label="Search">
+<div class="finder-top"><label for="search">What are you looking for?</label><button type="button" class="close">Close</button></div>
+<input id="search" type="search" autocomplete="off" spellcheck="false" placeholder="backup, RAPPEN_PORT, forgot password">
+<p id="count" role="status"></p>
+<div id="found"></div>
+<div id="often"><h2>Often looked for</h2>${QUESTIONS.map((_, i) => questions(i)).join('')}</div>
+</dialog>
 </body>
 </html>
 `
 }
 
 function docPage(page) {
-  const at = inMenu.findIndex(({ slug }) => slug === (page.belongsTo ?? page.slug))
-  const [before, after] = page.belongsTo ? [inMenu[at]] : [inMenu[at - 1], inMenu[at + 1]]
+  const inMenuAs = page.belongsTo ?? page.slug, { part } = inMenu.find(({ slug }) => slug === inMenuAs)
+  const siblings = inMenu.filter((other) => other.part === part), at = siblings.findIndex(({ slug }) => slug === inMenuAs)
+  const [before, after] = page.belongsTo ? [siblings[at]] : [siblings[at - 1], siblings[at + 1]]
   const step = (other, text) => (other ? `<a href="${other.slug}.html"><span>${text}</span> ${escape(other.name)}</a>` : '<span></span>')
-  const parts = page.headings.filter((h) => h.depth === 2)
+  const depth = page.headings.filter((h) => h.depth === 2).length > 4 ? 2 : 3
+  const parts = page.headings.filter((h) => h.depth > 1 && h.depth <= depth)
+  const list = `<ul>${parts.map(({ id, text, depth: d }) => `<li class="depth-${d}"><a href="#${id}">${escape(text)}</a></li>`).join('')}</ul>`
+  const hasToc = parts.length > 2
+  const filter = LISTS[page.slug] && `<div class="filter" hidden><label for="filter">Find ${LISTS[page.slug]} on this page</label><input id="filter" type="search" autocomplete="off" spellcheck="false"><p role="status"></p></div>`
+  const extra = `${hasToc ? `<details class="toc-small"><summary>On this page</summary>${list}</details>` : ''}${filter ?? ''}`
   const first = plain(/<p>([^]*?)<\/p>/.exec(page.html)?.[1] ?? '')
   return shell({
-    title: `${page.title}, ${NAME}`, description: first.slice(0, 200), current: page.belongsTo ?? page.slug, kind: 'doc',
-    main: `<article>${page.html}</article>
-<footer><nav class="steps" aria-label="Next pages">${step(before, page.belongsTo ? 'Back to' : 'Before')}${step(after, 'Next')}</nav>
-<p><a href="${REPOSITORY}/blob/main/${page.file}">This text on GitHub</a></p></footer>`,
-    aside: parts.length > 1 ? `<aside><nav aria-label="On this page"><h2>On this page</h2><ul>${parts.map(({ id, text }) => `<li><a href="#${id}">${escape(text)}</a></li>`).join('')}</ul></nav></aside>` : '',
+    title: `${page.title}, ${NAME}`, description: first.slice(0, 200), current: inMenuAs, kind: 'doc',
+    side: `<nav class="side" aria-label="${part}">${groupsOf(partOf(inMenuAs), inMenuAs, 'h2')}</nav>`,
+    main: `<article>${page.html.replace('</p>', () => `</p>${extra}`)}</article>
+<div class="end"><nav class="steps" aria-label="Next pages">${step(before, page.belongsTo ? 'Back to' : 'Before')}${step(after, 'Next')}</nav>
+<p><a href="${REPOSITORY}/blob/main/${page.file}">This text on GitHub</a></p></div>`,
+    toc: hasToc ? `<nav class="toc" aria-label="On this page"><h2>On this page</h2>${list}</nav>` : '',
   })
 }
 
@@ -157,7 +209,7 @@ export function readSite() {
     else if (hash && !ids.get(slug).has(hash)) problems.push(`${from} links to #${hash}, which is not on ${pages.find((p) => p.slug === slug).file}`)
   }
   for (const page of read_) for (const [other, hash] of page.links) check(page.file, other.slug, hash)
-  const home = read('site/home.html')
+  const home = read('site/home.html').replace(/\{\{questions (\d)\}\}/g, (_, i) => questions(Number(i)))
   for (const [, slug, hash] of home.matchAll(/href="([a-z0-9-]+)\.html(?:#([^"]+))?"/g)) check('site/home.html', slug, hash)
   for (const [, file] of home.matchAll(/src="img\/([^"]+)"/g)) pictures.add(`docs/screens/${file}`)
   for (const file of pictures) if (!existsSync(path.join(root, file))) problems.push(`The picture ${file} does not exist`)

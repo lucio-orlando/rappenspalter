@@ -36,30 +36,61 @@ for (const [width, colorScheme] of [[360, 'light'], [1440, 'dark']] as const) {
   })
 }
 
-test('the search finds a setting and leads to it', async ({ page, files: _ }) => {
-  await page.goto('/')
-  await page.keyboard.press('/')
-  await page.keyboard.type('RAPPEN_DB_PORT')
-  await page.locator('#found a', { hasText: 'With Node.js on your computer' }).click()
-  await expect(page).toHaveURL(/configuration\.html#with-nodejs-on-your-computer$/)
-  await expect(page.getByRole('heading', { name: 'With Node.js on your computer' })).toBeInViewport()
+for (const [asked, name, address] of [
+  ['how do I reset my password?', 'I forgot my password', /help\.html#i-forgot-my-password$/],
+  ['RAPPEN_PORT', 'RAPPEN_PORT', /configuration\.html#row-rappen_port$/],
+  ['hacked', 'After a break-in', /break-in\.html$/],
+  ['move to a new computer', 'How do I move to another computer or a server?', /help\.html#how-do-i-move/],
+  ['delete everything', 'How do I delete everything?', /help\.html#how-do-i-delete-everything$/],
+  ['too-many-attempts', 'too-many-attempts', /api\.html#row-too-many-attempts$/],
+] as const) {
+  test(`the search knows what "${asked}" is about`, async ({ page, files: _ }) => {
+    await page.goto('/')
+    await page.keyboard.press('/')
+    await page.keyboard.type(asked)
+    await expect(page.locator('#found li').first()).toContainText(name)
+    expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([])
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL(address)
+    await expect(page.getByRole('dialog')).toBeHidden()
+  })
+}
+
+test('a long list shows only what somebody looks for', async ({ page, files: _ }) => {
+  await page.goto('/configuration.html')
+  await page.getByLabel('Find a setting on this page').fill('smtp')
+  await expect(page.locator('#row-smtp_url')).toBeVisible()
+  await expect(page.locator('#row-rappen_port')).toBeHidden()
+  await expect(page.getByRole('heading', { name: 'On a server' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'With Docker on your computer' })).toBeHidden()
+  await page.getByLabel('Find a setting on this page').fill('')
+  await expect(page.locator('#row-rappen_port')).toBeVisible()
 })
 
 test('Marco does not see what Lea keeps private', async ({ page, files: _ }) => {
   await page.goto('/')
-  await expect(page.getByText('Birthday present')).toBeVisible()
+  await expect(page.getByText('Present for Marco')).toBeVisible()
   await page.getByRole('button', { name: 'As Marco' }).click()
-  await expect(page.getByText('Birthday present')).toBeHidden()
+  await expect(page.getByText('Present for Marco')).toBeHidden()
   await expect(page.getByText('Restaurant Krone')).toBeVisible()
+})
+
+test('the start page shows the way somebody chooses', async ({ page, files: _ }) => {
+  await page.goto('/')
+  await expect(page.getByText('compose.demo.yaml')).toBeVisible()
+  await page.getByRole('button', { name: 'Run it on a server' }).click()
+  await expect(page.getByText('compose.demo.yaml')).toBeHidden()
+  await expect(page.getByText('./server/rappen check')).toBeVisible()
 })
 
 test('on a phone the menu opens and closes, and the theme stays', async ({ page, files: _ }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
-  await expect(page.getByRole('link', { name: 'Commands' })).toBeHidden()
+  const menu = page.getByRole('navigation', { name: 'Menu' })
+  await expect(menu).toBeHidden()
   await page.getByRole('button', { name: 'Menu' }).click()
-  await page.getByRole('button', { name: 'Dark' }).click()
-  await page.getByRole('link', { name: 'Commands' }).click()
+  await menu.getByRole('button', { name: 'Dark' }).click()
+  await menu.getByRole('link', { name: 'Commands' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Commands' })).toBeVisible()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
 })
