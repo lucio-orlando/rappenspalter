@@ -10,7 +10,7 @@ import { portIsOpen, root } from './lib.mjs'
 const PROJECT = 'rappenspalter-check', HTTPS = 4943, HTTP = 4980, INSIDE = 4988
 const { accounts, api, ask, change, close, folder, HOST, inFolder, jar, login, must, phone, psql, rappen, setUpPhone, site, unpack } = newServer({ project: PROJECT, https: HTTPS, http: HTTP })
 // At the same time, with containers of their own.
-const others = ['check-backup.mjs', 'check-break-in.mjs', 'check-old-server.mjs', 'check-demo.mjs', 'check-local.mjs'].map((file) => promisify(execFile)(process.execPath, [path.join(root, 'scripts', file)], { maxBuffer: 1e8 }).then(({ stdout }) => ({ stdout }), (error) => ({ error })))
+const others = ['check-backup.mjs', 'check-break-in.mjs', 'check-old-server.mjs', 'check-demo.mjs', 'check-local.mjs', 'check-images.mjs'].map((file) => promisify(execFile)(process.execPath, [path.join(root, 'scripts', file)], { maxBuffer: 1e8 }).then(({ stdout }) => ({ stdout }), (error) => ({ error })))
 try {
   await step('setup makes safe settings, once', () => {
     unpack()
@@ -21,6 +21,35 @@ try {
     assert.doesNotMatch(env, /AGE-SECRET-KEY-/)
     assert.equal(rappen('setup', HOST).ok, false)
     assert.equal(readFileSync(inFolder('.env'), 'utf8'), env)
+  })
+  await step('a check before the start says what is missing, and stops only for what cannot work', () => {
+    // What this server is like is made up here.
+    const tools = path.join(folder, 'tools')
+    mkdirSync(tools)
+    const tool = (name, text) => writeFileSync(path.join(tools, name), `#!/bin/sh\n${text}\n`, { mode: 0o700 })
+    const check = (command = 'check') => {
+      const { status, stdout, stderr } = spawnSync(inFolder('rappen'), [command], { encoding: 'utf8', env: { ...process.env, PATH: `${tools}:${process.env.PATH}` } })
+      return { ok: status === 0, out: stdout + stderr }
+    }
+    tool('hostname', 'echo "192.0.2.7 2001:db8::7"')
+    tool('getent', 'printf "192.0.2.7 STREAM\\n192.0.2.7 DGRAM\\n"')
+    tool('ss', 'exit 0')
+    const fine = check()
+    assert.deepEqual([fine.ok, /NO /.test(fine.out)], [true, false], fine.out)
+    assert.match(fine.out, /ok +money\.localhost leads to this server/)
+    assert.match(fine.out, /LOOK +.*SMTP_URL/)
+    assert.match(fine.out, /LOOK +.*backup-key\.txt/)
+    tool('getent', 'exit 2')
+    assert.match(check().out, /LOOK +money\.localhost leads nowhere/)
+    tool('getent', 'echo "198.51.100.1 STREAM"')
+    assert.match(check().out, /LOOK +money\.localhost leads to 198\.51\.100\.1/)
+    tool('ss', `case "$*" in *:${HTTPS}*) echo LISTEN ;; esac`)
+    for (const command of ['check', 'start']) {
+      const taken = check(command)
+      assert.equal(taken.ok, false)
+      assert.match(taken.out, new RegExp(`NO +Port ${HTTPS} is taken`))
+    }
+    assert.equal(docker('ps', '-aq', '--filter', `label=com.docker.compose.project=${PROJECT}`), '')
   })
   await step('everything starts', () => must('start'))
 
@@ -163,6 +192,17 @@ try {
     assert.equal((await api('GET', '/auth/session')).json().next, 'second-step')
     assert.equal((await setUpPhone()).length, 10)
     assert.deepEqual(await accounts(), ['Again', 'Before'])
+  })
+
+  await step('a test mail says what is wrong with the settings', () => {
+    assert.match(rappen('test-mail', 'anna@example.com').out, /SMTP_URL and MAIL_FROM/)
+    // Read from the file as it is now, without a new start.
+    const before = readFileSync(inFolder('.env'), 'utf8')
+    change('SMTP_URL=\n', 'SMTP_URL=smtp://anna:very-hidden@127.0.0.1:1\n')
+    change('MAIL_FROM=\n', 'MAIL_FROM=app@example.com\n')
+    const { ok, out } = rappen('test-mail', 'anna@example.com')
+    assert.deepEqual([ok, /127\.0\.0\.1:1/.test(out), /very-hidden/.test(out)], [false, true, false], out)
+    writeFileSync(inFolder('.env'), before, { mode: 0o600 })
   })
 
   await step('logs name nobody', () => {

@@ -9,7 +9,7 @@ import { docker, PASSWORD, step } from './check-server-lib.mjs'
 import { root } from './lib.mjs'
 
 const APP = 'rappenspalter-app-check', DEMO = 'rappenspalter-try-check', DB = 'rappenspalter-db-check'
-const PORT = 4994, DEMO_PORT = 4995, DB_PORT = 4996
+const PORT = 4934, DEMO_PORT = 4935, DB_PORT = 4936
 const folders = []
 /** The files of the last commit in a new folder, as after `git clone`. */
 const clone = () => {

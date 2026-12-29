@@ -36,9 +36,90 @@ make_backup_key() {
 
 compose() {
   [ -f .env ] || fail "First: ./server/rappen setup your.domain.ch"
-  if [ "$(setting BEHIND_PROXY)" = yes ]; then docker compose -f compose.yaml -f compose.behind-proxy.yaml "$@"
-  else docker compose -f compose.yaml "$@"; fi
+  # The files come first, then what to do.
+  if [ -s .ready ] && [ -n "$(setting IMAGES)" ]; then
+    IMAGES=$(setting IMAGES) IMAGES_VERSION=$(cat .ready)
+    export IMAGES IMAGES_VERSION
+    set -- -f compose.ready.yaml "$@"
+  fi
+  if [ "$(setting BEHIND_PROXY)" = yes ]; then set -- -f compose.behind-proxy.yaml "$@"; fi
+  docker compose -f compose.yaml "$@"
 }
+# Which version is in this folder? Only when it is exactly one that GitHub knows, without changes.
+version_here() {
+  [ -n "$(setting IMAGES)" ] && command -v git > /dev/null && [ -e ../.git ] || return 1
+  [ -z "$(git -C .. status --porcelain --untracked-files=no 2>/dev/null || echo unknown)" ] || return 1
+  git -C .. rev-parse HEAD 2>/dev/null
+}
+# The images for this version: ready-made ones when there are any, otherwise built here. .ready says which are in use.
+take_images() {
+  before=$(cat .ready 2>/dev/null || :)
+  if version=$(version_here); then
+    printf '%s\n' "$version" > .ready
+    here=yes
+    for name in db migrate api web backup; do docker image inspect "$(setting IMAGES):$name-$version" > /dev/null 2>&1 || here=no; done
+    if [ "$here" = yes ] || compose pull -q > /dev/null 2>&1; then
+      say "With the ready-made images of this version."
+      return 0
+    fi
+    say "There are no ready-made images for this version (yet), so it is built here. That takes a few minutes."
+  elif [ -n "$(setting IMAGES)" ]; then say "This folder is no version from GitHub without changes, so it is built here. That takes a few minutes."; fi
+  rm -f .ready
+  compose build && return 0
+  [ -z "$before" ] || printf '%s\n' "$before" > .ready
+  return 1
+}
+
+port_taken() {
+  if command -v ss > /dev/null; then holder=$(ss -Hltnp "sport = :$1" 2>/dev/null | awk 'NR == 1 { print (split($0, part, "\"") > 2 ? part[2] : "unknown") }')
+  elif command -v lsof > /dev/null; then holder=$(lsof -nP -iTCP:"$1" -sTCP:LISTEN 2>/dev/null | awk 'NR == 2 { print $1 }')
+  else return 1; fi
+  [ -n "$holder" ]
+}
+# What is missing on this server? NO: it cannot work. LOOK: probably not what you want. Changes nothing.
+check() {
+  wrong=no
+  good() { [ "${quiet:-}" = yes ] || say "  ok    $1"; }
+  look() { say "  LOOK  $1"; }
+  bad() { say "  NO    $1"; wrong=yes; }
+  if ! about=$(docker info --format '{{.ServerVersion}} {{.MemTotal}}' 2>/dev/null); then
+    bad "Docker does not answer. Is it installed and running, and may you use it? See https://docs.docker.com/engine/install/"
+    return 1
+  fi
+  version=${about%% *} memory=${about##* }
+  case ${version%%.*} in '' | *[!0-9]*) look "Docker does not say its version" ;; *) if [ "${version%%.*}" -ge 27 ]; then good "Docker $version"; else look "Docker $version is old, 27 or newer is tested"; fi ;; esac
+  if composes=$(docker compose version --short 2>/dev/null); then good "Docker Compose $composes"; else bad "Docker Compose is missing. It comes with the packages from docs.docker.com"; fi
+  if [ "$memory" -ge 1800000000 ]; then good "Enough memory"; else look "Less than 2 GB of memory. Building the app here may fail."; fi
+  free=$(df -Pk . | awk 'NR == 2 { print $4 }')
+  if [ "$free" -ge 5000000 ]; then good "Enough space"; else look "Less than 5 GB of free space"; fi
+  if [ ! -f .env ]; then look "No settings yet: ./server/rappen setup money.example.ch"; [ "$wrong" = no ]; return; fi
+
+  if [ "$(setting BEHIND_PROXY)" = yes ]; then ports=$(setting APP_PORT); ports=${ports:-8080}
+  else http=$(setting HTTP_PORT) https=$(setting HTTPS_PORT); ports="${http:-80} ${https:-443}"; fi
+  if [ -n "$(compose ps -q --status running web 2>/dev/null)" ]; then good "The app is running"
+  else for port in $ports; do
+    # Twice, because something that has just stopped may still hold it for a moment.
+    if port_taken "$port" && sleep 2 && port_taken "$port"; then bad "Port $port is taken (by: $holder). Is there another web server? See \"Behind another proxy\" in docs/server.md"; else good "Port $port is free"; fi
+  done; fi
+
+  name=$(setting PUBLIC_URL); name=${name#https://}; name=${name%%[:/]*}
+  mine=$(hostname -I 2>/dev/null || :)
+  if command -v getent > /dev/null; then
+    others='' any=no
+    for address in $(getent ahosts "$name" | awk '{ print $1 }' | sort -u); do
+      any=yes
+      case " $mine " in *" $address "*) ;; *) others="$others $address" ;; esac
+    done
+    if [ "$any" = no ]; then look "$name leads nowhere yet. Without an A record there is no certificate for https"
+    elif [ -n "$others" ]; then look "$name leads to$others, and this server does not know that address as its own. Fine behind a router or a cloud address, otherwise the DNS is wrong"
+    else good "$name leads to this server"; fi
+  fi
+  if [ -n "$(setting SMTP_URL)" ] && [ -n "$(setting MAIL_FROM)" ]; then good "Mail is set. Try it: ./server/rappen test-mail you@example.ch"; else look "No mail yet: SMTP_URL and MAIL_FROM in server/.env. Without it a forgotten password needs a command here"; fi
+  [ ! -e backup-key.txt ] || look "server/backup-key.txt is still here. Put it in your password manager, and delete it on this server"
+  [ "$wrong" = no ]
+}
+# Before a start only what needs somebody's eyes.
+check_first() { quiet=yes; check || fail "Not started. Nothing was changed."; }
 # Who may do what: roles DATABASE [FILE WITH SETTINGS]. The passwords go through a pipe, so that no list of programs shows them.
 roles() {
   [ -s db/roles.sql ] || { say "server/db/roles.sql is missing. Copy the whole folder again." >&2; return 1; }
@@ -80,6 +161,9 @@ MAIL_FROM=
 BEHIND_PROXY=no
 APP_PORT=8080
 
+# Where the ready-made images of the app are. They are taken when this folder is exactly a version from GitHub. Empty: always build here.
+IMAGES=ghcr.io/lucio-orlando/rappenspalter
+
 KEEP_DAYS=30
 TZ=Europe/Zurich
 
@@ -96,7 +180,7 @@ SETTINGS
   say "" "Done: server/.env" "Your setup code: $code" "" \
     "IMPORTANT: server/backup-key.txt is the only key to your backups. Copy it to your password manager together with .env," \
     "and then delete backup-key.txt here. Whoever breaks into this server should not find it." "" \
-    "Next: add your mail server to server/.env, then run ./server/rappen start" | sed 's/ $//'
+    "Next: add your mail server to server/.env. ./server/rappen check says what is still missing, and ./server/rappen start starts it." | sed 's/ $//'
 }
 
 restore() {
@@ -114,7 +198,7 @@ restore() {
   }
   case $file in *.age) [ -s "$key" ] || fail "The key is missing: ./server/rappen restore $file path/to/backup-key.txt" ;; esac
   # Everything that can fail without touching anything comes first.
-  compose build || fail "The app could not be built. Nothing was changed."
+  take_images || fail "The app could not be built. Nothing was changed."
   compose up -d --wait db
   stamp=$(date +%Y%m%d%H%M%S)
   say "Reading the backup …"
@@ -147,7 +231,7 @@ restore() {
 real() { (cd "$(dirname "$1")" && printf '%s/%s' "$(pwd)" "$(basename "$1")"); }
 # Each step says so when it fails, because the shell does not stop by itself inside a condition.
 start_all() {
-  compose build || return 1
+  take_images || return 1
   compose up -d --wait db || return 1
   # Once so that the new version may change the tables, and once for the tables that it has added.
   roles rappenspalter || return 1
@@ -161,7 +245,7 @@ up() {
   say "Running: $(setting PUBLIC_URL)"
 }
 # Before settings change: whatever can fail without them fails now. A new version in this folder gets its backup here too.
-ready() { compose build && backup_first waiting "$@"; }
+ready() { take_images && backup_first waiting "$@"; }
 ask_db() { compose exec -T db psql -v ON_ERROR_STOP=1 -U rappen -d rappenspalter -Atc "$1" < /dev/null; }
 backup_now() { roles rappenspalter && compose run --rm --no-deps -T backup once < /dev/null; }
 
@@ -225,7 +309,7 @@ after_break_in() {
   say "This ends every login, link and invitation. It makes both passwords, both phones and all recovery codes worthless," \
     "and gives this server new secrets. Your data stays. Do you have a copy for later? See \"After a break-in\" in docs/server.md."
   confirm "Both of you then begin with a link that is shown here."
-  compose build
+  take_images
   # Closed first: whoever is inside must not see the new links being made.
   compose stop web api backup
   backup_first always "$@"
@@ -248,8 +332,10 @@ fi
 # Paths are meant from where the command was typed.
 case $command in
   setup) setup "$@" ;;
-  start) compose build && backup_first waiting "$@" && up ;;
-  update) compose build && backup_first always "$@" && up ;;
+  check) check ;;
+  test-mail) compose run --rm --no-deps -T api node dist/mail/cli.js "$@" < /dev/null ;;
+  start) check_first; take_images && backup_first waiting "$@" && up ;;
+  update) check_first; take_images && backup_first always "$@" && up ;;
   stop) compose stop ;;
   status) compose ps ;;
   logs) compose logs --tail 200 "$@" ;;
@@ -284,10 +370,12 @@ case $command in
   *) cat <<'HELP'
 ./server/rappen …
   setup NAME                   makes the settings, for example: setup money.example.ch
-  start                        builds and starts everything, with a backup first when the database will change
+  check                        what is missing on this server (also runs before a start)
+  start                        starts everything, with a backup first when the database will change
   update                       makes a backup, then puts the version in this folder in place
                                (--without-backup, for both, when there is no other way)
   stop, status, logs           what they say
+  test-mail EMAIL              sends one mail, or says why it cannot
   backup                       makes a backup now (one is made every day)
   restore FILE [KEY]           puts a backup in place, and keeps what was there before
   forget-before                deletes what a restore has kept
