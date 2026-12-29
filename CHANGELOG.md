@@ -19,6 +19,7 @@ What changes for somebody who uses the app. Versions follow [Semantic Versioning
 
 ### Fixed
 - `pnpm demo` lets you in with one click as Lea or Marco again
+- The first start with a database in Docker no longer fails on a slow computer
 - After a larger import the app could be slow for about a minute
 - Escape closes a window also after the server refused something
 - The page no longer jumps when the font comes late
