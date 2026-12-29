@@ -334,3 +334,5 @@ From a comparison with another app. Each point was reproduced first, then fixed.
 - **A server keeps `./server/rappen setup`.** A bare `docker compose up` could not make a key for the backups that somebody then puts in a safe place.
 - **Ready-made images carry the id of the commit, and there is no "latest".** The folder and the images can so never be of different versions. One package for all five, so that there is one place to make public.
 - **`./server/rappen check` stops only for what cannot work.** Whether the name leads to this server is a hint: behind a router or a cloud address, the server does not know its own. Asking a website for it would tell somebody that this server exists.
+- **The documentation is a website built by hand, from the same texts that GitHub shows.** It looks like the app and takes its colours from there. Only the reading of Markdown comes from a package, `marked`: it has no dependencies, is used while building only, and Markdown has too many corners to do it well by hand.
+- **The developer pages are compared with the code in both directions.** A list of settings or routes that nobody checks is wrong after a few weeks.
