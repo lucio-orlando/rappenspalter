@@ -33,7 +33,7 @@ WORKDIR /app/apps/api
 CMD ["node", "--enable-source-maps", "dist/main.js"]
 
 FROM caddy AS web
-COPY server/Caddyfile /etc/caddy/Caddyfile
+COPY server/Caddyfile server/app.caddy /etc/caddy/
 COPY --from=build /app/apps/web/dist /srv
 
 FROM postgres AS db
@@ -42,3 +42,12 @@ FROM postgres AS backup
 RUN apk add --no-cache age
 COPY server/backup.sh /usr/local/bin/backup
 ENTRYPOINT ["/bin/sh", "/usr/local/bin/backup"]
+
+# The same two for one's own computer, see compose.yaml at the top.
+FROM api AS local-api
+COPY server/local/with-secrets server/local/reset-password /usr/local/bin/
+ENTRYPOINT ["with-secrets"]
+CMD ["node", "--enable-source-maps", "dist/main.js"]
+
+FROM web AS local-web
+COPY server/local/Caddyfile /etc/caddy/Caddyfile

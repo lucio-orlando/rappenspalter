@@ -1,0 +1,23 @@
+# What the demo changes in compose.yaml, see compose.demo.yaml.
+services:
+  # Two invented people with 14 months of invented money, once.
+  seed:
+    build: { context: ., dockerfile: server/Dockerfile, target: local-api }
+    pull_policy: build
+    command: ["node", "dist/demo/cli.js"]
+    environment: { DEMO_MODE: "true", TZ: "${TZ:-Europe/Zurich}" }
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    volumes: ["secrets:/secrets:ro"]
+    networks: [inside]
+    depends_on: { migrate: { condition: service_completed_successfully } }
+  api:
+    environment:
+      DEMO_MODE: "true"
+      COOKIE_NAME: rappen_try
+      RAPPEN_WEB_PORT: ${RAPPEN_DEMO_PORT:-4730}
+    depends_on: { seed: { condition: service_completed_successfully } }
+  web:
+    environment:
+      PORT: ${RAPPEN_DEMO_PORT:-4730}
+    ports: !override ["127.0.0.1:${RAPPEN_DEMO_PORT:-4730}:8080"]

@@ -1,0 +1,23 @@
+# On one's own computer: no https, and only under the app's own name. See HOST in apps/web/vite.config.ts.
+{
+	admin off
+	auto_https off
+}
+
+import app.caddy
+
+:8080 {
+	@own host rappenspalter.localhost
+	handle @own {
+		import app
+	}
+	# Another website can point its name at this computer. It gets no answer, and no page that could ask for one.
+	handle /api/* {
+		header Content-Type application/json
+		respond `{"code":"invalid"}` 403
+	}
+	# Browsers send cookies to every port of a host, so on "localhost" other apps on this computer would get the login.
+	handle {
+		redir http://rappenspalter.localhost:{$PORT}{uri} 307
+	}
+}

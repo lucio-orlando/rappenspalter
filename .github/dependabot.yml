@@ -23,7 +23,7 @@ updates:
       # Even numbers with long support only, chosen by hand.
       - { dependency-name: node, update-types: ['version-update:semver-major'] }
   - package-ecosystem: docker-compose
-    directory: /
+    directories: [/, /scripts/db]
     schedule: { interval: weekly }
     cooldown: { default-days: 1 }
     ignore:

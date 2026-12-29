@@ -19,8 +19,9 @@ const files = () => sh('ls -A /backups').split('\n').filter(Boolean)
 const ok = (text) => console.log(`  ok  ${text}`)
 
 export function checkBackup() {
-  const pins = ['compose.yaml', 'server/Dockerfile'].map((file) => /postgres:\S+@sha256:\w{64}/.exec(readFileSync(path.join(root, file), 'utf8'))?.[0])
-  assert.equal(pins[0], pins[1], 'compose.yaml and server/Dockerfile name different versions of PostgreSQL')
+  const pins = ['compose.yaml', 'scripts/db/compose.yaml', 'server/Dockerfile'].map((file) => /postgres:\S+@sha256:\w{64}/.exec(readFileSync(path.join(root, file), 'utf8'))?.[0])
+  assert.ok(pins[0])
+  assert.equal(new Set(pins).size, 1, 'compose.yaml, scripts/db/compose.yaml and server/Dockerfile name different versions of PostgreSQL')
   ok('every image is named by its content, and PostgreSQL is the same everywhere')
   try {
     execFileSync('docker', ['build', '-q', '-f', 'server/Dockerfile', '--target', 'backup', '-t', IMAGE, '.'], { cwd: root, stdio: ['ignore', 'ignore', 'inherit'] })

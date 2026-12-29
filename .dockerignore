@@ -8,6 +8,8 @@
 !packages
 !apps
 !server/Caddyfile
+!server/app.caddy
+!server/local
 !server/backup.sh
 !server/db
 **/node_modules
