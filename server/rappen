@@ -307,7 +307,7 @@ forget_old_secret() {
 }
 after_break_in() {
   say "This ends every login, link and invitation. It makes both passwords, both phones and all recovery codes worthless," \
-    "and gives this server new secrets. Your data stays. Do you have a copy for later? See \"After a break-in\" in docs/server.md."
+    "and gives this server new secrets. Your data stays. Do you have a copy for later? See docs/break-in.md."
   confirm "Both of you then begin with a link that is shown here."
   take_images
   # Closed first: whoever is inside must not see the new links being made.
@@ -387,7 +387,7 @@ case $command in
   forget-old-secret            the end of that change, two weeks later (asks first)
   new-db-passwords             replaces all passwords of the database
   new-backup-key               from now on, another key opens the backups
-  after-break-in               nothing old opens anything any more (asks first), see docs/server.md
+  after-break-in               nothing old opens anything any more (asks first), see docs/break-in.md
 HELP
   ;;
 esac

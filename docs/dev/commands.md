@@ -88,7 +88,7 @@ How to run a single test stands in [Tests](testing.md#one-test-only).
 | `./server/rappen forget-old-secret` | The end of that change, about two weeks later. Asks first. |
 | `./server/rappen new-db-passwords` | Replaces all passwords of the database |
 | `./server/rappen new-backup-key` | From now on, another key opens the backups |
-| `./server/rappen after-break-in` | Nothing old opens anything any more. Asks first. Read [After a break-in](../server.md#after-a-break-in) before. |
+| `./server/rappen after-break-in` | Nothing old opens anything any more. Asks first. Read [After a break-in](../break-in.md) before. |
 
 ## For a public demo
 

@@ -74,6 +74,6 @@ These fail when something new was forgotten:
 | CodeQL | The same | Looks for weak spots in the code |
 | Docs | Every push to `main` | Builds and publishes this documentation |
 
-After a green check of `main`, the images for servers are built for two kinds of processors and published under the id of the commit. See [Ready-made images](../server.md#ready-made-images). Nothing else publishes anything, and there are no secrets in the repository.
+After a green check of `main`, the images for servers are built for two kinds of processors and published under the id of the commit. See [Ready-made images](../server-care.md#ready-made-images). Nothing else publishes anything, and there are no secrets in the repository.
 
 Newer packages come as pull requests from Dependabot once a week. pnpm refuses a package that is younger than a day, because bad ones are mostly found on the first.

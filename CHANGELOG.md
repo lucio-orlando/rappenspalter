@@ -14,7 +14,8 @@ What changes for somebody who uses the app. Versions follow [Semantic Versioning
 - `./server/rappen check` says what is missing before the start, and `./server/rappen test-mail` tries the mail settings
 
 ### Documentation
-- A website with everything in one place: how to use it, how to run it, every setting, command and route, and how to add something
+- A website with everything in one place, in three parts: use it, run a server, develop
+- A search that knows every setting, command and route, and understands questions like "how do I reset my password"
 - `pnpm check` compares it with the code, so it cannot quietly grow old
 
 ### Fixed

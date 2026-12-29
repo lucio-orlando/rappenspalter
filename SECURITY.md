@@ -12,4 +12,4 @@ This is a private project without a company behind it. There is no reward and no
 
 **Supported:** only the newest state of `main`.
 
-**Known and accepted:** whoever has root on the server can read everything. The two people of a household are separated by the app alone, not by the database. Both stand in `docs/server.md`.
+**Known and accepted:** whoever has root on the server can read everything. The two people of a household are separated by the app alone, not by the database. Both stand in the [threat model](docs/threat-model.md).
