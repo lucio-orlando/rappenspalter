@@ -22,7 +22,6 @@ export const SECTIONS = [
     ['decisions', 'docs/decisions/README.md', 'Decisions'],
     ['threat-model', 'docs/threat-model.md', 'Threat model'],
     ['second-wall', 'docs/plan-second-wall.md', 'A second wall'],
-    ['log', 'docs/decisions/log.md', 'Decision log'],
   ] },
 ]
 /** Reached from another page, and not in the menu: address, file, name, and which page of the menu they belong to. */

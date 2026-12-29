@@ -33,6 +33,9 @@ What is protected, from whom, and where it ends. The mails need a mail server in
 - **Malware on the phone or the computer of the owner.**
 - **A phishing page that passes the code on at once.** Passkeys would stop that. They are not built.
 - **A partner who already knows an account number** can find out whether it is in the app as a private one, because the same account cannot be added twice.
+- **A card bill on the joint account** shows whether its card was imported, even when every purchase on it is hidden. A card for surprises is better paid from one's own account.
+- **A partner who guesses the exact name of a shop** and imports an invented file can see from the spelling that a hidden booking knows it.
+- **Until somebody has set up their phone,** the password or the mailbox alone is enough.
 - **A flood of requests** from many networks. That needs help from the hoster.
 - **On your own computer:** programs that run under your user can read the files of the app.
 

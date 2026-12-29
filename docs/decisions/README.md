@@ -12,5 +12,3 @@ The ten that shaped the app the most. Each says what else was possible, and what
 8. [The server cannot open its own backups](08-the-server-cannot-open-its-backups.md)
 9. [The core knows no clock and no database](09-the-core-knows-no-clock.md)
 10. [The demo gives every visitor a household of their own](10-a-household-for-every-visitor.md)
-
-Everything smaller, a line or two each, is in the [log](log.md).
