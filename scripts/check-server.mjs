@@ -55,7 +55,8 @@ try {
 
   await step('the outside sees https, strict rules, and nothing else', async () => {
     const plain = await ask('GET', `http://127.0.0.1:${HTTP}/login`, { headers: { Host: 'money.localhost' } })
-    assert.deepEqual([plain.status, plain.headers.location.startsWith('https://money.localhost')], [308, true])
+    const { protocol, hostname } = new URL(plain.headers.location)
+    assert.deepEqual([plain.status, protocol, hostname], [308, 'https:', 'money.localhost'])
     const page = await ask('GET', `${site}/some/page`)
     assert.equal(page.status, 200)
     assert.match(page.headers['content-security-policy'], /default-src 'self'.*frame-ancestors 'none'/)

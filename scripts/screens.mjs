@@ -162,7 +162,7 @@ try {
   await shot(lea, 'spending')
   await open(lea, '/shared-costs')
   await shot(lea, 'shared-costs')
-  await button(lea, /^I paid|paid me$/).click()
+  await button(lea, /(^I paid)|(paid me$)/).click()
   await shot(lea, 'shared-costs-settle', { full: false })
   await lea.keyboard.press('Escape')
   await button(lea, 'Change how you share').click()

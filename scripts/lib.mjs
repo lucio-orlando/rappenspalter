@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, linkSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import net from 'node:net'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -16,6 +16,19 @@ export const writeState = (patch) => {
   const next = { ...readState(), ...patch }
   writeFileSync(statePath, JSON.stringify(next, null, 2))
   return next
+}
+
+/** For secrets: whoever comes first writes it, and everybody reads the same. The file is there whole or not at all. */
+export function writeOnce(file, text) {
+  const own = `${file}.${process.pid}`
+  writeFileSync(own, text, { mode: 0o600 })
+  try {
+    linkSync(own, file)
+  } catch (error) {
+    if (error.code !== 'EEXIST') throw error
+  } finally {
+    rmSync(own, { force: true })
+  }
 }
 
 export const say = (text) => console.error(`  ${text}`)

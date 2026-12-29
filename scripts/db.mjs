@@ -6,7 +6,7 @@ import { chmodSync, existsSync, readdirSync, readFileSync, realpathSync, renameS
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { dataDir, freePort, portIsOpen, readState, root, run, say, writeState } from './lib.mjs'
+import { dataDir, freePort, portIsOpen, readState, root, run, say, writeOnce, writeState } from './lib.mjs'
 
 const pgData = path.join(dataDir, 'pg')
 const pgLog = path.join(dataDir, 'pg.log')
@@ -86,7 +86,7 @@ const urlFor = (port, name, password = currentPassword()) => `postgresql://rappe
  */
 async function ensureOwnPassword(port) {
   if (existsSync(passwordFile)) return
-  if (!existsSync(nextPasswordFile)) writeFileSync(nextPasswordFile, randomBytes(24).toString('hex'), { mode: 0o600 })
+  writeOnce(nextPasswordFile, randomBytes(24).toString('hex'))
   const next = readFileSync(nextPasswordFile, 'utf8')
   const changedBefore = await pgClient(port, 'postgres', next).then((client) => client.end().then(() => true), () => false)
   if (!changedBefore) {
