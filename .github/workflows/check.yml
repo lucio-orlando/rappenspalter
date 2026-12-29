@@ -26,6 +26,7 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium
         working-directory: apps/web
       - run: pnpm check
+      - run: node scripts/check-demo-start.mjs
 
   server:
     name: Server package
