@@ -7,7 +7,7 @@ This is a private project that is open to read. Bug reports and small fixes are 
 You need a Mac or Linux and Node.js 22.12 or newer. Docker is only needed for `pnpm check:server`.
 
 ```
-corepack enable pnpm
+npm install -g pnpm
 pnpm install
 pnpm demo
 ```

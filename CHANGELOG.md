@@ -2,6 +2,22 @@
 
 What changes for somebody who uses the app. Versions follow [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+### On your own computer
+- `docker compose up -d` starts everything, with nothing but Docker. `docker compose -f compose.demo.yaml up -d` does the same with the demo.
+- After deleting the folder, a new copy finds the database in Docker again, instead of stopping with "password authentication failed".
+
+### For a server
+- The way there begins with `git clone`, and a new version comes with `git pull` and `./server/rappen update`
+- Ready-made images for every version that went through all checks, so that a small server has nothing to build. A server from before goes on building until you choose otherwise.
+- `./server/rappen check` says what is missing before the start, and `./server/rappen test-mail` tries the mail settings
+
+### Fixed
+- After a larger import the app could be slow for about a minute
+- Escape closes a window also after the server refused something
+- The page no longer jumps when the font comes late
+
 ## 1.0.0
 
 The first version meant for others to read and run.

@@ -23,6 +23,7 @@ What is protected, from whom, and where it ends. The mails need a mail server in
 | **Somebody inside the app's container** | Use the rights of the app | No root, no writing to the container, a database role that cannot change tables. **They can still read every booking** |
 | **Somebody who steals the backups** | Copy the files | They are encrypted, and the key is not on the server, once its owner has moved it away as the guide says |
 | **A hijacked package** | Run code while building or in the app | A lock file, no package younger than a day, images named by their content, weekly checks |
+| **A ready-made image that is not what the code says** | Run something else on servers that take it | Only the last job of a run in which every check went well may publish, under the id of that commit. Whoever can push to the repository could still replace one. Leave `IMAGES` empty to build on the server |
 
 ## What it does not protect from
 

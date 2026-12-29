@@ -25,7 +25,7 @@ flowchart LR
 | `server` | The package for a server: Docker Compose, Caddy, backups, one command for everything |
 | `scripts` | Start, demo, tests, and the checks that put a real server together |
 
-On your own computer there is no Caddy and no backup container. One small Node server delivers the page and passes `/api` on.
+On your own computer there are two ways. `docker compose up` starts the same images with Caddy, but without https and only for this computer. `pnpm start` needs no Docker: one small Node server delivers the page and passes `/api` on.
 
 ## Three hard problems
 

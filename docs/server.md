@@ -3,22 +3,20 @@
 At the end, both of you open `https://money.example.ch` anywhere, log in with a password and a code from your phone, and nobody else gets in. It takes about half an hour.
 
 You need:
-- A Linux server with [Docker](https://docs.docker.com/engine/install/) (version 27 or newer) and 2 GB of memory
+- A Linux server with Git, [Docker](https://docs.docker.com/engine/install/) (version 27 or newer) and 2 GB of memory
 - A name that leads to it, for example `money.example.ch` (an A record, and AAAA if the server has IPv6)
 - Ports 80 and 443 open. If another web server already uses them, see "Behind another proxy".
 - An SMTP access for mail, for example from your mail provider. Without it the app works, but a forgotten password needs a command on the server.
 
-## 1. Copy the app to the server
+## 1. Get the app
 
-On your computer, in this folder. This sends only the program, never `.data` with your household:
+On the server:
 
 ```
-git archive HEAD | ssh you@server 'mkdir -p rappenspalter && tar x -C rappenspalter'
+git clone https://github.com/lucio-orlando/rappenspalter.git
 ```
 
 ## 2. Settings
-
-On the server:
 
 ```
 cd rappenspalter
@@ -33,10 +31,16 @@ This writes `server/.env` with new random secrets and shows your **setup code**.
 ## 3. Start
 
 ```
+./server/rappen check
+```
+
+It says what is missing: Docker, memory, ports, whether the name leads here, and mail. `NO` has to be solved first, `LOOK` is worth a thought. Then:
+
+```
 ./server/rappen start
 ```
 
-The first time takes a few minutes. The https certificate comes by itself. If anything in the settings is unsafe, the app does not start: `./server/rappen logs api` says why.
+The https certificate comes by itself. If GitHub has ready-made images of this version, the server takes them, otherwise it builds the app itself, which takes a few minutes. If anything in the settings is unsafe, the app does not start: `./server/rappen logs api` says why.
 
 ## 4. Move in
 
@@ -62,7 +66,8 @@ Keep the recovery codes with your important papers. They are for the day the pho
 
 ## 5. Try it once
 
-- "Forgot your password?" on the login page: does the mail arrive?
+- `./server/rappen test-mail you@example.ch`: does a mail arrive? If not, it says why. After a change in `server/.env` it works at once, and the app itself takes the change with `./server/rappen start`.
+- "Forgot your password?" on the login page
 - `./server/rappen backup`, and then a restore of that file. A backup nobody has tried is a hope.
 
 ## Every day after
@@ -72,7 +77,7 @@ Keep the recovery codes with your important papers. They are for the day the pho
 | **Backups** | One a day, encrypted and read back completely, in `server/backups`. Those older than 30 days go, but the newest 14 always stay. After a failure the next try comes an hour later. "Login and security" shows both of you when the last good one was made. After 26 hours without one, the app warns on every page and sends one mail. |
 | **A copy elsewhere** | See "Backups on another device". Do this: a server that is gone takes its backups with it. |
 | **Restore** | `./server/rappen restore server/backups/NAME.dump.age backup-key.txt`. What was there before is kept until `./server/rappen forget-before`. Passwords, phones and recovery codes are then those from the day of the backup. Copy the key here for this only, and delete it afterwards. |
-| **A new version** | Step 1 again, then `./server/rappen update`. It makes a backup first and stops if that fails. If there is no other way: `./server/rappen update --without-backup`. |
+| **A new version** | `git pull`, then `./server/rappen update`. It makes a backup first and stops if that fails. If there is no other way: `./server/rappen update --without-backup`. |
 | **Security updates** | They come with a new version of the app, see "Security updates" below. `update` alone brings none. Keep the server itself up to date too. |
 | **Forgotten password, no mail** | `./server/rappen reset-link anna@example.ch` |
 | **Phone and recovery codes gone** | `./server/rappen remove-second-step anna@example.ch`. Set up the new phone at once. |
@@ -88,9 +93,21 @@ The app names Node.js, Caddy and PostgreSQL by their exact content. So your serv
 
 1. Once a week, Dependabot on GitHub proposes newer images and packages as pull requests. The checks run on each one.
 2. When they are green, you merge it.
-3. You bring the new version to the server: step 1 at the top, then `./server/rappen update`.
+3. You bring the new version to the server: `git pull`, then `./server/rappen update`.
 
 Do this once a month, and at once when GitHub shows a security warning. If nobody merges, the server grows old without a word, so put a date in your calendar. For Docker and the system: `apt upgrade`, or automatic updates of your distribution.
+
+## Ready-made images
+
+After every change on `main` that went through all checks, GitHub builds the images and publishes them under the exact version (the id of the commit). `start` and `update` take the ones that fit the folder, and the output says so. They build here instead when there are none yet, when files in the folder were changed, or when `IMAGES` in `server/.env` is empty.
+
+**Who you trust with them:** GitHub, and whoever may publish under this name. That is nearly the same as with the code itself, which comes from there too. If you want to run only what was built in front of your eyes, leave `IMAGES` empty.
+
+**A server from before there were any** goes on building until you add this line to `server/.env`: `IMAGES=ghcr.io/lucio-orlando/rappenspalter`
+
+**A folder that was copied and not cloned** has no version, so it builds too. To change that: clone into a new folder next to it, `./server/rappen stop` in the old one, move `server/.env` and `server/backups` over, and `./server/rappen start` in the new one. The database is found again, because Docker keeps it apart from the folder.
+
+**If you publish your own copy:** the first time, GitHub makes the package private. Open it under "Packages" on your profile, then "Package settings", and make it public. Until then servers build themselves.
 
 ## Backups on another device
 
@@ -158,7 +175,7 @@ Look for the first login, invitation, new password, new phone or new recovery co
 
 4. **Choose the backup.** Take the newest one from before that day, from your copy on the other device and not from the server. If only a login was misused and the numbers are right, the newest one is fine too. What you entered after it has to be imported again.
 
-5. **Take a new server.** One that somebody else controlled cannot be cleaned with certainty. Do steps 1 to 3 at the top there, with a program from your own computer. It has its own secrets and its own backup key. Do not copy the old `.env`. Then put the backup in place, with the old backup key:
+5. **Take a new server.** One that somebody else controlled cannot be cleaned with certainty. Do steps 1 to 3 at the top there, and copy no program from the old server. It has its own secrets and its own backup key. Do not copy the old `.env`. Then put the backup in place, with the old backup key:
 
 ```
 ./server/rappen restore NAME.dump.age old-backup-key.txt

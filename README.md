@@ -39,17 +39,27 @@ TypeScript throughout: React, NestJS, Prisma, PostgreSQL. Vitest and Playwright.
 
 ## Try it
 
-You need a Mac or Linux and [Node.js](https://nodejs.org) 22.12 or newer. The database comes along by itself.
+You need [Docker](https://docs.docker.com/get-started/get-docker/) and Git, nothing else. The first start takes a few minutes.
 
 ```
-corepack enable pnpm
+git clone https://github.com/lucio-orlando/rappenspalter.git
+cd rappenspalter
+docker compose -f compose.demo.yaml up -d
+```
+
+Then open http://rappenspalter.localhost:4730 and look around as Lea or Marco, two invented people with 14 months of invented money.
+
+**Your own household:** `docker compose up -d`, then http://rappenspalter.localhost:4720. A setup leads you through the rest.
+
+**Without Docker,** on a Mac or Linux with [Node.js](https://nodejs.org) 22.12 or newer. The database comes along by itself:
+
+```
+npm install -g pnpm
 pnpm install
 pnpm demo
 ```
 
-Then open http://rappenspalter.localhost:4710 and look around as Lea or Marco, two invented people with 14 months of invented money.
-
-For your own household it is `pnpm start`, and a setup leads you through the rest. [Using it](docs/using.md) has the details, [On your own server](docs/server.md) the way to the internet, and [A demo for everybody](docs/demo.md) a public demo.
+[Using it](docs/using.md) has the details, [On your own server](docs/server.md) the way to the internet, and [A demo for everybody](docs/demo.md) a public demo.
 
 ## State
 
