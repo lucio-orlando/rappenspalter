@@ -126,13 +126,12 @@ const questions = (i) => `<ul>${QUESTIONS[i].map(([text, to]) => `<li><a href="$
 function shell({ title, description, current, main, side = '', toc = '', kind }) {
   const here = partOf(current)
   return `<!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="color-scheme" content="light dark">
 <title>${escape(title)}</title>
 <meta name="description" content="${escape(description)}">
 <meta property="og:title" content="${escape(title)}">
