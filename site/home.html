@@ -1,0 +1,65 @@
+<section class="hero">
+<h1>Ten minutes a month, and you both know what to change.</h1>
+<p class="lead">Rappenspalter is a budget app for two people. It reads the files from your bank, sorts them, and shows what you kept. It runs on your own computer or server, and your numbers stay there.</p>
+</section>
+
+<section class="ways" aria-labelledby="ways">
+<h2 id="ways">Three ways to start</h2>
+<div class="way">
+<h3>Just look around</h3>
+<div><p>Two invented people with 14 months of invented money. You need <a href="https://docs.docker.com/get-started/get-docker/">Docker</a> and Git.</p>
+<pre>git clone https://github.com/lucio-orlando/rappenspalter.git
+cd rappenspalter
+docker compose -f compose.demo.yaml up -d</pre>
+<p>Then open <code>http://rappenspalter.localhost:4730</code></p></div>
+</div>
+<div class="way">
+<h3>Your own household, on your computer</h3>
+<div><p>In the same folder. A setup leads you through the rest.</p>
+<pre>docker compose up -d</pre>
+<p>Then open <code>http://rappenspalter.localhost:4720</code>. <a href="using.html">Using it on your computer</a></p></div>
+</div>
+<div class="way">
+<h3>For both of you, on a server</h3>
+<div><p>With https, a code from your phone, and encrypted backups. It takes about half an hour, and you need a Linux server and a domain.</p>
+<pre>./server/rappen setup money.example.ch
+./server/rappen check
+./server/rappen start</pre>
+<p><a href="server.html">Running it on your own server</a></p></div>
+</div>
+</section>
+
+<figure class="screen">
+<img class="for-light" src="img/overview.png" width="1440" height="1130" alt="The page Month: you kept CHF 1’741 in November, 32 more than usual, and a graph of twelve months">
+<img class="for-dark" src="img/overview-dark.png" width="1440" height="1130" alt="The page Month in dark colours: you kept CHF 1’741 in November, 32 more than usual, and a graph of twelve months">
+<figcaption>The month at a glance, with invented numbers.</figcaption>
+</figure>
+
+<section class="eyes" aria-labelledby="eyes">
+<h2 id="eyes">One household, two pairs of eyes</h2>
+<p>Each of you decides what the other sees of a purchase. Here Lea has kept two purchases private. Look at them as Marco.</p>
+<div class="switch" role="group" aria-label="Look at it as" hidden><button type="button" data-as="lea" aria-pressed="true">As Lea</button><button type="button" data-as="marco" aria-pressed="false">As Marco</button></div>
+<div class="book" data-as="lea">
+<ul>
+<li><span>Migros</span><span class="how">Shared</span><b>84.20</b></li>
+<li><span>Restaurant Krone</span><span class="how">Shared</span><b>96.00</b></li>
+<li class="total-only"><span>Shoes</span><span class="how">Total only</span><b>149.00</b></li>
+<li class="hidden-row"><span>Birthday present for Marco</span><span class="how">Hidden</span><b>120.00</b></li>
+</ul>
+<p class="lea-note">Lea sees all four.</p>
+<p class="marco-note" hidden>Marco sees two. Once both have finished the month, there is one more number for Marco: CHF 149 that Lea spent privately, without a shop. The present shows nowhere. The page only says that the numbers may not include hidden spending.</p>
+</div>
+<p>Leaving out two rows is the easy part. The card bill, a rule the app has learned or an error could still give them away. <a href="architecture.html#1-sharing-totals-without-giving-away-what-is-hidden">How the app closes those ways</a></p>
+</section>
+
+<section class="dev" aria-labelledby="dev">
+<h2 id="dev">For those who want to look inside</h2>
+<dl>
+<div><dt><a href="start.html">Getting started</a></dt><dd>From an empty folder to your first change.</dd></div>
+<div><dt><a href="configuration.html">Configuration</a></dt><dd>Every setting, its default, and the numbers fixed in the code.</dd></div>
+<div><dt><a href="api.html">The api</a></dt><dd>Every route, who may use it, and every error.</dd></div>
+<div><dt><a href="recipes.html">Adding something</a></dt><dd>A shop, a bank, a language, a route, a migration.</dd></div>
+<div><dt><a href="architecture.html">Architecture</a></dt><dd>The three hard problems: privacy, importing twice, and logins.</dd></div>
+<div><dt><a href="threat-model.html">Threat model</a></dt><dd>Who could want what, and what this does not stop.</dd></div>
+</dl>
+</section>

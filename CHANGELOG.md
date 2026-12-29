@@ -13,7 +13,12 @@ What changes for somebody who uses the app. Versions follow [Semantic Versioning
 - Ready-made images for every version that went through all checks, so that a small server has nothing to build. A server from before goes on building until you choose otherwise.
 - `./server/rappen check` says what is missing before the start, and `./server/rappen test-mail` tries the mail settings
 
+### Documentation
+- A website with everything in one place: how to use it, how to run it, every setting, command and route, and how to add something
+- `pnpm check` compares it with the code, so it cannot quietly grow old
+
 ### Fixed
+- `pnpm demo` lets you in with one click as Lea or Marco again
 - After a larger import the app could be slow for about a minute
 - Escape closes a window also after the server refused something
 - The page no longer jumps when the font comes late

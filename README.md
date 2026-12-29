@@ -59,7 +59,7 @@ pnpm install
 pnpm demo
 ```
 
-[Using it](docs/using.md) has the details, [On your own server](docs/server.md) the way to the internet, and [A demo for everybody](docs/demo.md) a public demo.
+[Using it](docs/using.md) has the details, [On your own server](docs/server.md) the way to the internet, and [A demo for everybody](docs/demo.md) a public demo. For developers: [Getting started](docs/dev/start.md), [Configuration](docs/dev/configuration.md), [the api](docs/dev/api.md) and [how to add something](docs/dev/recipes.md). `pnpm site` shows all of it as a website, with a search.
 
 ## State
 

@@ -16,6 +16,7 @@
     "coverage": "pnpm --filter @rappen/core --filter @rappen/api exec vitest run --coverage --coverage.include=src --coverage.exclude=src/generated --coverage.reporter=text-summary --coverage.reporter=html",
     "build": "node scripts/build.mjs",
     "screens": "node scripts/screens.mjs",
+    "site": "node site/build.mjs --serve",
     "db:stop": "node scripts/db.mjs stop",
     "clean": "node scripts/db.mjs destroy"
   },
@@ -25,6 +26,7 @@
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.0.0",
+    "marked": "^18.4.4",
     "typescript": "6.0.3",
     "typescript-eslint": "^8.77.0"
   },

@@ -1,0 +1,14 @@
+<svg viewBox="0 0 880 400" role="img" aria-label="The browser talks to Caddy over https. Caddy passes /api to the api: first login, limits and one change at a time, then the services. They read through LedgerReader and write through Import and LedgerWriter, both into PostgreSQL. The services use the core. PostgreSQL gives a daily encrypted backup.">
+<rect class="around" x="300" y="20" width="370" height="235" rx="3"/><text class="small" x="316" y="44">api, NestJS</text>
+<path class="line" d="M120 105H152M260 105H316M430 105H466M610 105H719M555 140V165M505 140 425 171M640 205 720 250M388 235V280H719M799 295V317"/>
+<g class="tip"><path d="M152 100l10 5-10 5zM316 100l10 5-10 5zM466 100l10 5-10 5zM719 100l10 5-10 5zM550 165h10l-5 10zM718 246l11 9-12 1zM719 275l10 5-10 5zM794 317h10l-5 10zM422 167l-6 8 11 0z"/></g>
+<rect class="box" x="10" y="75" width="110" height="60" rx="3"/><text x="26" y="101">Browser</text><text class="small" x="26" y="121">React</text>
+<rect class="box" x="162" y="75" width="98" height="60" rx="3"/><text x="176" y="101">Caddy</text><text class="small" x="176" y="121">https, page</text>
+<rect class="box" x="326" y="70" width="104" height="70" rx="3"/><text x="338" y="94">Login, limits</text><text class="small" x="338" y="113">one change</text><text class="small" x="338" y="130">at a time</text>
+<rect class="box" x="476" y="75" width="134" height="65" rx="3"/><text x="490" y="101">Services</text><text class="small" x="490" y="121">import, bills …</text>
+<rect class="box" x="729" y="75" width="140" height="60" rx="3"/><text x="743" y="101">Core</text><text class="small" x="743" y="121">plain functions</text>
+<rect class="gate" x="476" y="175" width="164" height="60" rx="3"/><text x="490" y="201">LedgerReader</text><text class="small" x="490" y="221">who may see what</text>
+<rect class="box" x="316" y="175" width="144" height="60" rx="3"/><text x="330" y="201">Import and</text><text x="330" y="221">LedgerWriter</text>
+<rect class="box" x="729" y="235" width="140" height="60" rx="3"/><text x="743" y="261">PostgreSQL</text><text class="small" x="743" y="281">one for both</text>
+<rect class="box" x="729" y="327" width="140" height="60" rx="3"/><text x="743" y="353">Backup</text><text class="small" x="743" y="373">daily, encrypted</text>
+</svg>
