@@ -5,6 +5,14 @@
 
 **Ten minutes a month, and you know what to change.** A private web app for two people who share a household. You import your bank files, sort what is new, and agree on one thing to change.
 
+### [Read the documentation](https://lucio-orlando.github.io/rappenspalter/)
+
+| Use it | Run a server | Develop |
+|---|---|---|
+| [Start at home](docs/using.md) | [Set up a server](docs/server.md) | [Getting started](docs/dev/start.md) |
+| [What it does](docs/tour.md) | [Looking after it](docs/server-care.md) | [Settings](docs/dev/configuration.md) and [commands](docs/dev/commands.md) |
+| [Help](docs/help.md) | [A public demo](docs/demo.md) | [Api](docs/dev/api.md) and [database](docs/dev/database.md) |
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screens/overview-dark.png">
   <img alt="The month: what was kept, where the money went, and what changed" src="docs/screens/overview.png">
@@ -59,7 +67,7 @@ pnpm install
 pnpm demo
 ```
 
-[Start at home](docs/using.md) goes step by step, [What it does](docs/tour.md) shows the app, and [Help](docs/help.md) has short answers. For the internet: [Set up a server](docs/server.md), or [a public demo](docs/demo.md). For developers: [Getting started](docs/dev/start.md), [Configuration](docs/dev/configuration.md), [the api](docs/dev/api.md) and [how to add something](docs/dev/recipes.md). `pnpm site` shows all of it as a website, with a search.
+[Start at home](docs/using.md) goes on from here. `pnpm site` shows the whole documentation on your computer.
 
 ## State
 
