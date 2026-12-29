@@ -11,7 +11,7 @@ try {
   const { url } = await ensureDb(HOME_DB)
   const { port, password, username } = new URL(url)
   // The small database that comes with the app has no tool for this, so it is taken from the PostgreSQL image.
-  const [, image] = /^\s+image: (postgres\S+)$/m.exec(readFileSync(path.join(root, 'compose.yaml'), 'utf8'))
+  const [, image] = /^\s+image: (postgres\S+)$/m.exec(readFileSync(path.join(root, 'scripts/db/compose.yaml'), 'utf8'))
   const out = openSync(file, 'wx', 0o600)
   const { status } = spawnSync(
     'docker',
