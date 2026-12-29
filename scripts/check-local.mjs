@@ -1,7 +1,7 @@
 // Part of pnpm check:server. What somebody gets who only has Docker, and what is left when a folder is deleted.
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import http from 'node:http'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -51,22 +51,30 @@ const ownDatabase = async () => {
       for (const at of ['node_modules', 'apps/api/node_modules']) symlinkSync(path.join(root, at), path.join(made, at))
       return made
     }
+    const works = (where) => {
+      const { status, stderr } = start(where)
+      assert.equal(status, 0, stderr)
+    }
     const query = (text) => docker('exec', `${DB}-db-1`, 'psql', '-U', 'rappen', '-d', 'rappenspalter', '-Atc', text).trim()
     const first = newFolder()
-    assert.equal(start(first).status, 0)
+    // On a slow computer the first start takes a while, and until it is over nobody can reach the database.
+    const composeFile = path.join(first, 'scripts/db/compose.yaml')
+    const slow = readFileSync(composeFile, 'utf8').replace('    healthcheck:', '    configs: [{ source: slow, target: /docker-entrypoint-initdb.d/slow.sh }]\n    healthcheck:')
+    writeFileSync(composeFile, `${slow}configs:\n  slow:\n    content: sleep 5\n`)
+    works(first)
     query('create table kept (id int)')
     const second = newFolder()
     const refused = start(second)
     assert.notEqual(refused.status, 0)
     assert.match(refused.stderr, new RegExp(`belongs to[^]*${path.basename(first)}`))
     // Nothing changed for the first one.
-    assert.equal(start(first).status, 0)
+    works(first)
     rmSync(first, { recursive: true, force: true })
     const found = start(second)
     assert.equal(found.status, 0, found.stderr)
     assert.match(found.stderr, /earlier folder/)
     assert.equal(query("select to_regclass('kept') is not null"), 't')
-    assert.equal(start(second).status, 0)
+    works(second)
   })
 }
 const demo = async () => {
