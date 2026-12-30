@@ -15,9 +15,8 @@ const showMenu = (open) => {
 menuButton.hidden = false
 menuButton.addEventListener('click', () => showMenu(menu.hidden))
 
-// Light or dark: the same choice, and the same place for it, as in the app
-const dark = matchMedia('(prefers-color-scheme: dark)')
-const isDark = () => (root.dataset.theme ? root.dataset.theme === 'dark' : dark.matches)
+// Light, until somebody chooses dark. Before the first paint theme.js brings that choice back.
+const isDark = () => root.dataset.theme === 'dark'
 const nameTheme = () => { for (const button of $$('.theme')) button.textContent = isDark() ? 'Light' : 'Dark' }
 for (const button of $$('.theme')) {
   button.hidden = false
@@ -27,7 +26,6 @@ for (const button of $$('.theme')) {
     nameTheme()
   })
 }
-dark.addEventListener('change', nameTheme)
 nameTheme()
 
 // Copy

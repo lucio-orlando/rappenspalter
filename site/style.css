@@ -235,10 +235,6 @@ code .delete { color: var(--red); }
 .for-dark { display: none !important; }
 :root[data-theme='dark'] .for-dark { display: block !important; }
 :root[data-theme='dark'] .for-light { display: none !important; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) .for-dark { display: block !important; }
-  :root:not([data-theme]) .for-light { display: none !important; }
-}
 
 /* On a phone a line of a table is a block, so nothing has to be pushed sideways. */
 @media (max-width: 47.99rem) {

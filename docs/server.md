@@ -110,4 +110,4 @@ location / {
 - **When something happens:** a mail when a new browser logs in, when somebody has your password but not your phone, or when your partner's place is taken. "Login and security" shows every open login.
 - **Inside:** the app runs without root in a container that cannot change itself. Its database role cannot touch the tables themselves, and backups have a role that can only read.
 
-Not there yet: passkeys, and a [second wall in the database](plan-second-wall.md) between the two of you. The [threat model](threat-model.md) says what else this does not protect from.
+Not there yet: passkeys. The [threat model](threat-model.md) says what else this does not protect from.

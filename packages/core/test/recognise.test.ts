@@ -236,7 +236,7 @@ describe('money of one\'s own', () => {
   it.each(['BALOISE BANK AG LEA BRUNNER', 'BALOISE BANK SOBA', 'MIGROS BANK AG', 'COOP BANK', 'BANQUE COOP', 'BANCA MIGROS', 'BANK BALOISE', 'ALLIANZ BANK', 'MIGROS FONDS', 'COOP PENSIONSKASSE', 'COOP SUPERCARD VISA', 'MIGROS CUMULUS KREDITKARTE'])(
     'the bank or fund %s is not the shop', (name) => { for (const text of [name, `GUTSCHRIFT ${name}`, `E-Banking Auftrag an ${name}`]) expect([text, ...both(text)]).toEqual([text, false, false]) })
   it('goes into the third pillar at any insurer', () => {
-    const insurers = [...new Set(CATALOGUE.filter((e) => ['other-insurance', 'other-insurance.life'].includes(e.category) && e.name && e.trust === 'sure').map((e) => e.words[0]!.replace('*', '')))]
+    const insurers = [...new Set(CATALOGUE.filter((e) => ['other-insurance', 'other-insurance.life'].includes(e.category) && e.name && e.trust === 'sure').map((e) => e.words[0]!.replaceAll('*', '')))]
     const texts = insurers.flatMap((name) => ['SAEULE 3A', 'VORSORGE', '3A', 'PILIER 3A', '3E PILIER', 'PILASTRO 3A', 'PREVOYANCE 3A'].map((words) => `${name} ${words}`))
     expect(insurers.length).toBeGreaterThan(8)
     expect(texts.filter((text) => both(text).includes(true))).toEqual([])

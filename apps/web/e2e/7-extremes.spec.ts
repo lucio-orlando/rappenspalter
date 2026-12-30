@@ -63,7 +63,7 @@ test('dialogs and changes fit every size with long names', async ({ guest }) => 
   found.push(...(await everySize(guest, 'limits')))
   await limit(null)
   await guest.goto('/shared-costs')
-  for (const [button, window] of [[/^I paid|paid me$/, 'settling'], ['Change how you share', 'how it is shared'], ['Change what everyone pays for themselves', 'paid alone']] as const) {
+  for (const [button, window] of [[/(^I paid)|(paid me$)/, 'settling'], ['Change how you share', 'how it is shared'], ['Change what everyone pays for themselves', 'paid alone']] as const) {
     await guest.getByRole('button', { name: button, ...(typeof button === 'string' ? { exact: true } : {}) }).click()
     found.push(...(await everySize(guest, window)))
     await guest.keyboard.press('Escape')

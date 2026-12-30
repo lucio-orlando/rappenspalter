@@ -30,7 +30,6 @@ export const PARTS = [
       ['architecture', 'docs/architecture.md', 'Architecture'],
       ['decisions', 'docs/decisions/README.md', 'Decisions'],
       ['threat-model', 'docs/threat-model.md', 'Threat model'],
-      ['second-wall', 'docs/plan-second-wall.md', 'Planned: a second wall'],
     ] },
   ] },
 ]

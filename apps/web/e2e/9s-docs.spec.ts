@@ -25,7 +25,7 @@ for (const [width, colorScheme] of [[360, 'light'], [1440, 'dark']] as const) {
     page.on('console', (message) => ['error', 'warning'].includes(message.type()) && problems.push(`${page.url()} ${message.text()}`))
     page.on('pageerror', (error) => problems.push(`${page.url()} ${error}`))
     await page.setViewportSize({ width, height: 900 })
-    await page.emulateMedia({ colorScheme })
+    await page.addInitScript((theme) => localStorage.setItem('theme', theme), colorScheme)
     for (const file of files) {
       await page.goto(`/${file}`)
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `${file} is too wide`).toBeLessThanOrEqual(0)
@@ -65,6 +65,16 @@ test('a long list shows only what somebody looks for', async ({ page, files: _ }
   await expect(page.getByRole('heading', { name: 'With Docker on your computer' })).toBeHidden()
   await page.getByLabel('Find a setting on this page').fill('')
   await expect(page.locator('#row-rappen_port')).toBeVisible()
+})
+
+test('it begins light, also on a device that is dark, and remembers another choice', async ({ page, files: _ }) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.goto('/')
+  const paper = () => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)
+  expect(await paper()).toBe('rgb(248, 246, 234)')
+  await page.getByRole('banner').getByRole('button', { name: 'Dark' }).click()
+  await page.goto('/help.html')
+  expect(await paper()).toBe('rgb(27, 26, 21)')
 })
 
 test('Marco does not see what Lea keeps private', async ({ page, files: _ }) => {
