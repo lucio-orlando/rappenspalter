@@ -72,7 +72,7 @@ On a server, four roles share the work. If the app is broken into, its role stil
 
 The rights stand in [`roles.sql`](../../server/db/roles.sql), which runs at every start. On your own computer there is one role.
 
-**What the database does not do yet:** keep the two people of a household apart. That is the work of `LedgerReader`. There is [a plan for a second wall](../plan-second-wall.md).
+**What the database does not do:** keep the two people of a household apart. That is the work of `LedgerReader`.
 
 ## Looking into it
 

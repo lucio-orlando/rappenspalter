@@ -11,7 +11,7 @@ Every read of a booking for the screen goes through [`LedgerReader`](../../apps/
 ## What else was possible
 
 - **A check in every endpoint.** One forgotten check is a leak, and nobody notices.
-- **Row-level security in PostgreSQL.** A real second wall. It needs a transaction for every request, and the rule in SQL as well as in TypeScript. There is [a plan](../plan-second-wall.md), and it has not been built.
+- **Row-level security in PostgreSQL.** The database would check a second time. It needs a transaction for every request, and the rule in SQL as well as in TypeScript.
 
 ## The price
 

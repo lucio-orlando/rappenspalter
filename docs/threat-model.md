@@ -28,7 +28,7 @@ What is protected, from whom, and where it ends. The mails need a mail server in
 ## What it does not protect from
 
 - **Whoever has root on the server** can read everything. The database is not encrypted on the disk.
-- **A mistake in the one class that guards what is private.** Nothing behind it asks again. A [second wall in the database](plan-second-wall.md) is planned and not built.
+- **A mistake in the one class that guards what is private.** Nothing behind it asks again: the database itself does not know who is looking.
 - **A thief with the same kind of browser and system** as the owner gets no mail. The login is only visible in the list.
 - **Malware on the phone or the computer of the owner.**
 - **A phishing page that passes the code on at once.** Passkeys would stop that. They are not built.
