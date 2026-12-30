@@ -1,19 +1,119 @@
-name: rappenspalter
+# Everything on one's own computer, with nothing but Docker:   docker compose up -d
+# Then open http://rappenspalter.localhost:4720. How to go on: docs/using.md. For the internet: docs/server.md.
+name: rappenspalter-app
+
+x-safe: &safe
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  logging: { driver: local, options: { max-size: 10m, max-file: "3" } }
+
+x-postgres: &postgres
+  # The same as in server/Dockerfile and scripts/db/compose.yaml.
+  image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+
 services:
+  # Made once, on this computer. They lie next to the database, so neither can get lost without the other.
+  secrets:
+    <<: [*safe, *postgres]
+    restart: "no"
+    network_mode: none
+    entrypoint: ["sh", "-ec"]
+    command:
+      - |
+        for name in db session; do
+          [ -s /secrets/$$name ] && continue
+          head -c 32 /dev/urandom | od -An -v -tx1 | tr -d ' \n' > /secrets/$$name.new
+          chmod 444 /secrets/$$name.new
+          mv /secrets/$$name.new /secrets/$$name
+        done
+    volumes: ["secrets:/secrets"]
+
   db:
-    # The same as in server/Dockerfile. scripts/move-out.mjs takes it from here.
-    image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+    <<: [*safe, *postgres]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
     environment:
       POSTGRES_USER: rappen
-      # Only for the first second. scripts/db.mjs replaces it with a random one.
-      POSTGRES_PASSWORD: rappen
+      POSTGRES_PASSWORD_FILE: /secrets/db
       POSTGRES_DB: rappenspalter
-    ports: ["127.0.0.1:${RAPPEN_DB_PORT:-4712}:5432"]
-    volumes: ["db:/var/lib/postgresql"]
+    volumes: ["db:/var/lib/postgresql", "secrets:/secrets:ro"]
+    # No port: only the containers below can reach it.
+    networks: [inside]
+    depends_on: { secrets: { condition: service_completed_successfully } }
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U rappen -d rappenspalter"]
-      interval: 1s
+      # Over the network, because during the first start it answers on a socket only.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U rappen -d rappenspalter"]
+      interval: 2s
       timeout: 3s
-      retries: 40
+      retries: 60
+
+  migrate:
+    <<: *safe
+    restart: "no"
+    build: { context: ., dockerfile: server/Dockerfile, target: build }
+    # After "git pull" the same command brings the new version.
+    pull_policy: build
+    working_dir: /app/apps/api
+    command: ["sh", "/app/server/local/with-secrets", "node_modules/.bin/prisma", "migrate", "deploy"]
+    volumes: ["secrets:/secrets:ro"]
+    networks: [inside]
+    depends_on: { db: { condition: service_healthy } }
+
+  api:
+    <<: *safe
+    build: { context: ., dockerfile: server/Dockerfile, target: local-api }
+    pull_policy: build
+    read_only: true
+    tmpfs: [/tmp]
+    environment: &api
+      LISTEN: 0.0.0.0
+      PORT: 4711
+      # For the links that it makes.
+      RAPPEN_WEB_PORT: ${RAPPEN_PORT:-4720}
+      # Browsers share cookies between ports, so another household on this computer must not log you out here.
+      COOKIE_NAME: rappen_app
+      TZ: ${TZ:-Europe/Zurich}
+    volumes: ["secrets:/secrets:ro"]
+    networks: [inside]
+    depends_on: { migrate: { condition: service_completed_successfully } }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4711/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      start_period: 30s
+
+  web:
+    <<: *safe
+    build: { context: ., dockerfile: server/Dockerfile, target: local-web }
+    pull_policy: build
+    read_only: true
+    tmpfs: [/data, /config]
+    cap_add: [NET_BIND_SERVICE]
+    environment:
+      PORT: ${RAPPEN_PORT:-4720}
+    # This computer only. For others there is the server package.
+    ports: ["127.0.0.1:${RAPPEN_PORT:-4720}:8080"]
+    networks: [inside, outside]
+    depends_on: { api: { condition: service_healthy } }
+
+  # docker compose run --rm -T backup > my-household.dump
+  backup: &tool
+    <<: [*safe, *postgres]
+    restart: "no"
+    profiles: [tools]
+    entrypoint: ["sh", "/tool"]
+    volumes: ["secrets:/secrets:ro", "./server/local/backup:/tool:ro"]
+    networks: [inside]
+    depends_on: { db: { condition: service_healthy } }
+  # docker compose run --rm -T restore < my-household.dump
+  restore:
+    <<: *tool
+    volumes: ["secrets:/secrets:ro", "./server/local/restore:/tool:ro"]
+
+networks:
+  # No way out to the internet.
+  inside: { internal: true }
+  outside:
 volumes:
   db:
+  secrets:

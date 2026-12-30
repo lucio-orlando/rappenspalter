@@ -46,6 +46,8 @@ try {
     assert.equal(inside('rappen_migrate', migrate, 'create table trial (id serial primary key); drop table trial; select 1').split('\n').at(-1), '1')
     assert.equal(inside('rappen_backup', backup, 'select count(*) from "Account"'), '1')
     assert.equal(inside('rappen_app', app, 'select count(*) from "Account"'), '1')
+    // It may have the rows of these two counted, and of no other.
+    assert.equal(superuser(`select string_agg(relname, ',' order by relname) from pg_class where relkind = 'r' and relnamespace = 'public'::regnamespace and has_table_privilege('rappen_app', oid, 'maintain')`), 'Split,Transaction')
     for (const [user, password, query] of [
       ['rappen_backup', backup, 'delete from "Account"'], ['rappen_backup', backup, 'update "BackupState" set told = now()'], ['rappen_backup', backup, 'create table x (id int)'],
       ['rappen_app', app, 'drop table "Account"'], ['rappen_app', app, 'create table x (id int)'],

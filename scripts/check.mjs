@@ -16,6 +16,7 @@ const steps = [
   ['Types: api', () => exec(tsc, ['-p', 'apps/api/tsconfig.test.json'])],
   ['Types: web', () => exec(tsc, ['-p', 'apps/web/tsconfig.json'])],
   ['Lint', () => exec(path.join(root, 'node_modules/.bin/eslint'), ['.', '--max-warnings', '0'])],
+  ['Docs', () => exec(process.execPath, ['scripts/check-docs.mjs'])],
   ['Unit tests: core', () => exec(bin('packages/core', 'vitest'), ['run'], path.join(root, 'packages/core'))],
   ['Database', () => ensureDb()],
   ['Api tests', () => exec(bin('apps/api', 'vitest'), ['run'], path.join(root, 'apps/api'))],

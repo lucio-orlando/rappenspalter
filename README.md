@@ -5,6 +5,14 @@
 
 **Ten minutes a month, and you know what to change.** A private web app for two people who share a household. You import your bank files, sort what is new, and agree on one thing to change.
 
+### [Read the documentation](https://lucio-orlando.github.io/rappenspalter/)
+
+| Use it | Run a server | Develop |
+|---|---|---|
+| [Start at home](docs/using.md) | [Set up a server](docs/server.md) | [Getting started](docs/dev/start.md) |
+| [What it does](docs/tour.md) | [Looking after it](docs/server-care.md) | [Settings](docs/dev/configuration.md) and [commands](docs/dev/commands.md) |
+| [Help](docs/help.md) | [A public demo](docs/demo.md) | [Api](docs/dev/api.md) and [database](docs/dev/database.md) |
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screens/overview-dark.png">
   <img alt="The month: what was kept, where the money went, and what changed" src="docs/screens/overview.png">
@@ -35,21 +43,31 @@ Each of you can keep a purchase private, for example a present. You choose: the 
 
 TypeScript throughout: React, NestJS, Prisma, PostgreSQL. Vitest and Playwright. Docker Compose and Caddy on a server.
 
-**Read on:** [Architecture](docs/architecture.md) · [Decisions, and what they cost](docs/decisions/README.md) · [Threat model](docs/threat-model.md) · [Audit](docs/audit.md)
+**Read on:** [Architecture](docs/architecture.md) · [Decisions, and what they cost](docs/decisions/README.md) · [Threat model](docs/threat-model.md)
 
 ## Try it
 
-You need a Mac or Linux and [Node.js](https://nodejs.org) 22.12 or newer. The database comes along by itself.
+You need [Docker](https://docs.docker.com/get-started/get-docker/) and Git, nothing else. The first start takes a few minutes.
 
 ```
-corepack enable pnpm
+git clone https://github.com/lucio-orlando/rappenspalter.git
+cd rappenspalter
+docker compose -f compose.demo.yaml up -d
+```
+
+Then open http://rappenspalter.localhost:4730 and look around as Lea or Marco, two invented people with 14 months of invented money.
+
+**Your own household:** `docker compose up -d`, then http://rappenspalter.localhost:4720. A setup leads you through the rest.
+
+**Without Docker,** on a Mac or Linux with [Node.js](https://nodejs.org) 22.12 or newer. The database comes along by itself:
+
+```
+npm install -g pnpm
 pnpm install
 pnpm demo
 ```
 
-Then open http://rappenspalter.localhost:4710 and look around as Lea or Marco, two invented people with 14 months of invented money.
-
-For your own household it is `pnpm start`, and a setup leads you through the rest. [Using it](docs/using.md) has the details, [On your own server](docs/server.md) the way to the internet, and [A demo for everybody](docs/demo.md) a public demo.
+[Start at home](docs/using.md) goes on from here. `pnpm site` shows the whole documentation on your computer.
 
 ## State
 

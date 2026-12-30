@@ -32,5 +32,7 @@ grant select, insert, update, delete on all tables in schema public to rappen_ap
 grant usage, select on all sequences in schema public to rappen_app;
 alter default privileges for role rappen_migrate in schema public grant select, insert, update, delete on tables to rappen_app;
 alter default privileges for role rappen_migrate in schema public grant usage, select on sequences to rappen_app;
+-- After a large import the app has the rows counted anew. Without this right that is left to PostgreSQL, which takes its time.
+select format('grant maintain on public.%I to rappen_app', name) from unnest(array['Transaction', 'Split']) name where to_regclass(format('public.%I', name)) is not null \gexec
 select 'grant update ("lastGood") on public."BackupState" to rappen_backup' where to_regclass('public."BackupState"') is not null \gexec
 commit;

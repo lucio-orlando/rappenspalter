@@ -90,7 +90,8 @@ it('counts one customer with many IPv6 networks as one, a little more generously
   const states: number[] = []
   for (let i = 0; i < 11; i++) states.push((await browser(`2001:db8:7:${i.toString(16)}::1`).as('lea')).status)
   expect([states.slice(0, 10).every((s) => s === 204), states[10]]).toEqual([true, 429])
-})
+  // Ten households, one after the other.
+}, 120_000)
 
 it('does not let one browser log in again and again', async () => {
   const visitor = browser('203.0.113.5')

@@ -8,15 +8,26 @@ updates:
     cooldown: { default-days: 1 }
     groups:
       packages: { patterns: ['*'], update-types: [minor, patch] }
+    ignore:
+      # The types belong to the version of Node.js in use, and typescript-eslint has to know the version of TypeScript.
+      - { dependency-name: '@types/node', update-types: ['version-update:semver-major'] }
+      - { dependency-name: typescript, update-types: ['version-update:semver-major'] }
   # Node.js, Caddy and PostgreSQL. Without this nobody would hear of a newer image.
   - package-ecosystem: docker
     directory: /server
     schedule: { interval: weekly }
     cooldown: { default-days: 1 }
+    ignore:
+      # A database does not open in another major version without a planned move.
+      - { dependency-name: postgres, update-types: ['version-update:semver-major'] }
+      # Even numbers with long support only, chosen by hand.
+      - { dependency-name: node, update-types: ['version-update:semver-major'] }
   - package-ecosystem: docker-compose
-    directory: /
+    directories: [/, /scripts/db]
     schedule: { interval: weekly }
     cooldown: { default-days: 1 }
+    ignore:
+      - { dependency-name: postgres, update-types: ['version-update:semver-major'] }
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }

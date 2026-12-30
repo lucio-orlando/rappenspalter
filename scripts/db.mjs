@@ -2,11 +2,11 @@
 // version from npm binaries, kept entirely inside .data/. Nothing global is touched.
 import { spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { chmodSync, existsSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { dataDir, freePort, portIsOpen, readState, root, run, say, writeState } from './lib.mjs'
+import { dataDir, freePort, portIsOpen, readState, root, run, say, writeOnce, writeState } from './lib.mjs'
 
 const pgData = path.join(dataDir, 'pg')
 const pgLog = path.join(dataDir, 'pg.log')
@@ -22,11 +22,36 @@ function localBinaries() {
   return path.join(store, dir, 'node_modules', '@embedded-postgres', name, 'native', 'bin')
 }
 
+const composeFile = path.join(root, 'scripts', 'db', 'compose.yaml')
 const compose = (args, port) =>
-  run('docker', ['compose', ...args], { env: { RAPPEN_DB_PORT: String(port) }, quiet: true })
+  run('docker', ['compose', '-f', composeFile, ...args], { env: { RAPPEN_DB_PORT: String(port) }, quiet: true })
+
+/** Docker has one such database for all folders. Two folders that use it would take the password away from each other. */
+function refuseOfAnotherFolder(port) {
+  const [id] = compose(['ps', '-aq', 'db'], port).trim().split('\n')
+  if (!id) return
+  const place = run('docker', ['inspect', '-f', '{{index .Config.Labels "com.docker.compose.project.working_dir"}}', id], { quiet: true }).trim()
+  // The file used to lie at the top of the folder.
+  const folder = place.replace(/\/scripts\/db$/, '')
+  if (!folder || !existsSync(path.join(folder, '.data', 'db-password')) || realpathSync(folder) === realpathSync(root)) return
+  throw new Error(`The database in Docker belongs to ${folder}. Use the app there.\n  Or put RAPPEN_DB=local in front of the command, for a separate database in this folder.`)
+}
 
 async function startDocker(port) {
+  refuseOfAnotherFolder(port)
   compose(['up', '-d', '--wait'], port)
+  if (await isOurs(port)) return
+  // The folder that knew the password is gone. Whoever may use Docker here may read the database anyway, so it gets a new one.
+  const next = randomBytes(24).toString('hex')
+  writeFileSync(nextPasswordFile, next, { mode: 0o600 })
+  const { status } = spawnSync('docker', ['compose', '-f', composeFile, 'exec', '-T', 'db', 'psql', '-q', '-v', 'ON_ERROR_STOP=1', '-U', 'rappen', '-d', 'postgres'], {
+    env: { ...process.env, RAPPEN_DB_PORT: String(port) },
+    input: `set log_statement = 'none';\nset log_min_error_statement = 'panic';\nalter role rappen password '${next}';\n`,
+    stdio: ['pipe', 'ignore', 'ignore'],
+  })
+  if (status !== 0) throw new Error('The database in Docker has another password, and it could not be replaced.')
+  renameSync(nextPasswordFile, passwordFile)
+  say('Docker still has the database of an earlier folder. It is used again, with everything in it.')
 }
 
 function startLocal(port) {
@@ -61,7 +86,7 @@ const urlFor = (port, name, password = currentPassword()) => `postgresql://rappe
  */
 async function ensureOwnPassword(port) {
   if (existsSync(passwordFile)) return
-  if (!existsSync(nextPasswordFile)) writeFileSync(nextPasswordFile, randomBytes(24).toString('hex'), { mode: 0o600 })
+  writeOnce(nextPasswordFile, randomBytes(24).toString('hex'))
   const next = readFileSync(nextPasswordFile, 'utf8')
   const changedBefore = await pgClient(port, 'postgres', next).then((client) => client.end().then(() => true), () => false)
   if (!changedBefore) {

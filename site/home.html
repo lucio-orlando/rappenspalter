@@ -1,0 +1,64 @@
+<section class="hero">
+<div>
+<h1>Ten minutes a month, and you both know what to change.</h1>
+<p class="lead">A budget app for two people. It reads the files from your bank and shows what you kept. It runs on your own computer or server, and your numbers stay there.</p>
+<p class="go"><a class="button" href="#begin">Try it</a> <a href="tour.html">See what it does</a></p>
+</div>
+<div class="eyes">
+<div class="switch" role="group" aria-label="Look at it as" hidden><button type="button" data-as="lea" aria-pressed="true">As Lea</button><button type="button" data-as="marco" aria-pressed="false">As Marco</button></div>
+<ul class="book" data-as="lea">
+<li><span>Migros</span><span class="how">Shared</span><b>84.20</b></li>
+<li><span>Restaurant Krone</span><span class="how">Shared</span><b>96.00</b></li>
+<li class="own"><span>Shoes</span><span class="how">Total only</span><b>149.00</b></li>
+<li class="own"><span>Present for Marco</span><span class="how">Hidden</span><b>120.00</b></li>
+</ul>
+<p class="lea-note">What you share, you both see. What is private stays private. Look at it as Marco.</p>
+<p class="marco-note" hidden>After the check-in Marco sees one number for the shoes, without a shop. Of the present, nothing. <a href="architecture.html#1-sharing-totals-without-giving-away-what-is-hidden">How that works</a></p>
+</div>
+</section>
+
+<section class="begin" aria-labelledby="begin">
+<h2 id="begin">How do you want to begin?</h2>
+<div class="choose" role="group" aria-labelledby="begin" hidden><button type="button" data-way="look" aria-pressed="true">Just look around</button><button type="button" data-way="home" aria-pressed="false">Use it at home</button><button type="button" data-way="server" aria-pressed="false">Run it on a server</button></div>
+<div class="way" id="look">
+<div><h3>A demo with invented people</h3><p>Lea and Marco have 14 months of invented money. You need <a href="https://docs.docker.com/get-started/get-docker/">Docker</a> and Git.</p></div>
+<div><pre>git clone https://github.com/lucio-orlando/rappenspalter.git
+cd rappenspalter
+docker compose -f compose.demo.yaml up -d</pre>
+<p>Then open <code>http://rappenspalter.localhost:4730</code></p></div>
+</div>
+<div class="way" id="home">
+<div><h3>Your own household</h3><p>On your computer. The app leads you through the setup. <a href="using.html">Step by step</a></p></div>
+<div><pre>git clone https://github.com/lucio-orlando/rappenspalter.git
+cd rappenspalter
+docker compose up -d</pre>
+<p>Then open <code>http://rappenspalter.localhost:4720</code></p></div>
+</div>
+<div class="way" id="server">
+<div><h3>For both of you, everywhere</h3><p>With https, a code from your phone, and encrypted backups. You need a Linux server, a domain and half an hour. <a href="server.html">Step by step</a></p></div>
+<div><pre>git clone https://github.com/lucio-orlando/rappenspalter.git
+cd rappenspalter
+./server/rappen setup money.example.ch
+./server/rappen check
+./server/rappen start</pre></div>
+</div>
+</section>
+
+<section class="need" aria-labelledby="need">
+<h2 id="need">What do you need?</h2>
+<button type="button" class="find field" hidden>Search for anything <kbd>/</kbd></button>
+<div class="columns">
+<div><h3>At home</h3>{{questions 0}}</div>
+<div><h3>On a server</h3>{{questions 1}}</div>
+<div><h3>In the code</h3>{{questions 2}}</div>
+</div>
+</section>
+
+<section class="month" aria-labelledby="month">
+<h2 id="month">What you get for ten minutes</h2>
+<figure>
+<img class="for-light" src="img/overview.png" width="1440" height="1130" alt="The page Month: you kept CHF 1’741 in November, 32 more than usual, and a graph of twelve months">
+<img class="for-dark" src="img/overview-dark.png" width="1440" height="1130" alt="The page Month in dark colours: you kept CHF 1’741 in November, 32 more than usual, and a graph of twelve months">
+<figcaption>The month at a glance, with invented numbers. <a href="tour.html">See the rest</a></figcaption>
+</figure>
+</section>

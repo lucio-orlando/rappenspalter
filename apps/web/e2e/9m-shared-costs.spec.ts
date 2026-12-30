@@ -136,6 +136,7 @@ test('settling brings it to zero, and Undo back', async ({ lea }) => {
     await expect(lea.getByRole('button', { name: /^(I paid|\w+ paid me)/ })).toHaveCount(0)
     await look(lea, 'even')
     await lea.getByRole('button', { name: 'Undo' }).click()
+    await expect(sentence(lea)).not.toHaveText('You are even')
     await says(lea, 'Marco')
 
     // What was settled before can be taken away again, with the same way back.

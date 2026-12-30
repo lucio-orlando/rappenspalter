@@ -1,0 +1,3 @@
+# Scripts that run inside Linux containers. On Windows Git would give them other line ends, and they would not start.
+server/** text eol=lf
+*.yaml text eol=lf

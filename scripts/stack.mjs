@@ -5,13 +5,13 @@ import http from 'node:http'
 import https from 'node:https'
 import path from 'node:path'
 import { dropDatabase, ensureDb } from './db.mjs'
-import { bin, dataDir, root, run, start, waitForHttp } from './lib.mjs'
+import { bin, dataDir, root, run, start, waitForHttp, writeOnce } from './lib.mjs'
 import { startMailbox } from './test-mailbox.mjs'
 
 /** One secret per checkout, so logins survive a restart. */
 function sessionSecret() {
   const file = path.join(dataDir, 'session-secret')
-  if (!existsSync(file)) writeFileSync(file, randomBytes(32).toString('hex'), { mode: 0o600 })
+  writeOnce(file, randomBytes(32).toString('hex'))
   return readFileSync(file, 'utf8')
 }
 

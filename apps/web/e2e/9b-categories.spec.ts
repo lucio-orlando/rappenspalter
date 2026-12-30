@@ -198,3 +198,21 @@ test('invested money stays part of what is kept', async ({ lea }) => {
   await line.click()
   await expect(lea.getByRole('heading', { level: 1 })).toContainText('Invested')
 })
+
+test('Escape closes a window also after the server took its time to refuse', async ({ lea, problems }) => {
+  await lea.route('**/api/categories', async (route) => {
+    if (route.request().method() === 'POST') await new Promise((done) => setTimeout(done, 700))
+    await route.continue().catch(() => {})
+  })
+  await lea.goto('/categories')
+  await fold(lea, 'Groceries').click()
+  await lea.getByRole('button', { name: 'Add a subcategory' }).click()
+  const dialog = lea.getByRole('dialog')
+  const name = dialog.getByLabel('Name')
+  await name.fill('Supermarket')
+  await dialog.getByRole('button', { name: 'Add', exact: true }).click()
+  await expect(dialog.getByRole('alert')).toHaveText('There is already a category with this name here.')
+  expect(problems.splice(0).join()).toContain('409')
+  await lea.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+})

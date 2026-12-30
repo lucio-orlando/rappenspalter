@@ -22,7 +22,8 @@ export class Mailer {
     })
   }
 
-  private async send(to: string, { subject, text }: { subject: string; text: string }) {
+  /** Waits, and throws when it did not work. */
+  async send(to: string, { subject, text }: { subject: string; text: string }) {
     const url = new URL(settings.smtp())
     const isHere = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
     const transport = createTransport({

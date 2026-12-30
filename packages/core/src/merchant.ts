@@ -56,4 +56,4 @@ export function cleanMerchant(raw: string, amount?: number): CleanedMerchant {
  * from that time keeps it. Only those merchants may be looked up by these names: among newer ones "Kino" is one cinema,
  * and by its old name every other cinema would end up in it.
  */
-export const oldMerchantKeys = (raw: string, { key }: CleanedMerchant): string[] => [...new Set([bookingShopKey(raw), key.replace('*', '')])]
+export const oldMerchantKeys = (raw: string, { key }: CleanedMerchant): string[] => [...new Set([bookingShopKey(raw), key.replace(/^\*/, '')])]

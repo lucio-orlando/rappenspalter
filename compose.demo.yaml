@@ -1,0 +1,5 @@
+# The demo on one's own computer, with nothing but Docker:   docker compose -f compose.demo.yaml up -d
+# Then open http://rappenspalter.localhost:4730 and look around as Lea or Marco. It has a database of its own.
+name: rappenspalter-try
+include:
+  - path: [compose.yaml, server/local/demo.yaml]

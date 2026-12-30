@@ -13,7 +13,8 @@ export default defineConfig({
     env: { DEMO_MODE: 'true', SESSION_SECRET: 'test-secret-test-secret-test-secret-test', APP_TODAY: '2026-12-10' },
     // All files share one database.
     fileParallelism: false,
-    testTimeout: 30_000,
-    hookTimeout: 60_000,
+    // The machines of GitHub are several times slower.
+    testTimeout: process.env['CI'] ? 120_000 : 30_000,
+    hookTimeout: process.env['CI'] ? 180_000 : 60_000,
   },
 })

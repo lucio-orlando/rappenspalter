@@ -14,6 +14,7 @@ interface Texts {
   backupLate: () => Mail
   sessionMoved: (device: string, address: string) => Mail
   wrongPasswords: (device: string, address: string) => Mail
+  test: () => Mail
 }
 
 // Nothing about money, shops, or the other person: mail travels through many hands.
@@ -31,6 +32,7 @@ export const mails: Record<Language, Texts> = {
     backupLate: () => ({ subject: 'No backup', text: 'The server of your Rappenspalter has made no good backup for more than 26 hours.\n\nWhoever runs it should look: ./server/rappen logs backup. You get the next mail about this only after a good backup in between.' }),
     sessionMoved: (device, address) => ({ subject: 'Your login was used in another browser', text: `A login of yours was suddenly used from another browser: ${device}, from ${address}.\n\nWas it you, for example because your browser pretends to be another one? Then all is well.\n\nIt was not you? Then somebody has copied your login. Change your password now: that ends every login.` }),
     wrongPasswords: (device, address) => ({ subject: 'Wrong passwords at an open login', text: `Somebody typed a wrong password five times in a login of yours that was open: ${device}, from ${address}. That login has ended.\n\nWas it you? Then just log in again.\n\nIt was not you? Then somebody had your open screen or a copy of your login. Change your password now: that ends every login.` }),
+    test: () => ({ subject: 'A test', text: 'The mail from your Rappenspalter works. Somebody who runs the server has just tried it.' }),
   },
   de: {
     reset: (link, minutes) => ({ subject: 'Neues Passwort wählen', text: `Jemand möchte für dein Login bei Rappenspalter ein neues Passwort.\n\nWarst du das? Öffne diesen Link und wähle eines. Er gilt einmal und ${minutes} Minuten lang:\n${link}\n\nDu warst es nicht? Dann musst du nichts tun. Dein Passwort bleibt, wie es ist.` }),
@@ -45,6 +47,7 @@ export const mails: Record<Language, Texts> = {
     backupLate: () => ({ subject: 'Kein Backup', text: 'Der Server deines Rappenspalters hat seit mehr als 26 Stunden kein gutes Backup gemacht.\n\nWer ihn betreibt, sollte nachsehen: ./server/rappen logs backup. Das nächste Mail dazu kommt erst, wenn es dazwischen ein gutes Backup gab.' }),
     sessionMoved: (device, address) => ({ subject: 'Deine Anmeldung wurde in einem anderen Browser benutzt', text: `Eine deiner Anmeldungen kam plötzlich aus einem anderen Browser: ${device}, von ${address}.\n\nWarst du das, zum Beispiel weil sich dein Browser als ein anderer ausgibt? Dann ist alles gut.\n\nDu warst es nicht? Dann hat jemand deine Anmeldung kopiert. Ändere jetzt dein Passwort: Das beendet alle Anmeldungen.` }),
     wrongPasswords: (device, address) => ({ subject: 'Falsche Passwörter in einer offenen Anmeldung', text: `In einer deiner offenen Anmeldungen wurde fünfmal ein falsches Passwort eingegeben: ${device}, von ${address}. Diese Anmeldung ist beendet.\n\nWarst du das? Dann melde dich einfach neu an.\n\nDu warst es nicht? Dann hatte jemand deinen offenen Bildschirm oder eine Kopie deiner Anmeldung. Ändere jetzt dein Passwort: Das beendet jede Anmeldung.` }),
+    test: () => ({ subject: 'Ein Test', text: 'Die Mails von deinem Rappenspalter kommen an. Wer den Server betreibt, hat das gerade ausprobiert.' }),
   },
   it: {
     reset: (link, minutes) => ({ subject: 'Scegli una nuova password', text: `Qualcuno ha chiesto una nuova password per il tuo accesso a Rappenspalter.\n\nEri tu? Apri questo link e scegline una. Funziona una volta sola, per ${minutes} minuti:\n${link}\n\nNon eri tu? Non devi fare nulla. La tua password resta com’è.` }),
@@ -59,6 +62,7 @@ export const mails: Record<Language, Texts> = {
     backupLate: () => ({ subject: 'Nessun backup', text: 'Il server del tuo Rappenspalter non fa un backup riuscito da più di 26 ore.\n\nChi lo gestisce dovrebbe controllare: ./server/rappen logs backup. La prossima e-mail su questo arriva solo dopo un backup riuscito.' }),
     sessionMoved: (device, address) => ({ subject: 'Il tuo accesso è stato usato in un altro browser', text: `Uno dei tuoi accessi è arrivato all’improvviso da un altro browser: ${device}, da ${address}.\n\nEri tu, per esempio perché il tuo browser si presenta come un altro? Allora va tutto bene.\n\nNon eri tu? Allora qualcuno ha copiato il tuo accesso. Cambia subito la password: così finiscono tutti gli accessi.` }),
     wrongPasswords: (device, address) => ({ subject: 'Password sbagliate in un accesso aperto', text: `In un tuo accesso aperto è stata scritta cinque volte una password sbagliata: ${device}, da ${address}. Quell’accesso è terminato.\n\nEri tu? Allora accedi di nuovo.\n\nNon eri tu? Allora qualcuno aveva il tuo schermo aperto o una copia del tuo accesso. Cambia subito la password: così termina ogni accesso.` }),
+    test: () => ({ subject: 'Una prova', text: 'Le e-mail del tuo Rappenspalter arrivano. Chi gestisce il server lo ha appena provato.' }),
   },
   es: {
     reset: (link, minutes) => ({ subject: 'Elige una contraseña nueva', text: `Alguien ha pedido una contraseña nueva para tu acceso a Rappenspalter.\n\n¿Has sido tú? Abre este enlace y elige una. Funciona una sola vez, durante ${minutes} minutos:\n${link}\n\n¿No has sido tú? No hagas nada. Tu contraseña sigue igual.` }),
@@ -73,6 +77,7 @@ export const mails: Record<Language, Texts> = {
     backupLate: () => ({ subject: 'No hay copia de seguridad', text: 'El servidor de tu Rappenspalter lleva más de 26 horas sin hacer una copia de seguridad correcta.\n\nQuien lo lleva debería mirarlo: ./server/rappen logs backup. El próximo correo sobre esto solo llega después de una copia correcta.' }),
     sessionMoved: (device, address) => ({ subject: 'Tu sesión se ha usado en otro navegador', text: `Una de tus sesiones ha llegado de repente desde otro navegador: ${device}, desde ${address}.\n\n¿Has sido tú, por ejemplo porque tu navegador se hace pasar por otro? Entonces todo está bien.\n\n¿No has sido tú? Entonces alguien ha copiado tu sesión. Cambia ahora la contraseña: así se cierran todas las sesiones.` }),
     wrongPasswords: (device, address) => ({ subject: 'Contraseñas incorrectas en una sesión abierta', text: `En una de tus sesiones abiertas se ha escrito cinco veces una contraseña incorrecta: ${device}, desde ${address}. Esa sesión se ha cerrado.\n\n¿Has sido tú? Entonces vuelve a entrar.\n\n¿No has sido tú? Entonces alguien tenía tu pantalla abierta o una copia de tu sesión. Cambia ahora la contraseña: así se cierran todas las sesiones.` }),
+    test: () => ({ subject: 'Una prueba', text: 'Los correos de tu Rappenspalter llegan. Quien lleva el servidor acaba de probarlo.' }),
   },
   fr: {
     reset: (link, minutes) => ({ subject: 'Choisis un nouveau mot de passe', text: `Quelqu’un a demandé un nouveau mot de passe pour ton accès à Rappenspalter.\n\nC’était toi ? Ouvre ce lien et choisis-en un. Il fonctionne une seule fois, pendant ${minutes} minutes :\n${link}\n\nCe n’était pas toi ? Ne fais rien. Ton mot de passe reste le même.` }),
@@ -87,6 +92,7 @@ export const mails: Record<Language, Texts> = {
     backupLate: () => ({ subject: 'Pas de sauvegarde', text: 'Le serveur de ton Rappenspalter n’a pas fait de sauvegarde réussie depuis plus de 26 heures.\n\nLa personne qui le gère devrait regarder : ./server/rappen logs backup. Le prochain e-mail à ce sujet n’arrive qu’après une sauvegarde réussie.' }),
     sessionMoved: (device, address) => ({ subject: 'Ta connexion a été utilisée dans un autre navigateur', text: `Une de tes connexions est soudain venue d’un autre navigateur : ${device}, depuis ${address}.\n\nC’était toi, par exemple parce que ton navigateur se fait passer pour un autre ? Alors tout va bien.\n\nCe n’était pas toi ? Alors quelqu’un a copié ta connexion. Change ton mot de passe maintenant : cela ferme toutes les connexions.` }),
     wrongPasswords: (device, address) => ({ subject: 'Mots de passe faux dans une connexion ouverte', text: `Dans une de tes connexions ouvertes, un mauvais mot de passe a été tapé cinq fois : ${device}, depuis ${address}. Cette connexion est terminée.\n\nC’était toi ? Alors connecte-toi de nouveau.\n\nCe n’était pas toi ? Alors quelqu’un avait ton écran ouvert ou une copie de ta connexion. Change ton mot de passe maintenant : cela met fin à toutes les connexions.` }),
+    test: () => ({ subject: 'Un essai', text: 'Les e-mails de ton Rappenspalter arrivent. La personne qui gère le serveur vient de l’essayer.' }),
   },
 }
 export type MailKind = keyof Texts

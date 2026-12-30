@@ -7,7 +7,7 @@ This is a private project that is open to read. Bug reports and small fixes are 
 You need a Mac or Linux and Node.js 22.12 or newer. Docker is only needed for `pnpm check:server`.
 
 ```
-corepack enable pnpm
+npm install -g pnpm
 pnpm install
 pnpm demo
 ```
@@ -31,5 +31,7 @@ The database comes along. With `RAPPEN_DB=local` in front of the first command i
 - A migration that has run is never edited.
 - What somebody may not see answers 404, never 403.
 - No text of a booking in a log.
+
+[How to add something](docs/dev/recipes.md) shows the way through the code for the most common changes, and [Tests and checks](docs/dev/testing.md) how to run a single one. A new setting, command, route or table also belongs in `docs/dev`, and the checks ask for it.
 
 The [architecture](docs/architecture.md) and the [decisions](docs/decisions/README.md) explain the rest.

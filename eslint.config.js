@@ -13,7 +13,7 @@ export default ts.config(
       'no-console': 'error',
     },
   },
-  { files: ['scripts/**'], languageOptions: { globals: globals.node }, rules: { 'no-console': 'off' } },
+  { files: ['scripts/**', 'site/*.mjs'], languageOptions: { globals: globals.node }, rules: { 'no-console': 'off' } },
   { files: ['scripts/screens.mjs'], languageOptions: { globals: globals.browser } },
   {
     // The core never looks at a clock, a database, or a framework.
@@ -41,7 +41,7 @@ export default ts.config(
   // Response bodies in api tests are checked by the assertions themselves.
   { files: ['apps/api/test/**'], rules: { '@typescript-eslint/no-explicit-any': 'off' } },
   {
-    files: ['apps/web/public/**'],
+    files: ['apps/web/public/**', 'site/page.js'],
     languageOptions: { globals: globals.browser },
   },
   {

@@ -25,6 +25,20 @@ const ownAddress: Plugin = {
   configurePreviewServer: (server) => void server.middlewares.use(forward),
 }
 
+/** Asks for the font together with the page, or it would only start after the styles and mostly come too late. */
+const fontFirst: Plugin = {
+  name: 'font-first',
+  apply: 'build',
+  transformIndexHtml: {
+    order: 'post',
+    handler: (_, { bundle }) => {
+      const font = Object.keys(bundle ?? {}).find((file) => /latin-wght-normal.*\.woff2$/.test(file))
+      if (!font) throw new Error('The font is not in the build.')
+      return [{ tag: 'link', attrs: { rel: 'preload', href: `/${font}`, as: 'font', type: 'font/woff2', crossorigin: true }, injectTo: 'head-prepend' }]
+    },
+  },
+}
+
 // No scripts, styles, fonts, or requests from anywhere else.
 const headers = {
   'Content-Security-Policy':
@@ -34,7 +48,7 @@ const headers = {
 }
 
 export default defineConfig({
-  plugins: [ownAddress, react(), tailwind()],
+  plugins: [ownAddress, fontFirst, react(), tailwind()],
   // Vite locks this folder. One per port lets your household, the demo, and the tests run side by side.
   cacheDir: `node_modules/.vite-${port}`,
   server: { host: '127.0.0.1', port, strictPort: true, proxy: api },

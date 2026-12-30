@@ -5,7 +5,7 @@ on:
   # Also when nobody works on it: a package can become unsafe without a change here.
   schedule: [{ cron: '17 4 * * 1' }]
 
-# Nothing here may write to the repository, and there are no secrets in it.
+# Nothing here may write to the repository, and there are no secrets in it. Only the last job may publish images.
 permissions: { contents: read }
 concurrency: { group: 'check-${{ github.ref }}', cancel-in-progress: true }
 
@@ -26,6 +26,7 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium
         working-directory: apps/web
       - run: pnpm check
+      - run: node scripts/check-demo-start.mjs
 
   server:
     name: Server package
@@ -53,3 +54,34 @@ jobs:
         with: { node-version: 24 }
       - run: npm install -g "$(node -p "require('./package.json').packageManager")"
       - run: pnpm audit
+
+  # What a server takes instead of building, see scripts/images.mjs. Only what went through every check above.
+  images:
+    name: Images (${{ matrix.kind }})
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [check, server, audit]
+    strategy:
+      matrix:
+        include: [{ kind: amd64, on: ubuntu-24.04 }, { kind: arm64, on: ubuntu-24.04-arm }]
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 30
+    permissions: { contents: read, packages: write }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+        env: { TOKEN: '${{ github.token }}' }
+      - run: node scripts/images.mjs build "ghcr.io/$GITHUB_REPOSITORY" "$GITHUB_SHA" ${{ matrix.kind }}
+
+  images-together:
+    name: Images
+    needs: images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions: { contents: read, packages: write }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+        env: { TOKEN: '${{ github.token }}' }
+      - run: node scripts/images.mjs join "ghcr.io/$GITHUB_REPOSITORY" "$GITHUB_SHA" amd64 arm64

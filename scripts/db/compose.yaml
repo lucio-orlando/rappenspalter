@@ -1,0 +1,22 @@
+# The database for `pnpm start` and `pnpm demo`. For everything in Docker see compose.yaml at the top.
+# The name stays as it is, or a household from before would not be found any more.
+name: rappenspalter
+services:
+  db:
+    # The same as in server/Dockerfile and compose.yaml. scripts/move-out.mjs takes it from here.
+    image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+    environment:
+      POSTGRES_USER: rappen
+      # Only for the first second. scripts/db.mjs replaces it with a random one.
+      POSTGRES_PASSWORD: rappen
+      POSTGRES_DB: rappenspalter
+    ports: ["127.0.0.1:${RAPPEN_DB_PORT:-4712}:5432"]
+    volumes: ["db:/var/lib/postgresql"]
+    healthcheck:
+      # Over the network, because during the first start it answers on a socket only.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U rappen -d rappenspalter"]
+      interval: 1s
+      timeout: 3s
+      retries: 40
+volumes:
+  db:

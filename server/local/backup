@@ -1,0 +1,6 @@
+#!/bin/sh
+# docker compose run --rm -T backup > my-household.dump
+set -eu
+PGPASSWORD=$(cat /secrets/db)
+export PGPASSWORD
+exec pg_dump --format=custom -h db -U rappen rappenspalter

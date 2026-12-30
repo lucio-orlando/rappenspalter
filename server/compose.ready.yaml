@@ -1,0 +1,7 @@
+# Ready-made images for exactly this version, instead of building them here. ./server/rappen adds this file by itself, see IMAGES in .env.
+services:
+  db: { build: !reset null, image: "${IMAGES}:db-${IMAGES_VERSION}" }
+  migrate: { build: !reset null, image: "${IMAGES}:migrate-${IMAGES_VERSION}" }
+  api: { build: !reset null, image: "${IMAGES}:api-${IMAGES_VERSION}" }
+  web: { build: !reset null, image: "${IMAGES}:web-${IMAGES_VERSION}" }
+  backup: { build: !reset null, image: "${IMAGES}:backup-${IMAGES_VERSION}" }
