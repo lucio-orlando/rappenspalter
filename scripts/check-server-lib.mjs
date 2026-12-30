@@ -37,7 +37,7 @@ export function newServer({ project: PROJECT, https: HTTPS, http: HTTP }) {
   }
 
   /** Speaks to the server like a browser. */
-  function ask(method, url, { body, headers = {}, jar } = {}) {
+  function once(method, url, { body, headers = {}, jar } = {}) {
     const { protocol, port, pathname } = new URL(url)
     const data = body && JSON.stringify(body)
     return new Promise((resolve, reject) => {
@@ -49,9 +49,24 @@ export function newServer({ project: PROJECT, https: HTTPS, http: HTTP }) {
           response.on('data', (chunk) => (text += chunk)).on('end', () => resolve({ status: response.statusCode, headers: response.headers, text, json: () => JSON.parse(text) }))
         },
       )
-      request.on('error', reject)
+      let reached = protocol === 'http:'
+      request.on('socket', (socket) => socket.on('secureConnect', () => (reached = true)))
+      request.on('error', (error) => reject(Object.assign(error, { reached })))
       request.end(data)
     })
+  }
+  /**
+   * Right after a start the web server takes connections a moment before its certificate is ready.
+   * Such a request never reached the app, so it may be sent again. A server that is stopped refuses, and that counts at once.
+   */
+  async function ask(...call) {
+    for (const until = Date.now() + 10_000; ; await new Promise((r) => setTimeout(r, 100))) {
+      try {
+        return await once(...call)
+      } catch (error) {
+        if (error.reached || error.code === 'ECONNREFUSED' || Date.now() > until) throw error
+      }
+    }
   }
   const site = `https://${HOST}`
   const jar = new Map()
